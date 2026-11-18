@@ -1,0 +1,19 @@
+{
+  "//": "The manifest of a native module package, the same kind as a capability package's. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project.",
+
+  "capability": "example-module",
+
+  "requires": {
+    "//": "It depends on the runtime's public native module interface (NacreModule.h). The CLI checks the version when generating.",
+    "runtimeVersion": "0.1.0"
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project. Only packages inside the runtime repository have it; third-party packages omit it and use the xcframework below in both modes",
+  "target": "NacreExampleModule",
+
+  "//xcframework": "The prebuilt framework: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreExampleModule.xcframework",
+
+  "//systemFrameworks": "System frameworks or libraries (.framework or .tbd) the app must link. This module uses CryptoKit to compute SHA-256",
+  "systemFrameworks": ["CryptoKit.framework"]
+}

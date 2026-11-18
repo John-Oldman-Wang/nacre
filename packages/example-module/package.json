@@ -1,0 +1,24 @@
+{
+  "name": "@nacrejs/example-module",
+  "version": "0.0.1-beta.1",
+  "private": true,
+  "type": "module",
+  "description": "An example native module, written in Swift using only Nacre's public interface. It is also the module the acceptance suite uses",
+  "license": "FSL-1.1-MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "directory": "packages/example-module"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "peerDependencies": {
+    "@nacrejs/ios": "0.0.1-beta.1",
+    "@nacrejs/types": "0.0.1-beta.1"
+  }
+}
