@@ -1,0 +1,19 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "local-authentication",
+
+  "requires": {
+    "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
+    "runtimeVersion": "0.1.0",
+
+    "//infoPlist": "The key the project must write in ios.infoPlist in nacre.config.json. The system shows this text in its prompt the first time Face ID is used; without it, the system terminates the app the moment it calls for authentication.",
+    "infoPlist": ["NSFaceIDUsageDescription"]
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacreLocalAuthentication",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreLocalAuthentication.xcframework"
+}
