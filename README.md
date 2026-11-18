@@ -1,0 +1,73 @@
+# Nacre
+
+> Node.js for servers, browsers for the web, Nacre for apps.
+
+A JavaScript runtime for apps: native APIs are exposed to JS in full, rendering uses native views, and all orchestration happens in JS. iOS comes first.
+
+## Status
+
+An early release that can already build a real app.
+
+**What JS can do today**: create windows and pages, navigation stacks, tab bars and modals, Auto Layout and `UIStackView`, scrolling and lists (`UICollectionView`), text, images, colors and attributed text, rounded corners, shadows and Core Animation, controls and gestures, text fields and the keyboard, light and dark mode, alerts and sharing, `fetch` / `WebSocket` / `URL`, WebView (including running scripts in the page, exchanging messages with it, and reading and writing cookies), local storage and file access, timers, `crypto`, `performance`, and locale-aware number and date formatting. JS can reach 126 native classes, all listed in the [API reference](docs/api/README.md).
+
+**Capabilities outside the core each ship as a package, and exist only when installed**: Keychain, Face ID, tracking authorization, picking and saving photos, taking pictures, location, contact picking, and local notifications. See [Core and capability packages](docs/api/capabilities.md). Your own native SDKs and third-party ones plug in through [native modules](docs/guides/native-modules.md).
+
+**Not there yet**: subclassing native classes from JS (so overriding methods like `drawRect:` isn't possible), hot reload that shows a JS change immediately, iOS classes not listed in the API reference, and Android.
+
+## Getting started
+
+```bash
+npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types
+```
+
+| Package | What it provides |
+| --- | --- |
+| `@nacrejs/ios` | The compiled runtime and the host shell |
+| `@nacrejs/cli` | The `nacre` command: generates the iOS project from your project |
+| `@nacrejs/types` | Types for writing code |
+
+To build and run an app from scratch, follow [Building your own app](docs/guides/your-own-app.md). To work on the runtime itself, see [ios/README.md](ios/README.md).
+
+## The hard rule
+
+The native layer orchestrates nothing. It only exposes capabilities to JS through V8. Only three kinds of native code are allowed:
+
+- **Host shell**: starts the runtime and forwards system events to JS
+- **Runtime**: V8 setup, the event loop, memory management
+- **Capability bindings**: bridge code that exposes iOS APIs to JS
+
+Anything that decides what the app does (creating UI, navigating between pages, network requests, data processing) must live in JS.
+
+## Repository layout
+
+| Directory | Contents | Shipped? |
+| --- | --- | --- |
+| `docs/` | [Guides](docs/guides/README.md) and the [API reference](docs/api/README.md) | Guides and API reference are shipped |
+| `ios/` | iOS runtime source, the source of `Nacre.xcframework` | **Yes** |
+| `packages/types/` | TypeScript type definitions (`@nacrejs/types`) | **Yes** |
+| `packages/ios/` | [`@nacrejs/ios`](packages/ios/README.md): template + manifest + xcframework | **Yes** |
+| `packages/cli/` | [`@nacrejs/cli`](packages/cli/README.md): the `nacre` command | **Yes** |
+| `packages/<capability>/` | Capability packages, one directory each, for example `packages/keychain/` | **Yes** |
+| `acceptance/` | The acceptance suite: about six thousand assertions and the app that runs them | No |
+| `scripts/` | Scripts for publishing the npm packages | No |
+| `examples/hello/` | A minimal example | **Yes** |
+| `android/` | Added when Android support arrives | |
+
+## Constraints of the first phase
+
+- iOS 26+, iPhone and arm64 only (real devices and Apple Silicon simulators), Xcode 26+
+- Rendering targets UIKit, with native iOS layout. **DOM, CSS and flexbox are not required**: the runtime doesn't provide them; build them in JS if you want them
+- The JS engine is V8 (lite mode, i.e. jitless). **JS runs on the main thread**, the same thread as UIKit, so reading layout synchronously and synchronous callbacks just work
+- JS is bundled into the app at build time, not loaded over HTTP
+- Modules and bundling are left to community tools; the runtime only executes JS files
+- Plugins, a development mode and hot reload are out of scope for now. The command-line tool is [`@nacrejs/cli`](packages/cli/README.md); generating the project is its only command so far
+
+## License
+
+The source is available under [FSL-1.1-MIT](LICENSE.md) (Functional Source License):
+
+- You can use Nacre for anything, including commercial apps on the App Store.
+- You can't turn Nacre itself into a competing commercial product or service.
+- Each release becomes MIT two years after it is published.
+
+The runtime includes V8 and the libraries it depends on, each under its own license; see the [third-party notices](packages/ios/THIRD-PARTY-NOTICES.md). Apps built with Nacre distribute that code too, so they must include those notices.
