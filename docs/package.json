@@ -1,0 +1,14 @@
+{
+  "name": "nacre-docs",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Markdown under docs/ into a website. The docs themselves don't depend on this project and read fine on GitHub.",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}
