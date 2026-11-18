@@ -1,0 +1,35 @@
+{
+  "//": "What the host project must satisfy. The CLI reads this manifest to configure the project. It is data rather than documentation, because the CLI can't read prose.",
+  "//manifestVersion": "The format version of this manifest. Bump it when the format changes (a key is renamed or changes meaning); @nacrejs/cli stops on a version it doesn't know instead of guessing.",
+  "manifestVersion": 1,
+  "runtimeVersion": "0.1.0",
+  "xcframework": "Nacre.xcframework",
+  "moduleName": "Nacre",
+
+  "deploymentTarget": "26.0",
+  "architectures": ["arm64"],
+  "excludedArchitectures": { "iphonesimulator": ["x86_64"] },
+
+  "projectSettings": {
+    "DEAD_CODE_STRIPPING": "YES"
+  },
+
+  "appSettings": {
+    "//": "The host must apply these three settings; the framework can't do it for them. -stack_size is written into LC_MAIN, which only the main executable has: JS runs on the main thread, devices give it 1 MB by default, and V8 assumes a stack limit of about 1 MB, which leaves no headroom. If the debug dylib isn't turned off, the linker fails.",
+    "OTHER_LDFLAGS": ["$(inherited)", "-Wl,-stack_size,0x800000"],
+    "ENABLE_DEBUG_DYLIB": "NO",
+    "TARGETED_DEVICE_FAMILY": "1"
+  },
+
+  "js": {
+    "//": "How the JS is bundled and where it goes. format and platform are hard requirements: the runtime compiles classic scripts, so an ESM import throws; platform must not inject process / Buffer polyfills.",
+    "directory": "JS",
+    "entry": "src/main.js",
+    "outfile": "ios/JS/main.js",
+    "assets": "assets",
+    "format": "iife",
+    "platform": "neutral",
+    "charset": "utf8",
+    "minify": false
+  }
+}

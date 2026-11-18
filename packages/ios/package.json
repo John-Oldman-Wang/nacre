@@ -1,0 +1,20 @@
+{
+  "name": "@nacrejs/ios",
+  "version": "0.0.1-beta.1",
+  "description": "Nacre's iOS deliverable: the prebuilt runtime, the project template and the manifest. Read by @nacrejs/cli",
+  "license": "FSL-1.1-MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "directory": "packages/ios"
+  },
+  "files": [
+    "Nacre.xcframework",
+    "template",
+    "nacre-ios.json",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
