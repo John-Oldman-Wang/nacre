@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest of the Nacre runtime.
+
+  Apple does not allow a third-party SDK to rely on the host app's manifest to report what it uses:
+  "Your third-party SDK can't rely on the privacy manifest files for apps
+   that link the third-party SDK ... to report your third-party SDK's use of
+   required reasons API."
+  So this one has to travel with Nacre.framework, at its bundle root.
+
+  The three entries below were found with nm, not copied from elsewhere. For how they are
+  checked, see the "privacy manifest" section of ios/scripts/check-api.sh: it scans the symbols
+  in the framework binary and reports an error if they do not match this file.
+
+  Two categories not touched (the binary has no matching symbols, so they are not declared):
+  - DiskSpace: no statfs / volumeAvailable* / systemFreeSize
+  - ActiveKeyboards: no activeInputModes
+-->
+<plist version="1.0">
+<dict>
+  <!-- The runtime does no ad tracking and sends data to no domain -->
+  <key>NSPrivacyTracking</key>
+  <false/>
+  <key>NSPrivacyTrackingDomains</key>
+  <array/>
+
+  <!-- The runtime itself collects no data. What the host app collects is declared in the host's own manifest -->
+  <key>NSPrivacyCollectedDataTypes</key>
+  <array/>
+
+  <key>NSPrivacyAccessedAPITypes</key>
+  <array>
+    <!--
+      UserDefaults. Symbols: _OBJC_CLASS_$_NSUserDefaults,
+      _NSUserDefaultsDidChangeNotification, from Bridge/NacreStorage.mm and the change-event
+      trampoline in NacreRuntime.mm.
+
+      C56D.1 = "a third-party SDK provides wrapper functions for the app and only accesses the
+      API when the app calls the wrapper". application.storage is exactly that: the runtime
+      itself stores nothing in UserDefaults, not a single entry.
+    -->
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>C56D.1</string>
+      </array>
+    </dict>
+
+    <!--
+      File timestamps. The symbols come from two places: _NSFileModificationDate from
+      Bridge/NacreFileSystem.mm (stat in application.fileSystem), _fstat from V8's
+      libv8_libbase.a.
+
+      C617.1 = "access timestamps, size or other metadata of files inside the app container,
+      app group container or CloudKit container". fileSystem only offers four roots,
+      documents / caches / applicationSupport / temporary, all inside the container.
+
+      Not 0A2A.1 (the SDK wrapper one): it requires "only accessed when the app calls your
+      wrapper function", but V8's fstat is used by the SDK itself, so it does not qualify.
+      C617.1 covers both.
+    -->
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>C617.1</string>
+      </array>
+    </dict>
+
+    <!--
+      System boot time. Symbol: _mach_absolute_time, from V8's libv8_libbase.a
+      (V8's internal timing and GC scheduling). Our own performance.now() uses
+      std::steady_clock, which does not compile to this symbol, but the purpose is the same kind.
+
+      35F9.1 = "measure the time elapsed between events within the app, or compute to
+      implement timers".
+
+      Not 8FFB.1: that one is "the computed absolute timestamp is sent off the device", and we
+      send nothing.
+    -->
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>35F9.1</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>
