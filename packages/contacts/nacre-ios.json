@@ -1,0 +1,20 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "contacts",
+
+  "requires": {
+    "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
+    "runtimeVersion": "0.1.0",
+
+    "//infoPlist": "Empty, and it must stay empty: this package only uses the system picker (CNContactPickerViewController), which runs in a separate system process. The app only receives the contacts the user picks, so it needs no contacts permission and the project doesn't write NSContactsUsageDescription. If this package ever uses CNContactStore (reading the whole address book), that key has to be added here.",
+    "infoPlist": [],
+    "entitlements": []
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacreContacts",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreContacts.xcframework"
+}
