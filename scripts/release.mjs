@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+// Script for publishing the npm packages. The packages live as-is in packages/<dir>/; all packages
+// share one version and are published together.
+//
+//   node scripts/release.mjs version <version>    change the version: every package, the
+//                                                 dependencies between packages, the version
+//                                                 written into the frameworks
+//   node scripts/release.mjs check                check that every package is complete;
+//                                                 changes nothing
+//   node scripts/release.mjs pack [dir]           check, then pack each package to publish
+//                                                 into a tarball (default build/npm)
+//   node scripts/release.mjs pending              list the packages whose version is not on
+//                                                 npm yet, one per line
+//   node scripts/release.mjs publish [--dry-run]  check, then publish to npm in order,
+//                                                 skipping those already published
+//
+// A version with a suffix (0.0.1-beta.1) is published to the dist-tag of the same name (beta) and
+// does not become the one installed by default; a release version is published to latest.
+//
+// publish can be rerun: npm accepts a given version only once, so it first asks whether each
+// package already has this version and skips those that do. If it stops halfway, running it again
+// publishes the rest. CI also relies on pending to decide whether a merge should publish.
+//
+// Unpublished packages (those marked private; currently only the example module) still get their
+// version bumped, but are not checked, packed or published.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const LICENSE_ID = 'FSL-1.1-MIT';
+const SCOPE = '@nacrejs/';
+// Packages that are deliberately not published. They must be marked private; every other package
+// must not be. Listing them explicitly is what tells "forgot to remove private" apart from "never
+// meant to be published"
+const UNPUBLISHED = ['@nacrejs/example-module'];
+// Other packages depend on these, so they are published first
+const FIRST = ['@nacrejs/types', '@nacrejs/ios', '@nacrejs/cli'];
+
+const VERSION = /^(\d+\.\d+\.\d+)(?:-([a-z]+)(?:\.\d+)?)?$/;
+
+function parseVersion(version) {
+  const match = VERSION.exec(String(version));
+  if (!match) {
+    throw new Error('not a version number: ' + version + ' (expected something like 1.2.3 or 1.2.3-beta.1)');
+  }
+  return { core: match[1], channel: match[2] || null };
+}
+
+/** Which npm dist-tag this version is published to */
+export function tagFor(version) {
+  return parseVersion(version).channel || 'latest';
+}
+
+/** The version written into the framework's Info.plist: three numeric components only */
+export function frameworkVersion(version) {
+  return parseVersion(version).core;
+}
+
+function readPackages(root) {
+  const base = path.join(root, 'packages');
+  return fs.readdirSync(base).sort()
+    .filter((dir) => fs.existsSync(path.join(base, dir, 'package.json')))
+    .map((dir) => {
+      const file = path.join(base, dir, 'package.json');
+      const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return { dir, at: path.join(base, dir), file, pkg, name: pkg.name };
+    });
+}
+
+/** The packages to publish, in publishing order */
+export function publishOrder(root) {
+  const publishable = readPackages(root).filter((p) => p.pkg.private !== true);
+  const rank = (p) => (FIRST.includes(p.name) ? FIRST.indexOf(p.name) : FIRST.length);
+  return publishable.sort((a, b) => rank(a) - rank(b) || (a.name < b.name ? -1 : 1));
+}
+
+/**
+ * Whether a package is complete. Returns a list of problems; an empty list means complete.
+ * @param {string} root repository root
+ * @param {string} dir directory name under packages/
+ * @param {string} version the version every package should have
+ */
+export function checkPackage(root, dir, version) {
+  const at = path.join(root, 'packages', dir);
+  const pkg = JSON.parse(fs.readFileSync(path.join(at, 'package.json'), 'utf8'));
+  const who = pkg.name;
+  const problems = [];
+  const add = (text) => problems.push(who + ': ' + text);
+  // Unpublished packages have only one requirement: they must not be published by mistake
+  if (UNPUBLISHED.includes(who)) {
+    if (pkg.private !== true) add('it is not to be published, so package.json must have "private": true');
+    return problems;
+  }
+
+  if (pkg.private !== undefined) add('package.json has "private", so publishing would be rejected');
+  if (pkg.version !== version) add('version is ' + pkg.version + ', the other packages are ' + version);
+  if (pkg.license !== LICENSE_ID) add('license must be ' + LICENSE_ID + ', it is ' + pkg.license);
+  if (!pkg.publishConfig || pkg.publishConfig.access !== 'public') {
+    add('publishConfig.access must be public: scoped packages are private by default, so the first publish would be rejected');
+  }
+  if (!pkg.repository || pkg.repository.directory !== 'packages/' + dir) {
+    add('repository.directory must be packages/' + dir);
+  }
+  if (!Array.isArray(pkg.files) || pkg.files.length === 0) {
+    add('no "files": without it, files users do not need, such as tests, are packed too');
+  } else {
+    for (const file of pkg.files) {
+      if (!fs.existsSync(path.join(at, file))) {
+        add('"files" lists ' + file + ', which does not exist' +
+            (file.endsWith('.xcframework') ? ' (run ios/scripts/build-xcframework.sh first)' : ''));
+      }
+    }
+  }
+  if (!fs.existsSync(path.join(at, 'README.md'))) add('no README.md');
+  const license = path.join(at, 'LICENSE.md');
+  if (!fs.existsSync(license)) {
+    add('no LICENSE.md');
+  } else if (fs.readFileSync(license, 'utf8') !== fs.readFileSync(path.join(root, 'LICENSE.md'), 'utf8')) {
+    add('LICENSE.md differs from the one at the repository root');
+  }
+  for (const section of ['dependencies', 'peerDependencies']) {
+    for (const [name, range] of Object.entries(pkg[section] || {})) {
+      if (name.startsWith(SCOPE) && range !== version) {
+        add(section + ': ' + name + ' must be pinned to ' + version + ' (all packages are published together with one version), it is ' + range);
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * The packages whose version is not on npm yet, in publishing order.
+ * @param {string} root
+ * @param {(name: string, version: string) => boolean} isPublished
+ */
+export function pendingPackages(root, isPublished) {
+  return publishOrder(root).filter((p) => !isPublished(p.name, p.pkg.version));
+}
+
+/** Ask npm whether this version of this package exists */
+function isPublishedOnNpm(name, version) {
+  try {
+    const out = execFileSync('npm', ['view', name + '@' + version, 'version'],
+                             { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.trim() === version;
+  } catch {
+    // npm exits non-zero both when the package does not exist and when the version does not exist
+    return false;
+  }
+}
+
+/**
+ * Whether the version written into the prebuilt framework is right: it will not match if the
+ * version was changed without rebuilding
+ */
+function checkFrameworkVersions(root, version) {
+  const want = frameworkVersion(version);
+  const problems = [];
+  for (const p of publishOrder(root)) {
+    for (const file of (p.pkg.files || []).filter((f) => f.endsWith('.xcframework'))) {
+      const name = path.basename(file, '.xcframework');
+      const plist = path.join(p.at, file, 'ios-arm64', name + '.framework', 'Info.plist');
+      if (!fs.existsSync(plist)) continue;   // if missing, checkPackage has already reported it
+      let got = '';
+      try {
+        got = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', plist],
+                           { encoding: 'utf8' }).trim();
+      } catch {
+        got = '(unreadable)';
+      }
+      if (got !== want) {
+        problems.push(p.name + ': ' + file + ' has version ' + got + ', expected ' + want +
+                      '. It is stale; rerun ios/scripts/build-xcframework.sh');
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * Change the version. Everything is read and computed first, then written together, so an error
+ * midway does not leave a half-changed state
+ */
+export function setVersion(root, version) {
+  const core = frameworkVersion(version);
+  const writes = [];
+  for (const p of readPackages(root)) {
+    p.pkg.version = version;
+    for (const section of ['dependencies', 'peerDependencies']) {
+      for (const name of Object.keys(p.pkg[section] || {})) {
+        if (name.startsWith(SCOPE)) p.pkg[section][name] = version;
+      }
+    }
+    writes.push([p.file, JSON.stringify(p.pkg, null, 2) + '\n']);
+  }
+  const project = path.join(root, 'ios', 'project.yml');
+  writes.push([project, fs.readFileSync(project, 'utf8')
+    .replace(/(MARKETING_VERSION: )"[^"]*"/g, '$1"' + core + '"')]);
+  for (const [file, text] of writes) fs.writeFileSync(file, text);
+  return writes.length;
+}
+
+function currentVersion(root) {
+  const first = publishOrder(root)[0];
+  if (!first) throw new Error('no packages to publish under packages/');
+  return first.pkg.version;
+}
+
+function checkAll(root) {
+  const version = currentVersion(root);
+  parseVersion(version);
+  return [
+    ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version)),
+    ...checkFrameworkVersions(root, version),
+  ];
+}
+
+function requireClean(root) {
+  const problems = checkAll(root);
+  if (problems.length > 0) {
+    console.error('Found ' + problems.length + ' problem(s); fix them first:');
+    for (const problem of problems) console.error('  - ' + problem);
+    process.exit(1);
+  }
+}
+
+function main(argv) {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const [command, ...rest] = argv;
+
+  if (command === 'version') {
+    if (rest.length !== 1) { console.error('usage: release.mjs version <version>'); process.exit(1); }
+    const count = setVersion(root, rest[0]);
+    console.log('Version set to ' + rest[0] + ' (frameworks get ' + frameworkVersion(rest[0]) + '), ' + count + ' files changed');
+    console.log('If the framework version changed, rerun ios/scripts/build-xcframework.sh');
+    return;
+  }
+
+  if (command === 'check') {
+    const version = currentVersion(root);
+    const problems = checkAll(root);
+    for (const problem of problems) console.log('  - ' + problem);
+    console.log(problems.length === 0
+      ? 'Complete: ' + publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
+      : 'Found ' + problems.length + ' problem(s)');
+    process.exit(problems.length === 0 ? 0 : 1);
+  }
+
+  if (command === 'pack') {
+    requireClean(root);
+    const out = path.resolve(rest[0] || path.join(root, 'build', 'npm'));
+    fs.rmSync(out, { recursive: true, force: true });
+    fs.mkdirSync(out, { recursive: true });
+    for (const p of publishOrder(root)) {
+      const result = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', out],
+                                             { cwd: p.at, encoding: 'utf8' }))[0];
+      console.log(p.name.padEnd(36) + (result.size / 1048576).toFixed(2).padStart(6) + ' MB  ' +
+                  String(result.entryCount).padStart(4) + ' files  ' + result.filename);
+    }
+    console.log('Packed into ' + path.relative(process.cwd(), out));
+    return;
+  }
+
+  if (command === 'publish') {
+    const dry = rest.includes('--dry-run');
+    if (rest.some((arg) => arg !== '--dry-run')) { console.error('usage: release.mjs publish [--dry-run]'); process.exit(1); }
+    requireClean(root);
+    const version = currentVersion(root);
+    const tag = tagFor(version);
+    console.log((dry ? 'Dry run, not publishing: ' : 'Publishing: ') + 'version ' + version + ', dist-tag ' + tag);
+    const pending = new Set(pendingPackages(root, isPublishedOnNpm).map((p) => p.name));
+    for (const p of publishOrder(root)) {
+      if (!pending.has(p.name)) {
+        console.log('→ ' + p.name + ': ' + version + ' is already on npm, skipping');
+        continue;
+      }
+      console.log('→ ' + p.name);
+      execFileSync('npm', ['publish', '--tag', tag, '--access', 'public', ...(dry ? ['--dry-run'] : [])],
+                   { cwd: p.at, stdio: 'inherit' });
+    }
+    return;
+  }
+
+  if (command === 'pending') {
+    for (const p of pendingPackages(root, isPublishedOnNpm)) console.log(p.name);
+    return;
+  }
+
+  console.error('usage: release.mjs version <version> | check | pack [dir] | pending | publish [--dry-run]');
+  process.exit(1);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2));
+}

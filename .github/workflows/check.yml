@@ -1,0 +1,79 @@
+# Checks run on every PR. Two jobs:
+#   static  Everything that needs no compiling: type checks, the test suites, the three-way
+#           check, doc links
+#   build   Builds the runtime and capability packages from source with Xcode 26, then
+#           rehearses the user's workflow
+#
+# The published packages are built with Xcode 26 (see release.yml), so PRs build with it first.
+# The full acceptance suite (six thousand assertions, needs a simulator and tapping permission
+# alerts) does not run here; it runs locally before a release.
+name: check
+
+on:
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 'Acceptance suite: type check and runner tests'
+        working-directory: acceptance
+        run: |
+          npm ci
+          npm run check
+          npm test
+      - name: 'Example: type check'
+        working-directory: examples/hello
+        run: |
+          npm ci
+          npx tsc --noEmit
+      - name: CLI tests
+        working-directory: packages/cli
+        run: npm test
+      - name: Release script tests
+        run: node --test scripts/test/*.test.mjs
+      - name: Three-way check
+        run: bash ios/scripts/check-api.sh
+      - name: Doc links
+        run: bash docs/check-links.sh
+
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Use the oldest supported Xcode: if it builds, newer ones do too; the Swift interface files
+      # it produces can be read by every newer compiler, but not the other way round
+      - name: Select Xcode 26.0
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.0.app
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: ios/Vendor/.v8-cache
+          key: v8-${{ hashFiles('ios/scripts/fetch-v8.sh') }}
+      - name: Fetch V8
+        run: bash ios/scripts/fetch-v8.sh
+      - name: Build the runtime and capability packages from source
+        run: bash ios/scripts/build-xcframework.sh
+      - name: Check that every package is complete
+        run: node scripts/release.mjs check
+      - name: 'Smoke test: install only the built packages, generate the project and build'
+        run: bash scripts/smoke.sh

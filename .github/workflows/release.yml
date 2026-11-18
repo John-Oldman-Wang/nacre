@@ -1,0 +1,93 @@
+# Publishes the npm packages on merges to main, but only when the version written in the packages
+# does not exist on npm yet.
+#
+# A version can be published to npm only once, so "publishing a new version" means merging a PR that
+# changes the version number (node scripts/release.mjs version <version>). For ordinary merges such
+# as doc changes or small fixes, the pending step finds nothing to publish and everything after it
+# is skipped.
+#
+# Authentication uses npm trusted publishing (OIDC); no token is stored: each package must be
+# registered on npmjs.com with "this repository's release.yml may publish it". A package must exist
+# before it can be registered, so the first version was published by hand.
+#
+# A manual trigger (workflow_dispatch) is a rehearsal by default: it still packs on Xcode 26, checks
+# and walks through the user's workflow, but the final npm publish runs with --dry-run and publishes
+# nothing.
+name: release
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run, do not actually publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Two releases must not run at the same time, and a later merge must not interrupt one midway
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  pending:
+    runs-on: ubuntu-latest
+    outputs:
+      needed: ${{ steps.pending.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pending
+        name: Which packages of this version are missing on npm
+        run: |
+          list="$(node scripts/release.mjs pending)"
+          if [ -n "$list" ]; then
+            echo "To publish:"
+            echo "$list"
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "All packages of this version are already on npm, nothing to publish"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: pending
+    if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    permissions:
+      contents: read
+      id-token: write   # Trusted publishing uses it to prove to npm "I am this workflow of this repository"
+    steps:
+      - uses: actions/checkout@v4
+      # Trusted publishing needs npm 11.5.1 or later
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+      - name: Select Xcode 26.0
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.0.app
+          xcodebuild -version
+          npm --version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - uses: actions/cache@v4
+        with:
+          path: ios/Vendor/.v8-cache
+          key: v8-${{ hashFiles('ios/scripts/fetch-v8.sh') }}
+      - name: Fetch V8
+        run: bash ios/scripts/fetch-v8.sh
+      - name: Build the runtime and capability packages from source
+        run: bash ios/scripts/build-xcframework.sh
+      - name: Check that every package is complete
+        run: node scripts/release.mjs check
+      - name: 'Smoke test: install only the built packages, generate the project and build'
+        run: bash scripts/smoke.sh
+      - name: Publish
+        run: node scripts/release.mjs publish ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
