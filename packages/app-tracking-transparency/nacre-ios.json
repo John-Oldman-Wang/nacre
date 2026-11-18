@@ -1,0 +1,17 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "app-tracking-transparency",
+
+  "requires": {
+    "//": "runtimeVersion: the package depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx), and the CLI checks the version when generating. infoPlist: the project must put this permission text in ios.infoPlist in nacre.config.json. Without it the system terminates the app the moment it requests tracking authorization, and App Store upload is rejected. The project writes the text; this only states the requirement.",
+    "runtimeVersion": "0.1.0",
+    "infoPlist": ["NSUserTrackingUsageDescription"]
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacreAppTrackingTransparency",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreAppTrackingTransparency.xcframework"
+}
