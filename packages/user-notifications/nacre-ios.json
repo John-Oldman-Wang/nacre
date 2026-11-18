@@ -1,0 +1,20 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "user-notifications",
+
+  "requires": {
+    "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime. Local notifications need no permission text in Info.plist and no entitlement: the prompt that asks the user uses the system's own wording.",
+    "runtimeVersion": "0.1.0",
+
+    "//infoPlist": "Empty: sending local notifications and receiving the event for a tapped notification need no permission text (the authorization prompt uses the system's own wording) and no entitlement. The aps-environment that remote push needs belongs to @nacrejs/push, not to this package.",
+    "infoPlist": [],
+    "entitlements": []
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacreUserNotifications",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreUserNotifications.xcframework"
+}

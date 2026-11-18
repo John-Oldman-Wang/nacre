@@ -1,0 +1,24 @@
+{
+  "name": "@nacrejs/user-notifications",
+  "version": "0.0.1-beta.1",
+  "description": "Notifications for Nacre: send local notifications and get events when a notification arrives or is tapped. Installing it adds UNUserNotificationCenter",
+  "license": "FSL-1.1-MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "directory": "packages/user-notifications"
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.d.ts",
+    "nacre-ios.json",
+    "NacreUserNotifications.xcframework"
+  ],
+  "peerDependencies": {
+    "@nacrejs/ios": "0.0.1-beta.1",
+    "@nacrejs/types": "0.0.1-beta.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
