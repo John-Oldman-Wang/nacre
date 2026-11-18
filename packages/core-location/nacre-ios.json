@@ -1,0 +1,19 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "core-location",
+
+  "requires": {
+    "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
+    "runtimeVersion": "0.1.0",
+
+    "//infoPlist": "A project that installs this package must put this text in ios.infoPlist in nacre.config.json: the system shows it in the prompt that asks the user for location access. If it's missing, generation fails; otherwise the system would silently do nothing when authorization is requested, and App Store upload would be rejected.",
+    "infoPlist": ["NSLocationWhenInUseUsageDescription"]
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacreCoreLocation",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacreCoreLocation.xcframework"
+}
