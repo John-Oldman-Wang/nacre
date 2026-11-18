@@ -1,0 +1,442 @@
+# Project of the Nacre runtime (XcodeGen)
+#
+# This project contains **only the runtime**; it is the source of the deliverable Nacre.xcframework.
+# The acceptance app is in acceptance/ios/ and includes this project as a subproject.
+#
+# Generate the project: xcodegen generate
+name: Nacre
+
+options:
+  bundleIdPrefix: nacre
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+targets:
+  # The runtime. It is the source of the deliverable Nacre.xcframework: users get every file in this
+  # target, but nothing in the App target.
+  #
+  # Built as a dynamic framework for now: resources (Builtin/parts/, the privacy manifest) travel
+  # with the framework and are found reliably. A static one might launch faster and be smaller, but
+  # there is no data on either yet; compare once that has been measured.
+  Nacre:
+    type: framework
+    platform: iOS
+    sources:
+      # The two public headers are listed separately (see below), so they are excluded here first
+      - path: Runtime
+        excludes:
+          - "Builtin/**"
+          - "Nacre.h"
+          - "NacreRuntime.h"
+          - "NacreModule.h"
+          - "PrivacyInfo.xcprivacy"
+          - "NacreExtension.h"
+          - "Engine/NativeObjectRef.h"
+        headerVisibility: project
+      - path: Runtime/Nacre.h
+        headerVisibility: public
+      - path: Runtime/NacreRuntime.h
+        headerVisibility: public
+      # The native module interface: how app teams and third parties plug in their own native code.
+      # Pure ObjC, usable from Swift too. It is in the umbrella header (Nacre.h); it is only exposed
+      # when both places are done
+      - path: Runtime/NacreModule.h
+        headerVisibility: public
+      # The interface for capability packages. Visibility is private: it goes into the framework's
+      # PrivateHeaders, capability packages reach it with #import <Nacre/NacreExtension.h>, but it
+      # is not in the umbrella header, so ordinary hosts (especially Swift, which cannot read
+      # headers containing C++) do not see it.
+      - path: Runtime/NacreExtension.h
+        headerVisibility: private
+      # The struct NacreExtension.h uses. It is pure C++; the engine takes it from here too
+      - path: Runtime/Engine/NativeObjectRef.h
+        headerVisibility: private
+      # Built-in scripts, run before main.js. Bundled into the framework's own bundle; the runtime
+      # finds it with bundleForClass:
+      - path: Runtime/Builtin
+        type: folder
+        buildPhase: resources
+      # Privacy manifest. Apple requires it at the **root** of the framework bundle, and a
+      # third-party SDK cannot rely on the host app's manifest to report for it, so it must travel
+      # with this target. The contents were found with nm; check-api.sh checks that symbols and
+      # declarations match.
+      - path: Runtime/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    # System frameworks are declared explicitly here.
+    #
+    # ObjC++ #import does not trigger automatic linking, and the runtime cannot count on a Swift
+    # file elsewhere importing UIKit to pull UIKit and QuartzCore in, so all of them are listed;
+    # without this, building the framework fails with a screen of Undefined symbols.
+    #
+    # This list is part of the deliverable's manifest: users' projects don't need to list them, the
+    # framework brings them.
+    dependencies:
+      - sdk: UIKit.framework
+      - sdk: QuartzCore.framework
+      # Symbols such as CGRectZero are in CoreGraphics; UIKit only re-exports the headers
+      - sdk: CoreGraphics.framework
+      # Animated images: reading frames, per-frame durations and loop counts of GIF / APNG / WebP
+      - sdk: ImageIO.framework
+      - sdk: WebKit.framework
+      - sdk: Security.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.runtime
+        # Generate a module map so hosts can import Nacre
+        DEFINES_MODULE: YES
+        # Let Xcode generate Info.plist instead of putting generated files in the runtime directory:
+        # this directory is the delivery surface, and users get everything in it
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # The runtime contains one Swift file (Bridge/NacreIntlNumber.swift): locale-aware
+        # formatting needs Foundation's FormatStyle, which only Swift can call. That class has
+        # internal visibility and is not part of the public surface; the Swift runtime library is in
+        # the system and does not need to ship with the package
+        SWIFT_VERSION: "5.0"
+        # That Swift file has no public declarations, so the generated Nacre-Swift.h is empty (only
+        # a few hundred lines of boilerplate). It is not installed into Headers; the public headers
+        # are still just Nacre.h and NacreRuntime.h
+        SWIFT_INSTALL_OBJC_HEADER: NO
+        # C++ / V8. Only the runtime needs these; host projects don't configure them
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/v8/include"]
+        # Pick the V8 static library per platform: Vendor/v8/lib/iphoneos or
+        # Vendor/v8/lib/iphonesimulator
+        LIBRARY_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/v8/lib/$(PLATFORM_NAME)"]
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lc++"
+          - "-lz"
+          # Chromium's zlib (V8's snapshot checksum and deoptimization data decompression depend on
+          # it)
+          - "-lzip"
+          - "-lv8_libbase"
+          - "-lv8_libplatform"
+          - "-lv8_base_without_compiler"
+          - "-lv8_compiler"
+          - "-lv8_bigint"
+          - "-lv8_snapshot"
+          - "-lv8_third_party"
+          - "-lcppgc_base"
+          - "-ltorque_generated_initializers"
+          - "-ltorque_generated_definitions"
+          - "-lv8_heap_base"
+          - "-lcrdtp"
+          - "-lcrdtp_platform"
+          - "-linspector"
+          - "-linspector_string_conversions"
+
+  # Keychain: the first capability split out of the core.
+  #
+  # It is a separate framework; apps that do not need it simply do not embed it. The core knows
+  # nothing about it (grep finds no Keychain in NacreRuntime.mm, NacreBridge.h or the core parts).
+  # It plugs into the core through three things, all registered in its own +load: two dispatch
+  # channels and its own built-in scripts (Builtin/parts/).
+  #
+  # Every capability split out later has this same shape.
+  NacreKeychain:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/Keychain
+        excludes:
+          - "Builtin/**"
+      # Its own JS: the Keychain class and the getter attached to application
+      - path: Capabilities/Keychain/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      - sdk: Security.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.keychain
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Tracking authorization and the advertising identifier: ATTrackingManager, ASIdentifierManager.
+  #
+  # Why it is a separate package: once these two system frameworks are linked, the app has to
+  # provide NSUserTrackingUsageDescription in Info.plist. Same shape as NacreKeychain.
+  NacreAppTrackingTransparency:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/AppTrackingTransparency
+        excludes:
+          - "Builtin/**"
+      # Its own JS: the definitions of the two classes
+      - path: Capabilities/AppTrackingTransparency/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds the frameworks
+      - target: Nacre
+        embed: false
+      - sdk: AppTrackingTransparency.framework
+      - sdk: AdSupport.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.app-tracking-transparency
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Face ID / Touch ID authentication (LAContext). Same shape as Keychain: a separate framework that
+  # links the core without embedding it and brings its own Builtin/parts/.
+  #
+  # Why it is not in the core: apps using it must provide NSFaceIDUsageDescription in Info.plist,
+  # and the upload check scans symbols in the binary, so linking LocalAuthentication requires it.
+  NacreLocalAuthentication:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/LocalAuthentication
+        excludes:
+          - "Builtin/**"
+      - path: Capabilities/LocalAuthentication/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: Nacre
+        embed: false
+      - sdk: LocalAuthentication.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.local-authentication
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Taking photos: the system camera UI, UIImagePickerController (@nacrejs/camera).
+  #
+  # Same shape as Keychain. It is a package rather than part of the core because apps using it must
+  # provide NSCameraUsageDescription in their own Info.plist. UIImagePickerController is in UIKit,
+  # so this is the only system framework.
+  NacreCamera:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/Camera
+        excludes:
+          - "Builtin/**"
+      # Its own JS: the UIImagePickerController class
+      - path: Capabilities/Camera/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.camera
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Photo library: picking images from it and saving images to it. Same shape as NacreKeychain. The
+  # project must provide NSPhotoLibraryAddUsageDescription (the usage text for saving images) in
+  # Info.plist, so it is a capability package and not in the core.
+  NacrePhotos:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/Photos
+        excludes:
+          - "Builtin/**"
+      - path: Capabilities/Photos/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: Nacre
+        embed: false
+      - sdk: PhotosUI.framework
+      - sdk: Photos.framework
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.photos
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Contact picker (@nacrejs/contacts): lets the user pick contacts from their address book.
+  #
+  # It only uses the system picker (CNContactPickerViewController from ContactsUI), which runs in
+  # the system's own process and needs no contacts permission, so projects installing this package
+  # need no usage text. Same shape as NacreKeychain.
+  NacreContacts:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/Contacts
+        excludes:
+          - "Builtin/**"
+      # Its own JS: the picker, the read-only values for contacts, and name formatting
+      - path: Capabilities/Contacts/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      # The picker is in ContactsUI; the contacts it returns are in Contacts
+      - sdk: ContactsUI.framework
+      - sdk: Contacts.framework
+      # The picker is a page; reporting "dismissed by the system" depends on its presentation state
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.contacts
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Location: CLLocationManager, only "while using the app" location. Capability package
+  # @nacrejs/core-location.
+  #
+  # Same shape as NacreKeychain. It is a separate package by the usual criterion: apps using it must
+  # provide NSLocationWhenInUseUsageDescription in their own Info.plist, and as soon as the binary
+  # contains CoreLocation symbols, the upload asks for this text (ITMS-90683).
+  NacreCoreLocation:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/CoreLocation
+        excludes:
+          - "Builtin/**"
+      # Its own JS: CLLocationManager, CLLocation, CLLocationCoordinate2D
+      - path: Capabilities/CoreLocation/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      - sdk: CoreLocation.framework
+      # Before requesting authorization it checks whether the app is in the background
+      # (UIApplication.applicationState)
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.corelocation
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Example native module (@nacrejs/example-module): written in Swift, using only the runtime's
+  # public headers (import Nacre -> NacreModule.h). It is both the template for "how to write your
+  # own native module" and a module used by the acceptance tests.
+  #
+  # Unlike the capability packages above, it does not touch NacreExtension.h and has no built-in
+  # scripts (its JS is ordinary npm package code in packages/example-module/), so it does not need
+  # the C++ settings either. Third-party modules have this shape.
+  NacreExampleModule:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/ExampleModule
+    dependencies:
+      # Link only, do not embed: the host app embeds the frameworks
+      - target: Nacre
+        embed: false
+      # Used for SHA-256. Swift's import links it automatically; it is written out so it matches the
+      # package manifest (systemFrameworks)
+      - sdk: CryptoKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.example-module
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        # Swift has no +load. The runtime finds the module through the framework's principal class:
+        # this class conforms to NacreModuleProvider, and its name is the one written in @objc(…)
+        INFOPLIST_KEY_NSPrincipalClass: NacreExampleModuleProvider
+
+  # Notifications: UNUserNotificationCenter, sending local notifications and receiving events for
+  # notifications arriving and being tapped. Capability package @nacrejs/user-notifications.
+  #
+  # Same shape as NacreKeychain. It needs neither usage text nor an entitlement; it is a separate
+  # package because as soon as it loads it installs itself as the notification center delegate (the
+  # system requires the delegate to be in place before the app finishes launching), and apps that
+  # send no notifications should not carry that.
+  NacreUserNotifications:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/UserNotifications
+        excludes:
+          - "Builtin/**"
+      # Its own JS: the notification center, and the content, trigger and request values
+      - path: Capabilities/UserNotifications/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      - sdk: UserNotifications.framework
+      # The name of the "app finished launching" notification is in UIKit
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.user-notifications
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+settings:
+  base:
+    # arm64 only (real devices + Apple Silicon simulators)
+    ARCHS: arm64
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    DEAD_CODE_STRIPPING: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: NO
