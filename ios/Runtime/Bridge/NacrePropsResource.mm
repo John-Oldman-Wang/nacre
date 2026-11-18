@@ -1,0 +1,298 @@
+// Immutable value objects. UIColor's color-constant table, UIFont, UIImage, Blob.
+//
+// Property dispatch is split by capability domain; this file holds only this domain. The calling
+// order is in NacreProperties.mm.
+
+#import "NacreBridge.h"
+
+namespace nacre_bridge {
+
+id ReadResourceProperty(id object, NSString* key) {
+  id value = nil;
+  if (value == nil && [object isKindOfClass:UIImage.class]) {
+    UIImage* image = (UIImage*)object;
+    if ([key isEqualToString:@"size"]) {
+      // Points, not pixels. pixels = size × scale
+      value = SizeToJSON(image.size);
+    } else if ([key isEqualToString:@"scale"]) {
+      value = @(image.scale);
+    } else if ([key isEqualToString:@"imageOrientation"]) {
+      value = NameForImageOrientation(image.imageOrientation);
+    } else if ([key isEqualToString:@"isSymbolImage"]) {
+      value = @(image.isSymbolImage);
+    } else if ([key isEqualToString:@"renderingMode"]) {
+      value = NameForImageRenderingMode(image.renderingMode);
+    } else if ([key isEqualToString:@"capInsets"]) {
+      value = InsetsToJSON(image.capInsets);
+    } else if ([key isEqualToString:@"resizingMode"]) {
+      value = NameForImageResizingMode(image.resizingMode);
+    } else if ([key isEqualToString:@"alignmentRectInsets"]) {
+      value = InsetsToJSON(image.alignmentRectInsets);
+    } else if ([key isEqualToString:@"duration"]) {
+      // For an animated image, the duration of one pass; for a static image, 0 (UIKit's original
+      // value)
+      NacreImageFrames* frames = NacreFramesOfImage(image);
+      value = @(frames != nil ? frames.duration : image.duration);
+    } else if ([key isEqualToString:@"frameDurations"]) {
+      NacreImageFrames* frames = NacreFramesOfImage(image);
+      value = frames != nil ? (id)frames.durations : NSNull.null;
+    } else if ([key isEqualToString:@"loopCount"]) {
+      // Playing forever is the string 'infinity' on the bridge (JSON has no Infinity), the same
+      // approach as an animation's repeatCount
+      NacreImageFrames* frames = NacreFramesOfImage(image);
+      if (frames == nil) value = NSNull.null;
+      else value = frames.loopCount == 0 ? (id)@"infinity" : @(frames.loopCount);
+    }
+  }
+
+  if (value == nil && [object isKindOfClass:NacreBlob.class]) {
+    NacreBlob* blob = (NacreBlob*)object;
+    if ([key isEqualToString:@"size"]) {
+      value = @(blob.data.length);
+    } else if ([key isEqualToString:@"type"]) {
+      value = blob.type ?: @"";
+    }
+  }
+
+  if (value == nil && [object isKindOfClass:UIFont.class]) {
+    UIFont* font = (UIFont*)object;
+    if ([key isEqualToString:@"familyName"]) {
+      value = font.familyName;
+    } else if ([key isEqualToString:@"fontName"]) {
+      value = font.fontName;
+    } else if ([key isEqualToString:@"pointSize"]) {
+      value = @(font.pointSize);
+    } else if ([key isEqualToString:@"ascender"]) {
+      value = @(font.ascender);
+    } else if ([key isEqualToString:@"descender"]) {
+      value = @(font.descender);
+    } else if ([key isEqualToString:@"capHeight"]) {
+      value = @(font.capHeight);
+    } else if ([key isEqualToString:@"xHeight"]) {
+      value = @(font.xHeight);
+    } else if ([key isEqualToString:@"lineHeight"]) {
+      value = @(font.lineHeight);
+    } else if ([key isEqualToString:@"leading"]) {
+      value = @(font.leading);
+    }
+  }
+  return value;
+}
+
+// Class-level read-only properties. Only UIColor's color constants for now, written as a table by
+// hand: building a selector from a name and calling performSelector would open an entry point for
+// arbitrary ObjC calls to JS, and that door stays closed until a general capability-exposure
+// approach is ready.
+NSDictionary<NSString*, UIColor*>* NamedColors() {
+  static NSDictionary<NSString*, UIColor*>* colors = nil;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    colors = @{
+      // UIColor.h: basic colors
+      @"blackColor": UIColor.blackColor,
+      @"darkGrayColor": UIColor.darkGrayColor,
+      @"lightGrayColor": UIColor.lightGrayColor,
+      @"whiteColor": UIColor.whiteColor,
+      @"grayColor": UIColor.grayColor,
+      @"redColor": UIColor.redColor,
+      @"greenColor": UIColor.greenColor,
+      @"blueColor": UIColor.blueColor,
+      @"cyanColor": UIColor.cyanColor,
+      @"yellowColor": UIColor.yellowColor,
+      @"magentaColor": UIColor.magentaColor,
+      @"orangeColor": UIColor.orangeColor,
+      @"purpleColor": UIColor.purpleColor,
+      @"brownColor": UIColor.brownColor,
+      @"clearColor": UIColor.clearColor,
+      // UIInterface.h: system colors
+      @"systemRedColor": UIColor.systemRedColor,
+      @"systemGreenColor": UIColor.systemGreenColor,
+      @"systemBlueColor": UIColor.systemBlueColor,
+      @"systemOrangeColor": UIColor.systemOrangeColor,
+      @"systemYellowColor": UIColor.systemYellowColor,
+      @"systemPinkColor": UIColor.systemPinkColor,
+      @"systemPurpleColor": UIColor.systemPurpleColor,
+      @"systemTealColor": UIColor.systemTealColor,
+      @"systemIndigoColor": UIColor.systemIndigoColor,
+      @"systemBrownColor": UIColor.systemBrownColor,
+      @"systemMintColor": UIColor.systemMintColor,
+      @"systemCyanColor": UIColor.systemCyanColor,
+      @"systemGrayColor": UIColor.systemGrayColor,
+      // UIInterface.h: semantic colors, resolved dynamically from the appearance at draw time
+      @"labelColor": UIColor.labelColor,
+      @"secondaryLabelColor": UIColor.secondaryLabelColor,
+      @"tertiaryLabelColor": UIColor.tertiaryLabelColor,
+      @"quaternaryLabelColor": UIColor.quaternaryLabelColor,
+      @"placeholderTextColor": UIColor.placeholderTextColor,
+      @"separatorColor": UIColor.separatorColor,
+      @"opaqueSeparatorColor": UIColor.opaqueSeparatorColor,
+      @"linkColor": UIColor.linkColor,
+      @"systemBackgroundColor": UIColor.systemBackgroundColor,
+      @"secondarySystemBackgroundColor": UIColor.secondarySystemBackgroundColor,
+      @"tertiarySystemBackgroundColor": UIColor.tertiarySystemBackgroundColor,
+    };
+  });
+  return colors;
+}
+
+
+// ---------------------------------------------------------------- color <-> spec
+//
+// Upper-layer colors are **strings**, but string parsing is done on the JS side (pure text
+// processing); what crosses the bridge is a normalized spec. The native side only does two things:
+// build a color from a spec, and turn a color back into a spec.
+//
+// The shapes of spec:
+//   {"kind":"rgba","r":…,"g":…,"b":…,"a":…}
+//   {"kind":"lightDark","light":{…},"dark":{…}}
+//   {"kind":"name","name":"systemBlueColor"}     one of the 39 constants
+//   {"kind":"asset","name":"BrandBlue"}          Asset Catalog
+//   {"kind":"opaque"}                            reverse lookup only: cannot be expressed
+
+namespace {
+
+// Reverse lookup: pointer -> constant name. The constants are native singletons, so comparing
+// pointers is enough
+NSString* NameForColor(UIColor* color) {
+  static NSDictionary<NSValue*, NSString*>* reverse = nil;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    NSMutableDictionary<NSValue*, NSString*>* table = [NSMutableDictionary dictionary];
+    [NamedColors() enumerateKeysAndObjectsUsingBlock:^(NSString* name, UIColor* c, BOOL* stop) {
+      table[[NSValue valueWithPointer:(__bridge const void*)c]] = name;
+    }];
+    reverse = table;
+  });
+  return reverse[[NSValue valueWithPointer:(__bridge const void*)color]];
+}
+
+// Whether it is a dynamic color: it is if resolving along any dimension gives different values.
+//
+// This step **cannot be skipped**: a dynamic color asked for its RGBA components does not fail but
+// obediently returns the value for the current appearance. Without this check, systemBackground in
+// dark mode would turn back into "#000000", which is wrong once switched to light, and **the loss
+// goes unreported**.
+BOOL IsDynamicColor(UIColor* color) {
+  UITraitCollection* axes[][2] = {
+    {[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight],
+     [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]},
+    {[UITraitCollection traitCollectionWithAccessibilityContrast:UIAccessibilityContrastNormal],
+     [UITraitCollection traitCollectionWithAccessibilityContrast:UIAccessibilityContrastHigh]},
+    {[UITraitCollection traitCollectionWithUserInterfaceLevel:UIUserInterfaceLevelBase],
+     [UITraitCollection traitCollectionWithUserInterfaceLevel:UIUserInterfaceLevelElevated]},
+  };
+  for (size_t i = 0; i < sizeof(axes) / sizeof(axes[0]); i++) {
+    UIColor* a = [color resolvedColorWithTraitCollection:axes[i][0]];
+    UIColor* b = [color resolvedColorWithTraitCollection:axes[i][1]];
+    if (![a isEqual:b]) return YES;
+  }
+  return NO;
+}
+
+NSDictionary* RGBASpec(UIColor* color) {
+  CGFloat r = 0, g = 0, b = 0, a = 0;
+  if (![color getRed:&r green:&g blue:&b alpha:&a]) return nil;   // pattern colors end up here
+  return @{@"kind": @"rgba", @"r": @(r), @"g": @(g), @"b": @(b), @"a": @(a)};
+}
+
+}  // namespace
+
+UIColor* ColorFromSpec(id spec) {
+  if (![spec isKindOfClass:NSDictionary.class]) return nil;
+  NSString* kind = spec[@"kind"];
+  if ([kind isEqualToString:@"rgba"]) {
+    return [UIColor colorWithRed:SafeNumber(spec[@"r"])
+                           green:SafeNumber(spec[@"g"])
+                            blue:SafeNumber(spec[@"b"])
+                           alpha:SafeNumber(spec[@"a"])];
+  }
+  if ([kind isEqualToString:@"name"]) {
+    return NamedColors()[spec[@"name"] ?: @""];
+  }
+  if ([kind isEqualToString:@"asset"]) {
+    NSString* name = spec[@"name"];
+    return [name isKindOfClass:NSString.class] ? [UIColor colorNamed:name] : nil;
+  }
+  if ([kind isEqualToString:@"lightDark"]) {
+    UIColor* light = ColorFromSpec(spec[@"light"]);
+    UIColor* dark = ColorFromSpec(spec[@"dark"]);
+    if (light == nil || dark == nil) return nil;
+    // The provider block is **implemented in the native layer and does not call back into JS**; the
+    // closure only captures two precomputed colors. So it does not need the "synchronous callback
+    // into JS" mechanism; it is the same pattern as screen orientation: "when the system
+    // needs an answer synchronously, turn it into state JS declares in advance".
+    return [UIColor colorWithDynamicProvider:^UIColor*(UITraitCollection* traits) {
+      return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? dark : light;
+    }];
+  }
+  return nil;
+}
+
+NSDictionary* ColorToSpec(UIColor* color) {
+  if (color == nil) return nil;
+  NSString* name = NameForColor(color);
+  if (name) return @{@"kind": @"name", @"name": name};
+  if (!IsDynamicColor(color)) {
+    NSDictionary* rgba = RGBASpec(color);
+    if (rgba) return rgba;
+  }
+  // Unnamed dynamic colors, pattern colors, HDR... cannot be expressed. **No approximation is made
+  // up**: that would silently lose precision, which is exactly what this whole design refuses. The
+  // JS side gives it a native(n) code name, which guarantees a round trip and honestly says "this
+  // cannot be written out".
+  return @{@"kind": @"opaque"};
+}
+
+// Method dispatch for colors. A branch of its own, returning whether it claims the call
+bool ColorCallMethod(id object, const std::string& name, std::string* out) {
+  if (![object isKindOfClass:UIColor.class]) return false;
+  if (name != "nacreSpec") return false;
+  *out = EncodeJSON(ColorToSpec((UIColor*)object));
+  return true;
+}
+
+// JS runs on the main thread, so currentRunLoop always equals mainRunLoop; only one is given.
+// A function of its own, like the Keychain / FileSystem ones: check-api.sh does not cover the
+// class-level object property channel yet, and putting it into ReadClassObjectProperty would get it
+// misreported as an instance property
+static nacre::NativeObjectRef RunLoopClassObject(const std::string& className,
+                                                 const std::string& name) {
+  if (className == "NSRunLoop" && name == "mainRunLoop") {
+    return {NacreKeep(NSRunLoop.mainRunLoop), "NSRunLoop"};
+  }
+  return {};
+}
+
+nacre::NativeObjectRef ReadClassObjectProperty(const std::string& className,
+                                               const std::string& name) {
+  {
+    nacre::NativeObjectRef loop = RunLoopClassObject(className, name);
+    if (!loop.class_name.empty()) return loop;
+  }
+  nacre::NativeObjectRef device = DeviceClassObject(className, name);
+  if (!device.class_name.empty()) return device;
+  nacre::NativeObjectRef storage = StorageClassObject(className, name);
+  if (!storage.class_name.empty()) return storage;
+  nacre::NativeObjectRef files = FileSystemClassObject(className, name);
+  if (!files.class_name.empty()) return files;
+  // Registered domains. Keychain and the pasteboard go this way: the core does not know their names
+  nacre::NativeObjectRef registered = NacreDispatchClassObject(className, name);
+  if (!registered.class_name.empty()) return registered;
+  if (className == "UIColor") {
+    UIColor* color = NamedColors()[@(name.c_str())];
+    if (color != nil) return {NacreKeep(color), "UIColor"};
+  }
+  return {};
+}
+
+// Frames of an animated image. A static image appends nothing, and the JS side reads empty as null
+void ReadResourceObjectArray(id object, const std::string& name,
+                             std::vector<nacre::NativeObjectRef>& refs) {
+  if ([object isKindOfClass:UIImage.class] && name == "images") {
+    for (UIImage* frame in NacreFramesOfImage((UIImage*)object).images) {
+      refs.push_back({NacreKeep(frame), "UIImage"});
+    }
+  }
+}
+
+}  // namespace nacre_bridge
