@@ -1,0 +1,30 @@
+{
+  // This project is Nacre's first client, and it dogfoods types/.
+  // Types aren't pulled in with a relative include; like a real client, it installs
+  // @nacrejs/types as a dependency and brings it in with the
+  // /// <reference types="@nacrejs/types" /> in src/main.js, so this also checks
+  // that the types field in types/package.json is right.
+  "compilerOptions": {
+    "target": "ESNext",
+    // No DOM: this runtime has no window, document or location.
+    // ESNext because the runtime really has newer things like Float16Array,
+    // the Iterator helpers and DisposableStack (checked against globalThis).
+    "lib": ["ESNext"],
+    // The bundler (esbuild) resolves modules; tsc only checks types
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    // Under strict, catch variables are unknown. That's safer for .ts, but these are JS
+    // acceptance cases that assert on err.message in dozens of places; the noise outweighs the value.
+    "useUnknownInCatchVariables": false,
+    "noEmit": true,
+    // Check JS files too. Acceptance cases that are wrong on purpose are marked
+    // @ts-expect-error, so anything missing from the type definitions shows up here as an error.
+    "allowJs": true,
+    "checkJs": true,
+    // Don't pick up node_modules/@types automatically: this runtime's globals are only the
+    // ones we declare, and @nacrejs/types comes in through the /// <reference types> in main.js
+    "types": []
+  },
+  "include": ["src/**/*.js"]
+}
