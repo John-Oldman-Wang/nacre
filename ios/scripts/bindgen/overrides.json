@@ -1,0 +1,30 @@
+{
+  "types": {
+    "UIControlState": {
+      "why": "normal has the value 0, so by the bitmask rule it should be an empty array; but forState: ['normal'] is the most common way to write it, and the handwritten side accepts it specially (ControlStateArgFromNames in NacreEnumsControl.mm). Generated code does the same, and its types use the handwritten UIControlStateName too.",
+      "ts": "readonly UIControlStateName[]",
+      "fromNames": "ControlStateArgFromNames",
+      "names": "NamesForControlStateArg"
+    }
+  },
+  "protocols": {
+    "UITextField": [
+      "UITextInputTraits"
+    ],
+    "UITextView": [
+      "UITextInputTraits"
+    ]
+  },
+  "protocols_why": "UITextInputTraits holds the keyboard settings (autocorrection, smart quotes and so on). All its members are optional in the protocol, so the headers don't show who implements them; UITextField and UITextView implement all of them (per Apple's documentation, both classes adopt the protocol).",
+  "exclude": {
+    "UIView": [
+      "layoutSubviews",
+      "updateConstraints",
+      "updateProperties"
+    ],
+    "UITextView": [
+      "borderStyle"
+    ]
+  },
+  "exclude_why": "These three are for subclasses to override; Apple's documentation says not to call them directly (call setNeedsLayout / layoutIfNeeded to lay out again, setNeedsUpdateConstraints to update constraints). Their names don't show that, so they are excluded here. UITextView.borderStyle has only one value on iOS, none (the other is for visionOS), so generating it is useless."
+}
