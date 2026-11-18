@@ -1,0 +1,1130 @@
+// The Nacre runtime's own API.
+//
+// This file is platform-independent: console, the event model and application are the same on
+// Android. iOS native symbols (UIView, UIColor…) are in ios.d.ts.
+//
+// The one-to-one correspondence is with ios/Runtime/Builtin/nacre.js and
+// ios/Runtime/NacreRuntime.mm; after a change, run ios/scripts/check-api.sh to check it.
+
+// ---------------------------------------------------------------------------
+// Things this runtime does **not** have
+// ---------------------------------------------------------------------------
+//
+// Confirmed absent by inspecting globalThis (iOS 26 simulator, V8 14.9.207.39 lite):
+//
+//   Intl                                        the V8 lite build has no ICU
+//   WebAssembly                                  not included in lite mode
+//   anything DOM                                  window, document, location, history
+//
+//
+// `Intl` is a special case: TypeScript's ES lib ships its types and we cannot subtract them from
+// the lib, so in the types it appears to exist while at runtime it throws a ReferenceError. It is
+// redeclared below and marked deprecated, so at least the editor strikes it through. Methods like
+// `toLocaleString` do exist, but without ICU data they fall back to a non-localized
+// implementation.
+declare namespace Intl {
+  /**
+   * @deprecated Nacre has no Intl: the V8 lite build has no ICU, and the runtime throws a
+   * ReferenceError.
+   */
+  interface NacreNotAvailable {}
+}
+
+// ---------------------------------------------------------------------------
+// URL
+// ---------------------------------------------------------------------------
+//
+// The WHATWG URL, parsed on top of NSURLComponents. **There are a few known differences from
+// browsers**, see docs/api/url.md; the most important one: **there is no base**.
+//
+//   new URL('/x')                    // throws TypeError
+//   new URL('/x', 'https://a.com')   // works
+//
+// Relative URLs resolve in a browser because the current document provides a base. This runtime
+// does not load JS over HTTP and has no location, so there is no base to construct.
+
+declare class URL {
+  /** When base is omitted, url must be absolute; otherwise a TypeError is thrown. */
+  constructor(url: string | URL, base?: string | URL);
+  href: string;
+  /** Read-only. Anything other than http(s) is always 'null' (the string). */
+  readonly origin: string;
+  /** Includes the colon, e.g. 'https:'. */
+  protocol: string;
+  username: string;
+  password: string;
+  /** hostname[:port]; the default port is omitted. */
+  host: string;
+  hostname: string;
+  /** The default port (80 for http, 443 for https…) reads as an empty string. */
+  port: string;
+  pathname: string;
+  /** Includes the question mark; an empty string when empty. */
+  search: string;
+  /** Bound both ways with search: change this and search changes with it. */
+  readonly searchParams: URLSearchParams;
+  /** Includes the hash sign; an empty string when empty. */
+  hash: string;
+  toString(): string;
+  toJSON(): string;
+  /** The non-throwing version, saving a try/catch. */
+  static canParse(url: string | URL, base?: string | URL): boolean;
+  /** Returns null when it cannot be parsed; does not throw. */
+  static parse(url: string | URL, base?: string | URL): URL | null;
+}
+
+type URLSearchParamsInit =
+  | string
+  | URLSearchParams
+  | readonly (readonly [string, string])[]
+  | Record<string, string>;
+
+declare class URLSearchParams {
+  constructor(init?: URLSearchParamsInit);
+  readonly size: number;
+  append(name: string, value: string): void;
+  /** If value is given, only entries matching both name and value are deleted. */
+  delete(name: string, value?: string): void;
+  /** With several values under one name, returns the first; returns null if there is none. */
+  get(name: string): string | null;
+  getAll(name: string): string[];
+  has(name: string, value?: string): boolean;
+  /**
+   * Replaces the first entry with this name and deletes the others with the same name, keeping the
+   * position.
+   */
+  set(name: string, value: string): void;
+  /** Sorts by name, keeping the original order among entries with the same name. */
+  sort(): void;
+  forEach(
+    callback: (value: string, name: string, parent: URLSearchParams) => void,
+    thisArg?: unknown,
+  ): void;
+  keys(): IterableIterator<string>;
+  values(): IterableIterator<string>;
+  entries(): IterableIterator<[string, string]>;
+  [Symbol.iterator](): IterableIterator<[string, string]>;
+  /** application/x-www-form-urlencoded encoding. Note that a space is '+', not '%20'. */
+  toString(): string;
+}
+
+// ---------------------------------------------------------------------------
+// Headers
+// ---------------------------------------------------------------------------
+
+type HeadersInit =
+  | Headers
+  | readonly (readonly [string, string])[]
+  | Record<string, string>;
+
+/**
+ * A collection of HTTP headers. Names are case-insensitive; a name can have several values.
+ *
+ * The browser's forbidden-header checks are not applied (`Host`, `Cookie` and `Origin` can all be
+ * set): those exist to keep untrusted pages from forging requests, while JS here has the same
+ * standing as native code.
+ */
+declare class Headers {
+  constructor(init?: HeadersInit);
+  append(name: string, value: string): void;
+  set(name: string, value: string): void;
+  delete(name: string): void;
+  has(name: string): boolean;
+  /**
+   * Multiple values under one name are joined into one string with ', '; returns null if there is
+   * none.
+   */
+  get(name: string): string | null;
+  /** Set-Cookie cannot be combined, so there is a separate method that returns an array. */
+  getSetCookie(): string[];
+  /** Iterates sorted by name; Set-Cookie is not combined, each one is yielded separately. */
+  entries(): IterableIterator<[string, string]>;
+  keys(): IterableIterator<string>;
+  values(): IterableIterator<string>;
+  [Symbol.iterator](): IterableIterator<[string, string]>;
+  forEach(
+    callback: (value: string, name: string, parent: Headers) => void,
+    thisArg?: unknown,
+  ): void;
+}
+
+// ---------------------------------------------------------------------------
+// fetch
+// ---------------------------------------------------------------------------
+//
+// No CORS, no same-origin policy, no credentials: those were designed by browsers for untrusted
+// pages, while JS here has the same standing as native code.
+//
+// The response content can be read while it downloads: response.body is a ReadableStream. Only
+// the reading half exists: you cannot create a stream with new, and a request body cannot be a
+// stream.
+
+/**
+ * Values that can be a request or response body. Strings are sent as UTF-8; the bytes of a
+ * `Blob`, an `ArrayBuffer` or a typed array are sent as-is; a `URLSearchParams` sends its
+ * serialized string.
+ *
+ * There is no `FormData` and no `ReadableStream`.
+ */
+type BodyInit = string | Blob | ArrayBuffer | ArrayBufferView | URLSearchParams;
+
+interface RequestInit {
+  method?: string;
+  headers?: HeadersInit;
+  /** When no `Content-Type` header is given, a default one is added based on the kind of body. */
+  body?: BodyInit | null;
+  /**
+   * Abort signal. Once aborted, the in-flight request is canceled and the Promise rejects with an
+   * AbortError.
+   *
+   * When the first argument is a `Request`: if omitted, the request's signal is kept; if given,
+   * this one wins; `null` removes it. Anything that is neither an `AbortSignal` nor `null` throws a
+   * `TypeError`.
+   */
+  signal?: AbortSignal | null;
+}
+
+/**
+ * An immutable block of bytes. **The bytes stay on the native side and JS only holds a handle**,
+ * so getting a Blob does not push its contents into the V8 heap.
+ *
+ * It is designed for cases like video segments: fetch a segment as a Blob and hand it to the
+ * player, and the bytes never enter JS.
+ */
+declare class Blob {
+  constructor(parts?: readonly (string | ArrayBuffer | ArrayBufferView)[],
+              options?: { type?: string });
+  readonly size: number;
+  readonly type: string;
+  /** Zero-copy: the native memory is handed to V8 directly. */
+  arrayBuffer(): Promise<ArrayBuffer>;
+  /** UTF-8 decoding in the background. */
+  text(): Promise<string>;
+}
+
+/**
+ * Abort signal. It is an EventTarget and dispatches an 'abort' event when aborted.
+ *
+ * Cannot be constructed directly; use `new AbortController().signal`, `AbortSignal.abort()` or
+ * `AbortSignal.timeout(ms)`.
+ */
+declare class AbortSignal extends EventTarget {
+  private constructor();
+  readonly aborted: boolean;
+  /** Why it was aborted. Defaults to an Error whose name is 'AbortError'. */
+  readonly reason: unknown;
+  /** Throws reason if already aborted. */
+  throwIfAborted(): void;
+  /** A signal that is already aborted. */
+  static abort(reason?: unknown): AbortSignal;
+  /** Aborts automatically when the time is up; reason's name is 'TimeoutError'. */
+  static timeout(ms: number): AbortSignal;
+}
+
+declare class AbortController {
+  constructor();
+  readonly signal: AbortSignal;
+  /** Abort. Calling it again does nothing. */
+  abort(reason?: unknown): void;
+}
+
+/** The result of `read()`: a chunk of data, or "no more". */
+type ReadableStreamReadResult<T> =
+  | { done: false; value: T }
+  | { done: true; value: undefined };
+
+/**
+ * A stream of data that can be read chunk by chunk. For now it has only one source:
+ * `response.body`, where each chunk is a `Uint8Array`.
+ *
+ * Cannot be created with `new` (throws `TypeError`). There is no `pipeTo`, `pipeThrough` or `tee`.
+ */
+declare class ReadableStream<R = Uint8Array<ArrayBuffer>> {
+  private constructor();
+  /** A reader holds it, or it has already been read in full by a method like `text()`. */
+  readonly locked: boolean;
+  /**
+   * Discard the rest of the content. A stream from the network stops the request.
+   * Rejects (`TypeError`) while the stream is locked: in that case use the reader's `cancel()`.
+   */
+  cancel(reason?: unknown): Promise<void>;
+  /** Get a reader and lock the stream. Throws `TypeError` if already locked. */
+  getReader(): ReadableStreamDefaultReader<R>;
+  /**
+   * The iterator used by `for await (const chunk of stream)`. The stream is locked during the
+   * loop; an early `break` cancels the stream unless `preventCancel: true` is given.
+   */
+  values(options?: { preventCancel?: boolean }): AsyncIterableIterator<R>;
+  [Symbol.asyncIterator](options?: { preventCancel?: boolean }): AsyncIterableIterator<R>;
+}
+
+/**
+ * A reader for a stream. Obtained from `stream.getReader()`; creating one with `new` works too,
+ * with the same effect.
+ */
+declare class ReadableStreamDefaultReader<R = Uint8Array<ArrayBuffer>> {
+  constructor(stream: ReadableStream<R>);
+  /**
+   * Fulfills when the stream ends; rejects when the stream errors; rejects (`TypeError`) after
+   * `releaseLock()`. For a stream from the network, the end is only known after `read()` reaches
+   * `done`.
+   */
+  readonly closed: Promise<undefined>;
+  /**
+   * Read the next chunk. Waits if no data is available yet; after the stream ends, `done` is
+   * `true`. Rejects with `AbortError` if the request is aborted, and with `TypeError` if the
+   * network fails.
+   */
+  read(): Promise<ReadableStreamReadResult<R>>;
+  /** Discard the rest of the content. A pending `read()` finishes with `done: true`. */
+  cancel(reason?: unknown): Promise<void>;
+  /**
+   * Release the lock so the stream can be given to another reader. A pending `read()` rejects
+   * (`TypeError`).
+   */
+  releaseLock(): void;
+}
+
+/**
+ * The four ways to read a body. Each body can be read only once; a second read rejects.
+ *
+ * This is an interface, not a class: as on the Web, `Body` is not a global class, just the set of
+ * members `Request` and `Response` share, merged into them by the declarations below.
+ */
+interface Body {
+  /**
+   * The content has been read (or canceled). Merely getting a reader without reading does not
+   * count.
+   */
+  readonly bodyUsed: boolean;
+  /** Zero-copy: the native memory is handed to V8 directly, without copying. */
+  arrayBuffer(): Promise<ArrayBuffer>;
+  /** UTF-8 decoding in the background, one copy. */
+  text(): Promise<string>;
+  /** text() followed by JSON.parse. */
+  json(): Promise<any>;
+  /** Zero-copy, and the bytes never enter the V8 heap: the first choice for large responses. */
+  blob(): Promise<Blob>;
+}
+
+declare class Response {
+  constructor(body?: BodyInit | null,
+              init?: { status?: number; statusText?: string; headers?: HeadersInit });
+  readonly status: number;
+  readonly statusText: string;
+  readonly url: string;
+  readonly headers: Headers;
+  /**
+   * true only for 2xx.
+   *
+   * **404 and 500 do not make fetch reject**: the server answered normally, it is just that the
+   * answer is an error. fetch rejects only when the network layer fails (DNS failure, cannot
+   * connect, canceled). This is the Web's semantics, and the most commonly misunderstood one.
+   */
+  readonly ok: boolean;
+  /**
+   * Redirects are handled by the system and we cannot see the steps in between, so this is always
+   * false.
+   */
+  readonly redirected: boolean;
+  /** There is no CORS, so this is always 'basic'. */
+  readonly type: string;
+  /**
+   * A stream of the content, for reading it while it downloads. Every read returns the same
+   * object.
+   *
+   * It is `null` for responses without content: the response to a `HEAD` request, responses with
+   * status 204, 205 or 304, and a `new Response()` created without a body.
+   *
+   * It is mutually exclusive with the four ways to read: once the stream has been read or locked,
+   * `text()` and the other methods reject; after `text()` or another of them has been called, the
+   * stream is locked.
+   */
+  readonly body: ReadableStream<Uint8Array<ArrayBuffer>> | null;
+}
+
+declare class Request {
+  constructor(input: string | URL | Request, init?: RequestInit);
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Headers;
+  /**
+   * The signal used to cancel this request: the one given at construction. Without one, it is an
+   * `AbortSignal` that never aborts, and every read returns the same object. When this `Request`
+   * is given to `fetch()`, the request is canceled as soon as the signal aborts.
+   */
+  readonly signal: AbortSignal;
+  /**
+   * An independent copy whose body can be read too, sharing the same `signal`. Throws `TypeError`
+   * if the body has already been read.
+   */
+  clone(): Request;
+}
+
+/**
+ * Send an HTTP request.
+ *
+ * The URL must be absolute: without location there is no base, so `fetch('/api')` rejects.
+ */
+// Declaration merging: merge Body's members into these two classes
+interface Response extends Body {}
+interface Request extends Body {}
+
+declare function fetch(input: string | URL | Request, init?: RequestInit): Promise<Response>;
+
+// ---------------------------------------------------------------------------
+// Timers
+// ---------------------------------------------------------------------------
+//
+// A Web API, not designed by Nacre. It is provided because it is a foundation of the ecosystem:
+// downleveled async/await code, debounce and test frameworks all assume it exists. For a Promise
+// form, wrap it in one line:
+//
+//   await new Promise(r => setTimeout(r, 100));
+//
+// It returns a number, not Node's Timeout object, so there is no .unref() and the like.
+
+/**
+ * Run once after a delay. The returned id is for clearTimeout.
+ *
+ * Scheduling details: timers due at the same moment run in registration order; one wakeup
+ * occupies the main thread for at most about 8ms, after which it yields so the UI gets a chance to
+ * render, and the rest run in the next round.
+ *
+ * Note that timers **do not fire** once the app goes to the background: this is not throttling,
+ * they stop. That is how iOS works.
+ */
+declare function setTimeout(
+  handler: (...args: any[]) => void,
+  delay?: number,
+  ...args: any[]
+): number;
+
+/** Cancel. An unknown id is silently ignored. */
+declare function clearTimeout(id?: number): void;
+
+/**
+ * Run repeatedly at an interval.
+ *
+ * The interval is not guaranteed to be exact: it runs late while JS occupies the main thread.
+ * When it falls far behind, it does not fire a burst to catch up; it restarts the timing instead.
+ */
+declare function setInterval(
+  handler: (...args: any[]) => void,
+  delay?: number,
+  ...args: any[]
+): number;
+
+/** Cancel. An unknown id is silently ignored. */
+declare function clearInterval(id?: number): void;
+
+/**
+ * Queue a microtask. Not a timer: it runs at the current task's microtask checkpoint, without
+ * waiting for the next turn of the event loop.
+ */
+declare function queueMicrotask(callback: () => void): void;
+
+// ---------------------------------------------------------------------------
+// High-resolution time
+// ---------------------------------------------------------------------------
+
+/**
+ * High-resolution clock. There is only one instance, the global `performance`.
+ *
+ * Matches the object of the same name on the Web and in Node, but has only `now()` and
+ * `timeOrigin`, not the `mark()` / `measure()` group.
+ */
+declare class Performance {
+  private constructor();
+  /**
+   * Milliseconds elapsed since the runtime started, with a fractional part. Monotonically
+   * increasing and unaffected by changes to the system time. Use it only for the difference
+   * between two calls; it is not a date.
+   */
+  now(): number;
+  /** The moment corresponding to zero for `now()`, as a Unix timestamp in milliseconds. */
+  readonly timeOrigin: number;
+  toJSON(): { timeOrigin: number };
+}
+
+declare const performance: Performance;
+
+// ---------------------------------------------------------------------------
+// Random numbers
+// ---------------------------------------------------------------------------
+
+/** The arrays `crypto.getRandomValues()` accepts: the nine integer typed arrays. */
+type IntegerTypedArray =
+  | Int8Array | Uint8Array | Uint8ClampedArray
+  | Int16Array | Uint16Array
+  | Int32Array | Uint32Array
+  | BigInt64Array | BigUint64Array;
+
+/**
+ * Cryptographically strong random numbers. There is only one instance, the global `crypto`.
+ *
+ * Matches the object of the same name on the Web and in Node, but has only these two methods and
+ * no `crypto.subtle`.
+ */
+declare class Crypto {
+  private constructor();
+  /**
+   * Fill `array` with random values and return it as-is. The randomness comes from the system and
+   * can be used to generate keys and tokens; `Math.random()` cannot.
+   *
+   * At most 65536 bytes per call; more throws `QuotaExceededError`. A floating-point array or a
+   * `DataView` throws `TypeMismatchError`.
+   */
+  getRandomValues<T extends IntegerTypedArray>(array: T): T;
+  /** A randomly generated version 4 UUID, lowercase, like `3f2b8c1e-…`. */
+  randomUUID(): string;
+}
+
+declare const crypto: Crypto;
+
+// ---------------------------------------------------------------------------
+// Converting between text and bytes: TextEncoder / TextDecoder
+// ---------------------------------------------------------------------------
+//
+// The two Web standard classes (WHATWG Encoding). V8 implements only the language itself; the
+// runtime adds these two. **UTF-8 only**: giving `TextDecoder` another encoding throws a
+// `RangeError` at construction.
+
+/** The result of `encodeInto()`. */
+interface TextEncoderEncodeIntoResult {
+  /**
+   * How many UTF-16 code units of the source string were consumed (a character such as an emoji
+   * counts as two).
+   */
+  read: number;
+  /** How many bytes were written into the destination array. */
+  written: number;
+}
+
+/**
+ * Encode a string as UTF-8 bytes.
+ *
+ * Matches the class of the same name on the Web and in Node. A lone surrogate (half an emoji) is
+ * encoded as the three bytes of U+FFFD.
+ */
+declare class TextEncoder {
+  constructor();
+  /** Always `'utf-8'`. */
+  readonly encoding: string;
+  /** Encode `input` into a new `Uint8Array`. Without an argument you get an empty array. */
+  encode(input?: string): Uint8Array;
+  /**
+   * Encode `source` into `destination`, writing from its start as much as fits. If a whole
+   * character does not fit, it stops before that character rather than writing half of it.
+   *
+   * Allocates no new array, which suits writing into the same buffer again and again.
+   */
+  encodeInto(source: string, destination: Uint8Array): TextEncoderEncodeIntoResult;
+}
+
+/** The second argument of `new TextDecoder()`. */
+interface TextDecoderOptions {
+  /**
+   * Throw a `TypeError` on an invalid byte sequence instead of replacing it with U+FFFD. Defaults
+   * to `false`.
+   */
+  fatal?: boolean;
+  /** Keep a leading BOM (U+FEFF). Defaults to `false`, i.e. it is removed. */
+  ignoreBOM?: boolean;
+}
+
+/** The second argument of `decode()`. */
+interface TextDecodeOptions {
+  /**
+   * More data follows this chunk. Bytes at the end that do not yet make up a whole character are
+   * kept for the next call. Omit it for the last chunk (or call `decode()` once more with no
+   * arguments) to flush what is left. Defaults to `false`.
+   */
+  stream?: boolean;
+}
+
+/**
+ * Decode UTF-8 bytes into a string.
+ *
+ * Matches the class of the same name on the Web and in Node, but **only does UTF-8**: `label`
+ * accepts only `'utf-8'` and its aliases (`'utf8'`, `'unicode-1-1-utf-8'` and so on,
+ * case-insensitive); any other encoding throws a `RangeError`.
+ */
+declare class TextDecoder {
+  constructor(label?: string, options?: TextDecoderOptions);
+  /** Always `'utf-8'`. */
+  readonly encoding: string;
+  /** The `fatal` given at construction. */
+  readonly fatal: boolean;
+  /** The `ignoreBOM` given at construction. */
+  readonly ignoreBOM: boolean;
+  /**
+   * Decode a chunk of bytes. `input` is an `ArrayBuffer` or any view (`Uint8Array`, `DataView`, a
+   * subview with an offset all work; it reads the range the view covers); without it you get an
+   * empty string.
+   *
+   * Invalid byte sequences are replaced with U+FFFD (when `fatal` is true, a `TypeError` is
+   * thrown instead).
+   */
+  decode(input?: ArrayBuffer | SharedArrayBuffer | ArrayBufferView, options?: TextDecodeOptions): string;
+}
+
+// ---------------------------------------------------------------------------
+// Base64: btoa / atob
+// ---------------------------------------------------------------------------
+
+/**
+ * Encode a string in which "each character is one byte" as Base64.
+ *
+ * If the string has characters with code points above 0xFF (Chinese characters, emoji), it throws
+ * an `Error` whose `name` is `'InvalidCharacterError'`. To encode arbitrary text, first convert it
+ * to UTF-8 bytes with `TextEncoder`.
+ */
+declare function btoa(data: string): string;
+
+/**
+ * Decode Base64 and return a string in which "each character is one byte" (0–255).
+ *
+ * ASCII whitespace in the input is removed first, and trailing `=` may be omitted. Invalid input
+ * throws an `Error` whose `name` is `'InvalidCharacterError'`.
+ */
+declare function atob(data: string): string;
+
+// ---------------------------------------------------------------------------
+// Deep copy: structuredClone
+// ---------------------------------------------------------------------------
+
+/** The second argument of `structuredClone()`. */
+interface StructuredSerializeOptions {
+  /**
+   * Transfer is not supported yet. Omit it or pass an empty array; a non-empty one throws
+   * `DataCloneError`.
+   */
+  transfer?: readonly never[];
+}
+
+/**
+ * Deep-copy a value (the HTML standard's structured clone).
+ *
+ * Supports primitives, plain objects, arrays, `Date`, `RegExp`, `Map`, `Set`, `ArrayBuffer`,
+ * typed arrays, `DataView`, the `Error` family, `BigInt`, and circular references.
+ *
+ * What cannot be cloned throws an `Error` whose `name` is `'DataCloneError'`: functions, `Symbol`,
+ * `WeakMap`, native objects (such as `UIView`), `Blob`, structs, and instances of the runtime's
+ * own classes.
+ */
+declare function structuredClone<T = any>(value: T, options?: StructuredSerializeOptions): T;
+
+// ---------------------------------------------------------------------------
+// Event model
+// ---------------------------------------------------------------------------
+//
+// Borrows the W3C names and basic semantics, but not passive, signal, composed or the capture
+// phase. For now there is only the target phase; events do not bubble.
+
+interface EventInit {
+  /**
+   * Whether it can be canceled with preventDefault(). Defaults to false.
+   *
+   * Events dispatched from native notifications are **always false**: the runtime deliberately
+   * dispatches them on the next turn, by which time the sender has long since returned, so there
+   * is no "default action" left to block.
+   */
+  cancelable?: boolean;
+}
+
+declare class Event {
+  constructor(type: string, options?: EventInit);
+  /** The event name, all lowercase. */
+  readonly type: string;
+  readonly cancelable: boolean;
+  /** The object it was dispatched to. null if never dispatched. */
+  readonly target: EventTarget | null;
+  /** There is no propagation, so this is always the same as target. */
+  readonly currentTarget: EventTarget | null;
+  readonly defaultPrevented: boolean;
+  /** Silently has no effect when cancelable is false, as in the standard. */
+  preventDefault(): void;
+  /**
+   * There is no propagation for now, so this does nothing; it is kept so that adding bubbling later
+   * does not break existing code.
+   */
+  stopPropagation(): void;
+  stopImmediatePropagation(): void;
+}
+
+interface ErrorEventInit extends EventInit {
+  message?: string;
+  error?: unknown;
+  filename?: string;
+  lineno?: number;
+}
+
+/**
+ * An uncaught exception. Listen on application; preventDefault() suppresses the runtime's default
+ * log.
+ */
+declare class ErrorEvent extends Event {
+  constructor(type: string, options?: ErrorEventInit);
+  readonly message: string;
+  /** The value that was thrown. Usually an Error, but JS allows throwing anything. */
+  readonly error: unknown;
+  readonly filename: string;
+  readonly lineno: number;
+}
+
+interface PromiseRejectionEventInit extends EventInit {
+  reason?: unknown;
+  promise?: Promise<unknown>;
+}
+
+/** An unhandled Promise rejection. preventDefault() likewise suppresses the default log. */
+declare class PromiseRejectionEvent extends Event {
+  constructor(type: string, options?: PromiseRejectionEventInit);
+  readonly reason: unknown;
+  readonly promise: Promise<unknown> | undefined;
+}
+
+interface OpenURLEventInit extends EventInit {
+  /** Required. */
+  url: string;
+  /** Required. */
+  scene: UIWindowScene;
+  sourceApplication?: string | null;
+}
+
+/**
+ * Another app or a link opened this app. Listen for `openurl` on application.
+ *
+ * Both sources produce it: custom schemes (`myapp://…`, declared in `ios.urlSchemes` in
+ * nacre.config.json) and universal links (`https://…`, which require associated domains). If the
+ * app was not running when it was opened, the event is dispatched after that scene's sceneconnect.
+ */
+declare class OpenURLEvent extends Event {
+  constructor(type: string, options: OpenURLEventInit);
+  /** The full address the system gave, unchanged. Use `new URL(e.url)` to take it apart. */
+  readonly url: string;
+  /** The scene the system handed this address to. */
+  readonly scene: UIWindowScene;
+  /**
+   * The bundle ID of the source app. null when the system does not provide it: universal links
+   * never have it, and custom schemes have it only when the system is willing to reveal the
+   * source.
+   */
+  readonly sourceApplication: string | null;
+}
+
+interface AddEventListenerOptions {
+  /** Removed automatically after firing once. */
+  once?: boolean;
+}
+
+type EventListener<E extends Event = Event> = (event: E) => void;
+
+/**
+ * The base class of everything that dispatches events; native classes inherit from it too
+ * (NSObject extends EventTarget).
+ *
+ * Not part of ECMAScript: inspecting globalThis shows it is not among the built-ins; the runtime
+ * injects it.
+ */
+declare class EventTarget {
+  constructor();
+  addEventListener(
+    type: string,
+    callback: EventListener | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
+  /** Dispatched synchronously. Returns false if a listener called preventDefault(). */
+  dispatchEvent(event: Event): boolean;
+}
+
+// ---------------------------------------------------------------------------
+// application
+// ---------------------------------------------------------------------------
+
+/**
+ * The foreground/background state aggregated across all scenes. For a single scene's state, see
+ * UIWindowScene.activationState.
+ */
+type ApplicationState = 'active' | 'inactive' | 'background' | 'unknown';
+
+type BackgroundRefreshStatus = 'restricted' | 'denied' | 'available' | 'unknown';
+
+type LayoutDirection = 'ltr' | 'rtl';
+
+/** Events that can be listened to on application. */
+type ApplicationEventType =
+  // Lifecycle
+  | 'active'
+  | 'inactive'
+  | 'foreground'
+  | 'background'
+  | 'beforeterminate'
+  // Scene connected / disconnected; the event object carries scene
+  | 'sceneconnect'
+  | 'scenedisconnect'
+  // Another app or a link opened this app; the event object is an OpenURLEvent
+  | 'openurl'
+  // System state changes
+  | 'memorywarning'
+  | 'screenshot'
+  | 'significanttimechange'
+  | 'contentsizecategorychange'
+  | 'protecteddataavailable'
+  | 'protecteddataunavailable'
+  | 'backgroundrefreshstatuschange'
+  // Global error outlets
+  | 'error'
+  | 'unhandledrejection';
+
+/**
+ * Known event names get completion, and custom ones are accepted too: dispatchEvent is public API,
+ * so JS can dispatch its own events. `string & {}` is the usual idiom that keeps the editor
+ * suggesting the known values.
+ */
+type ApplicationEventName = ApplicationEventType | (string & {});
+
+/** The event object carried by sceneconnect / scenedisconnect. */
+interface SceneEvent extends Event {
+  readonly scene: UIWindowScene;
+}
+
+// ---------------------------------------------------------------------------
+// Native modules: application.nativeModules
+// ---------------------------------------------------------------------------
+
+/**
+ * Values a native module hands back: the kinds JSON can represent, plus binary data.
+ *
+ * Binary data is `NSData` on the native side and an `ArrayBuffer` in JS.
+ */
+type NativeModuleValue =
+  | null
+  | boolean
+  | number
+  | string
+  | ArrayBuffer
+  | NativeModuleValue[]
+  | { [key: string]: NativeModuleValue };
+
+/**
+ * Values that can be passed to a native module. Two things are looser than for values handed
+ * back: binary data can be an `ArrayBuffer` or a view of one (`Uint8Array`, `DataView` and so on;
+ * only the range the view covers is passed); and `undefined` may appear: as an argument or an
+ * array element it becomes `null`, and as an object member it is the same as leaving the member
+ * out.
+ *
+ * Any other value (functions, `NaN` and infinities, `BigInt`, `Symbol`, `Date`, `Map`, class
+ * instances, native objects, circular references) throws a `TypeError`; nothing is silently turned
+ * into something else.
+ */
+type NativeModuleArgument =
+  | null
+  | undefined
+  | boolean
+  | number
+  | string
+  | ArrayBuffer
+  | ArrayBufferView
+  | readonly NativeModuleArgument[]
+  | { readonly [key: string]: NativeModuleArgument };
+
+/**
+ * An error reported by a native module: thrown by a synchronous method, or the rejection value of
+ * an asynchronous one.
+ *
+ * `name` is the name native code gave (`'Error'` if none); when it is `'TypeError'` or
+ * `'RangeError'`, the object is an instance of that class.
+ */
+interface NativeModuleError extends Error {
+  /** The error code native code gave. The property is absent if native code gave none. */
+  readonly code?: number;
+  /** The iOS error domain. Present only when the error came from iOS or a third-party SDK. */
+  readonly domain?: string;
+}
+
+/** An event sent by a native module. */
+interface NativeModuleEvent extends Event {
+  /** The data native provided. `null` if none was given. */
+  readonly detail: NativeModuleValue;
+}
+
+/**
+ * A native module: a set of methods and events, registered by name, from the app's own or a third
+ * party's native code.
+ *
+ * Cannot be created with `new`; get one with `application.nativeModules.get(name)`.
+ */
+declare class NativeModule extends EventTarget {
+  private constructor();
+  /** The name it was registered under. */
+  readonly name: string;
+  /** The methods this module has. Both arrays are sorted by name and frozen. */
+  readonly methods: {
+    readonly sync: readonly string[];
+    readonly async: readonly string[];
+  };
+  /** The events this module dispatches. Sorted by name and frozen. */
+  readonly events: readonly string[];
+  /**
+   * Call a synchronous method and get the return value right away. If native code reports an
+   * error, it is thrown here.
+   *
+   * A method that does not exist, a method that is asynchronous, or an argument containing a value
+   * that cannot be passed all throw a `TypeError`.
+   */
+  call(method: string, ...args: NativeModuleArgument[]): NativeModuleValue;
+  /**
+   * Call an asynchronous method. If native code reports an error, the Promise rejects.
+   *
+   * A method that does not exist, a method that is synchronous, or an argument containing a value
+   * that cannot be passed throw a `TypeError` **right away** rather than returning a rejected
+   * Promise.
+   */
+  callAsync(method: string, ...args: NativeModuleArgument[]): Promise<NativeModuleValue>;
+
+  /** Only the events listed in `events` can be listened for; other names throw `TypeError`. */
+  addEventListener(
+    type: string,
+    callback: EventListener<NativeModuleEvent> | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener(type: string, callback: EventListener<NativeModuleEvent> | null): void;
+}
+
+/** The registered native modules. There is only one instance, `application.nativeModules`. */
+declare class NativeModules extends NSObject {
+  private constructor();
+  /** Which modules are registered, sorted by name. Each read reflects the current state. */
+  readonly names: readonly string[];
+  /** Whether this name has been registered. */
+  has(name: string): boolean;
+  /**
+   * Get a module. The same name returns the same object every time.
+   *
+   * A name that has not been registered throws a `TypeError` whose message lists the registered
+   * ones.
+   */
+  get(name: string): NativeModule;
+}
+
+// application.nativeModules. In the implementation another part attaches it to the Application
+// prototype, so declaration merging is used here too instead of the Application class body
+// (section 10 of check-api.sh checks it this way)
+interface Application {
+  /** The app's own and third-party native modules. */
+  readonly nativeModules: NativeModules;
+}
+
+/**
+ * The app instance. There is only one, the global `application`.
+ *
+ * Not called window: UIWindow is a different, real thing in iOS, and the names would collide.
+ */
+declare class Application extends EventTarget {
+  /** The entire contents of Info.plist. */
+  readonly info: Readonly<Record<string, unknown>>;
+  readonly bundleIdentifier: string;
+  /** CFBundleShortVersionString */
+  readonly version: string;
+  /** CFBundleVersion */
+  readonly build: string;
+  readonly state: ApplicationState;
+  readonly protectedDataAvailable: boolean;
+  /**
+   * Whether multiple scenes are actually possible = declared in Info.plist AND allowed by the
+   * current environment. The declared value itself is in info.UIApplicationSceneManifest.
+   */
+  readonly supportsMultipleScenes: boolean;
+  readonly layoutDirection: LayoutDirection;
+  /** The raw UIContentSizeCategory value, e.g. 'UICTContentSizeCategoryL'. */
+  readonly contentSizeCategory: string;
+  readonly backgroundRefreshStatus: BackgroundRefreshStatus;
+  readonly prefersReducedResourceUsage: boolean;
+  /** Write true to prevent auto-lock. */
+  idleTimerDisabled: boolean;
+  /** The currently connected scenes. The system's internal windows are not included. */
+  readonly scenes: readonly UIWindowScene[];
+  /** Local storage. It is the standard instance of NSUserDefaults. */
+  readonly storage: NSUserDefaults;
+  /**
+   * File reading and writing. Everything is a Promise: JS is on the main thread, and synchronous
+   * reads would block the UI.
+   */
+  readonly fileSystem: FileSystem;
+  // keychain is not here: it goes with the Keychain capability, is declared in
+  // ios/keychain.d.ts, and is added to this class by declaration merging.
+  // nativeModules is not here either: the native modules part attaches it to the prototype; it
+  // is declared in the "Native modules" section above and added by declaration merging.
+  /**
+   * Fulfills with false if no app can handle this URL. Does not throw.
+   *
+   * ObjC's openURL:options:completionHandler: also takes options (such as
+   * UIApplicationOpenURLOptionUniversalLinksOnly), which are not bound yet, so they are not
+   * declared here either: the type definitions must not promise what the implementation lacks.
+   */
+  openURL(url: string): Promise<boolean>;
+
+  addEventListener(
+    type: 'sceneconnect' | 'scenedisconnect',
+    callback: EventListener<SceneEvent> | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: 'openurl',
+    callback: EventListener<OpenURLEvent> | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: 'error',
+    callback: EventListener<ErrorEvent> | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: 'unhandledrejection',
+    callback: EventListener<PromiseRejectionEvent> | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: ApplicationEventName,
+    callback: EventListener | null,
+    options?: AddEventListenerOptions,
+  ): void;
+}
+
+/** The singleton app instance. */
+declare const application: Application;
+
+// ---------------------------------------------------------------------------
+// console
+// ---------------------------------------------------------------------------
+
+interface Console {
+  debug(...data: unknown[]): void;
+  log(...data: unknown[]): void;
+  info(...data: unknown[]): void;
+  warn(...data: unknown[]): void;
+  error(...data: unknown[]): void;
+}
+
+/**
+ * Convention: console.* never throws into JS.
+ *
+ * Not done yet: dedicated formatting for Map / Set / Date / RegExp / TypedArray, circular
+ * reference detection, depth and length truncation, the %s placeholder, table / group / count /
+ * time.
+ */
+declare const console: Console;
+
+/**
+ * The WebSocket `message` event.
+ *
+ * As with other events that carry a payload, the callback parameter's type is not narrowed; cast it
+ * to read the data:
+ *
+ * ```js
+ * ws.addEventListener('message', (e) => {
+ *   const data = /** @type {WebSocketMessageEvent} *\/ (e).data;
+ * });
+ * ```
+ */
+declare interface WebSocketMessageEvent extends Event {
+  /**
+   * A string for a text message, a `Blob` for a binary message (the bytes do not go into the V8
+   * heap).
+   */
+  readonly data: string | Blob;
+}
+
+/** The WebSocket `close` event. */
+declare interface WebSocketCloseEvent extends Event {
+  /** The close code. 1000 for a normal close; 1006 when the connection dropped abnormally. */
+  readonly code: number;
+  readonly reason: string;
+  /** `true` only if the closing handshake completed. `false` if the connection dropped. */
+  readonly wasClean: boolean;
+}
+
+/** The WebSocket `error` event. */
+declare interface WebSocketErrorEvent extends Event {
+  readonly message: string;
+}
+
+/**
+ * A full-duplex, long-lived connection.
+ *
+ * ```js
+ * const ws = new WebSocket('wss://example.com/quotes', {
+ *   headers: { Authorization: 'Bearer ' + token },
+ * });
+ * ws.addEventListener('open', () => ws.send('subscribe'));
+ * ws.addEventListener('message', (e) => {
+ *   console.log(/** @type {WebSocketMessageEvent} *\/ (e).data);
+ * });
+ * ws.close(1000, 'bye');
+ * ```
+ *
+ * Shaped like the Web's, with **two additions**:
+ *
+ * | | |
+ * | --- | --- |
+ * | `headers` | The browser's constructor cannot set headers: a limitation of the Web, not the protocol |
+ * | `ping()` | A protocol-level ping; the peer **must** reply with a Pong, no server app support needed |
+ *
+ * **No `bufferedAmount`**: `NSURLSessionWebSocketTask` has no equivalent. We could count "messages
+ * sent but not yet completed" ourselves, but that is not the same definition as the Web's "bytes
+ * queued", and the same name with a different meaning is worse than not having it.
+ */
+declare class WebSocket extends NSObject {
+  constructor(
+    url: string,
+    options?: {
+      /** Subprotocols. The one the server selected can be read from `protocol`. */
+      protocols?: string[];
+      /** Headers for the handshake request. **The Web cannot do this.** */
+      headers?: Record<string, string>;
+    },
+  );
+
+  static readonly CONNECTING: number;
+  static readonly OPEN: number;
+  static readonly CLOSING: number;
+  static readonly CLOSED: number;
+
+  addEventListener(
+    type: 'open' | 'message' | 'error' | 'close',
+    callback: EventListener | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'open' | 'message' | 'error' | 'close',
+    callback: EventListener | null,
+  ): void;
+
+  /**
+   * Send a message. The returned Promise fulfills **once it has been sent**, without waiting for
+   * the peer to acknowledge.
+   *
+   * `ArrayBuffer` and TypedArray are wrapped in a `Blob` before sending.
+   */
+  send(data: string | Blob | ArrayBuffer | ArrayBufferView): Promise<boolean>;
+  /**
+   * A protocol-level ping. Fulfills when the pong comes back; rejects if the connection is dead.
+   */
+  ping(): Promise<boolean>;
+  /** Close. Calling it while already closing or closed does nothing. */
+  close(code?: number, reason?: string): void;
+
+  readonly url: string;
+  /** `0` CONNECTING / `1` OPEN / `2` CLOSING / `3` CLOSED. */
+  readonly readyState: number;
+  /** The subprotocol the server selected. An empty string if none. */
+  readonly protocol: string;
+  /**
+   * The maximum size of one message in bytes; receiving a larger one fails. **The Web does not have
+   * this.**
+   */
+  maximumMessageSize: number;
+}
