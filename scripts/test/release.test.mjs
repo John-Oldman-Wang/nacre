@@ -25,7 +25,7 @@ function repo(packages) {
   fs.writeFileSync(path.join(root, 'LICENSE.md'), LICENSE);
   fs.mkdirSync(path.join(root, 'ios'), { recursive: true });
   fs.writeFileSync(path.join(root, 'ios', 'project.yml'),
-                   'a:\n        MARKETING_VERSION: "0.1.0"\nb:\n        MARKETING_VERSION: "0.1.0"\n');
+                   'a:\n        MARKETING_VERSION: "0.1.0"\n        NACRE_VERSION: "0.1.0"\nb:\n        MARKETING_VERSION: "0.1.0"\n');
   for (const [dir, { pkg, files = {} }] of Object.entries(packages)) {
     const at = path.join(root, 'packages', dir);
     fs.mkdirSync(at, { recursive: true });
@@ -136,7 +136,7 @@ test('unpublished package not marked private: reported, so it is not published b
 
 // ---------------------------------------------------------------- changing the version
 
-test('version: changes every package version, the dependencies between packages and the framework version together', () => {
+test('set version: updates every package version, the dependencies between packages, the framework version and the version in the startup log together', () => {
   const root = repo({
     types: good('@nacrejs/types', 'types'),
     camera: good('@nacrejs/camera', 'camera',
@@ -150,7 +150,7 @@ test('version: changes every package version, the dependencies between packages 
   assert.deepEqual(read('camera').peerDependencies,
                    { '@nacrejs/ios': '0.0.2-beta.3', '@nacrejs/types': '0.0.2-beta.3', other: '^1.0.0' });
   assert.equal(fs.readFileSync(path.join(root, 'ios', 'project.yml'), 'utf8'),
-               'a:\n        MARKETING_VERSION: "0.0.2"\nb:\n        MARKETING_VERSION: "0.0.2"\n');
+               'a:\n        MARKETING_VERSION: "0.0.2"\n        NACRE_VERSION: "0.0.2-beta.3"\nb:\n        MARKETING_VERSION: "0.0.2"\n');
 });
 
 test('set version: rejects something that is not a version number and changes nothing', () => {

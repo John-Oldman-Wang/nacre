@@ -180,6 +180,16 @@ function checkFrameworkVersions(root, version) {
         problems.push(p.name + ': ' + file + ' has version ' + got + ', expected ' + want +
                       '. It is stale; rerun ios/scripts/build-xcframework.sh');
       }
+      // The runtime also compiles the full version (with the beta suffix) into the binary and
+      // prints it in the startup log. Info.plist has only three numeric components and cannot
+      // tell beta.1 from beta.2, so the binary is checked separately for this string
+      if (p.name === '@nacrejs/ios') {
+        const binary = path.join(p.at, file, 'ios-arm64', name + '.framework', name);
+        if (fs.existsSync(binary) && !fs.readFileSync(binary).includes(Buffer.from(version))) {
+          problems.push(p.name + ': the binary in ' + file + ' does not contain the version ' + version +
+                        ', so the startup log would print a different version. It is stale; rerun ios/scripts/build-xcframework.sh');
+        }
+      }
     }
   }
   return problems;
@@ -202,8 +212,12 @@ export function setVersion(root, version) {
     writes.push([p.file, JSON.stringify(p.pkg, null, 2) + '\n']);
   }
   const project = path.join(root, 'ios', 'project.yml');
+  // MARKETING_VERSION can only be three numeric components (it goes into Info.plist); the full
+  // version (with the beta suffix) goes separately into NACRE_VERSION, is compiled into the
+  // runtime and printed in the startup log
   writes.push([project, fs.readFileSync(project, 'utf8')
-    .replace(/(MARKETING_VERSION: )"[^"]*"/g, '$1"' + core + '"')]);
+    .replace(/(MARKETING_VERSION: )"[^"]*"/g, '$1"' + core + '"')
+    .replace(/(NACRE_VERSION: )"[^"]*"/g, '$1"' + version + '"')]);
   for (const [file, text] of writes) fs.writeFileSync(file, text);
   return writes.length;
 }

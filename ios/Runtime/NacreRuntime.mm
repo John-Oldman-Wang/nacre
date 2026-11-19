@@ -700,8 +700,15 @@ nacre::NativeObjectRef CreateBlob(
     *engine = std::make_unique<nacre::Engine>(std::move(host));
     double t2 = NowMs();
 
-    WriteRuntimeLog([NSString stringWithFormat:@"V8 %s initialized in %.1f ms, context ready in %.1f ms",
-                                               nacre::Engine::V8Version(), t1 - t0, t2 - t1]);
+    // The first line carries Nacre's own version: reading logs and crash reports requires knowing
+    // which version was running. NACRE_VERSION is defined at compile time from project.yml; when
+    // another project includes this file without defining it, write unknown instead of failing the
+    // build
+#ifndef NACRE_VERSION
+#define NACRE_VERSION "unknown"
+#endif
+    WriteRuntimeLog([NSString stringWithFormat:@"Nacre %s, V8 %s initialized in %.1f ms, context ready in %.1f ms",
+                                               NACRE_VERSION, nacre::Engine::V8Version(), t1 - t0, t2 - t1]);
   }];
 
   // Whether the built-in scripts were installed. Set when step 2 fails; step 3 checks it to decide
