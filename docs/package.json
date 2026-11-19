@@ -5,7 +5,7 @@
   "description": "Builds the Markdown under docs/ into a website. The docs themselves don't depend on this project and read fine on GitHub.",
   "scripts": {
     "dev": "vitepress dev",
-    "build": "vitepress build",
+    "build": "NODE_OPTIONS=--max-old-space-size=6144 vitepress build",
     "preview": "vitepress preview"
   },
   "devDependencies": {
