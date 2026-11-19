@@ -772,6 +772,9 @@ type ApplicationEventType =
   | 'screenshot'
   | 'significanttimechange'
   | 'contentsizecategorychange'
+  // The user changed regional settings (currency, number and date formats…); read
+  // NSLocale.currentLocale again
+  | 'localechange'
   | 'protecteddataavailable'
   | 'protecteddataunavailable'
   | 'backgroundrefreshstatuschange'
