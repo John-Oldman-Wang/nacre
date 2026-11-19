@@ -143,6 +143,10 @@ NSString* SceneActivationName(UISceneActivationState state);
 const char* StateName(int state);
 void RebuildEnvironment(const std::shared_ptr<AppSnapshot>& snapshot);
 std::string InfoDictionaryJSON();
+// The script directory the host shell gives the runtime (JS/ inside the app bundle in the
+// template). application.fileSystem.assets is the assets/ under it: the CLI copies the project's
+// assets/ there
+void NacreSetScriptsDirectory(NSURL* directory);
 
 // ---- Enums (the numeric-enum macro is in NacreExtension.h; these are the other two kinds) ----
 // Enums whose values are NSString constants (kCAFillRuleNonZero, kCACornerCurveCircular...).

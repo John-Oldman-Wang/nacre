@@ -110,6 +110,16 @@ declare class UIFont extends NSObject {
    * Returns null when the system has no font with this name: that is a valid answer, not an error.
    */
   static fontWithName(name: string, options: { size: number }): UIFont | null;
+  /**
+   * The names of all available font families: the system's, plus those registered in the app
+   * bundle. Each read returns a new array.
+   */
+  static readonly familyNames: readonly string[];
+  /**
+   * The names of the fonts in a font family, which can be passed to `fontWithName`. An empty array
+   * for an unknown family.
+   */
+  static fontNamesForFamilyName(familyName: string): string[];
   /** Dynamic Type: follows the system's "Text Size" setting. */
   static preferredFontForTextStyle(style: UIFontTextStyle): UIFont;
 

@@ -38,6 +38,11 @@
     get applicationSupport() { return nativeGet(this, 'applicationSupport'); }
     /** The system may delete it at any time */
     get temporary() { return nativeGet(this, 'temporary'); }
+    /**
+     * Where the project's assets/ is inside the app bundle. A read-only directory: writes are
+     * rejected on a real device
+     */
+    get assets() { return nativeGet(this, 'assets'); }
 
     readText(path) {
       return nativeCallAsync(this, 'readText', [filePath(path, 'readText')]);

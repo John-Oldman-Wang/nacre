@@ -42,6 +42,11 @@ declare class FileSystem extends NSObject {
   readonly applicationSupport: string;
   /** The system may delete it at any time. */
   readonly temporary: string;
+  /**
+   * Where the project's `assets/` directory is in the app bundle. Read-only: writing into it is
+   * refused on a real device.
+   */
+  readonly assets: string;
 
   readText(path: string): Promise<string>;
   readBytes(path: string): Promise<ArrayBuffer>;

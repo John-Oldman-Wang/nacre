@@ -192,6 +192,7 @@ nacre::NativeObjectRef CreateBlob(
 - (void)startWithScriptsDirectory:(NSURL *)directory {
   if (_started) return;
   _started = YES;
+  NacreSetScriptsDirectory(directory);
 
   // Environment snapshot. JS now shares the thread with UIKit and could read directly, but keeping
   // the snapshot lets environmentJSON get everything at once, with fewer round trips to UIKit.

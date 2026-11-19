@@ -14,6 +14,7 @@
     nativeCallAsync,
     nativeCallObject,
     nativeClassCall,
+    nativeClassCallValue,
     nativeGet,
     nativeGetObjectArray,
     nativeOnly,
@@ -50,6 +51,14 @@
       const o = options || {};
       return nativeClassCall('UIFont', 'monospacedDigitSystemFontOfSize:weight:',
                              [toNumber(size, 'size'), has(o, 'weight') ? o.weight : 'regular']);
+    }
+    // The names of all available font families, and the names of the fonts in a family (to pass to
+    // fontWithName).
+    // The native side is in NacreBundle.mm: which fonts the bundle registers is the same concern as
+    // reading things from the bundle
+    static get familyNames() { return nativeClassCallValue('UIFont', 'familyNames', []); }
+    static fontNamesForFamilyName(familyName) {
+      return nativeClassCallValue('UIFont', 'fontNamesForFamilyName:', [toText(familyName)]);
     }
     static fontWithName(name, options) {
       const o = options || {};

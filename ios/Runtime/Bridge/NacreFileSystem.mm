@@ -87,10 +87,18 @@ NSString* SearchPath(NSSearchPathDirectory directory) {
 
 }  // namespace
 
-// Four directory constants. They go through the synchronous property channel: they are strings
+// Where the project's assets/ lives in the app bundle: assets/ under the script directory the host
+// gives. Recorded once at startup
+static NSString* gAssetsPath = @"";
+void NacreSetScriptsDirectory(NSURL* directory) {
+  gAssetsPath = [directory.path stringByAppendingPathComponent:@"assets"] ?: @"";
+}
+
+// Five directory constants. They go through the synchronous property channel: they are strings
 // fixed for the process and do not touch the disk
 id ReadFileSystemProperty(id object, NSString* key) {
   if (![object isKindOfClass:NSFileManager.class]) return nil;
+  if ([key isEqualToString:@"assets"]) return gAssetsPath;
   if ([key isEqualToString:@"documents"]) return SearchPath(NSDocumentDirectory);
   if ([key isEqualToString:@"caches"]) return SearchPath(NSCachesDirectory);
   if ([key isEqualToString:@"applicationSupport"]) {
