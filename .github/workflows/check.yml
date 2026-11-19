@@ -1,8 +1,9 @@
 # Checks run on every PR. Two jobs:
-#   static  Everything that needs no compiling: type checks, the test suites, the three-way
-#           check, doc links
-#   build   Builds the runtime and capability packages from source with Xcode 26, then
-#           rehearses the user's workflow
+#   static  Everything that needs no compiling: type checks, the test suites, doc links. Runs
+#           on Linux: Mac runners are often unavailable (on the first PR both jobs were
+#           canceled because no machine could be assigned), and this job should not wait on them
+#   build   Three-way check; builds the runtime and capability packages from source with
+#           Xcode 26, then rehearses the user's workflow. Mac only
 #
 # The published packages are built with Xcode 26 (see release.yml), so PRs build with it first.
 # The full acceptance suite (six thousand assertions, needs a simulator and tapping permission
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   static:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,10 +46,18 @@ jobs:
         run: npm test
       - name: Release script tests
         run: node --test scripts/test/*.test.mjs
-      - name: Three-way check
-        run: bash ios/scripts/check-api.sh
       - name: Doc links
         run: bash docs/check-links.sh
+      # A $variable directly followed by a Chinese character in a shell script: the bash 3.2 that
+      # ships with macOS reads those bytes into the variable name, and under set -u the script exits
+      # on the spot. Write ${variable} instead
+      - name: No $var directly followed by non-ASCII text in shell scripts
+        # perl rather than grep -P: macOS grep has no -P, and inside an if a grep error is
+        # indistinguishable from "not found", so the check would silently pass. When perl itself
+        # fails its exit code is nonzero and this step fails
+        run: >-
+          perl -ne 'if (/\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]/) { print "::error file=$ARGV,line=$.::\$var is directly followed by a non-ASCII character, use \${var}\n"; $bad = 1 }
+          close ARGV if eof; END { exit($bad ? 1 : 0) }' ios/scripts/*.sh scripts/*.sh
 
   build:
     runs-on: macos-26
@@ -57,12 +66,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Use the oldest supported Xcode: if it builds, newer ones do too; the Swift interface files
-      # it produces can be read by every newer compiler, but not the other way round
-      - name: Select Xcode 26.0
+      # Uses the Xcode 26 that GitHub installs in full by default (currently 26.6), with the version
+      # hard-coded; change it here to switch versions. Not the oldest supported 26.0: on this runner
+      # the iOS platform components for 26.0 are not always installed, and the same 26.0 built once
+      # and failed another time with "Unable to find a destination". GitHub guarantees the default
+      # one is fully installed
+      - name: Select Xcode 26.6
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.0.app
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           xcodebuild -version
+      # The check script was written on macOS and has never run on Linux, so it lives in this job
+      - name: Three-way check
+        run: bash ios/scripts/check-api.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - uses: actions/cache@v4
@@ -73,6 +88,13 @@ jobs:
         run: bash ios/scripts/fetch-v8.sh
       - name: Build the runtime and capability packages from source
         run: bash ios/scripts/build-xcframework.sh
+      # Logs require signing in to read, annotations are public: list what was built in one
+      # annotation. Runs whether or not the steps before it succeeded
+      - name: What was built
+        if: always()
+        run: |
+          built="$(for f in packages/*/*.xcframework; do [ -d "$f" ] && echo "$(basename "$f") $(du -sh "$f" | cut -f1)"; done | tr '\n' ';')"
+          echo "::notice::$(xcodebuild -version | tr '\n' ' ') | frameworks built: ${built:-none}"
       - name: Check that every package is complete
         run: node scripts/release.mjs check
       - name: 'Smoke test: install only the built packages, generate the project and build'

@@ -20,4 +20,4 @@ command -v npm >/dev/null || { echo "npm is required (bundling and type checking
 # shellcheck disable=SC2086
 (cd "$PROJECT" && npm run --silent build -- ${NACRE_ESBUILD_ARGS:-})
 OUT=$(node -p "require('$PWD/packages/ios/nacre-ios.json').js.outfile")
-echo "Bundled: $PROJECT/$OUT ($(wc -c < "$PROJECT/$OUT" | tr -d ' ') bytes)"
+echo "Bundled: ${PROJECT}/${OUT} ($(wc -c < "$PROJECT/$OUT" | tr -d ' ') bytes)"

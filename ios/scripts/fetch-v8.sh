@@ -46,7 +46,10 @@ echo "Verifying SHA256"
     "$SHA_DEVICE" "$DEVICE" "$SHA_SIM" "$SIM" | shasum -a 256 -c - )
 
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
+# Anything that didn't reach the end counts as failure: when bash 3.2 exits midway on an error, $?
+# in the EXIT trap is 0; see the same comment in build-xcframework.sh
+FINISHED=0
+trap 'rm -rf "$STAGE"; [ "$FINISHED" = 1 ] || exit 1' EXIT
 tar -xzf "$CACHE/$DEVICE" -C "$STAGE"
 tar -xzf "$CACHE/$SIM" -C "$STAGE"
 
@@ -58,3 +61,4 @@ cp "$STAGE/ios-arm64-simulator/lib/"*.a "$DEST/lib/iphonesimulator/"
 echo "$RELEASE" > "$STAMP"
 
 echo "V8 $VERSION installed in Vendor/v8"
+FINISHED=1

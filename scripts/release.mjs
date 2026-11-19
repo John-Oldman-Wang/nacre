@@ -29,6 +29,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LICENSE_ID = 'FSL-1.1-MIT';
+// Publishing and lookups both name the official registry explicitly. Many people's npm points at a
+// mirror (registry.npmmirror.com); mirrors do not accept publishes, and npm login would also be sent
+// to the mirror's login page
+const REGISTRY = 'https://registry.npmjs.org/';
 const SCOPE = '@nacrejs/';
 // Packages that are deliberately not published. They must be marked private; every other package
 // must not be. Listing them explicitly is what tells "forgot to remove private" apart from "never
@@ -99,6 +103,9 @@ export function checkPackage(root, dir, version) {
   if (!pkg.publishConfig || pkg.publishConfig.access !== 'public') {
     add('publishConfig.access must be public: scoped packages are private by default, so the first publish would be rejected');
   }
+  if (!pkg.publishConfig || pkg.publishConfig.registry !== REGISTRY) {
+    add('publishConfig.registry must be ' + REGISTRY + ': without it, anyone whose npm points at a mirror would publish to the mirror');
+  }
   if (!pkg.repository || pkg.repository.directory !== 'packages/' + dir) {
     add('repository.directory must be packages/' + dir);
   }
@@ -141,7 +148,7 @@ export function pendingPackages(root, isPublished) {
 /** Ask npm whether this version of this package exists */
 function isPublishedOnNpm(name, version) {
   try {
-    const out = execFileSync('npm', ['view', name + '@' + version, 'version'],
+    const out = execFileSync('npm', ['view', name + '@' + version, 'version', '--registry', REGISTRY],
                              { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return out.trim() === version;
   } catch {
@@ -216,11 +223,17 @@ function checkAll(root) {
   ];
 }
 
+// In GitHub Actions, also print a message as an annotation. Logs require signing in to read, while
+// annotations are public, so finding out why CI failed does not require digging through the log
+function annotate(text) {
+  if (process.env.GITHUB_ACTIONS === 'true') console.log('::error::' + text.replace(/\r?\n/g, ' '));
+}
+
 function requireClean(root) {
   const problems = checkAll(root);
   if (problems.length > 0) {
     console.error('Found ' + problems.length + ' problem(s); fix them first:');
-    for (const problem of problems) console.error('  - ' + problem);
+    for (const problem of problems) { console.error('  - ' + problem); annotate(problem); }
     process.exit(1);
   }
 }
@@ -240,7 +253,7 @@ function main(argv) {
   if (command === 'check') {
     const version = currentVersion(root);
     const problems = checkAll(root);
-    for (const problem of problems) console.log('  - ' + problem);
+    for (const problem of problems) { console.log('  - ' + problem); annotate(problem); }
     console.log(problems.length === 0
       ? 'Complete: ' + publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
       : 'Found ' + problems.length + ' problem(s)');
@@ -276,8 +289,18 @@ function main(argv) {
         continue;
       }
       console.log('→ ' + p.name);
-      execFileSync('npm', ['publish', '--tag', tag, '--access', 'public', ...(dry ? ['--dry-run'] : [])],
-                   { cwd: p.at, stdio: 'inherit' });
+      try {
+        execFileSync('npm', ['publish', '--tag', tag, '--access', 'public', '--registry', REGISTRY,
+                             ...(dry ? ['--dry-run'] : [])],
+                     { cwd: p.at, stdio: 'inherit' });
+      } catch {
+        // npm's own error has already been printed above; here we only say where it stopped and
+        // what to do next
+        const text = p.name + ' failed to publish; stopping here. The packages before it are already published; rerunning the same command skips them and continues';
+        console.error('\n' + text);
+        annotate(text);
+        process.exit(1);
+      }
     }
     return;
   }

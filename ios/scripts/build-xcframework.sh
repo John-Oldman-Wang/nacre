@@ -12,7 +12,13 @@ cd "$(dirname "$0")/../.."
 # directory on start, and the earlier one loses its intermediate products halfway through
 mkdir -p ios/build
 BUILD="$(mktemp -d ios/build/xcframework.XXXXXX)"
-trap 'rm -rf "$BUILD"' EXIT
+# Delete the intermediate directory on exit. **Anything that did not reach the end counts as
+# failure**: when the bash 3.2 that ships with macOS exits midway on an error like set -u, $? in the
+# EXIT trap is 0, and after the trap the whole script exits with 0. This happened on CI: packaging
+# died halfway but the step showed success. So a marker tells whether it reached the end, instead of
+# trusting $?
+FINISHED=0
+trap 'rm -rf "$BUILD"; [ "$FINISHED" = 1 ] || exit 1' EXIT
 
 # Frameworks to build, each entry "target=product path". The core goes in @nacrejs/ios; each
 # capability in its **own package** (packages/<package>/, recognized by a nacre-ios.json with
@@ -28,6 +34,16 @@ for (const dir of fs.readdirSync('packages').sort()) {
 }")"
 
 command -v xcodegen >/dev/null || { echo "Install XcodeGen first: brew install xcodegen"; exit 1; }
+
+# State up front which ones will be built. CI once built only the core and none of the capability
+# packages while the step still counted as success, and the step's result did not show why, so they
+# are listed at the start and checked one by one at the end
+COUNT=0
+for build in $BUILDS; do COUNT=$((COUNT + 1)); done
+echo "Building $COUNT: $(for build in $BUILDS; do printf '%s ' "${build%%=*}"; done)"
+if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+  echo "::notice::Building $COUNT frameworks: $(for build in $BUILDS; do printf '%s ' "${build%%=*}"; done)"
+fi
 
 bash ios/scripts/fetch-v8.sh
 (cd ios && xcodegen generate --quiet)
@@ -55,8 +71,21 @@ for build in $BUILDS; do
       SKIP_INSTALL=NO BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
       CODE_SIGNING_ALLOWED=NO -quiet > "$LOG" 2>&1 || status=$?
     if [ "$status" -ne 0 ]; then
-      echo "Building the $name slice of $scheme failed (xcodebuild exit code $status):"
+      # When a variable is immediately followed by full-width (CJK) punctuation it must be written
+      # ${...}: bash 3.2 under UTF-8 treats the bytes of a full-width character as part of the
+      # variable name. status directly followed by a full-width parenthesis is read as a variable
+      # named status\xef, which exits immediately under set -u. A check in check.yml blocks this
+      # pattern
+      echo "Building the ${name} slice of ${scheme} failed (xcodebuild exit code ${status}):"
       grep -E " error: |BUILD FAILED|ARCHIVE FAILED" "$LOG" | head -20 || true
+      # In GitHub Actions also emit annotations: logs require signing in to read, annotations are
+      # public
+      if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+        echo "::error::Building the ${name} slice of ${scheme} failed (xcodebuild exit code ${status})"
+        grep -E " error: " "$LOG" | sed 's#^.*/ios/##' | sort -u | head -8 | while IFS= read -r line; do
+          echo "::error::$line"
+        done
+      fi
       # On failure keep the log for a person to read (the intermediate directory is deleted on exit)
       KEEP="ios/build/xcframework-failed-$scheme-$name.log"
       cp "$LOG" "$KEEP"
@@ -81,5 +110,19 @@ for build in $BUILDS; do
   rm -rf "$OUT"
   mv "$BUILD/$scheme.xcframework" "$OUT"
 
-  echo "Built: $OUT ($(du -sh "$OUT" | cut -f1))"
+  echo "Built: ${OUT} ($(du -sh "$OUT" | cut -f1))"
 done
+
+# Check one by one that everything was built: one missing means failure, never success
+MISSING=""
+for build in $BUILDS; do
+  OUT="${build#*=}"
+  [ -f "$OUT/ios-arm64/${build%%=*}.framework/${build%%=*}" ] || MISSING="$MISSING ${build%%=*}"
+done
+if [ -n "$MISSING" ]; then
+  echo "Not built:$MISSING"
+  [ "${GITHUB_ACTIONS:-}" = "true" ] && echo "::error::$COUNT to build, not built:$MISSING"
+  exit 1
+fi
+echo "All built: ${COUNT}"
+FINISHED=1
