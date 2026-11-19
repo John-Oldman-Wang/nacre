@@ -24,7 +24,11 @@
     ],
     "UITextView": [
       "borderStyle"
+    ],
+    "UINavigationController": [
+      "navigationBar",
+      "delegate"
     ]
   },
-  "exclude_why": "These three are for subclasses to override; Apple's documentation says not to call them directly (call setNeedsLayout / layoutIfNeeded to lay out again, setNeedsUpdateConstraints to update constraints). Their names don't show that, so they are excluded here. UITextView.borderStyle has only one value on iOS, none (the other is for visionOS), so generating it is useless."
+  "exclude_why": "These three are for subclasses to override; Apple's documentation says not to call them directly (call setNeedsLayout / layoutIfNeeded to lay out again, setNeedsUpdateConstraints to update constraints). Their names don't show that, so they are excluded here. UITextView.borderStyle has only one value on iOS, none (the other is for visionOS), so generating it is useless. UINavigationController.navigationBar is not bound for now: it returns UINavigationBar, which isn't bound, and binding it would only serve to restyle the system navigation bar; the title and buttons can already be set through navigationItem, so it waits until someone needs to change the appearance. The two callbacks of UINavigationController.delegate are already the events beforeshow and show."
 }
