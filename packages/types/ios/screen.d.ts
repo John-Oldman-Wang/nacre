@@ -15,7 +15,27 @@ type UIScreenEventType =
   | 'brightnesschange'
   | 'modechange'
   | 'capturedchange'
-  | 'referencedisplaymodestatuschange';
+  | 'referencedisplaymodestatuschange'
+  | 'keyboardshow'
+  | 'keyboardhide'
+  | 'keyboardchange';
+
+/**
+ * The three keyboard events: `keyboardshow`, `keyboardhide`, `keyboardchange`.
+ * Dispatched synchronously: the listener runs inside the keyboard animation, so layout changes
+ * made then move together with the keyboard. Not cancelable.
+ */
+interface UIScreenKeyboardEvent extends Event {
+  /**
+   * Where the keyboard is when the animation ends, in screen coordinates, in pt. The keyboard's
+   * height is `frame.height`.
+   */
+  readonly frame: CGRect;
+  /** Where the keyboard is when the animation starts. */
+  readonly previousFrame: CGRect;
+  /** The duration of the keyboard animation, in seconds. */
+  readonly duration: number;
+}
 
 /**
  * A screen. Cannot be created with `new`; get it from the scene:

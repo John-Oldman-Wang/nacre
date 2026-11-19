@@ -391,6 +391,14 @@ void NacreEmitEventWithObject(id object, const char* className, NSString* type,
 BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
                         NSString* json);
 
+// "Notification on the spot": the system isn't waiting for an answer, but at this moment it is
+// doing something JS needs to follow along with. The first case is the keyboard: the system sends
+// the notification inside the keyboard animation, and layout changes made by a listener at that
+// time move together with the keyboard; changed one turn later, the animation is already over
+// (measured on a real device). Dispatches a **not cancelable** event on the spot.
+// Main thread only; off the main thread, or with no engine, nothing is dispatched
+void NacreEmitEventNow(id object, const char* className, NSString* type, NSString* json);
+
 // The "a piece of code run on the spot" kind (UIKit takes a block and runs it inside the call): the
 // JS side registers that code under a number (the built-in scripts' callWithBlock / registerBlock)
 // and passes it along with the other arguments, and native calls this inside the block. argsJSON is

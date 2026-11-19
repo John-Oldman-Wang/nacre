@@ -708,10 +708,11 @@ typedef void (^NacreEventSink)(id object, const char* className, NSString* type,
 void NacreSetEventSink(NacreEventSink sink);
 
 /// The other end of synchronous callbacks, also plugged in by NacreRuntime at startup.
-/// ask: dispatch a cancelable event synchronously and return whether it was canceled.
+/// ask: dispatch an event synchronously and return whether it was canceled. With cancelable NO it
+/// is a "synchronous notification" and always returns NO.
 /// call: call a piece of code JS registered; with later YES it runs on the next turn.
 typedef BOOL (^NacreSyncAsk)(id object, const char* className, NSString* type,
-                             NSString* json);
+                             NSString* json, BOOL cancelable);
 typedef void (^NacreBlockCall)(NSInteger blockId, NSString* argsJSON, BOOL later);
 void NacreSetSyncSinks(NacreSyncAsk ask, NacreBlockCall call);
 

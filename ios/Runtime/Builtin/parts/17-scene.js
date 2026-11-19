@@ -53,6 +53,7 @@
     toInteger,
     toNumber,
     toPoint,
+    toRect,
     toText,
     toTextOrNull,
     native,
@@ -827,6 +828,14 @@
       }
     } else if (field !== undefined && payload !== undefined) {
       defineField(event, field, payload);
+    } else if (payload !== undefined && payload !== null &&
+               typeof payload === 'object' && 'previousFrame' in payload && 'duration' in payload) {
+      // The three keyboard events (keyboardshow / keyboardhide / keyboardchange on the screen).
+      // Recognized by the payload's shape: the two positions become CGRect, consistent with
+      // elsewhere
+      defineField(event, 'frame', toRect(payload.frame));
+      defineField(event, 'previousFrame', toRect(payload.previousFrame));
+      defineField(event, 'duration', payload.duration);
     } else if (payload !== undefined && payload !== null &&
                typeof payload === 'object' && 'wasClean' in payload) {
       // WebSocket close. Recognized by **the payload's shape**, not the event name: the name

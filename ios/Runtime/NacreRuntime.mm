@@ -384,7 +384,7 @@ nacre::NativeObjectRef CreateBlob(
     // native and native asks back (nested). Tasks posted by the platform are only processed at the
     // outermost level; when nested, the outer level processes them itself after returning
     NacreSetSyncSinks(
-        ^BOOL(id object, const char* className, NSString* type, NSString* json) {
+        ^BOOL(id object, const char* className, NSString* type, NSString* json, BOOL cancelable) {
           NacreRuntime* strongSelf = weakSelf;
           if (strongSelf == nil) return NO;
           auto engine = strongSelf->_engine;
@@ -392,7 +392,7 @@ nacre::NativeObjectRef CreateBlob(
           const bool nested = (*engine)->IsInJS();
           const bool prevented = (*engine)->EmitObjectEventWithJSON(
               {NacreKeep(object), className}, type.UTF8String,
-              json != nil ? json.UTF8String : "null", /*cancelable=*/true);
+              json != nil ? json.UTF8String : "null", cancelable == YES);
           if (!nested) (*engine)->PumpMessageLoop();
           return prevented ? YES : NO;
         },

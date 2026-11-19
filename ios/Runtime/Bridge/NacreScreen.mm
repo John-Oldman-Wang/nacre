@@ -10,8 +10,12 @@
 // TVs); the focus group (deprecated).
 // Neither class can be new'd: screens and display modes can only come from the system.
 //
-// The four events come from the notification center, filtered by screen, and are registered only
+// The seven events come from the notification center, filtered by screen, and are registered only
 // while there are listeners; see the subscription at the end of the file.
+// The three keyboard ones (keyboardshow, keyboardhide, keyboardchange) are dispatched
+// synchronously: the system posts the notifications inside the keyboard animation, so layout
+// changed by a listener at that moment moves along with the keyboard. Since iOS 16.1 the
+// notification's sender is the screen the keyboard is on.
 
 #import "NacreBridge.h"
 
@@ -35,6 +39,29 @@
 - (void)referenceStatusChanged:(NSNotification*)note {
   [self forward:note type:@"referencedisplaymodestatuschange"];
 }
+
+// Keyboard notifications: dispatched synchronously, carrying the keyboard's end and start frames
+// (in screen coordinates) and the animation duration
+- (void)keyboard:(NSNotification*)note type:(NSString*)type {
+  UIScreen* screen = [note.object isKindOfClass:UIScreen.class] ? note.object : nil;
+  if (screen == nil) return;
+  NSDictionary* info = note.userInfo;
+  CGRect end = [info[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+  CGRect begin = [info[UIKeyboardFrameBeginUserInfoKey] CGRectValue];
+  double duration = [info[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+  NSDictionary* payload = @{
+    @"frame" : @{@"x" : @(end.origin.x), @"y" : @(end.origin.y),
+                 @"width" : @(end.size.width), @"height" : @(end.size.height)},
+    @"previousFrame" : @{@"x" : @(begin.origin.x), @"y" : @(begin.origin.y),
+                         @"width" : @(begin.size.width), @"height" : @(begin.size.height)},
+    @"duration" : @(duration),
+  };
+  nacre_bridge::NacreEmitEventNow(screen, "UIScreen", type,
+                                  @(nacre_bridge::EncodeJSON(payload).c_str()));
+}
+- (void)keyboardShow:(NSNotification*)note { [self keyboard:note type:@"keyboardshow"]; }
+- (void)keyboardHide:(NSNotification*)note { [self keyboard:note type:@"keyboardhide"]; }
+- (void)keyboardChange:(NSNotification*)note { [self keyboard:note type:@"keyboardchange"]; }
 
 - (void)dealloc {
   [NSNotificationCenter.defaultCenter removeObserver:self];
@@ -159,6 +186,9 @@ static NacreSubscribed ScreenSetSubscription(id object, NSString* type, BOOL on,
     @"capturedchange": @[UIScreenCapturedDidChangeNotification, @"capturedChanged:"],
     @"referencedisplaymodestatuschange":
         @[UIScreenReferenceDisplayModeStatusDidChangeNotification, @"referenceStatusChanged:"],
+    @"keyboardshow": @[UIKeyboardWillShowNotification, @"keyboardShow:"],
+    @"keyboardhide": @[UIKeyboardWillHideNotification, @"keyboardHide:"],
+    @"keyboardchange": @[UIKeyboardWillChangeFrameNotification, @"keyboardChange:"],
   };
   NSArray* entry = table[type];
   if (entry == nil) return NacreSubscribed::UnknownEvent;
