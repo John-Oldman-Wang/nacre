@@ -180,6 +180,78 @@
   }
 })();`;
 
+
+  // Forwards the web page's console to the app (the console-message event). Injected into every
+  // page and every frame, running before the page's own scripts. Uses Electron's four levels;
+  // arguments are joined into one line the way browsers do (%s %d %i %f %o %O %c %% are substituted
+  // per format, objects written as JSON). Uncaught exceptions and rejections also send an error,
+  // worded the way the Chromium console words them. The original console methods are still called
+  // as usual
+  const CONSOLE_SCRIPT = `(function () {
+  var handler = window.webkit && window.webkit.messageHandlers &&
+                window.webkit.messageHandlers.nacreConsole;
+  if (!handler) return;
+  function text(v) {
+    if (typeof v === 'string') return v;
+    if (v === undefined) return 'undefined';
+    if (v instanceof Error) return v.name + ': ' + v.message;
+    if (typeof v === 'object' && v !== null) {
+      try { var s = JSON.stringify(v); if (s !== undefined) return s; } catch (e) {}
+    }
+    return String(v);
+  }
+  function format(args) {
+    var out = [];
+    var i = 0;
+    if (typeof args[0] === 'string' && args.length > 1) {
+      i = 1;
+      out.push(args[0].replace(/%([sdifoOc%])/g, function (m, k) {
+        if (k === '%') return '%';
+        if (i >= args.length) return m;
+        var v = args[i++];
+        if (k === 'c') return '';
+        if (k === 'd' || k === 'i') return String(parseInt(v, 10));
+        if (k === 'f') return String(parseFloat(v));
+        return text(v);
+      }));
+    }
+    for (; i < args.length; i++) out.push(text(args[i]));
+    return out.join(' ');
+  }
+  // The line that called console: frame 0 of the stack is here, frame 1 the wrapped method, frame 2 the caller
+  function where() {
+    var lines = String((new Error()).stack || '').split('\\n');
+    var line = lines[2] || '';
+    var at = line.lastIndexOf('@');
+    var m = /^(.*):(\\d+):(\\d+)$/.exec(at >= 0 ? line.slice(at + 1) : line);
+    return m ? { source: m[1], line: Number(m[2]) } : { source: '', line: 0 };
+  }
+  function send(level, message, lineNumber, sourceId) {
+    try {
+      handler.postMessage(JSON.stringify({
+        level: level, message: message, lineNumber: lineNumber, sourceId: sourceId
+      }));
+    } catch (e) {}
+  }
+  var levels = { log: 'info', info: 'info', warn: 'warning', error: 'error', debug: 'debug' };
+  Object.keys(levels).forEach(function (name) {
+    var original = console[name];
+    console[name] = function () {
+      var w = where();
+      send(levels[name], format(Array.prototype.slice.call(arguments)), w.line, w.source);
+      if (typeof original === 'function') return original.apply(console, arguments);
+    };
+  });
+  window.addEventListener('error', function (e) {
+    var err = e.error;
+    var message = err instanceof Error ? err.name + ': ' + err.message : String(e.message || 'Script error.');
+    send('error', 'Uncaught ' + message, e.lineno || 0, e.filename || String(location.href));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    send('error', 'Uncaught (in promise) ' + text(e.reason), 0, String(location.href));
+  });
+})();`;
+
   // webContents -> preload script path (the preload-error event carries it)
   const preloadPaths = new WeakMap();
   // webContents -> Map(channel -> handler), registered by ipc.handle
@@ -277,8 +349,12 @@
      * this Promise and only listens to events, and a failure shouldn't produce an extra "unhandled
      * rejection" because of that. Code that awaits it or calls .catch still gets the error
      */
-    loadURL(url) {
-      const loading = nativeCallAsync(this, 'loadURL', [toText(url)]).then(() => undefined);
+    loadURL(url, options) {
+      // options follow Electron; for now only baseURLForDataURL is recognized: relative paths
+      // inside a data: address are resolved against it
+      const o = options == null ? {} : options;
+      const base = has(o, 'baseURLForDataURL') ? toText(o.baseURLForDataURL) : null;
+      const loading = nativeCallAsync(this, 'loadURL', [toText(url), base]).then(() => undefined);
       loading.catch(() => {});
       return loading;
     }
@@ -377,6 +453,8 @@
         ? {} : options.webPreferences;
       const checked = {};
       if (has(prefs, 'partition')) checked.partition = toText(prefs.partition);
+      if (has(prefs, 'javascript')) checked.javascript = toBoolean(prefs.javascript);
+      checked.consoleScript = CONSOLE_SCRIPT;
       let preloadPath = null;
       if (has(prefs, 'preload')) {
         // Read it, check the syntax, assemble it, then hand it to native. The syntax is checked

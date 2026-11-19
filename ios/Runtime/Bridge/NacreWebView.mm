@@ -50,7 +50,7 @@ static NSArray<NSString*>* WebContentsEventNamesList(void) {
     names = @[
       @"will-navigate", @"did-start-loading", @"did-stop-loading", @"did-finish-load",
       @"did-fail-load", @"did-navigate", @"page-title-updated", @"ipc-message",
-      @"preload-error", @"render-process-gone", @"destroyed"
+      @"preload-error", @"console-message", @"render-process-gone", @"destroyed"
     ];
   });
   return names;
@@ -91,12 +91,21 @@ static void RejectLoadWithError(NacreAsyncDone done, NSError* error) {
 // The name of the message channel between page and app inside the page:
 // window.webkit.messageHandlers.nacreIPC. Registered only when a preload script is configured
 static NSString* const kNacreIPCName = @"nacreIPC";
+// The channel that forwards the page's console to the app:
+// window.webkit.messageHandlers.nacreConsole. Every page has it; one-way, no replies
+static NSString* const kNacreConsoleName = @"nacreConsole";
 
 // The system's userContentController holds its message handlers **strongly**, and is itself held by
 // the WKWebView's configuration. Making NacreWebContents the handler directly would form a cycle,
 // so a small object holding only a weak reference sits in between
 @class NacreWebContents;
 @interface NacreWebMessageRelay : NSObject <WKScriptMessageHandlerWithReply>
+@property(nonatomic, weak) NacreWebContents* contents;
+@end
+
+// The handler for the console channel. Like the one above, it holds the page only weakly to avoid a
+// cycle
+@interface NacreWebConsoleRelay : NSObject <WKScriptMessageHandler>
 @property(nonatomic, weak) NacreWebContents* contents;
 @end
 
@@ -126,6 +135,8 @@ static NSString* const kNacreIPCName = @"nacreIPC";
 - (instancetype)initWithWebView:(WKWebView*)webView;
 - (void)close;
 - (void)installPreloadScript:(NSString*)script;
+- (void)installConsoleScript:(NSString*)script;
+- (void)receiveConsole:(WKScriptMessage*)message;
 - (void)receiveMessage:(WKScriptMessage*)message reply:(void (^)(id, NSString*))reply;
 - (void)answerInvoke:(NSInteger)replyId ok:(BOOL)ok payload:(id)payload;
 @end
@@ -140,6 +151,13 @@ static NSString* const kNacreIPCName = @"nacreIPC";
     return;
   }
   [contents receiveMessage:message reply:replyHandler];
+}
+@end
+
+@implementation NacreWebConsoleRelay
+- (void)userContentController:(WKUserContentController*)controller
+      didReceiveScriptMessage:(WKScriptMessage*)message {
+  [self.contents receiveConsole:message];
 }
 @end
 
@@ -236,6 +254,49 @@ static NSString* const kNacreIPCName = @"nacreIPC";
   [controller addScriptMessageHandlerWithReply:relay
                                   contentWorld:WKContentWorld.pageWorld
                                           name:kNacreIPCName];
+}
+
+// script is a piece written on the JS side: it takes over a few of the page's console methods,
+// listens for uncaught exceptions and rejections, and sends each to nacreConsole. Injected at
+// document start into every frame: logs printed inside an <iframe> should be visible too. It runs
+// in the page's own world, otherwise it could not take over the page's console
+- (void)installConsoleScript:(NSString*)script {
+  WKUserContentController* controller = self.webView.configuration.userContentController;
+  [controller addUserScript:[[WKUserScript alloc]
+                                  initWithSource:script
+                                   injectionTime:WKUserScriptInjectionTimeAtDocumentStart
+                                forMainFrameOnly:NO]];
+  NacreWebConsoleRelay* relay = [NacreWebConsoleRelay new];
+  relay.contents = self;
+  [controller addScriptMessageHandler:relay
+                         contentWorld:WKContentWorld.pageWorld
+                                 name:kNacreConsoleName];
+}
+
+// One message from the console end: JSON text of { level, message, lineNumber, sourceId }.
+// Malformed ones are dropped: anything in the page can reach this channel
+- (void)receiveConsole:(WKScriptMessage*)message {
+  id body = message.body;
+  id decoded = [body isKindOfClass:NSString.class]
+                   ? nacre_bridge::DecodeJSON(((NSString*)body).UTF8String ?: "")
+                   : nil;
+  NSDictionary* entry = [decoded isKindOfClass:NSDictionary.class] ? decoded : nil;
+  id level = entry[@"level"];
+  id text = entry[@"message"];
+  id line = entry[@"lineNumber"];
+  id source = entry[@"sourceId"];
+  static NSSet<NSString*>* levels = [NSSet setWithArray:@[ @"info", @"warning", @"error", @"debug" ]];
+  if (![level isKindOfClass:NSString.class] || ![levels containsObject:level] ||
+      ![text isKindOfClass:NSString.class]) {
+    return;
+  }
+  [self emit:@"console-message"
+      payload:@{
+        @"level" : level,
+        @"message" : text,
+        @"lineNumber" : [line isKindOfClass:NSNumber.class] ? line : @0,
+        @"sourceId" : [source isKindOfClass:NSString.class] ? source : @"",
+      }];
 }
 
 // One message from the page end. The content is JSON text: { kind, channel, args }
@@ -556,9 +617,17 @@ nacre::NativeObjectRef WebViewConstruct(id options) {
   if (partitionValue != nil && ![partitionValue isKindOfClass:NSString.class]) return {};
   NSString* partition = partitionValue ?: @"";
 
+  // Whether the page's own scripts run. Absent means they run. It only governs the page's scripts:
+  // what we inject (preload, console) and executeJavaScript are not affected
+  id javascript = prefs[@"javascript"];
+  if (javascript != nil && ![javascript isKindOfClass:NSNumber.class]) return {};
+
   WKWebViewConfiguration* config = [WKWebViewConfiguration new];
   // The partition name -> data store mapping is in NacreWebSession.mm; Session uses the same one
   config.websiteDataStore = WebStoreForPartition(partition);
+  if (javascript != nil) {
+    config.defaultWebpagePreferences.allowsContentJavaScript = [javascript boolValue];
+  }
   WKWebView* webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];
   NacreWebContents* contents = [[NacreWebContents alloc] initWithWebView:webView];
   contents.partition = partition;
@@ -566,6 +635,9 @@ nacre::NativeObjectRef WebViewConstruct(id options) {
   id preloadScript = prefs[@"preloadScript"];
   if (preloadScript != nil && ![preloadScript isKindOfClass:NSString.class]) return {};
   if ([preloadScript length] > 0) [contents installPreloadScript:preloadScript];
+  id consoleScript = prefs[@"consoleScript"];
+  if (consoleScript != nil && ![consoleScript isKindOfClass:NSString.class]) return {};
+  if ([consoleScript length] > 0) [contents installConsoleScript:consoleScript];
   NacreWebView* view = [[NacreWebView alloc] initWithContents:contents];
   return {(void*)CFAutorelease(CFBridgingRetain(view)), "WebView"};
 }
@@ -705,6 +777,24 @@ static NSURL* ReadAccessRootFor(NSURL* fileURL) {
   return fileURL.URLByDeletingLastPathComponent;
 }
 
+// The part of a data: address before the comma:
+// data:[<type>][;charset=<encoding>][;base64],<content>.
+// Only the type and encoding are taken; the content is decoded by the system (both base64 and
+// percent-encoding)
+static bool DataURLHeader(NSURL* url, NSString** mime, NSString** charset) {
+  NSString* text = url.absoluteString;
+  NSRange comma = [text rangeOfString:@","];
+  if (![text.lowercaseString hasPrefix:@"data:"] || comma.location == NSNotFound) return false;
+  NSString* header = [text substringWithRange:NSMakeRange(5, comma.location - 5)];
+  NSArray<NSString*>* parts = [header componentsSeparatedByString:@";"];
+  NSString* type = [parts.firstObject stringByRemovingPercentEncoding] ?: @"";
+  if (type.length > 0) *mime = type;
+  for (NSString* part in parts) {
+    if ([part.lowercaseString hasPrefix:@"charset="]) *charset = [part substringFromIndex:8];
+  }
+  return true;
+}
+
 // loadURL / loadFile: a one-off request-response, so a Promise. Resolved when loading completes;
 // rejected on failure, when stopped, or when superseded by another navigation
 bool WebViewCallAsync(id object, const std::string& name, const std::string& argsJSON,
@@ -767,12 +857,42 @@ bool WebViewCallAsync(id object, const std::string& name, const std::string& arg
     }
   }
 
-  // A file: address, whichever entry point it comes from, goes through the dedicated local-file
-  // loading API, which carries "which directory may be read". Loading a local file with plain
-  // loadRequest: cannot read the other files the page references on a real device
-  WKNavigation* navigation =
-      url.isFileURL ? [webView loadFileURL:url allowingReadAccessToURL:ReadAccessRootFor(url)]
-                    : [webView loadRequest:[NSURLRequest requestWithURL:url]];
+  // loadURL(url, { baseURLForDataURL }): following Electron, it only applies to data: addresses.
+  // The data: address is decoded and handed to loadData: with a baseURL, against which relative
+  // paths in the page are resolved
+  NSURL* baseURL = nil;
+  id baseValue = (name == "loadURL" && values.count > 1) ? values[1] : nil;
+  if ([baseValue isKindOfClass:NSString.class]) {
+    baseURL = [NSURL URLWithString:baseValue];
+    if (baseURL == nil || baseURL.scheme.length == 0) {
+      RejectLoad(done, @"TypeError",
+                 @"loadURL: baseURLForDataURL must be an absolute URL, like https://example.com/", 0,
+                 @"");
+      return true;
+    }
+  }
+  WKNavigation* navigation = nil;
+  if (baseURL != nil && [url.scheme caseInsensitiveCompare:@"data"] == NSOrderedSame) {
+    NSString* mime = @"text/plain";
+    NSString* charset = @"utf-8";
+    if (!DataURLHeader(url, &mime, &charset)) {
+      RejectLoad(done, @"TypeError", @"loadURL: invalid data: URL", 0, @"");
+      return true;
+    }
+    NSData* body = [NSData dataWithContentsOfURL:url];
+    if (body == nil) {
+      RejectLoad(done, @"TypeError", @"loadURL: invalid data: URL", 0, @"");
+      return true;
+    }
+    navigation = [webView loadData:body MIMEType:mime characterEncodingName:charset baseURL:baseURL];
+  } else {
+    // A file: address, whichever entry point it comes from, goes through the dedicated local-file
+    // loading API, which carries "which directory may be read". Loading a local file with plain
+    // loadRequest: cannot read the other files the page references on a real device
+    navigation =
+        url.isFileURL ? [webView loadFileURL:url allowingReadAccessToURL:ReadAccessRootFor(url)]
+                      : [webView loadRequest:[NSURLRequest requestWithURL:url]];
+  }
   if (navigation == nil) {
     RejectLoad(done, @"Error", @"the page refused to start loading", 0, @"");
     return true;

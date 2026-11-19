@@ -72,6 +72,7 @@ import { stepLifetime } from './steps/lifetime.js';
 import { stepContainers } from './steps/containers.js';
 import { stepTraits } from './steps/traits.js';
 import { stepWebView } from './steps/webview.js';
+import { stepWebAdditions } from './steps/web-additions.js';
 import { stepValueControls } from './steps/value-controls.js';
 import { stepIndicators } from './steps/indicators.js';
 import { stepSystemControls } from './steps/system-controls.js';
@@ -292,6 +293,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepOpenURL', () => stepOpenURL(ctx)],
     ['stepFetchStream', () => stepFetchStream(ctx)],
     ['stepNativeModules', () => stepNativeModules(ctx)],
+    ['stepWebAdditions', () => stepWebAdditions(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main

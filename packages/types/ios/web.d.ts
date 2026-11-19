@@ -15,6 +15,7 @@ type WebContentsEventType =
   | 'page-title-updated'
   | 'ipc-message'
   | 'preload-error'
+  | 'console-message'
   | 'render-process-gone'
   | 'destroyed';
 
@@ -39,6 +40,11 @@ interface WebPreferences {
    * If the file cannot be read or has a syntax error, `new WebView` throws right away.
    */
   preload?: string;
+  /**
+   * Whether the page's own scripts run. Defaults to `true`. When `false`, neither `<script>` nor
+   * `javascript:` URLs execute; the preload script and `executeJavaScript()` still work.
+   */
+  javascript?: boolean;
 }
 
 /**
@@ -164,6 +170,25 @@ interface WebContentsPageTitleUpdatedEvent extends Event {
   readonly title: string;
 }
 
+/**
+ * The `console-message` event: the page called a `console` method, or an exception went uncaught.
+ */
+interface WebContentsConsoleMessageEvent extends Event {
+  /**
+   * `'info'` (`log`, `info`), `'warning'`, `'error'` (including uncaught exceptions), `'debug'`.
+   */
+  readonly level: 'info' | 'warning' | 'error' | 'debug';
+  /** The arguments joined with spaces. */
+  readonly message: string;
+  /** The line it was called on. 0 when unavailable. */
+  readonly lineNumber: number;
+  /**
+   * The file it was called from: a script file or the page's address. An empty string when
+   * unavailable.
+   */
+  readonly sourceId: string;
+}
+
 /** The event object for each event name. `addEventListener` types the callback's argument by it. */
 interface WebContentsEventMap {
   'will-navigate': WebContentsWillNavigateEvent;
@@ -175,6 +200,7 @@ interface WebContentsEventMap {
   'page-title-updated': WebContentsPageTitleUpdatedEvent;
   'ipc-message': WebContentsIpcMessageEvent;
   'preload-error': WebContentsPreloadErrorEvent;
+  'console-message': WebContentsConsoleMessageEvent;
   'render-process-gone': Event;
   'destroyed': Event;
 }
@@ -230,7 +256,7 @@ declare class WebContents extends NSObject {
    * You may also skip awaiting this Promise and only listen to events: a failure does not
    * additionally report an unhandled rejection.
    */
-  loadURL(url: string): Promise<void>;
+  loadURL(url: string, options?: { baseURLForDataURL?: string }): Promise<void>;
   /**
    * Load a local web page file.
    *
