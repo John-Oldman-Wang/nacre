@@ -32,6 +32,12 @@ for f in files:
             continue
         if frag and frag not in anchors(target):
             bad.append(f'{f}: anchor not found → {href}')
+        # The site publishes only docs/api, docs/guides and the home page. Links from them to pages
+        # not on the site are broken links on the site
+        published = lambda q: q.parts[:2] in (('docs', 'api'), ('docs', 'guides')) or q.as_posix() == 'docs/index.md'
+        rel = pathlib.Path(f)
+        if published(rel) and not published(target.relative_to(pathlib.Path('.').resolve())) and target.suffix == '.md':
+            bad.append(f'{f}: links to a page that is not published on the site → {href}')
 if bad:
     print(f'Link check: {len(bad)} problem(s)\n')
     for b in bad: print('  ✗', b)
