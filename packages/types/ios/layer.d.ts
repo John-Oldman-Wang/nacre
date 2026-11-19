@@ -89,8 +89,8 @@ declare class CALayer extends NSObject {
    * to 3.
    *
    * Measured: `view.layer` is **also 1** when the scene connects, so it cannot stand in for the
-   * screen's scale; and neither `UIScreen` nor `UITraitCollection.displayScale` is exposed yet, so
-   * for now 3 has to be hard-coded in JS.
+   * screen's scale. Read the screen's scale from `view.traitCollection.displayScale` or
+   * `scene.screen.scale`.
    */
   contentsScale: number;
   /**
@@ -100,7 +100,7 @@ declare class CALayer extends NSObject {
   get backgroundColor(): string | null;
   set backgroundColor(value: ColorValue | null);
 
-  // ---- Rounded corners ----
+  // ---- Corners ----
   /**
    * Corner radius. Rounds only the background; to round the content as well, also set
    * `view.clipsToBounds = true`.
