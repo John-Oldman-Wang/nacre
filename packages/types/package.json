@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/types",
-  "version": "0.0.1-beta.1",
+  "version": "0.0.1",
   "description": "TypeScript type definitions for the Nacre runtime",
   "license": "FSL-1.1-MIT",
   "repository": {

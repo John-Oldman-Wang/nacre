@@ -1,42 +1,48 @@
 # `@nacrejs/photos`
 
-Nacre's photo library capability: picking images from the photo library and saving images to it. **`PHPickerViewController`, `PHPhotoLibrary` and the related classes exist only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: picking images from the photo library and saving images to it. It provides `PHPickerViewController`, `PHPhotoLibrary` and the classes around them. The app has it only if the project installs this package.
 
+[Documentation](https://john-oldman-wang.github.io/nacre/api/photos) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/photos)
+
+Picking images needs no permission, but the usage description is required as soon as the package is installed.
+
+## Install
+
+In a Nacre project, three steps.
+
+**1. Install the package.**
+
+```bash
+npm install @nacrejs/photos
 ```
-packages/photos/
-├─ index.d.ts                types: six classes, five enums, and the data events carry
-├─ nacre-ios.json            manifest: this is a capability package, the name of its framework, and which Info.plist key the project must write
-└─ NacrePhotos.xcframework/  the prebuilt framework (a build product, not committed)
+
+**2. Bring in its types at the top of the entry file.**
+
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/photos" />
 ```
 
-The source isn't here but in `ios/Capabilities/Photos/`, the same relationship as between `ios/` and `packages/ios/`: `ios/` holds the source, `packages/` holds what ships.
-
-## Usage
-
-See the [API reference](../../docs/api/photos.md). Install it, add one type reference line, write a usage description for saving images in `nacre.config.json`, and it's ready to use.
-
-## What the project must write
-
-The manifest declares one requirement:
+**3. Write its usage description in `nacre.config.json`.**
 
 ```json
-"requires": { "infoPlist": ["NSPhotoLibraryAddUsageDescription"] }
+{
+  "ios": {
+    "infoPlist": {
+      "NSPhotoLibraryAddUsageDescription": "Used to save images to your photo library"
+    }
+  }
+}
 ```
 
-This is the sentence the user sees in the system permission prompt when an image is saved. Only the person writing the app can write it, so the package doesn't ship the text; the project writes it in `ios.infoPlist` in `nacre.config.json`. If it's missing, generating the project fails with an error that names this package and this key. For how to write it, see [Configuring the app](../../docs/guides/project-config.md#写权限文案).
+`NSPhotoLibraryAddUsageDescription` is the sentence iOS shows the user when the app first asks to add images to the photo library. Only you can write it, so the package doesn't ship one. If it's missing, `nacre generate` stops with an error that names the key. See [Writing usage descriptions](https://john-oldman-wang.github.io/nacre/guides/project-config#writing-usage-descriptions).
 
-Picking images needs no permission. But installing this package still requires the sentence: the App Store upload check looks at whether the binary contains photo library symbols, not at whether the code uses them.
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof PHPickerViewController !== 'undefined'` is `true`.
 
-## When it isn't installed
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-| | |
-| --- | --- |
-| Generated project | `NacrePhotos.framework` isn't embedded; the build product doesn't contain it and doesn't link PhotosUI or Photos |
-| Runtime | The six classes, such as `PHPickerViewController` and `PHPhotoLibrary`, aren't on the global object (`typeof PHPickerViewController` is `'undefined'`) |
-| Type checking | `new PHPickerConfiguration()` reports `Cannot find name 'PHPickerConfiguration'` |
+For how to use it, see [Photo library](https://john-oldman-wang.github.io/nacre/api/photos). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
 
-All three agree.
+## License
 
-## Why it doesn't reference `@nacrejs/types` itself
-
-For the same reason as `@nacrejs/keychain`: `NSObject`, `UIViewController` and `UIImage`, which `index.d.ts` uses, are global types declared by `@nacrejs/types`, and an entry file that uses Nacre already references it. With a triple-slash reference here as well, TypeScript can't find it when the package is linked in with `file:` or a workspace (`TS2688`). The relationship between the two packages is stated in `peerDependencies`.
+FSL-1.1-MIT, see `LICENSE.md`.

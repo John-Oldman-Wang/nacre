@@ -70,6 +70,10 @@ jobs:
         with:
           node-version: 24
           registry-url: 'https://registry.npmjs.org'
+      # Which npm ships with Node 24 is not up to us; rather than bet on it being at least 11.5.1,
+      # install the latest 11. Do not follow to 12: a major upgrade is our own decision
+      - name: Upgrade npm
+        run: npm install -g npm@11
       # Uses the Xcode 26 that GitHub installs in full by default (currently 26.6), with the version
       # hard-coded; change it here to switch versions. Not the oldest supported 26.0: on this runner
       # the iOS platform components for 26.0 are not always installed, and the same 26.0 built once

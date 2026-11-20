@@ -1,32 +1,46 @@
 # `@nacrejs/core-location`
 
-Nacre's location capability: the location while the app is in use. **`CLLocationManager` exists only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: the device location while the app is in use. It provides `CLLocationManager` and `CLLocation`. The app has it only if the project installs this package.
 
+[Documentation](https://john-oldman-wang.github.io/nacre/api/cl-location-manager) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/cl-location-manager)
+
+## Install
+
+In a Nacre project, three steps.
+
+**1. Install the package.**
+
+```bash
+npm install @nacrejs/core-location
 ```
-packages/core-location/
-├─ index.d.ts                       types: CLLocationManager, CLLocation, CLLocationCoordinate2D
-├─ nacre-ios.json                   manifest: this is a capability package, the name of its framework, and which key the project must write
-└─ NacreCoreLocation.xcframework/   the prebuilt framework (a build product, not committed)
+
+**2. Bring in its types at the top of the entry file.**
+
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/core-location" />
 ```
 
-The source isn't here but in `ios/Capabilities/CoreLocation/`: `ios/` holds the source, `packages/` holds what ships.
+**3. Write its usage description in `nacre.config.json`.**
 
-## Usage
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSLocationWhenInUseUsageDescription": "Used to show stores near you"
+    }
+  }
+}
+```
 
-See the [API reference](../../docs/api/cl-location-manager.md). Three steps:
+`NSLocationWhenInUseUsageDescription` is the sentence iOS shows the user when the app asks for location access. Only you can write it, so the package doesn't ship one. If it's missing, `nacre generate` stops with an error that names the key. See [Writing usage descriptions](https://john-oldman-wang.github.io/nacre/guides/project-config#writing-usage-descriptions).
 
-1. Install this package.
-2. Write `NSLocationWhenInUseUsageDescription` in `ios.infoPlist` in `nacre.config.json`: the system shows this sentence in the prompt that asks the user for location access. If it's missing, generating the project fails with an error.
-3. Add the line `/// <reference types="@nacrejs/core-location" />` at the top of the entry file.
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof CLLocationManager !== 'undefined'` is `true`.
 
-## Why it is a package
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-An app that uses location must write a user-facing sentence in its own Info.plist. Apple's upload check scans the symbols in the binary: if location were in the core, every app using Nacre would have to write this sentence, even if it didn't use location.
+For how to use it, see [Location](https://john-oldman-wang.github.io/nacre/api/cl-location-manager). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
 
-## When it isn't installed
+## License
 
-| | |
-| --- | --- |
-| Generated project | `NacreCoreLocation.framework` isn't embedded; the build product doesn't contain it and doesn't link CoreLocation |
-| Runtime | There is no global `CLLocationManager`, `CLLocation` or `CLLocationCoordinate2D` |
-| Type checking | `new CLLocationManager()` reports `Cannot find name 'CLLocationManager'` |
+FSL-1.1-MIT, see `LICENSE.md`.

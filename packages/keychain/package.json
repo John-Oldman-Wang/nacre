@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/keychain",
-  "version": "0.0.1-beta.1",
+  "version": "0.0.1",
   "description": "Keychain for Nacre: secure storage for tokens and passwords. Installing it adds application.keychain",
   "license": "FSL-1.1-MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "NacreKeychain.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.1-beta.1",
-    "@nacrejs/types": "0.0.1-beta.1"
+    "@nacrejs/ios": "0.0.1",
+    "@nacrejs/types": "0.0.1"
   },
   "publishConfig": {
     "access": "public",

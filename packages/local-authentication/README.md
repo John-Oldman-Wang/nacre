@@ -1,32 +1,46 @@
 # `@nacrejs/local-authentication`
 
-Nacre's Face ID / Touch ID authentication: the global `LAContext` class. **It exists only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: Face ID and Touch ID authentication. It provides `LAContext`. The app has it only if the project installs this package.
 
-```
-packages/local-authentication/
-├─ index.d.ts                             types: LAContext, LAPolicy, LABiometryType, LAError
-├─ nacre-ios.json                         manifest: this is a capability package, the name of its framework, and which keys the project must write
-└─ NacreLocalAuthentication.xcframework/  the prebuilt framework (a build product, not committed)
-```
+[Documentation](https://john-oldman-wang.github.io/nacre/api/la-context) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/la-context)
 
-The source is in `ios/Capabilities/LocalAuthentication/`.
+## Install
 
-## Usage
+In a Nacre project, three steps.
 
-See the [API reference](../../docs/api/la-context.md). Three steps: install this package; write `NSFaceIDUsageDescription` in `ios.infoPlist` in `nacre.config.json`; add one type reference line at the top of the entry file.
+**1. Install the package.**
 
-## What it requires from the project
-
-The manifest declares `requires.infoPlist: ["NSFaceIDUsageDescription"]`. This is the sentence in the system prompt the first time Face ID is used. Only the person writing the app can write it, so the package doesn't ship the text; it only states the requirement. If the package is installed and the key is missing, generating `ios/` fails with an error and stops:
-
-```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+```bash
+npm install @nacrejs/local-authentication
 ```
 
-## When it isn't installed
+**2. Bring in its types at the top of the entry file.**
 
-| | |
-| --- | --- |
-| Generated project | `NacreLocalAuthentication.framework` isn't embedded, and the app binary doesn't link the system LocalAuthentication framework |
-| Runtime | `typeof LAContext` is `'undefined'` |
-| Type checking | `new LAContext()` reports `Cannot find name 'LAContext'` |
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/local-authentication" />
+```
+
+**3. Write its usage description in `nacre.config.json`.**
+
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSFaceIDUsageDescription": "Used to unlock your account"
+    }
+  }
+}
+```
+
+`NSFaceIDUsageDescription` is the sentence iOS shows the user when the app uses Face ID for the first time. Only you can write it, so the package doesn't ship one. If it's missing, `nacre generate` stops with an error that names the key. See [Writing usage descriptions](https://john-oldman-wang.github.io/nacre/guides/project-config#writing-usage-descriptions).
+
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof LAContext !== 'undefined'` is `true`.
+
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
+
+For how to use it, see [`LAContext`](https://john-oldman-wang.github.io/nacre/api/la-context). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
+
+## License
+
+FSL-1.1-MIT, see `LICENSE.md`.

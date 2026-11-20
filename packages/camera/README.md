@@ -1,32 +1,46 @@
 # `@nacrejs/camera`
 
-Nacre's camera capability: taking a photo with the system camera interface. **`UIImagePickerController` exists only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: taking a photo with the system camera interface. It provides `UIImagePickerController`. The app has it only if the project installs this package.
 
+[Documentation](https://john-oldman-wang.github.io/nacre/api/ui-image-picker-controller) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/ui-image-picker-controller)
+
+## Install
+
+In a Nacre project, three steps.
+
+**1. Install the package.**
+
+```bash
+npm install @nacrejs/camera
 ```
-packages/camera/
-├─ index.d.ts                types: UIImagePickerController, three enums, and the data events carry
-├─ nacre-ios.json            manifest: this is a capability package, the name of its framework, and which key it requires the project to write
-└─ NacreCamera.xcframework/  the prebuilt framework (a build product, not committed)
+
+**2. Bring in its types at the top of the entry file.**
+
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/camera" />
 ```
 
-The source isn't here but in `ios/Capabilities/Camera/`: `ios/` holds the source, `packages/` holds what ships.
+**3. Write its usage description in `nacre.config.json`.**
 
-## Usage
+```json
+{
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Used to take a profile photo"
+    }
+  }
+}
+```
 
-See the [API reference](../../docs/api/ui-image-picker-controller.md). Three steps: install this package; write `NSCameraUsageDescription` in `ios.infoPlist` in `nacre.config.json`; add one type reference line at the top of the entry file.
+`NSCameraUsageDescription` is the sentence iOS shows the user when the app asks for camera access. Only you can write it, so the package doesn't ship one. If it's missing, `nacre generate` stops with an error that names the key. See [Writing usage descriptions](https://john-oldman-wang.github.io/nacre/guides/project-config#writing-usage-descriptions).
 
-## What it requires from the project
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof UIImagePickerController !== 'undefined'` is `true`.
 
-The manifest declares `requires.infoPlist: ["NSCameraUsageDescription"]`. This is the sentence shown when the system first asks the user for camera access. Only the person writing the app can write it, so the package doesn't ship the text. If this package is installed and the key is missing, generating the project fails with an error that names this package and this key.
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-## When it isn't installed
+For how to use it, see [Taking photos](https://john-oldman-wang.github.io/nacre/api/ui-image-picker-controller). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
 
-| | |
-| --- | --- |
-| Generated project | `NacreCamera.framework` isn't embedded and the build product doesn't contain it; Info.plist doesn't need the camera sentence either |
-| Runtime | There is no global `UIImagePickerController` class |
-| Type checking | `UIImagePickerController` reports `Cannot find name` |
+## License
 
-## Taking photos only
-
-Picking from the photo library is a separate package (`@nacrejs/photos`); recording video, scanning codes and drawing your own viewfinder aren't available yet. See "Not possible yet" in the API reference.
+FSL-1.1-MIT, see `LICENSE.md`.

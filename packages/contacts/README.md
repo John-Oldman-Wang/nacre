@@ -1,30 +1,34 @@
 # `@nacrejs/contacts`
 
-Nacre's contact picker: lets the user pick contacts from their address book. **The `CNContactPickerViewController` family of classes exists only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: letting the user pick contacts with the system contact picker. It provides `CNContactPickerViewController` and `CNContact`. The app has it only if the project installs this package.
 
-It uses the system picker. The picker runs in the system's own process, and the app only gets the contacts the user picks, so **no contacts permission is needed**: a project that installs this package doesn't write a usage description in `nacre.config.json`, and `requires.infoPlist` in the manifest is empty.
+[Documentation](https://john-oldman-wang.github.io/nacre/api/contacts) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/contacts)
 
+The system picker gives the app only the contacts the user picks, so no contacts permission is needed.
+
+## Install
+
+In a Nacre project, two steps.
+
+**1. Install the package.**
+
+```bash
+npm install @nacrejs/contacts
 ```
-packages/contacts/
-├─ index.d.ts                  types: the picker, the read-only contact values, and name formatting
-├─ nacre-ios.json              manifest: this is a capability package, the name of its framework, and that it requires no keys from the project
-└─ NacreContacts.xcframework/  the prebuilt framework (a build product, not committed)
+
+**2. Bring in its types at the top of the entry file.**
+
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/contacts" />
 ```
 
-The source isn't here but in `ios/Capabilities/Contacts/`. `ios/` holds the source, `packages/` holds what ships.
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof CNContactPickerViewController !== 'undefined'` is `true`.
 
-## Usage
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-See the [API reference](../../docs/api/contacts.md). Install it, add one type reference line, and it's ready to use.
+For how to use it, see [Contact picker](https://john-oldman-wang.github.io/nacre/api/contacts). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
 
-## What this package doesn't do
+## License
 
-Reading the whole address book, creating and editing contacts, and change notifications for the address book. All three need `CNContactStore`, and using it requires the project to write `NSContactsUsageDescription`, while the point of this package is to need no permission.
-
-## When it isn't installed
-
-| | |
-| --- | --- |
-| Generated project | `NacreContacts.framework` isn't embedded; the build product doesn't contain it and doesn't link the system Contacts or ContactsUI |
-| Runtime | There are no global classes such as `CNContactPickerViewController` or `CNContact` |
-| Type checking | Using these classes reports `Cannot find name` |
+FSL-1.1-MIT, see `LICENSE.md`.

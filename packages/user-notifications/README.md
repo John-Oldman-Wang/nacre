@@ -1,35 +1,34 @@
 # `@nacrejs/user-notifications`
 
-Nacre's notification capability: sending local notifications, plus events when a notification arrives while the app is in the foreground and when the user taps a notification. **`UNUserNotificationCenter` exists only when this package is installed.**
+A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: local notifications, and events when a notification arrives or is tapped. It provides `UNUserNotificationCenter` and the classes around it. The app has it only if the project installs this package.
 
+[Documentation](https://john-oldman-wang.github.io/nacre/api/un-user-notification-center) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/un-user-notification-center)
+
+The permission prompt for notifications uses the system's own wording, so there is no usage description to write.
+
+## Install
+
+In a Nacre project, two steps.
+
+**1. Install the package.**
+
+```bash
+npm install @nacrejs/user-notifications
 ```
-packages/user-notifications/
-├─ index.d.ts                            types: UNUserNotificationCenter, and the content, trigger and request values
-├─ nacre-ios.json                        manifest: this is a capability package, and the name of its framework
-└─ NacreUserNotifications.xcframework/   the prebuilt framework (a build product, not committed)
+
+**2. Bring in its types at the top of the entry file.**
+
+```js
+/// <reference types="@nacrejs/types" />
+/// <reference types="@nacrejs/user-notifications" />
 ```
 
-The source isn't here but in `ios/Capabilities/UserNotifications/`: `ios/` holds the source, `packages/` holds what ships.
+**Effect**: after you regenerate `ios/` and rebuild, the app includes this capability, and `typeof UNUserNotificationCenter !== 'undefined'` is `true`.
 
-## Usage
+Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-See the [API reference](../../docs/api/un-user-notification-center.md). Two steps:
+For how to use it, see [Notifications](https://john-oldman-wang.github.io/nacre/api/un-user-notification-center). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
 
-1. Install this package.
-2. Add the line `/// <reference types="@nacrejs/user-notifications" />` at the top of the entry file.
+## License
 
-No usage description goes in `nacre.config.json`: the prompt that asks the user to allow notifications uses the system's own wording.
-
-## Why it is a package
-
-It needs no usage description and no entitlement. It is a separate package because as soon as it is loaded, it installs itself as the notification center's delegate: the system requires the delegate to be in place before the app finishes launching, otherwise the tap that launches the app from a notification is never received. The whole process has only one such slot, and an app that doesn't send notifications shouldn't occupy it.
-
-When other native code in the app has already installed a notification center delegate, this package doesn't replace it: every callback is forwarded to it as is.
-
-## When it isn't installed
-
-| | |
-| --- | --- |
-| Generated project | `NacreUserNotifications.framework` isn't embedded; the build product doesn't contain it, and nothing touches the notification center's delegate |
-| Runtime | The `UNUserNotificationCenter`, `UNMutableNotificationContent`, `UNNotificationRequest` family of classes isn't on the global object |
-| Type checking | `UNUserNotificationCenter.currentNotificationCenter()` reports `Cannot find name 'UNUserNotificationCenter'` |
+FSL-1.1-MIT, see `LICENSE.md`.
