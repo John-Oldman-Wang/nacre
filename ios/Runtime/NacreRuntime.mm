@@ -1323,16 +1323,17 @@ nacre::NativeObjectRef CreateBlob(
     UINavigationController* nav = (UINavigationController*)object;
     NSString* name = @(type.c_str());
     // The two names starting with @ are subscribed by the runtime itself and are not in the public
-    // event name table.
-    // @dismissed concerns "the page being presented modally"; a navigation controller can be
-    // presented too, so it is not handled here but falls through to the modal branch
+    // event name table. The three modal ones (and the runtime's own @dismissed) concern "the page
+    // being presented modally"; a navigation controller can be presented too, so they are not
+    // handled here but fall through to the modal branch
     const BOOL internalStack = [name isEqualToString:@"@stack"];
-    const BOOL internalDismissed = [name isEqualToString:@"@dismissed"];
-    if (!internalStack && !internalDismissed && !IsNavEventName(name)) {
+    const BOOL presentation =
+        [name isEqualToString:@"@dismissed"] || IsPresentationEventName(name);
+    if (!internalStack && !presentation && !IsNavEventName(name)) {
       return NacreSubscribed::UnknownEvent;
     }
     NacreNavDelegate* d = objc_getAssociatedObject(nav, kNacreNavDelegateKey);
-    if (internalDismissed) {
+    if (presentation) {
       // Hand it to the modal branch below
     } else if (on) {
       if (d == nil) {
@@ -1352,7 +1353,7 @@ nacre::NativeObjectRef CreateBlob(
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
       }
     }
-    if (!internalDismissed) return true;
+    if (!presentation) return true;
   }
   // Placed after UINavigationController: it is a subclass of UIViewController, so navigation events
   // are matched first and only the rest go to modal events

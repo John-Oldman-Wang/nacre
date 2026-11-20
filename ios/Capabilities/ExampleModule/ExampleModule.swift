@@ -163,6 +163,36 @@ private func makeExampleModule() -> NacreModule {
     background.asyncAfter(deadline: .now() + delay) { resolve(value) }
   }
 
+  // Walks through UIKit's sequence for "the user drags a sheet down to dismiss it": call the
+  // sheet's presentation delegate presentationControllerWillDismiss:, dismiss it (without
+  // animation), then call presentationControllerDidDismiss:. A real drag needs a finger; automated
+  // acceptance runs rely on this.
+  // Resolves with the class name of the dismissed page; null when no page is presented. A real
+  // module wouldn't have such a method
+  module.addAsyncMethod("simulateSheetSwipeDown") { _, resolve, _ in
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    var top = window?.rootViewController
+    while let next = top?.presentedViewController { top = next }
+    guard let page = top, let presenter = page.presentingViewController else {
+      resolve(nil)
+      return
+    }
+    let controller = page.presentationController
+    let delegate = controller?.delegate
+    if let controller = controller {
+      delegate?.presentationControllerWillDismiss?(controller)
+    }
+    presenter.dismiss(animated: false) {
+      if let controller = controller {
+        delegate?.presentationControllerDidDismiss?(controller)
+      }
+      resolve(NSStringFromClass(type(of: page)))
+    }
+  }
+
   module.addAsyncMethod("threads") { _, resolve, _ in
     let handlerOnMain = Thread.isMainThread
     background.async {

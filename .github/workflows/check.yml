@@ -78,6 +78,13 @@ jobs:
       # The check script was written on macOS and has never run on Linux, so it lives in this job
       - name: Three-way check
         run: bash ios/scripts/check-api.sh
+      # Extracting headers calls clang to read the SDK, so it also lives in this job. bindgen reads
+      # the handwritten type definitions with the typescript pinned by the acceptance suite, so
+      # install the acceptance suite's dependencies first
+      - name: bindgen tests
+        run: |
+          (cd acceptance && npm ci)
+          node --test ios/scripts/bindgen/test/*.test.mjs
       - name: Install XcodeGen
         run: brew install xcodegen
       - uses: actions/cache@v4

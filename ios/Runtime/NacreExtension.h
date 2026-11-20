@@ -35,6 +35,13 @@
 
 #include "NativeObjectRef.h"
 
+// Nullability: unmarked pointers below are all "never null"; the ones that may be null are marked
+// _Nullable one by one.
+// Once a header marks even one, the compiler requires all of them to be marked; with only a few
+// marked, every file including this header reports "missing nullability" for each one, more than
+// eight thousand warnings per build of the 8 capability packages
+NS_ASSUME_NONNULL_BEGIN
+
 // Hands an ObjC object over as the raw pointer in a NativeObjectRef **while keeping it alive
 // through the handover**.
 //
@@ -61,7 +68,7 @@
 // It **doesn't handle anything across turns**: when an object is only used on a later turn of the
 // main queue (deferred dispatch, asynchronous resolution), let the block capture the object itself
 // and create the ref inside the block; see emitEvent:from:className:then: in NacreRuntime.mm.
-static inline void* NacreKeep(id _Nullable object) {
+static inline void* _Nullable NacreKeep(id _Nullable object) {
   return object != nil ? (void*)CFAutorelease(CFBridgingRetain(object)) : nullptr;
 }
 
@@ -103,12 +110,12 @@ namespace nacre_bridge {
 // ---- JSON ----
 // Values crossing the bridge are all JSON text. Capabilities use this to decode the argsJSON they
 // receive
-id DecodeJSON(const std::string& json);
+id _Nullable DecodeJSON(const std::string& json);
 // The other direction: encodes a value as JSON text (the call channel's *out, the data events
 // carry). The top level may be a string, number or boolean; nil encodes as null; things JSON can't
 // represent (NSDate and the like) are first replaced with something it can, and anything that can't
 // be encoded gives "null" without throwing
-std::string EncodeJSON(id value);
+std::string EncodeJSON(id _Nullable value);
 
 // ---- Reading arguments: the native layer only accepts values of the exact type ----
 //
@@ -119,9 +126,9 @@ std::string EncodeJSON(id value);
 // Normal use never reaches these errors (the built-in scripts have already converted the values);
 // reaching one means the runtime itself missed a conversion, and the error points straight at which
 // property or method.
-bool RequireNumber(id value, NSString* what, std::string* error);    // a finite number, not a boolean
-bool RequireInteger(id value, NSString* what, std::string* error);   // the above + no fractional part
-bool RequireBool(id value, NSString* what, std::string* error);      // only true / false
+bool RequireNumber(id _Nullable value, NSString* what, std::string* error);    // a finite number, not a boolean
+bool RequireInteger(id _Nullable value, NSString* what, std::string* error);   // the above + no fractional part
+bool RequireBool(id _Nullable value, NSString* what, std::string* error);      // only true / false
 
 // The return value when reading an argument fails. Becomes the "empty value" of any return type;
 // for functions returning bool / BOOL it is true: their convention is "returning true means I
@@ -203,7 +210,7 @@ NSString* JoinEnumNames(NSDictionary<NSString*, NSNumber*>* table);
   NSString* NamesFor##FuncName(void);
 
 /// Error message for a wrong enum value, listing all the allowed values
-std::string EnumError(NSString* what, id given, NSString* choices);
+std::string EnumError(NSString* what, id _Nullable given, NSString* choices);
 // ---- Registering capability domains ----
 //
 // A hard-coded chain of ifs (one function per capability domain, asked in order "do you claim
@@ -243,12 +250,12 @@ void NacreRegisterBuiltinParts(Class anchor);
 // Scalars are in values (decoded from JSON, with null at object positions), and objects are in ptrs
 // at the same indices.
 struct NacreArgs {
-  NSArray* values;
-  const std::vector<void*>* ptrs;
-  id value(NSUInteger i) const {
+  NSArray* _Nullable values;
+  const std::vector<void*>* _Nullable ptrs;
+  id _Nullable value(NSUInteger i) const {
     return values != nil && i < values.count ? values[i] : nil;
   }
-  id object(size_t i) const {
+  id _Nullable object(size_t i) const {
     return ptrs != nullptr && i < ptrs->size() ? (__bridge id)(*ptrs)[i] : nil;
   }
 };
@@ -316,47 +323,47 @@ struct NacreSubscribed {
 };
 
 struct NacreDomain {
-  const char* name = nullptr;
+  const char* _Nullable name = nullptr;
   std::vector<Class> classes;
 
   // Properties
-  id (*read)(id object, NSString* key) = nullptr;
-  BOOL (*write)(id object, NSString* key, id value, std::string* error) = nullptr;
-  nacre::NativeObjectRef (*readObject)(id object, const std::string& name) = nullptr;
-  bool (*writeObject)(id object, const std::string& name, id value,
+  id _Nullable (*_Nullable read)(id object, NSString* key) = nullptr;
+  BOOL (*_Nullable write)(id object, NSString* key, id _Nullable value, std::string* error) = nullptr;
+  nacre::NativeObjectRef (*_Nullable readObject)(id object, const std::string& name) = nullptr;
+  bool (*_Nullable writeObject)(id object, const std::string& name, id _Nullable value,
                       std::string* error) = nullptr;
-  void (*readObjectArray)(id object, const std::string& name,
+  void (*_Nullable readObjectArray)(id object, const std::string& name,
                           std::vector<nacre::NativeObjectRef>& refs) = nullptr;
-  bool (*writeObjectArray)(id object, const std::string& name,
+  bool (*_Nullable writeObjectArray)(id object, const std::string& name,
                            const std::vector<void*>& values, std::string* error) = nullptr;
 
   // Methods. sel is the full ObjC selector
-  bool (*callVoid)(id object, const std::string& name) = nullptr;
-  bool (*call)(id object, NSString* sel, const NacreArgs& args, std::string* out,
+  bool (*_Nullable callVoid)(id object, const std::string& name) = nullptr;
+  bool (*_Nullable call)(id object, NSString* sel, const NacreArgs& args, std::string* out,
                std::string* error) = nullptr;
-  bool (*callObject)(id object, NSString* sel, const NacreArgs& args,
+  bool (*_Nullable callObject)(id object, NSString* sel, const NacreArgs& args,
                      nacre::NativeObjectRef* out, std::string* error) = nullptr;
-  bool (*callObjectArray)(id object, NSString* sel, const NacreArgs& args,
+  bool (*_Nullable callObjectArray)(id object, NSString* sel, const NacreArgs& args,
                           std::vector<nacre::NativeObjectRef>* out,
                           std::string* error) = nullptr;
-  bool (*callAsync)(id object, const std::string& name, const std::string& argsJSON,
+  bool (*_Nullable callAsync)(id object, const std::string& name, const std::string& argsJSON,
                     const std::vector<void*>& argPtrs, NacreAsyncDone done) = nullptr;
 
   // Class level
-  bool (*construct)(const std::string& className, const NacreArgs& args,
+  bool (*_Nullable construct)(const std::string& className, const NacreArgs& args,
                     nacre::NativeObjectRef* out, std::string* error) = nullptr;
-  bool (*classCall)(const std::string& className, NSString* sel, const NacreArgs& args,
+  bool (*_Nullable classCall)(const std::string& className, NSString* sel, const NacreArgs& args,
                     std::string* out, std::string* error) = nullptr;
-  bool (*classCallObject)(const std::string& className, NSString* sel,
+  bool (*_Nullable classCallObject)(const std::string& className, NSString* sel,
                           const NacreArgs& args, nacre::NativeObjectRef* out,
                           std::string* error) = nullptr;
-  nacre::NativeObjectRef (*classObject)(const std::string& className,
+  nacre::NativeObjectRef (*_Nullable classObject)(const std::string& className,
                                         const std::string& name) = nullptr;
 
   // Event subscription. on = YES when an event name gets its first listener on the JS side, NO when
   // the last one is removed.
   // Answers one of three; see NacreSubscribed
-  NacreSubscribed (*subscribe)(id object, NSString* type, BOOL on, std::string* error) = nullptr;
+  NacreSubscribed (*_Nullable subscribe)(id object, NSString* type, BOOL on, std::string* error) = nullptr;
 };
 void NacreRegisterDomain(const NacreDomain& domain);
 
@@ -367,9 +374,9 @@ void NacreRegisterDomain(const NacreDomain& domain);
 // native object.
 void NacreEmitEvent(id object, const char* className, NSString* type);
 void NacreEmitEventWithJSON(id object, const char* className, NSString* type,
-                            NSString* json);
+                            NSString* _Nullable json);
 void NacreEmitEventWithObject(id object, const char* className, NSString* type,
-                              id payload, const char* payloadClass);
+                              id _Nullable payload, const char* payloadClass);
 
 // ---- Synchronous callbacks: the system asks, JS answers on the spot ----
 //
@@ -389,7 +396,7 @@ void NacreEmitEventWithObject(id object, const char* className, NSString* type,
 // happens as usual.
 // json is the fields the event carries (the text of a JSON object); pass nil if there are none.
 BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
-                        NSString* json);
+                        NSString* _Nullable json);
 
 // "Notification on the spot": the system isn't waiting for an answer, but at this moment it is
 // doing something JS needs to follow along with. The first case is the keyboard: the system sends
@@ -397,7 +404,8 @@ BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
 // time move together with the keyboard; changed one turn later, the animation is already over
 // (measured on a real device). Dispatches a **not cancelable** event on the spot.
 // Main thread only; off the main thread, or with no engine, nothing is dispatched
-void NacreEmitEventNow(id object, const char* className, NSString* type, NSString* json);
+void NacreEmitEventNow(id object, const char* className, NSString* type,
+                       NSString* _Nullable json);
 
 // The "a piece of code run on the spot" kind (UIKit takes a block and runs it inside the call): the
 // JS side registers that code under a number (the built-in scripts' callWithBlock / registerBlock)
@@ -429,3 +437,5 @@ void NacreAddDelegatePart(id object, id part);
 void NacreRemoveDelegatePart(id object, id part);
 
 }  // namespace nacre_bridge
+
+NS_ASSUME_NONNULL_END
