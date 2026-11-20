@@ -205,6 +205,41 @@ test('quotes, backslashes and newlines in the text are escaped', () => {
                /"NSCameraUsageDescription" = "Pour \\"scanner\\"\\\\ici\\nsuite";/);
 });
 
+test('no orientations: portrait only', () => {
+  const out = generate({ ...BASE });
+  assert.equal(out.ok, true, out.stderr);
+  assert.match(out.yaml, /UISupportedInterfaceOrientations: .*UIInterfaceOrientationPortrait/);
+  assert.doesNotMatch(out.yaml, /UIInterfaceOrientationLandscape/);
+});
+
+test('ios.orientations: names as in JS, combined names expanded when written into Info.plist', () => {
+  const out = generate({ ...BASE, ios: { orientations: ['portrait', 'landscape'] } });
+  assert.equal(out.ok, true, out.stderr);
+  assert.equal(out.yaml.match(/UISupportedInterfaceOrientations/g).length, 1);
+  assert.match(out.yaml, /UIInterfaceOrientationPortrait/);
+  assert.match(out.yaml, /UIInterfaceOrientationLandscapeLeft/);
+  assert.match(out.yaml, /UIInterfaceOrientationLandscapeRight/);
+  assert.doesNotMatch(out.yaml, /UpsideDown/);
+});
+
+for (const [what, orientations, expected] of [
+  ['is not an array', 'portrait', /ios\.orientations must be a list/],
+  ['is an empty array', [], /at least one/],
+  ['has a misspelled name', ['sideways'], /"sideways".*portrait.*landscapeRight/s],
+]) {
+  test('ios.orientations ' + what + ': error', () => {
+    const out = generate({ ...BASE, ios: { orientations } });
+    assert.equal(out.ok, false);
+    assert.match(out.stderr, expected);
+  });
+}
+
+test('UISupportedInterfaceOrientations in ios.infoPlist: error, use ios.orientations instead', () => {
+  const out = generate({ ...BASE, ios: { infoPlist: { UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'] } } });
+  assert.equal(out.ok, false);
+  assert.match(out.stderr, /ios\.orientations/);
+});
+
 test('ios.infoPlist values that are not text are carried over as is: arrays, booleans, numbers, dictionaries', () => {
   const out = generate({
     ...BASE,

@@ -25,6 +25,9 @@ export function stepWindow(ctx) {
   console.log('  windowScene === scene =', lazy.windowScene === scene);
 
   const vc = new UIViewController();
+  // The acceptance app declares landscape (the page orientation step rotates the screen); the root
+  // page normally allows only portrait
+  vc.supportedInterfaceOrientations = ['portrait'];
   console.log('  new UIViewController() 成功, instanceof =', vc instanceof UIViewController);
   win.rootViewController = vc;
   console.log('  rootViewController 写入后读回是同一个 =', win.rootViewController === vc);

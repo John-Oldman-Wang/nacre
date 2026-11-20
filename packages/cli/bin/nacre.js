@@ -668,6 +668,7 @@ const RESERVED_INFO_KEYS = {
   CFBundleShortVersionString: 'version',
   CFBundleVersion: 'buildNumber',
   CFBundleURLTypes: 'ios.urlSchemes',
+  UISupportedInterfaceOrientations: 'ios.orientations',
   // The splash screen is configured by the generator: which of these two keys is used, when a color
   // or image is given, depends on what was given
   UILaunchScreen: 'launchScreen',
@@ -710,6 +711,39 @@ function readURLSchemes(ios) {
     seen.add(key);
   }
   return list;
+}
+
+// Orientations the app allows. Names are the same as a page's supportedInterfaceOrientations in JS,
+// including the three combined names; omitted means portrait only. A page's
+// supportedInterfaceOrientations narrows further within this range
+const ORIENTATIONS = {
+  portrait: ['UIInterfaceOrientationPortrait'],
+  portraitUpsideDown: ['UIInterfaceOrientationPortraitUpsideDown'],
+  landscapeLeft: ['UIInterfaceOrientationLandscapeLeft'],
+  landscapeRight: ['UIInterfaceOrientationLandscapeRight'],
+  landscape: ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
+  all: ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown',
+        'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'],
+  allButUpsideDown: ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft',
+                     'UIInterfaceOrientationLandscapeRight'],
+};
+const ORIENTATION_ORDER = ORIENTATIONS.all;
+
+function readOrientations(ios) {
+  const list = ios.orientations;
+  if (list === undefined) return ['UIInterfaceOrientationPortrait'];
+  const choices = Object.keys(ORIENTATIONS).join(', ');
+  if (!Array.isArray(list)) fail('ios.orientations must be a list of orientation names, e.g. ["portrait", "landscape"]');
+  if (list.length === 0) fail('ios.orientations needs at least one orientation; expected some of: ' + choices);
+  const chosen = new Set();
+  for (const name of list) {
+    const values = typeof name === 'string' ? ORIENTATIONS[name] : undefined;
+    if (values === undefined) {
+      fail('ios.orientations has no value ' + JSON.stringify(name) + '; expected one of: ' + choices);
+    }
+    for (const value of values) chosen.add(value);
+  }
+  return ORIENTATION_ORDER.filter((value) => chosen.has(value));
 }
 
 // Reads the config into the things generating the project needs:
@@ -792,6 +826,7 @@ function readProjectConfig(config, capabilities) {
   }
   // Custom schemes: one group, identified by the app's bundle id. Role is Editor: these schemes are
   // defined by this app (Viewer means "I can open schemes defined by others")
+  info.UISupportedInterfaceOrientations = readOrientations(ios);
   const urlSchemes = readURLSchemes(ios);
   if (urlSchemes.length > 0) {
     info.CFBundleURLTypes = [{
@@ -913,8 +948,6 @@ ${infoLines}${localizations}
         ${launch === null ? 'UILaunchScreen: {}'
                           : 'UILaunchStoryboardName: ' + JSON.stringify(LAUNCH_STORYBOARD)}
         UIApplicationSupportsIndirectInputEvents: true
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
           UISceneConfigurations:

@@ -81,6 +81,7 @@ import { stepNavigationAdditions } from './steps/navigation-additions.js';
 import { stepLocale } from './steps/locale.js';
 import { stepScreen } from './steps/screen.js';
 import { stepKeyboard } from './steps/keyboard.js';
+import { stepPageOverrides } from './steps/page-overrides.js';
 import { stepGestures } from './steps/gestures.js';
 import { stepAlerts } from './steps/alerts.js';
 import { stepEffects } from './steps/effects.js';
@@ -296,6 +297,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepNativeModules', () => stepNativeModules(ctx)],
     ['stepWebAdditions', () => stepWebAdditions(ctx)],
     ['stepKeyboard', () => stepKeyboard(ctx)],
+    ['stepPageOverrides', () => stepPageOverrides(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main
@@ -345,7 +347,14 @@ application.addEventListener('sceneconnect', (e) => {
     const pending = /** @type {any} */ (run(later[index][0], later[index][1]));
     const next = () => { setTimeout(() => runLater(index + 1), 0); };
     if (pending !== undefined && pending !== null && typeof pending.then === 'function') {
-      pending.then(next, next);
+      // An async step that throws halfway rejects its Promise: record a failure, like a synchronous
+      // step. With then(next, next) the rejection would be swallowed, and the assertions after that
+      // point in the step not running would go unnoticed
+      pending.then(next, (/** @type {unknown} */ err) => {
+        console.log('  ✗ 步骤 ' + later[index][0] + ' 中途抛了，它后面的断言没跑: ' +
+                    (err instanceof Error ? err.message : String(err)));
+        next();
+      });
     } else {
       next();
     }
