@@ -900,7 +900,12 @@ nacre::NativeObjectRef CreateBlob(
                   if (!strongSelf) return;
                   std::string eventType = type.UTF8String;
                   [strongSelf postToJS:^{
-                    if (*engine) (*engine)->EmitAppEvent(eventType);
+                    if (!*engine) return;
+                    (*engine)->EmitAppEvent(eventType);
+                    // Memory warning: JS listeners run first and drop their caches, then V8
+                    // collects, so objects the listeners just released are collected this time. The
+                    // other way round they would wait for the next GC
+                    if (eventType == "memorywarning") (*engine)->NotifyMemoryPressure();
                   }];
                 }];
     [self->_observers addObject:token];

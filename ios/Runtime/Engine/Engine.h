@@ -257,6 +257,11 @@ class Engine {
   // thread.
   void RunIdleTasks(double idle_time_in_seconds);
 
+  // The system says memory is low: have V8 free memory as soon as possible (it runs a full GC).
+  // iOS memory warnings have only one level, which maps to V8's kCritical. Call only on the JS
+  // thread.
+  void NotifyMemoryPressure();
+
   // Dispatches an app-level event to application in JS. Call only on the JS thread.
   // Silently ignored when the built-in script hasn't run yet.
   void EmitAppEvent(const std::string& type);

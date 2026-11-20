@@ -117,10 +117,6 @@ NACRE_ENUM_MAP(ImagePickerCameraFlashMode, UIImagePickerControllerCameraFlashMod
                @"auto": @(UIImagePickerControllerCameraFlashModeAuto),
                @"on": @(UIImagePickerControllerCameraFlashModeOn))
 
-static NSString* CameraEventNames(void) {
-  return [NSString stringWithFormat:@"%@ / %@", kNacreCameraCancelEvent, kNacreCameraFinishEvent];
-}
-
 // The four page appear / disappear events (the core's appearance domain). These four names are
 // passed through to it
 static BOOL IsAppearanceEventName(NSString* type) {

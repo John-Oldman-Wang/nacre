@@ -16,6 +16,7 @@
 import CryptoKit
 import Foundation
 import Nacre
+import UIKit
 
 // @objc(…) fixes the class's name in the ObjC runtime. Without it the name is prefixed with the
 // module name (NacreExampleModule.ExampleModuleProvider), and NSPrincipalClass would have to say
@@ -88,6 +89,16 @@ private func makeExampleModule() -> NacreModule {
   module.addMethod("argumentCount") { args in args.count }
   module.addMethod("typeOf") { args in typeName(args.first) }
   module.addMethod("isMainThread") { _ in Thread.isMainThread }
+
+  // Posts the system memory warning notification once, the same as Simulate Memory Warning in the
+  // simulator menu. The acceptance tests use it to test "after a memory warning the runtime has V8
+  // reclaim memory": this notification can't be triggered from the command line. A real module
+  // wouldn't have such a method
+  module.addMethod("simulateMemoryWarning") { _ in
+    NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification,
+                                    object: UIApplication.shared)
+    return nil
+  }
 
   module.addMethod("add") { args in
     // Wrong arguments are an error: return an NSError, and call() on the JS side throws it

@@ -82,6 +82,7 @@ import { stepLocale } from './steps/locale.js';
 import { stepScreen } from './steps/screen.js';
 import { stepKeyboard } from './steps/keyboard.js';
 import { stepPageOverrides } from './steps/page-overrides.js';
+import { stepMemoryPressure } from './steps/memory-pressure.js';
 import { stepGestures } from './steps/gestures.js';
 import { stepAlerts } from './steps/alerts.js';
 import { stepEffects } from './steps/effects.js';
@@ -298,6 +299,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepWebAdditions', () => stepWebAdditions(ctx)],
     ['stepKeyboard', () => stepKeyboard(ctx)],
     ['stepPageOverrides', () => stepPageOverrides(ctx)],
+    ['stepMemoryPressure', () => stepMemoryPressure(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main
