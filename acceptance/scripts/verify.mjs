@@ -12,7 +12,10 @@
 //                              must pass first)
 //   --mark-missing-optional    With the previous one: ones in the baseline that did not appear on
 //                              this run are marked "may be missing" instead of removed
-//   --no-baseline              Does not compare with the baseline (real devices, other simulators)
+//   --device                   Runs on the connected real device (ios/scripts/run-device.sh). Does
+//                              not compare with the baseline: the baseline was recorded on the
+//                              simulator, and some checks take different branches on a device
+//   --no-baseline              Does not compare with the baseline (other simulators)
 //   --timeout=<minutes>        How long to wait for the done marker, 25 by default
 //   --from-log=<file>          Does not launch the simulator, only judges an existing log
 //
@@ -22,8 +25,9 @@
 // as a failure too); the done marker does not arrive in time; the App exits early; the list of
 // assertions does not match the baseline.
 //
-// It does only three things: call ios/scripts/run-sim.sh, save the output, wait for the done
-// marker. How it is judged is in lib/report.mjs, which is pure functions with tests.
+// It does only three things: call ios/scripts/run-sim.sh (run-device.sh on a device), save the
+// output, wait for the done marker. How it is judged is in lib/report.mjs, which is pure functions
+// with tests.
 //
 // run-sim.sh picks the simulator; set NACRE_SIM=<UDID> to choose one. The baseline was recorded on
 // an iPhone Air; on another device the list differs, so use --no-baseline.
@@ -43,6 +47,7 @@ const baselinePath = join(project, 'baseline', 'simulator.txt');
 
 const options = {
   release: false,
+  device: false,
   runtime: 'source',
   updateBaseline: false,
   markMissingOptional: false,
@@ -53,6 +58,7 @@ const options = {
 };
 for (const arg of process.argv.slice(2)) {
   if (arg === '--release') options.release = true;
+  else if (arg === '--device') options.device = true;
   else if (arg.startsWith('--runtime=')) options.runtime = arg.slice('--runtime='.length);
   else if (arg === '--update-baseline') options.updateBaseline = true;
   else if (arg === '--mark-missing-optional') options.markMissingOptional = true;
@@ -68,6 +74,10 @@ if (!['source', 'framework'].includes(options.runtime)) {
 }
 if (!Number.isFinite(options.timeoutMinutes) || options.timeoutMinutes <= 0) {
   console.error('--timeout needs a number of minutes greater than 0');
+  process.exit(2);
+}
+if (options.device && options.updateBaseline) {
+  console.error('--device and --update-baseline cannot be used together: the baseline is recorded on the simulator');
   process.exit(2);
 }
 if (options.markMissingOptional && !options.updateBaseline) {
@@ -95,7 +105,7 @@ if (options.steps !== null) {
   steps = resolved.steps;
 }
 
-const label = (options.release ? 'release' : 'debug') +
+const label = (options.device ? 'device-' : '') + (options.release ? 'release' : 'debug') +
               (options.runtime === 'framework' ? '-framework' : '') +
               // A run of only some steps is saved separately, without overwriting the log and
               // result of the full run
@@ -111,7 +121,8 @@ const resultPath = join(outDir, 'verify-' + label + '.json');
  */
 function run() {
   return new Promise((done) => {
-    const args = ['ios/scripts/run-sim.sh', 'acceptance', '--runtime=' + options.runtime];
+    const script = options.device ? 'ios/scripts/run-device.sh' : 'ios/scripts/run-sim.sh';
+    const args = [script, 'acceptance', '--runtime=' + options.runtime];
     if (options.release) args.push('--release');
     writeFileSync(logPath, '');
     // detached: it gets its own process group, so that when it ends the xcodebuild and simctl
@@ -138,6 +149,9 @@ function run() {
       clearTimeout(deadline);
       clearInterval(progress);
       try { process.kill(-(/** @type {number} */ (child.pid)), 'SIGTERM'); } catch { /* already exited */ }
+      // The App on a real device needs no separate stop: --terminate-existing stops it when the
+      // next run launches
+      if (options.device) { done(exit); return; }
       // The App itself is still running in the simulator; stop it so the next run starts from a
       // clean state
       const bundleId = JSON.parse(readFileSync(join(project, 'nacre.config.json'), 'utf8')).bundleId;
@@ -185,7 +199,8 @@ function run() {
   });
 }
 
-console.log('Acceptance: ' + (options.release ? 'Release' : 'Debug') + ', runtime ' + options.runtime +
+console.log('Acceptance: ' + (options.device ? 'real device, ' : '') + (options.release ? 'Release' : 'Debug') +
+            ', runtime ' + options.runtime +
             (options.fromLog ? ' (judging an existing log only)' : ''));
 if (steps !== null) {
   console.log('Running only these steps: ' + steps.join(', ') + ' (plus the window-creation step and the top-level parts of the entry file; no baseline comparison)');
@@ -214,7 +229,7 @@ if (options.fromLog) {
 
 const parsed = parseLog(readFileSync(logPath, 'utf8'));
 const hasBaseline = existsSync(baselinePath);
-const useBaseline = !options.noBaseline && !options.updateBaseline && hasBaseline && steps === null;
+const useBaseline = !options.noBaseline && !options.device && !options.updateBaseline && hasBaseline && steps === null;
 const baseline = hasBaseline ? parseBaseline(readFileSync(baselinePath, 'utf8')) : null;
 const verdict = judge({ parsed, baseline: useBaseline ? baseline : null, exit, steps });
 
@@ -222,7 +237,7 @@ console.log('');
 console.log(parsed.passed + ' passed, ' + parsed.failed + ' failed, ' +
             parsed.unverified.length + ' unverified');
 for (const line of parsed.unverified) console.log('  ! ' + line.slice(0, 150));
-if (!options.noBaseline && !options.updateBaseline && !hasBaseline && steps === null) {
+if (!options.noBaseline && !options.device && !options.updateBaseline && !hasBaseline && steps === null) {
   console.log('no baseline yet (' + baselinePath + '); the assertion list was not compared in this run');
 }
 
@@ -255,6 +270,7 @@ writeFileSync(resultPath, JSON.stringify({
   ok: verdict.ok,
   exit,
   configuration: options.release ? 'Release' : 'Debug',
+  device: options.device,
   runtime: options.runtime,
   steps,
   passed: parsed.passed,
