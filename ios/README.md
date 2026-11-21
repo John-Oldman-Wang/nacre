@@ -2,7 +2,7 @@
 
 This directory is **the runtime itself**, the source of the deliverable `Nacre.xcframework`. There is no app here: the acceptance app is in [`acceptance/`](../acceptance/) and the examples are in `examples/`.
 
-For what the runtime can do and how to use it, see the [API reference](../docs/api/README.md).
+For what the runtime can do and how to use it, see the [API reference](../docs/en/api/README.md).
 
 ## Requirements
 
@@ -61,8 +61,9 @@ ios/
 │  ├─ NacreRuntime.h/.mm    runtime entry point: starts V8, wires things up, forwards events
 │  ├─ NacreExtension.h      interface for capability packages (private header)
 │  ├─ Bridge/               capability bindings, one .mm per capability area (internal)
-│  ├─ Engine/               pure C++, depends only on V8 (internal)
-│  └─ Builtin/parts/        built-in scripts, one part per capability area, bundled into the framework
+│  └─ Builtin/parts/        iOS built-in scripts, one part per capability area, bundled into the framework
+│                           (the engine and the Web-standard built-in scripts live in core/ at the
+│                           repository root, shared by both platforms, and are bundled into this framework too)
 ├─ Capabilities/            Capabilities split out of the core, each its own framework
 │  └─ Keychain/             source of NacreKeychain.framework: the .mm and its own Builtin/parts/
 ├─ Vendor/v8/               downloaded by fetch-v8.sh, not committed

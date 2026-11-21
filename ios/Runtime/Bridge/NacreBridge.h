@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "../Engine/Engine.h"
+#include "Engine.h"   // core/engine/, the engine shared by both platforms
 
 // The set meant for capability packages (NacreKeep, NacreAsyncResult, DecodeJSON, the enum macros,
 // the registration interface...) is in a header of its own, and the core takes them from there too.

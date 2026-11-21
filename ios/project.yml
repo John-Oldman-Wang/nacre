@@ -32,7 +32,12 @@ targets:
           - "NacreModule.h"
           - "PrivacyInfo.xcprivacy"
           - "NacreExtension.h"
-          - "Engine/NativeObjectRef.h"
+        headerVisibility: project
+      # Engine: pure C++ shared by both platforms, in core/engine/ at the repository root (Android
+      # builds it too)
+      - path: ../core/engine
+        excludes:
+          - "NativeObjectRef.h"
         headerVisibility: project
       - path: Runtime/Nacre.h
         headerVisibility: public
@@ -50,11 +55,17 @@ targets:
       - path: Runtime/NacreExtension.h
         headerVisibility: private
       # The struct NacreExtension.h uses. It is pure C++; the engine takes it from here too
-      - path: Runtime/Engine/NativeObjectRef.h
+      - path: ../core/engine/NativeObjectRef.h
         headerVisibility: private
       # Built-in scripts, run before main.js. Bundled into the framework's own bundle; the runtime
       # finds it with bundleForClass:
       - path: Runtime/Builtin
+        type: folder
+        buildPhase: resources
+      # Built-in scripts shared by both platforms (the Web-standard batch), which end up as parts/
+      # at the bundle root. The runtime merges them with Builtin/parts/ and runs them sorted by file
+      # name; order and names are the same as before the split
+      - path: ../core/builtin/parts
         type: folder
         buildPhase: resources
       # Privacy manifest. Apple requires it at the **root** of the framework bundle, and a
@@ -111,7 +122,7 @@ targets:
         CLANG_CXX_LANGUAGE_STANDARD: c++20
         CLANG_CXX_LIBRARY: libc++
         OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
-        HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/v8/include"]
+        HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/v8/include", "$(SRCROOT)/../core/engine"]
         # Pick the V8 static library per platform: Vendor/v8/lib/iphoneos or
         # Vendor/v8/lib/iphonesimulator
         LIBRARY_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/Vendor/v8/lib/$(PLATFORM_NAME)"]

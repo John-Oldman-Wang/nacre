@@ -10,7 +10,7 @@
 #include <mutex>
 #include <string>
 
-#include "Engine/Engine.h"
+#include "Engine.h"   // core/engine/
 
 #include "Bridge/NacreBridge.h"
 
@@ -763,11 +763,22 @@ nacre::NativeObjectRef CreateBlob(
       NSBundle* bundle = group[1];
       // **The order is set by file names** (00-, 01-…), so they must be sorted:
       // URLsForResourcesWithExtension: does not guarantee an order.
+      //
+      // The core's scripts live in two places: iOS's own in Builtin/parts/, and the shared ones
+      // (the repository's core/builtin/parts/, the Web-standard batch), which end up as parts/ at
+      // the bundle root. Both are merged and sorted together, so splitting them changed neither the
+      // execution order nor the script names
+      NSMutableArray<NSURL*>* found = [NSMutableArray array];
+      [found addObjectsFromArray:
+          [bundle URLsForResourcesWithExtension:@"js" subdirectory:@"Builtin/parts"] ?: @[]];
+      if (groups.firstObject == group) {
+        [found addObjectsFromArray:
+            [bundle URLsForResourcesWithExtension:@"js" subdirectory:@"parts"] ?: @[]];
+      }
       NSArray<NSURL*>* parts =
-          [[bundle URLsForResourcesWithExtension:@"js" subdirectory:@"Builtin/parts"]
-              sortedArrayUsingComparator:^NSComparisonResult(NSURL* a, NSURL* b) {
-                return [a.lastPathComponent compare:b.lastPathComponent];
-              }];
+          [found sortedArrayUsingComparator:^NSComparisonResult(NSURL* a, NSURL* b) {
+            return [a.lastPathComponent compare:b.lastPathComponent];
+          }];
       // Having no part at all is fatal too: without the core there is no API at all; a capability
       // package that registered but shipped no scripts is a packaging error, and half-installed is
       // harder to debug than not installed

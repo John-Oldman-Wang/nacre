@@ -351,7 +351,17 @@
   // It extends EventTarget: native objects firing events is the norm, so that goes into a base
   // class instead of each class inventing its own callbacks.
 
-  // What this part provides
+  // What this part provides to the others
+  // structuredClone (core's 28-web-globals) recognizes these names: they are pure JS classes
+  // without handles, so they have to be recognized by name and refused for cloning. The list is
+  // collected on the first clone, so classes defined by later parts and by capability packages
+  // (NSIndexPath, CLLocation and the like) are included
+  ctx.platformCloneClasses = [
+    'CGPoint', 'CGSize', 'CGRect', 'UIEdgeInsets', 'NSDirectionalEdgeInsets',
+    'CGAffineTransform', 'CAFrameRateRange', 'NSRange', 'NSIndexPath',
+    'CLLocationCoordinate2D', 'CLLocation',
+  ];
+
   Object.assign(ctx, {
     DIRECTIONAL_INSETS_FIELDS,
     FRAME_RATE_FIELDS,

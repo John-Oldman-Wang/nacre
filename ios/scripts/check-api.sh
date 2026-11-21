@@ -22,8 +22,11 @@ import re, sys, glob
 # The built-in script is split into several parts under Builtin/parts/ (each a function expression);
 # here they are concatenated in file-name order and read as one. All the regexes below rely on
 # indentation, and the indentation inside the parts is exactly as before the split (not a line of
-# the body changed).
-_part_files = sorted(glob.glob('ios/Runtime/Builtin/parts/*.js'))
+# the body changed). The batch shared by both platforms (Web standards) is in core/builtin/parts/ at
+# the repository root; the runtime merges the two places and runs them by file name, so they are
+# read here merged by file name too
+_part_files = sorted(glob.glob('ios/Runtime/Builtin/parts/*.js') + glob.glob('core/builtin/parts/*.js'),
+                     key=lambda f: f.rsplit('/', 1)[-1])
 if not _part_files:
     print('API three-way check: no parts under ios/Runtime/Builtin/parts/, check-api.sh needs updating')
     sys.exit(1)
@@ -874,7 +877,7 @@ elif not _all_provided or not _total_eager:
     complain('script', 'could not extract the names that parts pass to each other through ctx (%d put, %d read), '
                      'check-api.sh needs updating' % (len(_all_provided), _total_eager))
 else:
-    _short = lambda f: f.replace('ios/Runtime/Builtin/', '').replace('ios/Capabilities/', '').replace('/Builtin/parts/', '/')
+    _short = lambda f: f.replace('ios/Runtime/Builtin/', '').replace('core/builtin/', '').replace('ios/Capabilities/', '').replace('/Builtin/parts/', '/')
     for name, files in sorted(_all_provided.items()):
         if len(files) > 1:
             complain('ctx', f'{name} is put {len(files)} times: '

@@ -1,20 +1,15 @@
-// crypto, and putting the public names on globalThis
+// crypto (random numbers, UUID).
+//
+// The lines that put Event, EventTarget, application and the like on globalThis are not in this
+// file but in iOS's 25-globals.js, because they are defined by the platform. That file's name
+// sorts after this one, so they run after it
 //
 // This is one part of the built-in script: the whole file is one function expression; the runtime
 // compiles and runs the parts in file-name order and calls each function once with the shared ctx.
 (function (ctx) {
   'use strict';
 
-  const {
-    Application,
-    ErrorEvent,
-    Event,
-    EventTarget,
-    PromiseRejectionEvent,
-    application,
-    define,
-    native,
-  } = ctx;
+  const { define, native } = ctx;
 
   const INTEGER_ARRAYS = [
     Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array,
@@ -72,14 +67,4 @@
   allowCrypto = false;
   define(globalThis, 'Crypto', Crypto);
   define(globalThis, 'crypto', crypto);
-
-  define(globalThis, 'Event', Event);
-  define(globalThis, 'ErrorEvent', ErrorEvent);
-  define(globalThis, 'PromiseRejectionEvent', PromiseRejectionEvent);
-  define(globalThis, 'EventTarget', EventTarget);
-  define(globalThis, 'Application', Application);
-  define(globalThis, 'application', application);
-
-  delete globalThis.__nacre_native;
-
 })

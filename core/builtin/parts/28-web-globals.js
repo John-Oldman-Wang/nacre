@@ -7,14 +7,14 @@
 // packages call them as soon as they are imported. They are not part of ECMAScript and V8 does not
 // include them, so the runtime has to add them.
 //
-// The computation is all in the engine's C++ (Engine/WebGlobals.cpp): UTF-8 encoding and object
-// serialization come with V8, and the decoding state machine and Base64 are C++ written from the
-// standard. This side does only three things: converts arguments following Web IDL, defines the
-// shape of the classes, and builds named Errors.
+// The computation is all in the engine's C++ (core/engine/WebGlobals.cpp): UTF-8 encoding and
+// object serialization come with V8, and the decoding state machine and Base64 are C++ written
+// from the standard. This side does only three things: converts arguments following Web IDL,
+// defines the shape of the classes, and builds named Errors.
 //
 // Argument conversion follows Web IDL and **does not apply the runtime's usual rule that a
-// non-nullable string gets an empty string for null**: the point of these five is to match the Web
-// exactly, and btoa(null) is 'bnVsbA==' everywhere. URL and fetch do the same.
+// non-nullable string gets an empty string for null**: the point of these five is to match the
+// Web exactly, and btoa(null) is 'bnVsbA==' everywhere. URL and fetch do the same.
 (function (ctx) {
   'use strict';
 
@@ -205,15 +205,14 @@
   //   1. Having a handle means a wrapper of a native object; having a listener table means an
   //      EventTarget. This covers all native classes and event sources, including ones bound later
   //      and ones in capability packages
-  //   2. The remaining plain-JS classes are listed here by name. **A new plain-JS class (the struct
-  //      kind) needs a line added to this list**, or it will be cloned into a plain object
+  //   2. The remaining plain-JS classes are listed by name. The Web-standard ones are here; the
+  //      platform's own ones (like iOS's structs) are put into ctx.platformCloneClasses by the
+  //      platform's parts. **A new plain-JS class needs a line added to the matching list**, or it
+  //      will be cloned into a plain object
   const PLATFORM_CLASSES = [
     'EventTarget', 'Event',
     'URL', 'URLSearchParams', 'Headers', 'Request', 'Response', 'AbortController',
     'TextEncoder', 'TextDecoder', 'Crypto', 'Performance',
-    'CGPoint', 'CGSize', 'CGRect', 'UIEdgeInsets', 'NSDirectionalEdgeInsets',
-    'CGAffineTransform', 'CAFrameRateRange', 'NSRange', 'NSIndexPath',
-    'CLLocationCoordinate2D', 'CLLocation',
   ];
   // Looked up by name only on first use: a few classes in the list are defined by later parts and
   // by capability packages, and do not exist yet when this part runs
@@ -226,6 +225,7 @@
       }
     };
     for (const name of PLATFORM_CLASSES) add(globalThis[name]);
+    for (const name of ctx.platformCloneClasses || []) add(globalThis[name]);
     if (typeof Intl === 'object' && Intl !== null) {
       add(Intl.NumberFormat);
       add(Intl.DateTimeFormat);
