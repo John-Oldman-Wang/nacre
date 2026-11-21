@@ -89,6 +89,10 @@ import { stepDragTarget } from './steps/drag-target.js';
 import { stepGestureDelegate } from './steps/gesture-delegate.js';
 import { stepNetwork } from './steps/network.js';
 import { stepUpperLayer } from './steps/upper-layer.js';
+import { stepAccessibility } from './steps/accessibility.js';
+import { stepShadowPath } from './steps/shadow-path.js';
+import { stepBackgroundTask } from './steps/background-task.js';
+import { stepTextViewShould } from './steps/text-view-should.js';
 import { stepGestures } from './steps/gestures.js';
 import { stepAlerts } from './steps/alerts.js';
 import { stepEffects } from './steps/effects.js';
@@ -315,6 +319,12 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepGestureDelegate', () => Promise.resolve(ctx.webViewDone).then(() => stepGestureDelegate(ctx))],
     ['stepNetwork', () => stepNetwork(ctx)],
     ['stepUpperLayer', () => stepUpperLayer(ctx)],
+    ['stepAccessibility', () => stepAccessibility(ctx)],
+    ['stepShadowPath', () => stepShadowPath(ctx)],
+    ['stepBackgroundTask', () => stepBackgroundTask(ctx)],
+    // Presents its own full-screen page; like the three steps above, it waits for the web view step
+    // to finish
+    ['stepTextViewShould', () => Promise.resolve(ctx.webViewDone).then(() => stepTextViewShould(ctx))],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main

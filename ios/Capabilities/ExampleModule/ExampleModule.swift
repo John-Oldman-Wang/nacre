@@ -190,6 +190,54 @@ private func makeExampleModule() -> NacreModule {
     return ["shouldBegin": shouldBegin, "simultaneous": simultaneous]
   }
 
+  // Asks a multi-line text field's (UITextView) delegate the way UIKit does. Arguments: the text
+  // field's tag, what to ask, then that question's arguments:
+  //   "change", location, length, text  -> whether to allow this change (textView:shouldChangeTextInRange:
+  //                                        replacementText:), answers true / false
+  //   "link", url, location, length     -> what tapping this link does (textView:primaryActionForTextItem:
+  //                                        defaultAction:), answers "default" (open per the system
+  //                                        default), "none" (do nothing); null when a link
+  //                                        UITextItem can't be made
+  // null when there is no multi-line text field with this tag. A real keyboard and fingers need a
+  // person; automated acceptance runs rely on this.
+  // A real module wouldn't have such a method
+  module.addMethod("simulateTextViewAsk") { args in
+    guard args.count == 5, let tag = number(args[0]), let kind = args[1] as? String else {
+      return NacreModule.error(name: "TypeError", message: "simulateTextViewAsk needs tag, kind and three arguments")
+    }
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    guard let view = window?.viewWithTag(Int(tag)) as? UITextView else { return nil }
+    switch kind {
+    case "change":
+      guard let location = number(args[2]), let length = number(args[3]),
+            let text = args[4] as? String else {
+        return NacreModule.error(name: "TypeError", message: "change needs location, length, text")
+      }
+      let range = NSRange(location: Int(location), length: Int(length))
+      return view.delegate?.textView?(view, shouldChangeTextIn: range, replacementText: text) ?? true
+    case "link":
+      guard let string = args[2] as? String, let url = URL(string: string),
+            let location = number(args[3]), let length = number(args[4]) else {
+        return NacreModule.error(name: "TypeError", message: "link needs url, location, length")
+      }
+      guard let item = makeLinkItem(url, NSRange(location: Int(location), length: Int(length))) else {
+        return nil
+      }
+      let fallback = UIAction(title: "open") { _ in }
+      let selector = #selector(UITextViewDelegate.textView(_:primaryActionFor:defaultAction:))
+      // The delegate doesn't implement this question: the system does the default
+      guard let delegate = view.delegate, delegate.responds(to: selector) else { return "default" }
+      let action = delegate.textView?(view, primaryActionFor: item, defaultAction: fallback)
+      if action === fallback { return "default" }
+      return action == nil ? "none" : "other"
+    default:
+      return NacreModule.error(name: "TypeError", message: "unknown kind \(kind)")
+    }
+  }
+
   // Calls the delegate's scrollViewWillEndDragging:withVelocity:targetContentOffset: the way UIKit
   // does when the finger leaves a scroll view. Arguments: the scroll view's tag, velocity x / y
   // (pt/ms), the stopping point x / y the system computed. Resolves with the stopping point after
@@ -315,4 +363,36 @@ private func makeExampleModule() -> NacreModule {
   }
 
   return module
+}
+
+// UITextItem has no public initializer: the system makes one and hands it to the delegate only
+// when a link is tapped. The test double fills one in from its instance variables (measured on
+// iOS 27.2: _contentType and _link; the range isn't stored on it but obtained from _context,
+// which conforms to the private protocol _UITextItemContext). When that doesn't match on the
+// running system, returns nil and that group of assertions reports as unverified
+private final class LinkItemContext: NSObject {
+  let itemRange: NSRange
+  init(_ range: NSRange) { itemRange = range }
+  @objc func range() -> NSRange { itemRange }
+  @objc func boundingRect() -> CGRect { .zero }
+  @objc func rects() -> [NSValue] { [] }
+  @objc(_linkHandlerForLink:atInteractionPoint:)
+  func linkHandler(_ link: Any?, at point: CGPoint) -> Any? { nil }
+}
+
+private func makeLinkItem(_ url: URL, _ range: NSRange) -> UITextItem? {
+  guard let cls = NSClassFromString("UITextItem") as? NSObject.Type else { return nil }
+  for name in ["_context", "_link", "_contentType"] where class_getInstanceVariable(cls, name) == nil {
+    return nil
+  }
+  let object = cls.init()
+  object.setValue(url, forKey: "_link")
+  object.setValue(LinkItemContext(range), forKey: "_context")
+  // UITextItemContentTypeLink is 0. contentType and link are renamed to the content enum in Swift,
+  // so read them back by their ObjC names to check
+  object.setValue(0, forKey: "_contentType")
+  guard let item = object as? UITextItem, item.range == range,
+        (object.value(forKey: "contentType") as? Int) == 0,
+        (object.value(forKey: "link") as? URL) == url else { return nil }
+  return item
 }
