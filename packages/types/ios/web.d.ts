@@ -233,7 +233,7 @@ interface NavigationHistory {
  * console.log(contents.getTitle());
  * ```
  */
-declare class WebContents extends NSObject {
+declare class WebContents extends EventTarget {
   private constructor();
 
   addEventListener<K extends WebContentsEventType>(
@@ -469,7 +469,7 @@ interface Cookies extends EventTarget {
  * Get it from the global `session` or from `webContents.session`; you cannot create one yourself.
  * The same partition is always the same object.
  */
-declare class Session extends NSObject {
+declare class Session {
   private constructor();
   /** This partition's cookies. Every read returns the same object. */
   readonly cookies: Cookies;

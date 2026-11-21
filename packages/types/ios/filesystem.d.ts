@@ -30,7 +30,7 @@ interface FileSystemError extends Error {
   domain: string;
 }
 
-declare class FileSystem extends NSObject {
+declare class FileSystem {
   /** Only the runtime provides it; use `application.fileSystem`. */
   private constructor();
 

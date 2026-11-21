@@ -898,7 +898,7 @@ declare class NativeModule extends EventTarget {
 }
 
 /** The registered native modules. There is only one instance, `application.nativeModules`. */
-declare class NativeModules extends NSObject {
+declare class NativeModules {
   private constructor();
   /** Which modules are registered, sorted by name. Each read reflects the current state. */
   readonly names: readonly string[];
@@ -1080,7 +1080,7 @@ declare interface WebSocketErrorEvent extends Event {
  * sent but not yet completed" ourselves, but that is not the same definition as the Web's "bytes
  * queued", and the same name with a different meaning is worse than not having it.
  */
-declare class WebSocket extends NSObject {
+declare class WebSocket extends EventTarget {
   constructor(
     url: string,
     options?: {

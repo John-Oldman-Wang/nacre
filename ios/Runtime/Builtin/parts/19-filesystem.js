@@ -6,7 +6,9 @@
 (function (ctx) {
   'use strict';
 
-  const { defineNativeClass, nativeCallAsync, nativeGet, nativeOnly } = ctx;
+  const {
+    defineNativeClass, nativeCallAsync, nativeGet, nativeOnly,
+  } = ctx;
 
   // ---------- File reading and writing ----------
   //
@@ -25,7 +27,7 @@
     return value;
   }
 
-  defineNativeClass('FileSystem', class FileSystem extends NSObject {
+  defineNativeClass('FileSystem', class FileSystem {
     constructor() { nativeOnly(new.target); }
 
     // Four directory constants, as absolute paths. JS joins paths itself; that is plain string
@@ -99,6 +101,6 @@
   });
 
 
-  // What this part provides
+  // What this part provides to the others
   Object.assign(ctx, { filePath });
 })

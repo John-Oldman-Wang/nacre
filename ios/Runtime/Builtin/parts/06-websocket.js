@@ -6,8 +6,10 @@
   'use strict';
 
   const {
+    EventTarget,
     constructNative,
     defineNativeClass,
+    finalCheck,
     kSubscribe,
     nativeCall,
     nativeCallAsync,
@@ -20,8 +22,11 @@
     toTextOrNull,
   } = ctx;
 
-  const WebSocketClass = defineNativeClass('WebSocket', class WebSocket extends NSObject {
+  const WebSocketClass = defineNativeClass('WebSocket', class WebSocket extends EventTarget {
     constructor(url, options) {
+      // Upper-layer classes don't extend NSObject, so "native classes may not be subclassed" has to
+      // be enforced here
+      finalCheck(new.target);
       super();
       constructNative(this, new.target, 'WebSocket', [String(url), options || {}]);
       // Until the connection is closed, the system's network session holds it and sends it

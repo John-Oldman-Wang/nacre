@@ -334,7 +334,7 @@
   }
   const contentsHistory = new WeakMap();   // WebContents -> NavigationHistory
 
-  const WebContentsClass = defineNativeClass('WebContents', class WebContents extends NSObject {
+  const WebContentsClass = defineNativeClass('WebContents', class WebContents extends EventTarget {
     constructor() { nativeOnly(new.target); }
 
     // Native always fires the events; subscribing only makes native validate the name, so a typo is
@@ -661,7 +661,7 @@
     }
   }
 
-  defineNativeClass('Session', class Session extends NSObject {
+  defineNativeClass('Session', class Session {
     constructor() { nativeOnly(new.target); }
 
     /** This partition's cookies. Every read returns the same object */

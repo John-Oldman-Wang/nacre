@@ -7,6 +7,7 @@
   'use strict';
 
   const {
+    EventTarget,
     defineNativeClass,
     kSubscribe,
     nativeClassObject,
@@ -17,7 +18,7 @@
     subscribeNative,
   } = ctx;
 
-  defineNativeClass('Network', class Network extends NSObject {
+  defineNativeClass('Network', class Network extends EventTarget {
     constructor() { nativeOnly(new.target); }
     /** Whether it is connected: the system reports a usable network path */
     get isConnected() { requireNative(this, 'isConnected'); return nativeGet(this, 'isConnected'); }

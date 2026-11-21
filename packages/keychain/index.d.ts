@@ -57,7 +57,7 @@ interface KeychainError extends Error {
   domain: string;
 }
 
-declare class Keychain extends NSObject {
+declare class Keychain {
   /** Only the runtime provides it; use `application.keychain`. */
   private constructor();
 

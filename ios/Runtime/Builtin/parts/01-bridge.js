@@ -281,8 +281,19 @@
   // would receive nil and then **silently do nothing**; measured, that's exactly what happens to
   // parent.addSubview(subclass instance). It is the same kind of error as a read-only property
   // failing silently, so it throws as well.
+  //
+  // The test is "a class registered by the runtime is on the prototype chain", not instanceof
+  // NSObject: the upper-layer classes (WebSocket, Network…) extend EventTarget directly and don't
+  // go through NSObject
+  function isNativeClassInstance(value) {
+    if (value === null || typeof value !== 'object') return false;
+    for (let p = Object.getPrototypeOf(value); p !== null; p = Object.getPrototypeOf(p)) {
+      if (nativeClassNames.has(p.constructor)) return true;
+    }
+    return false;
+  }
   function rejectUnbacked(value, where) {
-    if (value instanceof NSObject) {
+    if (isNativeClassInstance(value)) {
       const name = (value.constructor && value.constructor.name) || 'object';
       throw new TypeError(
         where + ': ' + name + ' has no native object yet, so it cannot be passed as an argument');

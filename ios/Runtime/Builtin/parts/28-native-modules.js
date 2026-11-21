@@ -376,7 +376,7 @@
   // ---------- NativeModules ----------
   // application.nativeModules. It wraps the single object on the native side
 
-  defineNativeClass('NativeModules', class NativeModules extends NSObject {
+  defineNativeClass('NativeModules', class NativeModules {
     constructor() { nativeOnly(new.target); }
 
     /** The registered modules, sorted. Every read asks native: modules may be registered late */

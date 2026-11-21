@@ -6,7 +6,7 @@
  * Dispatches `change` when any of the three properties changes (dispatched on the next turn, not
  * cancelable).
  */
-declare class Network extends NSObject {
+declare class Network extends EventTarget {
   private constructor();
   /** Whether connected: the system has a usable network path. */
   readonly isConnected: boolean;

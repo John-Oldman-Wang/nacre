@@ -45,7 +45,7 @@
     return o.accessible;
   }
 
-  defineNativeClass('Keychain', class Keychain extends NSObject {
+  defineNativeClass('Keychain', class Keychain {
     constructor() { nativeOnly(new.target); }
 
     /** null when the key doesn't exist, not a rejection, consistent with storage.get */
