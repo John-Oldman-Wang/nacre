@@ -13,7 +13,7 @@ type UIGestureRecognizerState =
   | 'possible' | 'began' | 'changed' | 'ended' | 'cancelled' | 'failed';
 
 /** Gesture event names: the four states that are reported. */
-type UIGestureRecognizerEventType = 'began' | 'changed' | 'ended' | 'cancelled';
+type UIGestureRecognizerEventType = 'beforebegin' | 'began' | 'changed' | 'ended' | 'cancelled';
 
 /** Swipe directions. `UISwipeGestureRecognizer.direction` is an array of these. */
 type UISwipeGestureRecognizerDirection = 'right' | 'left' | 'up' | 'down';
@@ -165,6 +165,15 @@ declare class UIGestureRecognizer extends NSObject {
    * must be added to a view.
    */
   requireGestureRecognizerToFail(otherGestureRecognizer: UIGestureRecognizer): void;
+
+  /**
+   * Which recognizers it can recognize simultaneously with. Defaults to an empty array: once one
+   * recognizer recognizes a gesture, the others do not. UIKit's own recognizers can be included,
+   * such as `scroll.panGestureRecognizer`. Can only be written on recognizers you created with
+   * `new`; writing it on a recognizer built into UIKit throws `TypeError`.
+   */
+  get recognizesSimultaneouslyWith(): UIGestureRecognizer[];
+  set recognizesSimultaneouslyWith(value: readonly UIGestureRecognizer[]);
 }
 
 /** Tap. A discrete gesture: dispatches `ended` once when recognized. */

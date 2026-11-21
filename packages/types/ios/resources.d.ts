@@ -71,6 +71,13 @@ declare class UIColor extends NSObject {
   static readonly systemMintColor: UIColor;
   static readonly systemCyanColor: UIColor;
   static readonly systemGrayColor: UIColor;
+  // Five levels of gray; from 2 to 6 they get closer to the background color: lighter and
+  // lighter in light mode, darker and darker in dark mode (Apple's definition)
+  static readonly systemGray2Color: UIColor;
+  static readonly systemGray3Color: UIColor;
+  static readonly systemGray4Color: UIColor;
+  static readonly systemGray5Color: UIColor;
+  static readonly systemGray6Color: UIColor;
 
   // UIInterface.h: semantic colors. Named by purpose and resolved against the appearance at
   // draw time
@@ -85,6 +92,16 @@ declare class UIColor extends NSObject {
   static readonly systemBackgroundColor: UIColor;
   static readonly secondarySystemBackgroundColor: UIColor;
   static readonly tertiarySystemBackgroundColor: UIColor;
+  // Background colors for the grouped list style: the page is light gray, the groups on it
+  // are white
+  static readonly systemGroupedBackgroundColor: UIColor;
+  static readonly secondarySystemGroupedBackgroundColor: UIColor;
+  static readonly tertiarySystemGroupedBackgroundColor: UIColor;
+  // Fill colors: translucent, for small backgrounds (text fields, switch tracks)
+  static readonly systemFillColor: UIColor;
+  static readonly secondarySystemFillColor: UIColor;
+  static readonly tertiarySystemFillColor: UIColor;
+  static readonly quaternarySystemFillColor: UIColor;
 }
 
 // ---------------------------------------------------------------------------

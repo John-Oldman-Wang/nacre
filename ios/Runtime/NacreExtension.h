@@ -407,6 +407,17 @@ BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
 void NacreEmitEventNow(id object, const char* className, NSString* type,
                        NSString* _Nullable json);
 
+// "A value needed on the spot": the system isn't asking yes or no but wants a value (where a scroll
+// view should stop on release).
+// Dispatches a **not cancelable** event on the spot; the field named field on the event object is
+// writable, starting with the same-named item in json; after the listeners run, its value is
+// encoded as JSON text and handed back. If the listeners didn't change it, changed it to something
+// JSON can't represent, threw, or there is no engine or it isn't the main thread, nil is returned:
+// the caller uses the system's original value, and must also check the shape of the returned value
+// itself. Main thread only
+NSString* _Nullable NacreEmitEventForAnswer(id object, const char* className, NSString* type,
+                                            NSString* json, NSString* field);
+
 // The "a piece of code run on the spot" kind (UIKit takes a block and runs it inside the call): the
 // JS side registers that code under a number (the built-in scripts' callWithBlock / registerBlock)
 // and passes it along with the other arguments, and native calls this inside the block. argsJSON is

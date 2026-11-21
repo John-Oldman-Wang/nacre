@@ -15,6 +15,22 @@
 // Associated-object key: recognizer -> NacreGestureTarget.
 // A recognizer's addTarget:action: does not hold the target, so this association keeps it alive
 static const void* kNacreGestureTargetKey = &kNacreGestureTargetKey;
+// Recognizer -> NacreGestureDelegate. The delegate property is weak; this association keeps it
+// alive
+static const void* kNacreGestureDelegateKey = &kNacreGestureDelegateKey;
+
+// The gesture recognizer's delegate: the two things the system asks on the spot.
+//   should it begin        → dispatch a cancelable beforebegin synchronously;
+//                            preventDefault means it does not begin
+//   may they run together  → look up the recognizesSimultaneouslyWith table, without entering JS
+// Installed only on recognizers whose delegate is empty (the ones JS created itself). UIKit's
+// built-in recognizers (a scroll view's built-in pan) must keep themselves as delegate and crash if
+// it is replaced, so on those an error is reported
+@interface NacreGestureDelegate : NSObject <UIGestureRecognizerDelegate>
+@property(nonatomic) BOOL asksBegin;
+// Weak references: a recognizer is held by the view it is on; this table holds nothing extra
+@property(nonatomic, strong) NSHashTable<UIGestureRecognizer*>* simultaneous;
+@end
 
 // The gesture trampoline: the runtime acts as the target itself and only records which event names
 // are subscribed. The recognizer holds it through the associated object; it has no reference back
@@ -162,6 +178,29 @@ static NSString* GestureNumberJSON(CGFloat n) {
 
 @end
 
+@implementation NacreGestureDelegate
+
+// Whether to begin: dispatch a cancelable beforebegin synchronously, carrying the touches at this
+// moment (like the other gesture events)
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer*)recognizer {
+  if (!self.asksBegin) return YES;
+  NSString* json = [NSString
+      stringWithFormat:@"{\"location\":%@,\"numberOfTouches\":%lu}",
+                       nacre_bridge::GesturePointJSON([recognizer locationInView:recognizer.view]),
+                       (unsigned long)recognizer.numberOfTouches];
+  return !nacre_bridge::NacreEmitEventSync(recognizer, nacre_bridge::GestureClassName(recognizer),
+                                           @"beforebegin", json);
+}
+
+// Whether it can recognize together with another: yes if it is in the table. UIKit asks both
+// delegates, and if either says yes they run together
+- (BOOL)gestureRecognizer:(UIGestureRecognizer*)recognizer
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer*)other {
+  return [self.simultaneous containsObject:other];
+}
+
+@end
+
 namespace nacre_bridge {
 
 // ---- Construction ----
@@ -189,6 +228,38 @@ static bool GestureConstruct(const std::string& className, const NacreArgs& args
   return true;
 }
 
+// ---- Delegate ----
+// Get the delegate we installed on this recognizer, installing one if there is none. When the
+// delegate is non-empty and not ours (UIKit's built-in recognizers), fill in error and return nil
+static NacreGestureDelegate* GestureDelegateFor(UIGestureRecognizer* recognizer, NSString* what,
+                                                std::string* error) {
+  NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
+  if (mine != nil && recognizer.delegate == mine) return mine;
+  if (recognizer.delegate != nil) {
+    *error = [NSString stringWithFormat:
+        @"%@ is only available on gesture recognizers you create: this one belongs to UIKit "
+        @"(for example a scroll view's built-in pan) and its delegate cannot be replaced", what]
+                 .UTF8String;
+    return nil;
+  }
+  mine = [NacreGestureDelegate new];
+  mine.simultaneous = [NSHashTable weakObjectsHashTable];
+  objc_setAssociatedObject(recognizer, kNacreGestureDelegateKey, mine,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  recognizer.delegate = mine;
+  return mine;
+}
+
+// When neither feature is wanted any more, remove the delegate and the recognizer goes back to
+// UIKit's default behavior
+static void GestureDelegateTrim(UIGestureRecognizer* recognizer) {
+  NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
+  if (mine == nil || mine.asksBegin || mine.simultaneous.count > 0) return;
+  if (recognizer.delegate == mine) recognizer.delegate = nil;
+  objc_setAssociatedObject(recognizer, kNacreGestureDelegateKey, nil,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
 // ---- Subscription ----
 // Lazy: addTarget when the first event name gets a listener, removeTarget when the last one goes
 // away.
@@ -198,6 +269,17 @@ static bool GestureConstruct(const std::string& className, const NacreArgs& args
 static NacreSubscribed GestureSetSubscription(id object, NSString* type, BOOL on, std::string* error) {
   if (![object isKindOfClass:UIGestureRecognizer.class]) return false;
   UIGestureRecognizer* recognizer = (UIGestureRecognizer*)object;
+  if ([type isEqualToString:@"beforebegin"]) {
+    if (on) {
+      NacreGestureDelegate* mine = GestureDelegateFor(recognizer, @"beforebegin", error);
+      if (mine != nil) mine.asksBegin = YES;
+    } else {
+      NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
+      mine.asksBegin = NO;
+      GestureDelegateTrim(recognizer);
+    }
+    return true;
+  }
   if (![@[@"began", @"changed", @"ended", @"cancelled"] containsObject:type]) {
     return NacreSubscribed::UnknownEvent;
   }
@@ -454,11 +536,44 @@ static nacre::NativeObjectRef ReadGestureObjectProperty(id object, const std::st
 
 static void ReadGestureObjectArray(id object, const std::string& name,
                                    std::vector<nacre::NativeObjectRef>& refs) {
+  if ([object isKindOfClass:UIGestureRecognizer.class] && name == "recognizesSimultaneouslyWith") {
+    NacreGestureDelegate* mine = objc_getAssociatedObject(object, kNacreGestureDelegateKey);
+    for (UIGestureRecognizer* r in mine.simultaneous.allObjects) {
+      refs.push_back({NacreKeep(r), GestureClassName(r)});
+    }
+    return;
+  }
   if ([object isKindOfClass:UIView.class] && name == "gestureRecognizers") {
     for (UIGestureRecognizer* r in ((UIView*)object).gestureRecognizers) {
       refs.push_back({NacreKeep(r), GestureClassName(r)});
     }
   }
+}
+
+// Writing recognizesSimultaneouslyWith. Every item must be a recognizer; an empty array removes the
+// feature
+static bool WriteGestureObjectArray(id object, const std::string& name,
+                                    const std::vector<void*>& values, std::string* error) {
+  if (![object isKindOfClass:UIGestureRecognizer.class] || name != "recognizesSimultaneouslyWith") {
+    return false;
+  }
+  UIGestureRecognizer* recognizer = (UIGestureRecognizer*)object;
+  for (void* p : values) {
+    if (![(__bridge id)p isKindOfClass:UIGestureRecognizer.class]) {
+      *error = "recognizesSimultaneouslyWith needs an array of UIGestureRecognizer";
+      return true;
+    }
+  }
+  NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
+  if (values.empty() && mine == nil) return true;
+  if (mine == nil || recognizer.delegate != mine) {
+    mine = GestureDelegateFor(recognizer, @"recognizesSimultaneouslyWith", error);
+    if (mine == nil) return true;
+  }
+  [mine.simultaneous removeAllObjects];
+  for (void* p : values) [mine.simultaneous addObject:(__bridge UIGestureRecognizer*)p];
+  GestureDelegateTrim(recognizer);
+  return true;
 }
 
 // ---- Methods ----
@@ -597,6 +712,7 @@ static bool GestureCallMethod(id object, NSString* sel, const NacreArgs& args,
   d.write = nacre_bridge::WriteGestureProperty;
   d.readObject = nacre_bridge::ReadGestureObjectProperty;
   d.readObjectArray = nacre_bridge::ReadGestureObjectArray;
+  d.writeObjectArray = nacre_bridge::WriteGestureObjectArray;
   d.call = nacre_bridge::GestureCallMethod;
   d.construct = nacre_bridge::GestureConstruct;
   d.subscribe = nacre_bridge::GestureSetSubscription;

@@ -134,13 +134,13 @@ declare class CABasicAnimation extends CAPropertyAnimation {
 /**
  * An animation value as read. Colors read back as strings, the same as color properties on layers.
  */
-type CAAnimationValue = number | CGPoint | CGSize | CGRect | string | UIBezierPath | UIImage;
+type CAAnimationValue = number | CGPoint | CGSize | CGRect | CATransform3D | string | UIBezierPath | UIImage;
 /**
  * An animation value as written. `keyPath` decides which kind is needed; the wrong one throws
  * immediately.
  */
 type CAAnimationValueInput =
-  | number | CGPointLike | CGSizeLike | CGRectLike | ColorValue | UIBezierPath | UIImage;
+  | number | CGPointLike | CGSizeLike | CGRectLike | CATransform3DLike | ColorValue | UIBezierPath | UIImage;
 
 /**
  * Transactions. They govern **implicit animations**: when a property of a standalone sublayer

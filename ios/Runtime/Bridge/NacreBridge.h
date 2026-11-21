@@ -110,6 +110,9 @@ NSDictionary* DirectionalInsetsToJSON(NSDirectionalEdgeInsets i);
 NSDirectionalEdgeInsets JSONToDirectionalInsets(id v);
 NSDictionary* TransformToJSON(CGAffineTransform t);
 CGAffineTransform JSONToTransform(id v);
+// A layer's 3D transform: 16 fields m11...m44
+NSDictionary* Transform3DToJSON(CATransform3D t);
+CATransform3D JSONToTransform3D(id v);
 
 // ---- Taking arguments ----
 // RequireNumber / RequireInteger / RequireBool and the three macros NACRE_NUM / NACRE_INT /
@@ -364,6 +367,7 @@ typedef NS_ENUM(NSInteger, NacreAnimValueKind) {
   NacreAnimValueColor,
   NacreAnimValuePath,
   NacreAnimValueImage,
+  NacreAnimValueTransform3D,
 };
 BOOL AnimValueKindForKeyPath(NSString* keyPath, NacreAnimValueKind* out);
 NSString* NamesForAnimationKeyPath(void);
@@ -715,6 +719,12 @@ typedef BOOL (^NacreSyncAsk)(id object, const char* className, NSString* type,
                              NSString* json, BOOL cancelable);
 typedef void (^NacreBlockCall)(NSInteger blockId, NSString* argsJSON, BOOL later);
 void NacreSetSyncSinks(NacreSyncAsk ask, NacreBlockCall call);
+/// The "need a value right now" end: dispatch synchronously, then hand back the value of the
+/// event's field encoded as JSON text; nil when there is no answer. See NacreEmitEventForAnswer in
+/// NacreExtension.h
+typedef NSString* _Nullable (^NacreAnswerAsk)(id object, const char* className, NSString* type,
+                                              NSString* json, NSString* field);
+void NacreSetAnswerSink(NacreAnswerAsk ask);
 
 // ---- Opened by a link ----
 /// Adds the three link-receiving methods to the scene delegate's class and turns them into

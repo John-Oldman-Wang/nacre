@@ -294,6 +294,15 @@ class Engine {
   bool EmitObjectEventWithJSON(const NativeObjectRef& target, const std::string& type,
                                const std::string& json, bool cancelable = false);
 
+  // Dispatches a non-cancelable event synchronously, with the answer_field field of the event
+  // object **writable**; after dispatch, its value is encoded as JSON text and returned. Used when
+  // the system wants a value on the spot (not a "whether"); the first case is a scroll view asking
+  // where to stop when the finger lifts. If no listener changed it, it was changed to something
+  // JSON can't represent, a listener threw, or the engine hit a problem, returns an empty string
+  // and the caller uses the system's original value.
+  std::string EmitObjectEventForAnswer(const NativeObjectRef& target, const std::string& type,
+                                       const std::string& json, const std::string& answer_field);
+
   // ---- Synchronous callbacks: the system asks, JS answers on the spot ----
   //
   // The Emit… functions above all run synchronously themselves; "deferred to the next turn" is

@@ -82,6 +82,37 @@ using namespace nacre_bridge;
 - (void)scrollViewWillBeginDragging:(UIScrollView*)scrollView {
   [self emit:@"dragbegin" from:scrollView];
 }
+// The moment the finger lifts, the system asks on the spot "where to stop", with the velocity at
+// release (pt/ms) and the stopping point it computed. beforedragend is dispatched synchronously,
+// and targetContentOffset on the event is writable: wherever a listener sets it is where scrolling
+// stops. If nobody listens, the listener doesn't change it, or changes it to something that isn't a
+// point, the system's value is used
+- (void)scrollViewWillEndDragging:(UIScrollView*)scrollView
+                     withVelocity:(CGPoint)velocity
+              targetContentOffset:(inout CGPoint*)targetContentOffset {
+  if (![self.types containsObject:@"beforedragend"]) return;
+  NSDictionary* payload = @{
+    @"velocity": @{@"x": @(velocity.x), @"y": @(velocity.y)},
+    @"targetContentOffset": @{@"x": @(targetContentOffset->x), @"y": @(targetContentOffset->y)},
+  };
+  NSData* data = [NSJSONSerialization dataWithJSONObject:payload options:0 error:nil];
+  NSString* json = data != nil ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
+  NSString* answer = nacre_bridge::NacreEmitEventForAnswer(scrollView, "UIScrollView",
+                                                           @"beforedragend", json,
+                                                           @"targetContentOffset");
+  if (answer == nil) return;
+  id point = [NSJSONSerialization JSONObjectWithData:[answer dataUsingEncoding:NSUTF8StringEncoding]
+                                             options:0 error:nil];
+  if (![point isKindOfClass:NSDictionary.class]) return;
+  id x = point[@"x"];
+  id y = point[@"y"];
+  if (![x isKindOfClass:NSNumber.class] || ![y isKindOfClass:NSNumber.class]) return;
+  const double px = [x doubleValue];
+  const double py = [y doubleValue];
+  if (!isfinite(px) || !isfinite(py)) return;
+  *targetContentOffset = CGPointMake(px, py);
+}
+
 // The willDecelerate argument isn't put on the event: one turn later, JS reading isDecelerating
 // gets the fact, while the argument is only a prediction
 - (void)scrollViewDidEndDragging:(UIScrollView*)scrollView

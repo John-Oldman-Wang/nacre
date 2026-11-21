@@ -764,7 +764,7 @@
   // cancelable: native says it is **waiting for the answer on the spot** for this dispatch (a
   // synchronous callback, see NacreEmitEventSync), so the event is created cancelable and
   // preventDefault() really can stop it
-  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable) {
+  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable, answerField) {
     // The two internal events the runtime subscribes to itself: the system changed an ownership
     // relationship on its own, and the mirror has to follow.
     // Not dispatched to listeners
@@ -885,10 +885,25 @@
         const isPoint = value !== null && typeof value === 'object' &&
                         Object.keys(value).length === 2 &&
                         typeof value.x === 'number' && typeof value.y === 'number';
-        defineField(event, key, isPoint ? toPoint(value) : value);
+        if (key === answerField) {
+          // The field for which a value is needed on the spot: listeners may change it, and it is
+          // handed back to native after dispatch
+          Object.defineProperty(event, key, {
+            value: isPoint ? toPoint(value) : value, enumerable: true, writable: true,
+          });
+        } else {
+          defineField(event, key, isPoint ? toPoint(value) : value);
+        }
       }
     }
     wrapper.dispatchEvent(event);
+    if (typeof answerField === 'string') {
+      // What goes back to native is plain data: structs are encoded by their fields (CGPoint's x
+      // and y are its own enumerable properties), everything else as is. Native checks whether the
+      // shape is right
+      const answer = event[answerField];
+      return answer === undefined ? null : answer;
+    }
     // The WebSocket closed: the system no longer holds it, so let go here too. Done after dispatch,
     // since listeners still use it. A failed connection also ends up here: native always follows
     // error with a close

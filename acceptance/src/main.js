@@ -83,6 +83,11 @@ import { stepScreen } from './steps/screen.js';
 import { stepKeyboard } from './steps/keyboard.js';
 import { stepPageOverrides } from './steps/page-overrides.js';
 import { stepMemoryPressure } from './steps/memory-pressure.js';
+import { stepLayerTransform } from './steps/layer-transform.js';
+import { stepMarkedText } from './steps/marked-text.js';
+import { stepDragTarget } from './steps/drag-target.js';
+import { stepGestureDelegate } from './steps/gesture-delegate.js';
+import { stepNetwork } from './steps/network.js';
 import { stepGestures } from './steps/gestures.js';
 import { stepAlerts } from './steps/alerts.js';
 import { stepEffects } from './steps/effects.js';
@@ -300,6 +305,14 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepKeyboard', () => stepKeyboard(ctx)],
     ['stepPageOverrides', () => stepPageOverrides(ctx)],
     ['stepMemoryPressure', () => stepMemoryPressure(ctx)],
+    ['stepLayerTransform', () => stepLayerTransform(ctx)],
+    // These three steps present their own full-screen pages and cover the web view; a covered web
+    // page stops updating, so, like the "appear and disappear" step, they wait for the web view
+    // step's asynchronous assertions to finish before starting
+    ['stepMarkedText', () => Promise.resolve(ctx.webViewDone).then(() => stepMarkedText(ctx))],
+    ['stepDragTarget', () => Promise.resolve(ctx.webViewDone).then(() => stepDragTarget(ctx))],
+    ['stepGestureDelegate', () => Promise.resolve(ctx.webViewDone).then(() => stepGestureDelegate(ctx))],
+    ['stepNetwork', () => stepNetwork(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main

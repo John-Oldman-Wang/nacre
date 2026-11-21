@@ -15,7 +15,9 @@
     nativeCall,
     nativeGet,
     nativeGetObject,
+    nativeGetObjectArray,
     nativeSet,
+    nativeSetObjectArray,
     requireNative,
     structArg,
     subscribeNative,
@@ -106,6 +108,22 @@
     // the view it is on
     requireGestureRecognizerToFail(otherGestureRecognizer) {
       nativeCall(this, 'requireGestureRecognizerToFail:', [otherGestureRecognizer]);
+    }
+    // Which recognizers it can recognize simultaneously with. When the system asks on the spot, the
+    // runtime answers from this table without going into JS.
+    // No ownership edge: native stores weak references, and each recognizer is held by the view it
+    // is on.
+    // Only usable on recognizers you `new`ed yourself; writing it on UIKit's built-in ones throws
+    get recognizesSimultaneouslyWith() {
+      requireNative(this, 'recognizesSimultaneouslyWith');
+      return nativeGetObjectArray(this, 'recognizesSimultaneouslyWith');
+    }
+    set recognizesSimultaneouslyWith(value) {
+      requireNative(this, 'recognizesSimultaneouslyWith');
+      if (!Array.isArray(value)) {
+        throw new TypeError('recognizesSimultaneouslyWith needs an array of UIGestureRecognizer');
+      }
+      nativeSetObjectArray(this, 'recognizesSimultaneouslyWith', value);
     }
   });
 

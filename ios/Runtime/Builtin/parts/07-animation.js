@@ -9,6 +9,7 @@
   const {
     POINT_FIELDS,
     RECT_FIELDS,
+    TRANSFORM3D_FIELDS,
     SIZE_FIELDS,
     constructNative,
     defineNativeClass,
@@ -35,6 +36,7 @@
     toNumbersOrNull,
     toPoint,
     toRect,
+    toTransform3D,
     toSize,
   } = ctx;
 
@@ -418,6 +420,7 @@
   // Read back through the scalar channel: numbers as is, structs recognized by their fields
   function animScalarOut(value) {
     if (value === null || typeof value === 'number') return value;
+    if ('m11' in value) return toTransform3D(value);
     if ('width' in value) return 'x' in value ? toRect(value) : toSize(value);
     return toPoint(value);
   }
@@ -436,6 +439,7 @@
   function animScalarIn(value, what) {
     if (typeof value === 'number') return value;
     if (value != null && typeof value === 'object') {
+      if ('m11' in value) return structArg(value, TRANSFORM3D_FIELDS, what);
       if ('width' in value) {
         return 'x' in value ? structArg(value, RECT_FIELDS, what)
                             : structArg(value, SIZE_FIELDS, what);
@@ -443,7 +447,7 @@
       if ('x' in value) return structArg(value, POINT_FIELDS, what);
     }
     throw new TypeError(
-      what + ' needs a number, a CGPoint / CGSize / CGRect, a color, a UIBezierPath, or a UIImage');
+      what + ' needs a number, a CGPoint / CGSize / CGRect / CATransform3D, a color, a UIBezierPath, or a UIImage');
   }
 
   // Run loops. Only mainRunLoop is offered: JS runs on the main thread, so currentRunLoop always

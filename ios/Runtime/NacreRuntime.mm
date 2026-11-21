@@ -413,6 +413,21 @@ nacre::NativeObjectRef CreateBlob(
           (*engine)->CallBlock(block, args);
           if (!nested) (*engine)->PumpMessageLoop();
         });
+    // "Needs a value on the spot": enters JS on the spot like the ask above, only what comes back
+    // is the value of one field on the event
+    NacreSetAnswerSink(^NSString*(id object, const char* className, NSString* type,
+                                  NSString* json, NSString* field) {
+      NacreRuntime* strongSelf = weakSelf;
+      if (strongSelf == nil) return nil;
+      auto engine = strongSelf->_engine;
+      if (!*engine) return nil;
+      const bool nested = (*engine)->IsInJS();
+      const std::string answer = (*engine)->EmitObjectEventForAnswer(
+          {NacreKeep(object), className}, type.UTF8String,
+          json != nil ? json.UTF8String : "null", field.UTF8String);
+      if (!nested) (*engine)->PumpMessageLoop();
+      return answer.empty() ? nil : @(answer.c_str());
+    });
     // WebSocket's event outlet. That file does not know NacreRuntime, so it is plugged in here
     WebSocketSetEmitter(^(id task, NSString* type, NSString* json, NacreBlob* blob) {
       NacreRuntime* strongSelf = weakSelf;

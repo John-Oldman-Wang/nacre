@@ -32,10 +32,10 @@ export function stepModal(ctx) {
   sheet.modalTransitionStyle = 'coverVertical';
 
   assert('不认识的呈现方式：不抛、值不变', enumIgnored(() => {
-    // @ts-expect-error that is the Web's term
+    // @ts-expect-error that's the Web's term
     sheet.modalPresentationStyle = 'modal';
   }, () => sheet.modalPresentationStyle), ENUM_IGNORED);
-  // Unknown event names are not rejected; they are treated as custom events (as with EventTarget in
+  // An unrecognized event name is not rejected; it's treated as a custom event (like EventTarget in
   // browsers)
   assert('模态页：不认识的事件名当自定义事件', customEventWorks(sheet, 'not-a-real-event'), '收到一次');
 
@@ -85,7 +85,10 @@ export function stepModal(ctx) {
         page.modalPresentationStyle = 'pageSheet';
         await vc.presentViewController(page, { animated: false });
         const closed = await example.callAsync('simulateSheetSwipeDown');
-        return { closed, log: log.join(','), presented: vc.presentedViewController };
+        // Only check whether the dragged card itself is still presented: another step may happen to
+        // present its own page at this moment
+        const presented = vc.presentedViewController === page ? page : null;
+        return { closed, log: log.join(','), presented };
       };
 
       const plain = await swipeDown(new UIViewController());

@@ -163,6 +163,81 @@ private func makeExampleModule() -> NacreModule {
     background.asyncAfter(deadline: .now() + delay) { resolve(value) }
   }
 
+  // Asks a gesture recognizer's delegate the way UIKit does: whether to begin
+  // (gestureRecognizerShouldBegin:), and, given a second tag, whether it can recognize
+  // simultaneously with the recognizer there. The recognizer is the first one on that view; when the
+  // view is a scroll view, its built-in pan gesture. Without a delegate, follows UIKit's defaults:
+  // begin, not simultaneous.
+  // Resolves with { shouldBegin, simultaneous } (simultaneous is null without a second tag); null
+  // when the view or recognizer isn't found. Real touches need a finger. A real module wouldn't
+  // have such a method
+  module.addMethod("simulateGestureAsk") { args in
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    func recognizer(_ value: Any?) -> UIGestureRecognizer? {
+      guard let tag = number(value), let view = window?.viewWithTag(Int(tag)) else { return nil }
+      if let scroll = view as? UIScrollView { return scroll.panGestureRecognizer }
+      return view.gestureRecognizers?.first
+    }
+    guard let a = recognizer(args.first) else { return nil }
+    let shouldBegin = a.delegate?.gestureRecognizerShouldBegin?(a) ?? true
+    var simultaneous: Any = NSNull()
+    if args.count > 1, let b = recognizer(args[1]) {
+      simultaneous = a.delegate?.gestureRecognizer?(a, shouldRecognizeSimultaneouslyWith: b) ?? false
+    }
+    return ["shouldBegin": shouldBegin, "simultaneous": simultaneous]
+  }
+
+  // Calls the delegate's scrollViewWillEndDragging:withVelocity:targetContentOffset: the way UIKit
+  // does when the finger leaves a scroll view. Arguments: the scroll view's tag, velocity x / y
+  // (pt/ms), the stopping point x / y the system computed. Resolves with the stopping point after
+  // the delegate's changes { x, y }; null when there is no scroll view with this tag. A real drag
+  // needs a finger; automated acceptance runs rely on this. A real module wouldn't have such a method
+  module.addMethod("simulateDragEnd") { args in
+    guard args.count == 5, let tag = number(args[0]), let vx = number(args[1]),
+          let vy = number(args[2]), let tx = number(args[3]), let ty = number(args[4]) else {
+      return NacreModule.error(name: "TypeError", message: "simulateDragEnd needs tag, vx, vy, x, y")
+    }
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    guard let scroll = window?.viewWithTag(Int(tag)) as? UIScrollView else { return nil }
+    var target = CGPoint(x: tx, y: ty)
+    scroll.delegate?.scrollViewWillEndDragging?(scroll, withVelocity: CGPoint(x: vx, y: vy),
+                                                targetContentOffset: &target)
+    return ["x": target.x, "y": target.y]
+  }
+
+  // Sets marked text on the text field currently being edited, the way an input method does: a
+  // string means setMarkedText:selectedRange: (cursor at the end of it), null means unmarkText
+  // (the candidate is chosen, composition ends and the text stays). A real input method needs a
+  // real keyboard; automated acceptance runs rely on this.
+  // An error when no text field is being edited. A real module wouldn't have such a method
+  module.addMethod("simulateMarkedText") { args in
+    let window = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+    func editing(in view: UIView?) -> (UIResponder & UITextInput)? {
+      guard let view = view else { return nil }
+      if view.isFirstResponder, let input = view as? (UIResponder & UITextInput) { return input }
+      for sub in view.subviews { if let found = editing(in: sub) { return found } }
+      return nil
+    }
+    guard let input = editing(in: window) else {
+      return NacreModule.error(name: "Error", message: "no text input is being edited")
+    }
+    if let text = args.first as? String {
+      input.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0))
+    } else {
+      input.unmarkText()
+    }
+    return nil
+  }
+
   // Walks through UIKit's sequence for "the user drags a sheet down to dismiss it": call the
   // sheet's presentation delegate presentationControllerWillDismiss:, dismiss it (without
   // animation), then call presentationControllerDidDismiss:. A real drag needs a finger; automated
