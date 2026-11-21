@@ -17,6 +17,8 @@ export function stepColor(ctx) {
     'rgb(255, 0, 0)', 'rgb(255 0 0)', 'rgba(255,0,0,.5)', 'rgb(255 0 0 / 50%)',
     'light-dark(#fff, #000)', 'light-dark(systemBackground, #000)',
     'systemBackground', 'label', 'black', 'systemBlue',
+    // The CSS keyword, fully transparent. Case-insensitive as in CSS, read back as written
+    'transparent', 'Transparent',
   ];
   for (const text of forms) {
     box.backgroundColor = text;
@@ -76,6 +78,19 @@ export function stepColor(ctx) {
   // ---- Setting to null ----
   box.backgroundColor = null;
   assert('置 null 读回 null', box.backgroundColor, null);
+
+  // ---- transparent is really transparent, not the old black kept ----
+  // A shape layer's fill color defaults to black. Reading a layer color back goes through native;
+  // if native were still black, this wouldn't read transparent. Different spellings of the same
+  // color value share one declaration and the last write wins (see the "trade-off" part below); the
+  // last write above was Transparent, so only the letters are compared
+  const shape = new CAShapeLayer();
+  assert('形状图层的填充色默认是黑色', shape.fillColor, '#000000');
+  shape.fillColor = 'transparent';
+  assert('形状图层的填充色写 transparent，读回 transparent', String(shape.fillColor).toLowerCase(), 'transparent');
+  const plain = new CALayer();
+  plain.backgroundColor = 'transparent';
+  assert('图层的背景色写 transparent，读回 transparent', String(plain.backgroundColor).toLowerCase(), 'transparent');
 
   // ---- Invalid: no throw, keep the old value, log a warning ----
   box.backgroundColor = '#0a7b55';   // pick a value not written anywhere else

@@ -165,6 +165,10 @@
     const t = String(text).trim();
     if (t === '') return null;
 
+    // The CSS keyword: fully transparent, case-insensitive as in CSS. Same effect as the color name
+    // clear, but it goes the rgba way, so it reads back as the original text written
+    if (t.toLowerCase() === 'transparent') return { kind: 'rgba', r: 0, g: 0, b: 0, a: 0 };
+
     if (t[0] === '#') {
       const hex = t.slice(1);
       if (!/^[0-9a-fA-F]+$/.test(hex)) return null;
@@ -312,6 +316,6 @@
   // A scene's persistent identity. The system destroys and recreates scene objects, while the
   // session lives longer; persistentIdentifier tells whether it is "the same window as before".
 
-  // What this part provides
+  // What this part provides to the others
   Object.assign(ctx, { colorArg, colorString });
 })
