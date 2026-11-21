@@ -12,6 +12,7 @@
     URLSearchParams,
     define,
     defineNativeClass,
+    finalCheck,
     has,
     kHandle,
     nativeGet,
@@ -19,9 +20,12 @@
     native,
   } = ctx;
 
-  const Blob = defineNativeClass('Blob', class Blob extends NSObject {
+  // A Web-standard class that inherits from nothing: it fires no events and is not an iOS object
+  // (the rule for upper-layer classes). It does not get the "native classes cannot be subclassed"
+  // check from NSObject's constructor; it handles that itself
+  const Blob = defineNativeClass('Blob', class Blob {
     constructor(parts, options) {
-      super();
+      finalCheck(new.target);
       const list = parts === undefined || parts === null ? [] : Array.from(parts);
       const o = options === undefined || options === null ? {} : options;
       const type = has(o, 'type') ? String(o.type) : '';

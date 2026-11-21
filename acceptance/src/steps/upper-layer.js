@@ -43,6 +43,7 @@ export function stepUpperLayer(ctx) {
     ['Keychain', Keychain, application.keychain],
     ['NativeModules', NativeModules, application.nativeModules],
     ['Session', Session, web.webContents.session],
+    ['Blob', Blob, new Blob(['x'])],
   ];
   for (const [name, cls, instance] of withoutEvents) {
     assert('上层：' + name + ' 不继承任何类',
@@ -56,6 +57,12 @@ export function stepUpperLayer(ctx) {
   // WebSocket doesn't go through it, so it has to block it itself
   class MySocket extends WebSocket {}
   assert('上层：继承 WebSocket 在 new 时抛', thrown(() => new MySocket('wss://echo.websocket.org')), 'TypeError');
+  class MyBlob extends Blob {}
+  assert('上层：继承 Blob 在 new 时抛', thrown(() => new MyBlob(['x'])), 'TypeError');
+  // Blob no longer goes through NSObject's construction; its own behavior is unchanged: it can be
+  // created and its content read
+  const blob = new Blob(['hello'], { type: 'text/plain' });
+  assert('上层：Blob 照常建得出来，size 和 type 对', blob.size + ' ' + blob.type, '5 text/plain');
   // The lower layer is unchanged
   assert('底层：UIView 还是 NSObject', new UIView() instanceof NSObject, true);
   assert('底层：NSUserDefaults（application.storage）还是 NSObject', application.storage instanceof NSObject, true);
