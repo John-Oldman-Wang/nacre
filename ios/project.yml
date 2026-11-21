@@ -452,6 +452,39 @@ targets:
         OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
         OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
 
+
+  # Remote push (@nacrejs/push). Same shape as NacreUserNotifications. It requires the user's
+  # project to carry the aps-environment entitlement (declared in the package manifest), so it is a
+  # separate package: apps that do not use push should not be asked for it.
+  NacrePush:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/Push
+        excludes:
+          - "Builtin/**"
+      # Its own JS: application.remoteNotifications and PushEvent
+      - path: Capabilities/Push/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      # Push registration and the app delegate are both in UIKit
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.push
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
 settings:
   base:
     # arm64 only (real devices + Apple Silicon simulators)

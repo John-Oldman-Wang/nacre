@@ -1,0 +1,20 @@
+{
+  "//": "The manifest of a capability package. The CLI looks for packages with this file among the project's direct dependencies, and adds the framework of each one it finds to the generated project. A project that doesn't install this package doesn't get it in its build.",
+
+  "capability": "push",
+
+  "requires": {
+    "runtimeVersion": "0.1.0",
+
+    "//infoPlist": "No permission text needed: registering for push shows no prompt. To use silent pushes, the project adds remote-notification to UIBackgroundModes in its own infoPlist; this package doesn't require it.",
+    "infoPlist": [],
+    "//entitlements": "aps-environment: development (while developing) or production (on the App Store). The provisioning profile used for signing must include the push capability, or this entitlement can't be signed in",
+    "entitlements": ["aps-environment"]
+  },
+
+  "//target": "Used when referencing the runtime source: the target name in the runtime project",
+  "target": "NacrePush",
+
+  "//xcframework": "Used when referencing prebuilt products: the file name in this package's directory (a build product, not committed)",
+  "xcframework": "NacrePush.xcframework"
+}

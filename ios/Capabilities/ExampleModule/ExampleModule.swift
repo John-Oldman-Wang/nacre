@@ -190,6 +190,48 @@ private func makeExampleModule() -> NacreModule {
     return ["shouldBegin": shouldBegin, "simultaneous": simultaneous]
   }
 
+  // Calls the app delegate's "got a push token" callback the way the system does. Argument: the
+  // token in hex. Answers false when the delegate lacks the method. A real token has to come from
+  // Apple's servers; automated acceptance runs rely on this.
+  // A real module wouldn't have such a method
+  module.addMethod("simulatePushToken") { args in
+    guard let hex = args.first as? String, hex.count % 2 == 0 else {
+      return NacreModule.error(name: "TypeError", message: "simulatePushToken needs a hex string")
+    }
+    var bytes = [UInt8]()
+    var index = hex.startIndex
+    while index < hex.endIndex {
+      let next = hex.index(index, offsetBy: 2)
+      guard let byte = UInt8(hex[index..<next], radix: 16) else {
+        return NacreModule.error(name: "TypeError", message: "simulatePushToken needs a hex string")
+      }
+      bytes.append(byte)
+      index = next
+    }
+    let app = UIApplication.shared
+    guard let delegate = app.delegate,
+          delegate.responds(to: #selector(UIApplicationDelegate.application(_:didRegisterForRemoteNotificationsWithDeviceToken:))) else {
+      return false
+    }
+    delegate.application?(app, didRegisterForRemoteNotificationsWithDeviceToken: Data(bytes))
+    return true
+  }
+
+  // Calls the app delegate's "push registration failed" callback the way the system does. Argument:
+  // the error description
+  module.addMethod("simulatePushFailure") { args in
+    let message = args.first as? String ?? "failed"
+    let app = UIApplication.shared
+    guard let delegate = app.delegate,
+          delegate.responds(to: #selector(UIApplicationDelegate.application(_:didFailToRegisterForRemoteNotificationsWithError:))) else {
+      return false
+    }
+    let error = NSError(domain: NSCocoaErrorDomain, code: 3000,
+                        userInfo: [NSLocalizedDescriptionKey: message])
+    delegate.application?(app, didFailToRegisterForRemoteNotificationsWithError: error)
+    return true
+  }
+
   // Asks a multi-line text field's (UITextView) delegate the way UIKit does. Arguments: the text
   // field's tag, what to ask, then that question's arguments:
   //   "change", location, length, text  -> whether to allow this change (textView:shouldChangeTextInRange:
@@ -292,6 +334,29 @@ private func makeExampleModule() -> NacreModule {
   // acceptance runs rely on this.
   // Resolves with the class name of the dismissed page; null when no page is presented. A real
   // module wouldn't have such a method
+  // Calls the app delegate's "received a silent push" callback the way the system does. Argument:
+  // the push payload (an object).
+  // Resolves with the result the delegate returns: 'newData' / 'noData' / 'failed'; null when the
+  // delegate lacks the method.
+  // A real module wouldn't have such a method
+  module.addAsyncMethod("simulateSilentPush") { args, resolve, _ in
+    let payload = args.first as? [AnyHashable: Any] ?? [:]
+    let app = UIApplication.shared
+    let selector = #selector(UIApplicationDelegate.application(_:didReceiveRemoteNotification:fetchCompletionHandler:))
+    guard let delegate = app.delegate, delegate.responds(to: selector) else {
+      resolve(nil)
+      return
+    }
+    delegate.application?(app, didReceiveRemoteNotification: payload) { result in
+      switch result {
+      case .newData: resolve("newData")
+      case .noData: resolve("noData")
+      case .failed: resolve("failed")
+      @unknown default: resolve("unknown")
+      }
+    }
+  }
+
   module.addAsyncMethod("simulateSheetSwipeDown") { _, resolve, _ in
     let window = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }

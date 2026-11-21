@@ -10,11 +10,12 @@
 //       sign the frameworks inside first, then the app
 //
 // Signing uses the development certificate and provisioning profiles already on this machine; no
-// bundle id has to be registered on Apple's website: it picks a profile "that includes this device,
-// has not expired, and whose application-identifier is <team>.* or exactly <team>.<bundle id>",
-// then a signing identity installed in the keychain and on that profile's certificate list. To
-// choose explicitly, set NACRE_PROFILE=<path to .mobileprovision> and NACRE_SIGN_IDENTITY=<SHA-1 or
-// name of the certificate>.
+// bundle id has to be registered on Apple's website:
+// it picks a profile "that includes this device, has not expired, and whose application-identifier
+// is <team>.* or exactly <team>.<bundle id>" (an exact match for the bundle id is preferred), then
+// a signing identity installed in the keychain and on that profile's certificate list. To choose
+// explicitly, set NACRE_PROFILE=<path to .mobileprovision> and NACRE_SIGN_IDENTITY=<SHA-1 or name
+// of the certificate>.
 //
 // A wildcard profile cannot sign capabilities that need an explicit bundle id (push, associated
 // domains); acceptance does not use them.
@@ -45,9 +46,16 @@ function connectedDevices() {
     run('xcrun', ['devicectl', 'list', 'devices', '--quiet', '--json-output', out]);
     const devices = JSON.parse(readFileSync(out, 'utf8')).result.devices;
     return devices
+      // The tunnel is open, or a cable is plugged in (transportType has a value). A closed tunnel
+      // is fine:
+      // devicectl opens it itself when installing. Accepting only an open tunnel would treat a
+      // phone that sat idle for a while, with its tunnel closed, as disconnected even with the
+      // cable plugged in (observed in practice)
       .filter((d) => d.hardwareProperties?.reality === 'physical' &&
                      d.hardwareProperties?.platform === 'iOS' &&
-                     d.connectionProperties?.tunnelState === 'connected')
+                     d.connectionProperties?.pairingState === 'paired' &&
+                     (d.connectionProperties?.tunnelState === 'connected' ||
+                      Boolean(d.connectionProperties?.transportType)))
       .map((d) => ({ udid: d.hardwareProperties.udid, name: d.deviceProperties?.name ?? '' }));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -127,6 +135,8 @@ function chooseSigning(udid, bundleId) {
   const files = process.env.NACRE_PROFILE ? [process.env.NACRE_PROFILE] : profileFiles();
   /** @type {string[]} */
   const rejected = [];
+  /** @type {{ profile: ReturnType<typeof readProfile>, identity: { sha1: string, name: string } } | null} */
+  let wildcard = null;
   for (const file of files) {
     const p = readProfile(file);
     const why = [];
@@ -135,9 +145,17 @@ function chooseSigning(udid, bundleId) {
     if (p.appId !== p.team + '.*' && p.appId !== p.team + '.' + bundleId) why.push('bundle ID does not match (' + p.appId + ')');
     const identity = usable.find((i) => p.certs.includes(i.sha1));
     if (!identity) why.push('none of its certificates is in the keychain');
-    if (why.length === 0 && identity) return { profile: p, identity };
+    // An exact match for the bundle id is preferred: it carries capabilities a wildcard cannot sign
+    // (push and the like). Remember the wildcard one, and use it only if no exact match turns up
+    // after looking at all of them
+    if (why.length === 0 && identity) {
+      if (p.appId === p.team + '.' + bundleId) return { profile: p, identity };
+      if (wildcard === null) wildcard = { profile: p, identity };
+      continue;
+    }
     rejected.push('  ' + (p.name ?? file) + ': ' + why.join(', '));
   }
+  if (wildcard !== null) return wildcard;
   fail('No usable provisioning profile. ' + (files.length === 0 ? 'There are none on this Mac' : 'Checked:\n' + rejected.join('\n')) +
        '\nPick one with NACRE_PROFILE=<path>');
   throw new Error('unreachable');
