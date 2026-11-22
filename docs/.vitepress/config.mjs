@@ -564,6 +564,10 @@ export default defineConfig({
   // A GitHub Pages project site lives under /<repository name>/
   base: '/nacre/',
 
+  // The favicon and logo are under docs/public/; addresses in head don't get base added
+  // automatically, so write it out
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/nacre/favicon.svg' }]],
+
   // Each directory's README.md is that directory's index page, and still reads normally on GitHub
   // A few links in the guides point to repository files outside the docs directory (such as the
   // notes in packages/ios/). They open on GitHub but have no page on the site, so the build doesn't
@@ -603,7 +607,7 @@ export default defineConfig({
     root: {
       label: 'English',
       lang: 'en-US',
-      description: 'A JavaScript runtime for iOS apps',
+      description: 'Write native apps in JavaScript',
       themeConfig: {
         nav: [
           { text: 'Guides', link: '/guides/', activeMatch: '^/guides/' },
@@ -619,7 +623,7 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       link: '/zh/',
-      description: 'App 端的 JavaScript 运行时',
+      description: '用 JavaScript 写原生 App',
       themeConfig: {
         nav: [
           { text: '指南', link: '/zh/guides/', activeMatch: '^/zh/guides/' },
@@ -639,6 +643,9 @@ export default defineConfig({
   },
 
   themeConfig: {
+    // The logo in the top bar: a pearl inside curly braces. Dark mode uses the version with
+    // light-colored braces
+    logo: { light: '/logo.svg', dark: '/logo-dark.svg' },
     search: {
       provider: 'local',
       options: {
