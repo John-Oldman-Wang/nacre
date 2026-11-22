@@ -93,6 +93,8 @@ targets:
       - sdk: Security.framework
       # Network status (application.network): nw_path_monitor
       - sdk: Network.framework
+      # Recognizing barcodes in images (BarcodeDetector): VNDetectBarcodesRequest
+      - sdk: Vision.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nacre.runtime
@@ -476,6 +478,41 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nacre.push
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        # Same as the core: both sides share std::string and NativeObjectRef
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_CXX_LIBRARY: libc++
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-fno-rtti"]
+        OTHER_LDFLAGS: ["$(inherited)", "-lc++"]
+
+  # Camera preview and code scanning: the AVCaptureSession group. Same shape as NacreCamera. The
+  # project must provide NSCameraUsageDescription in Info.plist, so it is a capability package.
+  NacreAVCapture:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Capabilities/AVCapture
+        excludes:
+          - "Builtin/**"
+      # Its own JS: AVCaptureSession, AVCaptureDevice and related classes
+      - path: Capabilities/AVCapture/Builtin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      # Link only, do not embed: the host app embeds both frameworks
+      - target: Nacre
+        embed: false
+      - sdk: AVFoundation.framework
+      # The preview layer is a CALayer; a code's four corners are dictionaries of CGPoint, unpacked
+      # with CoreGraphics functions
+      - sdk: QuartzCore.framework
+      - sdk: CoreGraphics.framework
+      - sdk: UIKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nacre.avcapture
         GENERATE_INFOPLIST_FILE: YES
         MARKETING_VERSION: "0.0.1"
         CURRENT_PROJECT_VERSION: "1"

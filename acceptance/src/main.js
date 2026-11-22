@@ -8,6 +8,7 @@
 /// <reference types="@nacrejs/core-location" />
 /// <reference types="@nacrejs/user-notifications" />
 /// <reference types="@nacrejs/push" />
+/// <reference types="@nacrejs/av-capture" />
 //
 // The entry point of this App. It is both Nacre's **first client** and its **acceptance tests**:
 // every capability that is added gets a section under steps/, and a run on the simulator shows
@@ -90,6 +91,8 @@ import { stepDragTarget } from './steps/drag-target.js';
 import { stepGestureDelegate } from './steps/gesture-delegate.js';
 import { stepNetwork } from './steps/network.js';
 import { stepPush } from './steps/push.js';
+import { stepAvCapture } from './steps/av-capture.js';
+import { stepBarcodeDetector } from './steps/barcode-detector.js';
 import { stepUpperLayer } from './steps/upper-layer.js';
 import { stepAccessibility } from './steps/accessibility.js';
 import { stepShadowPath } from './steps/shadow-path.js';
@@ -321,6 +324,8 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepGestureDelegate', () => Promise.resolve(ctx.webViewDone).then(() => stepGestureDelegate(ctx))],
     ['stepNetwork', () => stepNetwork(ctx)],
     ['stepPush', () => stepPush(ctx)],
+    ['stepAvCapture', () => stepAvCapture(ctx)],
+    ['stepBarcodeDetector', () => stepBarcodeDetector(ctx)],
     ['stepUpperLayer', () => stepUpperLayer(ctx)],
     ['stepAccessibility', () => stepAccessibility(ctx)],
     ['stepShadowPath', () => stepShadowPath(ctx)],
