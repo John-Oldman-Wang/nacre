@@ -31,11 +31,17 @@ declare class UISceneSession extends NSObject {
 type UISceneEventType = 'active' | 'inactive' | 'foreground' | 'background';
 
 /**
- * Known event names get completion, and custom ones are accepted too: dispatchEvent is public API,
- * so JS can dispatch its own events. `string & {}` is the usual idiom that keeps the editor
- * suggesting the known values.
+ * The event object for each event name on a scene. The rotation event `geometrychange` is merged
+ * in from page-overrides.d.ts.
  */
-type SceneEventName = UISceneEventType | (string & {});
+interface UIWindowSceneEventMap {
+  'active': Event;
+  'inactive': Event;
+  'foreground': Event;
+  'background': Event;
+  /** The trait collection of the whole scene changed. */
+  'traitchange': UITraitChangeEvent;
+}
 
 declare class UIWindowScene extends UIScene {
   private constructor();
@@ -61,9 +67,19 @@ declare class UIWindowScene extends UIScene {
    */
   openURL(url: string): Promise<boolean>;
 
-  addEventListener(
-    type: SceneEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIWindowSceneEventMap>(
+    type: K,
+    callback: ((event: UIWindowSceneEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIWindowSceneEventMap>(
+    type: K,
+    callback: ((event: UIWindowSceneEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }

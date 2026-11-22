@@ -75,7 +75,9 @@ export async function stepMarkedText(ctx) {
     /** @type {string[]} */
     const seen = [];
     const onInput = () => { inputs++; seen.push(show(input.markedTextRange)); };
-    input.addEventListener('input', onInput);
+    // The two classes have different event maps, so addEventListener with an event map can't be
+    // called on the union type; call it as EventTarget
+    /** @type {EventTarget} */ (input).addEventListener('input', onInput);
 
     // input is dispatched on the next turn. When really typing, each key is its own turn, so each
     // step waits for its input before moving on; otherwise the next step would already be done by
@@ -91,7 +93,7 @@ export async function stepMarkedText(ctx) {
     example.call('simulateMarkedText', null);
     assert(name + '：选完字（结束组字）之后是 null', input.markedTextRange, null);
     await wait(100);
-    input.removeEventListener('input', onInput);
+    /** @type {EventTarget} */ (input).removeEventListener('input', onInput);
     input.resignFirstResponder();
   };
 

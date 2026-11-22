@@ -25,7 +25,8 @@ type UIScreenEventType =
  * Dispatched synchronously: the listener runs inside the keyboard animation, so layout changes
  * made then move together with the keyboard. Not cancelable.
  */
-interface UIScreenKeyboardEvent extends Event {
+declare class UIScreenKeyboardEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIScreenKeyboardEvent, 'frame' | 'previousFrame' | 'duration'>>);
   /**
    * Where the keyboard is when the animation ends, in screen coordinates, in pt. The keyboard's
    * height is `frame.height`.
@@ -35,6 +36,17 @@ interface UIScreenKeyboardEvent extends Event {
   readonly previousFrame: CGRect;
   /** The duration of the keyboard animation, in seconds. */
   readonly duration: number;
+}
+
+/** The event object for each event name on a screen. */
+interface UIScreenEventMap {
+  'brightnesschange': Event;
+  'modechange': Event;
+  'capturedchange': Event;
+  'referencedisplaymodestatuschange': Event;
+  'keyboardshow': UIScreenKeyboardEvent;
+  'keyboardhide': UIScreenKeyboardEvent;
+  'keyboardchange': UIScreenKeyboardEvent;
 }
 
 /**
@@ -90,12 +102,21 @@ declare class UIScreen extends NSObject {
   /** Captures what is on the screen right now as a view. */
   snapshotViewAfterScreenUpdates(afterUpdates: boolean): UIView;
 
-  addEventListener(
-    type: UIScreenEventType | (string & {}),
-    callback: EventListener | null,
-    options?: AddEventListenerOptions | boolean,
+  addEventListener<K extends keyof UIScreenEventMap>(
+    type: K,
+    callback: ((event: UIScreenEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: UIScreenEventType | (string & {}), callback: EventListener | null): void;
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIScreenEventMap>(
+    type: K,
+    callback: ((event: UIScreenEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /**

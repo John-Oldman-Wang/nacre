@@ -92,15 +92,15 @@ type UITextContentType =
  * `focus` / `input` / `blur` / `return`.
  */
 /**
- * The five events on a text field where "the system asks whether to". They are **cancelable** and
- * dispatched synchronously: the system decides whether to proceed only after the listeners have
- * run. Calling `preventDefault()` in a listener means "no".
+ * The five events on a text field where "the system asks whether to". They are **cancelable**
+ * and dispatched synchronously: the system decides whether to proceed only after the listeners
+ * have run. Calling `preventDefault()` in a listener means "no".
  *
  * | Event | The system is asking | Effect of canceling |
  * | --- | --- | --- |
  * | `beforefocus` | Whether to start editing | No editing; `becomeFirstResponder()` returns `false` |
  * | `beforeblur` | Whether to end editing | Focus stays; `resignFirstResponder()` returns `false` |
- * | `beforeinput` | Whether to allow this change | Text unchanged. Event object: `UITextFieldBeforeInputEvent` |
+ * | `beforeinput` | Whether to allow this change | Text unchanged. Event object: `UITextBeforeInputEvent` |
  * | `beforeclear` | The clear button was tapped; whether to clear | Not cleared |
  * | `beforereturn` | Return was pressed; whether to handle it as usual | This Return is ignored |
  */
@@ -120,9 +120,11 @@ type UITextFieldShouldEventType =
 type UITextFieldSelectionEventType = 'selectionchange';
 
 /**
- * The event object for `beforeinput`: which range this change intends to replace, and with what.
+ * The event object for `beforeinput` on single-line and multi-line text inputs: which range this
+ * change intends to replace, and with what.
  */
-declare interface UITextFieldBeforeInputEvent extends Event {
+declare class UITextBeforeInputEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UITextBeforeInputEvent, 'range' | 'replacementString'>>);
   /**
    * The range to be replaced, in UTF-16 code units, matching JS string indices.
    * When inserting, `length` is 0; when deleting, it is the length deleted.
@@ -132,38 +134,31 @@ declare interface UITextFieldBeforeInputEvent extends Event {
   readonly replacementString: string;
 }
 
+/**
+ * The event object for each event name on a single-line text field: the control's, plus the five
+ * cancelable `before…` events (see `UITextFieldShouldEventType`) and `selectionchange` for
+ * selection changes.
+ */
+interface UITextFieldEventMap extends UIControlEventMap {
+  'beforefocus': Event;
+  'beforeblur': Event;
+  'beforeinput': UITextBeforeInputEvent;
+  'beforeclear': Event;
+  'beforereturn': Event;
+  'selectionchange': Event;
+}
+
 declare class UITextField extends UIControl {
   constructor();
 
-  /**
-   * Besides the control's events, a text field has five cancelable `should…` events (see
-   * `UITextFieldShouldEventType`), and `selectionchange` for selection changes.
-   */
-  addEventListener(
-    type: 'beforeinput',
-    callback: EventListener<UITextFieldBeforeInputEvent> | null,
+  addEventListener<K extends keyof UITextFieldEventMap>(
+    type: K,
+    callback: ((event: UITextFieldEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type:
-      | UITextFieldShouldEventType
-      | UITextFieldSelectionEventType
-      | UIControlEventType
-      | UITraitChangeEventType,
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'beforeinput',
-    callback: EventListener<UITextFieldBeforeInputEvent> | null,
-  ): void;
-  removeEventListener(
-    type:
-      | UITextFieldShouldEventType
-      | UITextFieldSelectionEventType
-      | UIControlEventType
-      | UITraitChangeEventType,
-    callback: EventListener | null,
+  removeEventListener<K extends keyof UITextFieldEventMap>(
+    type: K,
+    callback: ((event: UITextFieldEventMap[K]) => void) | null,
   ): void;
 
   text: string;

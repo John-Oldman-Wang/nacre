@@ -658,6 +658,7 @@ interface ErrorEventInit extends EventInit {
   error?: unknown;
   filename?: string;
   lineno?: number;
+  colno?: number;
 }
 
 /**
@@ -738,6 +739,8 @@ declare class ErrorEvent extends Event {
   readonly error: unknown;
   readonly filename: string;
   readonly lineno: number;
+  /** Column number. The runtime always gives 0. */
+  readonly colno: number;
 }
 
 interface PromiseRejectionEventInit extends EventInit {
@@ -849,16 +852,35 @@ type ApplicationEventType =
   | 'error'
   | 'unhandledrejection';
 
-/**
- * Known event names get completion, and custom ones are accepted too: dispatchEvent is public API,
- * so JS can dispatch its own events. `string & {}` is the usual idiom that keeps the editor
- * suggesting the known values.
- */
-type ApplicationEventName = ApplicationEventType | (string & {});
-
 /** The event object carried by sceneconnect / scenedisconnect. */
-interface SceneEvent extends Event {
+declare class SceneEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<SceneEvent, 'scene'>>);
   readonly scene: UIWindowScene;
+}
+
+/**
+ * The event object for each event name on application. `addEventListener` types the callback's
+ * argument by it.
+ */
+interface ApplicationEventMap {
+  'active': Event;
+  'inactive': Event;
+  'foreground': Event;
+  'background': Event;
+  'beforeterminate': Event;
+  'sceneconnect': SceneEvent;
+  'scenedisconnect': SceneEvent;
+  'openurl': OpenURLEvent;
+  'memorywarning': Event;
+  'screenshot': Event;
+  'significanttimechange': Event;
+  'contentsizecategorychange': Event;
+  'localechange': Event;
+  'protecteddataavailable': Event;
+  'protecteddataunavailable': Event;
+  'backgroundrefreshstatuschange': Event;
+  'error': ErrorEvent;
+  'unhandledrejection': PromiseRejectionEvent;
 }
 
 // ---------------------------------------------------------------------------
@@ -915,10 +937,18 @@ interface NativeModuleError extends Error {
   readonly domain?: string;
 }
 
-/** An event sent by a native module. */
-interface NativeModuleEvent extends Event {
-  /** The data native provided. `null` if none was given. */
-  readonly detail: NativeModuleValue;
+interface CustomEventInit<T = any> extends EventInit {
+  detail?: T;
+}
+
+/**
+ * An event carrying custom data (Web standard). Events from native modules are also this; `detail`
+ * is the data native code gave, or `null` if none.
+ */
+declare class CustomEvent<T = any> extends Event {
+  constructor(type: string, init?: CustomEventInit<T>);
+  /** `null` if not given. */
+  readonly detail: T;
 }
 
 /**
@@ -955,13 +985,19 @@ declare class NativeModule extends EventTarget {
    */
   callAsync(method: string, ...args: NativeModuleArgument[]): Promise<NativeModuleValue>;
 
-  /** Only the events listed in `events` can be listened for; other names throw `TypeError`. */
+  /**
+   * Native code dispatches the events listed in `events`; other names are not rejected and are
+   * treated as custom events (received only when you `dispatchEvent` them yourself); names
+   * starting with `@` are reserved for the runtime and throw a `TypeError`. Each module defines
+   * its own event names, so there is no event map: every event object is a `CustomEvent`, and
+   * `detail` is the data native code gave.
+   */
   addEventListener(
     type: string,
-    callback: EventListener<NativeModuleEvent> | null,
+    callback: ((event: CustomEvent<NativeModuleValue>) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: string, callback: EventListener<NativeModuleEvent> | null): void;
+  removeEventListener(type: string, callback: ((event: CustomEvent<NativeModuleValue>) => void) | null): void;
 }
 
 /** The registered native modules. There is only one instance, `application.nativeModules`. */
@@ -1037,31 +1073,18 @@ declare class Application extends EventTarget {
    */
   openURL(url: string): Promise<boolean>;
 
-  addEventListener(
-    type: 'sceneconnect' | 'scenedisconnect',
-    callback: EventListener<SceneEvent> | null,
+  addEventListener<K extends keyof ApplicationEventMap>(
+    type: K,
+    callback: ((event: ApplicationEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type: 'openurl',
-    callback: EventListener<OpenURLEvent> | null,
-    options?: AddEventListenerOptions,
+  /** Custom events: `dispatchEvent` is public API, so JS can dispatch its own events. */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof ApplicationEventMap>(
+    type: K,
+    callback: ((event: ApplicationEventMap[K]) => void) | null,
   ): void;
-  addEventListener(
-    type: 'error',
-    callback: EventListener<ErrorEvent> | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  addEventListener(
-    type: 'unhandledrejection',
-    callback: EventListener<PromiseRejectionEvent> | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  addEventListener(
-    type: ApplicationEventName,
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /** The singleton app instance. */
@@ -1088,38 +1111,64 @@ interface Console {
  */
 declare const console: Console;
 
-/**
- * The WebSocket `message` event.
- *
- * As with other events that carry a payload, the callback parameter's type is not narrowed; cast it
- * to read the data:
- *
- * ```js
- * ws.addEventListener('message', (e) => {
- *   const data = /** @type {WebSocketMessageEvent} *\/ (e).data;
- * });
- * ```
- */
-declare interface WebSocketMessageEvent extends Event {
-  /**
-   * A string for a text message, a `Blob` for a binary message (the bytes do not go into the V8
-   * heap).
-   */
-  readonly data: string | Blob;
+interface MessageEventInit<T = any> extends EventInit {
+  data?: T;
+  origin?: string;
+  lastEventId?: string;
+  source?: null;
+  ports?: never[];
 }
 
-/** The WebSocket `close` event. */
-declare interface WebSocketCloseEvent extends Event {
-  /** The close code. 1000 for a normal close; 1006 when the connection dropped abnormally. */
+/**
+ * A message was received (Web standard). The WebSocket `message` event is this: `data` is a string
+ * for a text message or a `Blob` for a binary message (the bytes do not enter the V8 heap);
+ * `origin` is the origin of the connection's address.
+ */
+declare class MessageEvent<T = any> extends Event {
+  constructor(type: string, init?: MessageEventInit<T>);
+  /** `null` if not given. */
+  readonly data: T;
+  /** An empty string if not given. */
+  readonly origin: string;
+  /** An empty string if not given. */
+  readonly lastEventId: string;
+  /** Always `null` in the runtime. */
+  readonly source: null;
+  /** Always an empty (frozen) array in the runtime. */
+  readonly ports: readonly never[];
+}
+
+interface CloseEventInit extends EventInit {
+  code?: number;
+  reason?: string;
+  wasClean?: boolean;
+}
+
+/** The connection closed (Web standard). The WebSocket `close` event is this. */
+declare class CloseEvent extends Event {
+  constructor(type: string, init?: CloseEventInit);
+  /**
+   * The close code. 1000 for a normal close; 1006 when the connection dropped abnormally. 0 if not
+   * given.
+   */
   readonly code: number;
+  /** An empty string if not given. */
   readonly reason: string;
-  /** `true` only if the closing handshake completed. `false` if the connection dropped. */
+  /**
+   * `true` only if the closing handshake completed. `false` if the connection dropped. `false` if
+   * not given.
+   */
   readonly wasClean: boolean;
 }
 
-/** The WebSocket `error` event. */
-declare interface WebSocketErrorEvent extends Event {
-  readonly message: string;
+/** The event object for each event name on WebSocket. */
+interface WebSocketEventMap {
+  'open': Event;
+  /** `data` is a string for a text message or a `Blob` for a binary message. */
+  'message': MessageEvent<string | Blob>;
+  /** Only `message`: the description the system gave. */
+  'error': ErrorEvent;
+  'close': CloseEvent;
 }
 
 /**
@@ -1131,7 +1180,7 @@ declare interface WebSocketErrorEvent extends Event {
  * });
  * ws.addEventListener('open', () => ws.send('subscribe'));
  * ws.addEventListener('message', (e) => {
- *   console.log(/** @type {WebSocketMessageEvent} *\/ (e).data);
+ *   console.log(e.data);
  * });
  * ws.close(1000, 'bye');
  * ```
@@ -1163,14 +1212,14 @@ declare class WebSocket extends EventTarget {
   static readonly CLOSING: number;
   static readonly CLOSED: number;
 
-  addEventListener(
-    type: 'open' | 'message' | 'error' | 'close',
-    callback: EventListener | null,
+  addEventListener<K extends keyof WebSocketEventMap>(
+    type: K,
+    callback: ((event: WebSocketEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(
-    type: 'open' | 'message' | 'error' | 'close',
-    callback: EventListener | null,
+  removeEventListener<K extends keyof WebSocketEventMap>(
+    type: K,
+    callback: ((event: WebSocketEventMap[K]) => void) | null,
   ): void;
 
   /**

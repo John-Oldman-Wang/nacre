@@ -44,24 +44,26 @@ type UIImagePickerControllerCameraFlashMode = 'off' | 'auto' | 'on';
 type UIImagePickerControllerEventType = 'pick' | 'cancel';
 
 /**
- * The data the `pick` event carries.
- *
- * The callback parameter's type is not narrowed (the `EventTarget` base class signature does not
- * allow it); cast it to read it:
- *
- * ```js
- * picker.addEventListener('pick', (e) => {
- *   const { originalImage } = /** @type {UIImagePickerControllerMediaEvent} *\/ (e);
- * });
- * ```
+ * Data carried by the `pick` event.
  */
-declare interface UIImagePickerControllerMediaEvent extends Event {
+declare class UIImagePickerControllerMediaEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIImagePickerControllerMediaEvent, 'originalImage' | 'editedImage' | 'cropRect'>>);
   /** The photo taken, not cropped. */
   readonly originalImage: UIImage;
   /** The photo after the user cropped it. `null` when `allowsEditing` is off. */
   readonly editedImage: UIImage | null;
   /** Which part of the original the user cropped. `null` when `allowsEditing` is off. */
   readonly cropRect: CGRect | null;
+}
+
+/**
+ * The event object for each event name on the camera UI: its own two, plus the four for the page
+ * appearing and disappearing, and `traitchange` for appearance changes. Not the three modal ones.
+ */
+interface UIImagePickerControllerEventMap
+  extends Omit<UIViewControllerEventMap, UIPresentationEventType> {
+  'pick': UIImagePickerControllerMediaEvent;
+  'cancel': Event;
 }
 
 /**
@@ -75,8 +77,7 @@ declare interface UIImagePickerControllerMediaEvent extends Event {
  * const picker = new UIImagePickerController();
  * picker.sourceType = 'camera';
  * picker.addEventListener('pick', (e) => {
- *   const { originalImage } = /** @type {UIImagePickerControllerMediaEvent} *\/ (e);
- *   imageView.image = originalImage;
+ *   imageView.image = e.originalImage;
  *   picker.dismissViewController({ animated: true });
  * });
  * picker.addEventListener('cancel', () => {
@@ -120,10 +121,14 @@ declare class UIImagePickerController extends UIViewController {
    * them throws `TypeError`: whether the camera UI closes is decided by the `pick` and `cancel`
    * listeners.
    */
-  addEventListener(
-    type: UIImagePickerControllerEventType | UIViewControllerAppearanceEventType | 'traitchange',
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIImagePickerControllerEventMap>(
+    type: K,
+    callback: ((event: UIImagePickerControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof UIImagePickerControllerEventMap>(
+    type: K,
+    callback: ((event: UIImagePickerControllerEventMap[K]) => void) | null,
   ): void;
 
   /**

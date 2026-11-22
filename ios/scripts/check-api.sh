@@ -170,7 +170,10 @@ TS_LIB_GLOBALS = {'Intl'}
 # Non-native classes defined with class in nacre.js and injected into the global scope need
 # declarations too
 plain = set(re.findall(r"define\(globalThis,\s*'(\w+)'", js))
-js_all = set(J) | {p for p in plain if p[0].isupper()}
+# Event classes are defined with ctx.defineEventClass('name', …), which attaches them to the
+# global itself
+EVENT_CLASSES = set(re.findall(r"defineEventClass\(\s*'(\w+)'", js))
+js_all = set(J) | {p for p in plain if p[0].isupper()} | EVENT_CLASSES
 # If either parser came back empty the class comparison is meaningless; they have already reported
 # their own failure
 if J and D:
@@ -895,6 +898,21 @@ else:
             complain('ctx', f'{_short(f)} uses ctx.{name}, but no part puts it')
         _seen |= provides
     ctx_note = f', {len(_all_provided)} names on ctx'
+
+# ------------------- 12. the event class native names when emitting must exist in the built-in
+# scripts
+# Which class an event uses is written only once, on the native side (eventClass of
+# NacreEmitEvent…, emitEvent:…eventClass:). If it is wrong, the runtime only logs a warning and
+# dispatches a plain Event, losing the fields, so it is caught here
+_native_event_classes = set(re.findall(r'"([A-Z]\w*Event)"', mm))
+if not _native_event_classes:
+    complain('event classes', 'no event class names extracted from the native layer, check-api.sh needs updating')
+elif not EVENT_CLASSES:
+    complain('event classes', 'no defineEventClass extracted from the built-in scripts, check-api.sh needs updating')
+else:
+    _unknown = _native_event_classes - EVENT_CLASSES
+    if _unknown:
+        complain('event classes', f'native code names these event classes when it dispatches events, but the built-in scripts do not define them: {sorted(_unknown)}')
 
 # ------------------------------------------------------------------ report
 if problems:

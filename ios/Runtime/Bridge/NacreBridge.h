@@ -31,15 +31,16 @@
 @class WKWebView;
 @class WKWebsiteDataStore;
 typedef void (^NacreWebSocketEmit)(id task, NSString* type, NSString* json,
-                                   NacreBlob* blob);
+                                   NacreBlob* blob, const char* eventClass);
 
 // The web page's event outlet, same approach. A nil json means no payload
-typedef void (^NacreWebContentsEmit)(id contents, NSString* type, NSString* json);
+typedef void (^NacreWebContentsEmit)(id contents, NSString* type, NSString* json,
+                                     const char* eventClass);
 // Outlet for cancelable web page events: after dispatch, answer hands back whether a listener
 // canceled it. **answer must be called exactly once**: it is wired to a system callback, and if
 // that callback is never answered, WebKit throws an exception
 typedef void (^NacreWebContentsAsk)(id contents, NSString* type, NSString* json,
-                                    void (^answer)(BOOL prevented));
+                                    const char* eventClass, void (^answer)(BOOL prevented));
 
 // So it provides a singleton itself as the native pointer in the wrapper table.
 // CADisplayLink's trampoline.
@@ -708,7 +709,8 @@ NacreSubscribed NacreDomainSubscribe(id object, NSString* type, BOOL on, std::st
 /// registered domains reach it when they call NacreEmitEvent.... At most one of json and payload is
 /// given.
 typedef void (^NacreEventSink)(id object, const char* className, NSString* type,
-                               NSString* json, id payload, const char* payloadClass);
+                               NSString* json, id payload, const char* payloadClass,
+                               const char* eventClass);
 void NacreSetEventSink(NacreEventSink sink);
 
 /// The other end of synchronous callbacks, also plugged in by NacreRuntime at startup.
@@ -716,14 +718,15 @@ void NacreSetEventSink(NacreEventSink sink);
 /// is a "synchronous notification" and always returns NO.
 /// call: call a piece of code JS registered; with later YES it runs on the next turn.
 typedef BOOL (^NacreSyncAsk)(id object, const char* className, NSString* type,
-                             NSString* json, BOOL cancelable);
+                             NSString* json, BOOL cancelable, const char* eventClass);
 typedef void (^NacreBlockCall)(NSInteger blockId, NSString* argsJSON, BOOL later);
 void NacreSetSyncSinks(NacreSyncAsk ask, NacreBlockCall call);
 /// The "need a value right now" end: dispatch synchronously, then hand back the value of the
 /// event's field encoded as JSON text; nil when there is no answer. See NacreEmitEventForAnswer in
 /// NacreExtension.h
 typedef NSString* _Nullable (^NacreAnswerAsk)(id object, const char* className, NSString* type,
-                                              NSString* json, NSString* field);
+                                              NSString* json, NSString* field,
+                                              const char* eventClass);
 void NacreSetAnswerSink(NacreAnswerAsk ask);
 
 // ---- Opened by a link ----

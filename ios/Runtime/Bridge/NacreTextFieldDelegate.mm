@@ -55,7 +55,9 @@ static const void* kNacreTextFieldDelegateKey = &kNacreTextFieldDelegateKey;
 // Return the BOOL the system wants: YES unless a listener canceled
 - (BOOL)ask:(NSString*)type field:(UITextField*)field json:(NSString*)json {
   if (![self.types containsObject:type]) return YES;
-  return !nacre_bridge::NacreEmitEventSync(field, "UITextField", type, json);
+  // Only beforeinput carries fields; the others are plain Events
+  const char* eventClass = [type isEqualToString:@"beforeinput"] ? "UITextBeforeInputEvent" : nullptr;
+  return !nacre_bridge::NacreEmitEventSync(field, "UITextField", type, json, eventClass);
 }
 
 - (BOOL)textFieldShouldBeginEditing:(UITextField*)textField {
@@ -223,7 +225,7 @@ static bool TextFieldCallMethod(id object, NSString* sel, const NacreArgs& args,
   return false;
 }
 
-// ---- Subscriptions ----
+// ---- Subscription ----
 static NSArray<NSString*>* TextFieldDelegateEventNames(void) {
   return @[@"beforefocus", @"beforeblur", @"beforeinput", @"beforeclear",
            @"beforereturn", @"selectionchange"];

@@ -53,7 +53,8 @@ static NSString* const kNacreFallbackCellIdentifier = @"nacre.fallback";
     @"indexPath": @{@"section": @(path.section), @"item": @(path.item)},
   };
   nacre_bridge::NacreEmitEventWithJSON(view, "UICollectionView", type,
-                                       @(nacre_bridge::EncodeJSON(fields).c_str()));
+                                       @(nacre_bridge::EncodeJSON(fields).c_str()),
+                                       "UICollectionViewItemEvent");
 }
 
 - (void)collectionView:(UICollectionView*)collectionView
@@ -683,7 +684,7 @@ static void ReadCollectionObjectArray(id object, const std::string& name,
   }
 }
 
-// ---- Methods: returning scalars ----
+// ---- Methods returning scalars ----
 
 static bool SnapshotCall(Snapshot* snapshot, NSString* sel, const NacreArgs& args,
                          std::string* out, std::string* error) {

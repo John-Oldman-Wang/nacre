@@ -12,7 +12,7 @@
 (function (ctx) {
   'use strict';
 
-  ctx.eventFieldConverters.set('beforeinput', (fields) => {
+  ctx.eventFieldConverters.set('UITextBeforeInputEvent', (fields) => {
     const range = fields.range;
     // NSRange is defined in the multi-line text part; this function only runs when an event is
     // dispatched, by which time it exists

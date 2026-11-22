@@ -31,7 +31,7 @@ static NacreWebContentsEmit g_sessionEmit = nil;
 // (Electron's changed event carries those). Passed on as is: a notification with no data, and JS
 // reads again itself
 - (void)cookiesDidChangeInCookieStore:(WKHTTPCookieStore*)cookieStore {
-  if (g_sessionEmit != nil) g_sessionEmit(self, @"@cookies-changed", nil);
+  if (g_sessionEmit != nil) g_sessionEmit(self, @"@cookies-changed", nil, nullptr);
 }
 
 @end

@@ -34,12 +34,9 @@ type UIScrollTypeMask = 'discrete' | 'continuous';
 /**
  * The data carried by gesture events.
  *
- * The callback parameter's type is not narrowed (the `EventTarget` base class signature does not
- * allow it); cast it to read them:
- *
  * ```js
  * tap.addEventListener('ended', (e) => {
- *   const { location } = /** @type {UIGestureRecognizerEvent} *\/ (e);
+ *   const { location } = e;
  * });
  * ```
  *
@@ -49,7 +46,8 @@ type UIScrollTypeMask = 'discrete' | 'continuous';
  * Pan, pinch and rotation events each carry two more fields; see `UIPanGestureRecognizerEvent`,
  * `UIPinchGestureRecognizerEvent` and `UIRotationGestureRecognizerEvent`.
  */
-declare interface UIGestureRecognizerEvent extends Event {
+declare class UIGestureRecognizerEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIGestureRecognizerEvent, 'location' | 'numberOfTouches'>>);
   /**
    * The gesture's location, in **the coordinate space of the recognizer's view**, in points. With
    * several fingers, their centroid. For another coordinate space use `view.convertPoint()`.
@@ -66,7 +64,8 @@ declare interface UIGestureRecognizerEvent extends Event {
  * The data carried by pan events (`UIPanGestureRecognizer`,
  * `UIScreenEdgePanGestureRecognizer`).
  */
-declare interface UIPanGestureRecognizerEvent extends UIGestureRecognizerEvent {
+declare class UIPanGestureRecognizerEvent extends UIGestureRecognizerEvent {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIPanGestureRecognizerEvent, 'location' | 'numberOfTouches' | 'translation' | 'velocity'>>);
   /**
    * How far the finger has moved from the start of the gesture up to this event. In **the
    * coordinate space of the recognizer's view**, in points.
@@ -80,7 +79,8 @@ declare interface UIPanGestureRecognizerEvent extends UIGestureRecognizerEvent {
 }
 
 /** The data carried by pinch events (`UIPinchGestureRecognizer`). */
-declare interface UIPinchGestureRecognizerEvent extends UIGestureRecognizerEvent {
+declare class UIPinchGestureRecognizerEvent extends UIGestureRecognizerEvent {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIPinchGestureRecognizerEvent, 'location' | 'numberOfTouches' | 'scale' | 'velocity'>>);
   /**
    * The distance between the two fingers as a multiple of what it was at the start. Above 1 when
    * spreading, below 1 when pinching.
@@ -91,11 +91,54 @@ declare interface UIPinchGestureRecognizerEvent extends UIGestureRecognizerEvent
 }
 
 /** The data carried by rotation events (`UIRotationGestureRecognizer`). */
-declare interface UIRotationGestureRecognizerEvent extends UIGestureRecognizerEvent {
+declare class UIRotationGestureRecognizerEvent extends UIGestureRecognizerEvent {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIRotationGestureRecognizerEvent, 'location' | 'numberOfTouches' | 'rotation' | 'velocity'>>);
   /** How far it has rotated since the start of the gesture, in **radians**. */
   readonly rotation: number;
   /** Rotation speed, in radians per second. */
   readonly velocity: number;
+}
+
+/** The event object for each event name on a recognizer. */
+interface UIGestureRecognizerEventMap {
+  'beforebegin': UIGestureRecognizerEvent;
+  'began': UIGestureRecognizerEvent;
+  'changed': UIGestureRecognizerEvent;
+  'ended': UIGestureRecognizerEvent;
+  'cancelled': UIGestureRecognizerEvent;
+}
+
+/**
+ * The event object for each event name on a pan recognizer (including the screen-edge one).
+ * `beforebegin` uses the base class's event object, without the pan fields.
+ */
+interface UIPanGestureRecognizerEventMap extends UIGestureRecognizerEventMap {
+  'began': UIPanGestureRecognizerEvent;
+  'changed': UIPanGestureRecognizerEvent;
+  'ended': UIPanGestureRecognizerEvent;
+  'cancelled': UIPanGestureRecognizerEvent;
+}
+
+/**
+ * The event object for each event name on a pinch recognizer. `beforebegin` uses the base class's
+ * event object.
+ */
+interface UIPinchGestureRecognizerEventMap extends UIGestureRecognizerEventMap {
+  'began': UIPinchGestureRecognizerEvent;
+  'changed': UIPinchGestureRecognizerEvent;
+  'ended': UIPinchGestureRecognizerEvent;
+  'cancelled': UIPinchGestureRecognizerEvent;
+}
+
+/**
+ * The event object for each event name on a rotation recognizer. `beforebegin` uses the base
+ * class's event object.
+ */
+interface UIRotationGestureRecognizerEventMap extends UIGestureRecognizerEventMap {
+  'began': UIRotationGestureRecognizerEvent;
+  'changed': UIRotationGestureRecognizerEvent;
+  'ended': UIRotationGestureRecognizerEvent;
+  'cancelled': UIRotationGestureRecognizerEvent;
 }
 
 /**
@@ -115,14 +158,14 @@ declare interface UIRotationGestureRecognizerEvent extends UIGestureRecognizerEv
  */
 declare class UIGestureRecognizer extends NSObject {
   constructor();
-  addEventListener(
-    type: UIGestureRecognizerEventType,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIGestureRecognizerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(
-    type: UIGestureRecognizerEventType,
-    callback: EventListener | null,
+  removeEventListener<K extends keyof UIGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIGestureRecognizerEventMap[K]) => void) | null,
   ): void;
 
   /**
@@ -212,6 +255,15 @@ declare class UILongPressGestureRecognizer extends UIGestureRecognizer {
  */
 declare class UIPanGestureRecognizer extends UIGestureRecognizer {
   constructor();
+  addEventListener<K extends keyof UIPanGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIPanGestureRecognizerEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof UIPanGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIPanGestureRecognizerEventMap[K]) => void) | null,
+  ): void;
   /** The minimum number of fingers. Defaults to 1. */
   minimumNumberOfTouches: number;
   /** The maximum number of fingers that may be down. Defaults to 4294967295, i.e. no limit. */
@@ -251,6 +303,15 @@ declare class UIPanGestureRecognizer extends UIGestureRecognizer {
  */
 declare class UIPinchGestureRecognizer extends UIGestureRecognizer {
   constructor();
+  addEventListener<K extends keyof UIPinchGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIPinchGestureRecognizerEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof UIPinchGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIPinchGestureRecognizerEventMap[K]) => void) | null,
+  ): void;
   /**
    * The distance between the two fingers as a multiple of what it was at the start. Defaults to
    * 1. Writable: if written during the gesture, it continues from the written value.
@@ -267,6 +328,15 @@ declare class UIPinchGestureRecognizer extends UIGestureRecognizer {
  */
 declare class UIRotationGestureRecognizer extends UIGestureRecognizer {
   constructor();
+  addEventListener<K extends keyof UIRotationGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIRotationGestureRecognizerEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof UIRotationGestureRecognizerEventMap>(
+    type: K,
+    callback: ((event: UIRotationGestureRecognizerEventMap[K]) => void) | null,
+  ): void;
   /**
    * How far it has rotated since the start of the gesture, in **radians**. Defaults to 0. Writable.
    */

@@ -8,7 +8,6 @@
 
   const {
     constructNative,
-    defineField,
     defineNativeClass,
     describeValue,
     finalCheck,
@@ -51,7 +50,7 @@
   // presented page is also caught there; when the system dismisses the alert, the button's handler
   // fires it in its place, so the "presenter holds it" edge can still be released
   function noPublicInit(newTarget, hint) {
-    finalCheck(newTarget);   // If it's subclassing, report the subclassing first
+    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
       'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
       ' has no public initializer; use ' + hint);
@@ -167,25 +166,17 @@
     return Array.from(value);
   }
 
-  // The data the complete event carries. The native side stores the completion callback's result on
-  // the sheet and fires an event without data; this listener is attached at construction, so it
-  // comes before every other listener, and it takes the result out and attaches it to the event
-  // object.
-  //
-  // This detour is needed because the core's event sink only recognizes the payload shapes it
-  // knows; new shapes are dropped, and that file isn't this domain's to change. The result is
-  // cleared once taken, so when JS dispatches a complete event itself, nothing is attached
-  function attachCompletion(event) {
-    const result = nativeCall(this, 'nacre:takeCompletion', []);
-    if (result === null) return;
-    defineField(event, 'activityType', result.activityType);
-    defineField(event, 'completed', result.completed);
-    let failure = null;
-    if (result.activityError !== null) {
-      failure = ctx.makeError('NSError', result.activityError.message, result.activityError);
-    }
-    defineField(event, 'activityError', failure);
-  }
+  // The data of the complete event comes with the event from native
+  // (UIActivityViewControllerCompletionEvent); the error the system gives is built into an NSError
+  // here
+  ctx.eventFieldConverters.set('UIActivityViewControllerCompletionEvent', (init) => {
+    const failure = init.activityError;
+    return {
+      ...init,
+      activityError: failure === null || failure === undefined
+        ? null : ctx.makeError('NSError', failure.message, failure),
+    };
+  });
 
   defineNativeClass('UIActivityViewController',
                     class UIActivityViewController extends UIViewController {
@@ -199,7 +190,6 @@
       }
       constructNative(this, new.target, 'UIActivityViewController',
                       activityItemArgs(activityItems));
-      this.addEventListener('complete', attachCompletion);
     }
 
     // System activities that shouldn't appear in the sheet. null excludes none

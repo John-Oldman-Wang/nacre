@@ -34,7 +34,17 @@ type NSRangeLike = NSRange | { location: number; length: number };
  */
 type UITextViewEventType = 'focus' | 'blur' | 'input' | 'selectionchange';
 
-type TextViewEventName = UITextViewEventType | ScrollEventName;
+/**
+ * The event object for each event name on a multi-line text view: the scroll view's, plus its own
+ * four. The four the system asks on the spot (`beforeinput` and the others) are merged in from
+ * text-view-should.d.ts.
+ */
+interface UITextViewEventMap extends UIScrollViewEventMap {
+  'focus': Event;
+  'blur': Event;
+  'input': Event;
+  'selectionchange': Event;
+}
 
 /**
  * The area text is laid out in. Cannot be constructed: every `UITextView` has one; get it from
@@ -152,9 +162,19 @@ declare class UITextView extends UIScrollView {
   /** `null` if never configured. */
   textContentType: UITextContentType | null;
 
-  addEventListener(
-    type: TextViewEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UITextViewEventMap>(
+    type: K,
+    callback: ((event: UITextViewEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UITextViewEventMap>(
+    type: K,
+    callback: ((event: UITextViewEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }

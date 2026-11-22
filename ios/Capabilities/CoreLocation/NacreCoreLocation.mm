@@ -447,7 +447,8 @@ NacreSubscribed CoreLocationSubscribe(id object, NSString* type, BOOL on, std::s
     [list addObject:nacre_bridge::LocationToJSON(location)];
   }
   nacre_bridge::NacreEmitEventWithJSON(manager, "CLLocationManager", @"locationupdate",
-                                       nacre_bridge::JSONText(@{@"locations": list}));
+                                       nacre_bridge::JSONText(@{@"locations": list}),
+                                       "CLLocationUpdateEvent");
 }
 
 - (void)locationManager:(CLLocationManager*)manager didFailWithError:(NSError*)error {
@@ -472,7 +473,7 @@ NacreSubscribed CoreLocationSubscribe(id object, NSString* type, BOOL on, std::s
     @"domain": error.domain ?: @"",
   };
   nacre_bridge::NacreEmitEventWithJSON(manager, "CLLocationManager", @"locationerror",
-                                       nacre_bridge::JSONText(fields));
+                                       nacre_bridge::JSONText(fields), "CLLocationErrorEvent");
 }
 
 // The authorization status or accuracy authorization changed; the system also calls this once

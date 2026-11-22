@@ -1,6 +1,17 @@
 // @nacrejs/push: remote notifications. application.remoteNotifications exists only when this
 // package is installed.
 
+/** The event object for each event name on remote notifications. */
+interface RemoteNotificationsEventMap {
+  /**
+   * The token changed (including the first time one is obtained). Read `token` for the new one.
+   * Dispatched on the next turn, not cancelable.
+   */
+  'tokenchange': Event;
+  /** A silent push arrived. */
+  'push': PushEvent;
+}
+
 /**
  * Remote notifications. Cannot be created with `new`; get it from
  * `application.remoteNotifications`, which is the same object every time.
@@ -28,15 +39,20 @@ declare class RemoteNotifications extends EventTarget {
   /** The most recent token obtained since this launch. `null` if none has been obtained yet. */
   readonly token: string | null;
 
+  addEventListener<K extends keyof RemoteNotificationsEventMap>(
+    type: K,
+    callback: ((event: RemoteNotificationsEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
   /**
-   * `tokenchange`: the token changed (including the first time one is obtained). Read `token` for
-   * the new one. Dispatched on the next turn, not cancelable.
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
    */
-  addEventListener(type: 'tokenchange', callback: EventListener | null, options?: AddEventListenerOptions): void;
-  /** `push`: a silent push arrived. */
-  addEventListener(type: 'push', callback: EventListener<PushEvent> | null, options?: AddEventListenerOptions): void;
   addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
-  removeEventListener(type: 'push', callback: EventListener<PushEvent> | null): void;
+  removeEventListener<K extends keyof RemoteNotificationsEventMap>(
+    type: K,
+    callback: ((event: RemoteNotificationsEventMap[K]) => void) | null,
+  ): void;
   removeEventListener(type: string, callback: EventListener | null): void;
 }
 

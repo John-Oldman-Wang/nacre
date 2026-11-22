@@ -1,5 +1,10 @@
 // Network status: application.network.
 
+/** The event object for each event name on the network status. */
+interface NetworkEventMap {
+  'change': Event;
+}
+
 /**
  * Network status. Cannot be created with `new`; get it from `application.network`, which is the
  * same object every time.
@@ -14,8 +19,15 @@ declare class Network extends EventTarget {
   readonly type: 'wifi' | 'cellular' | 'wired' | 'other' | 'none';
   /** Metered: cellular data, Personal Hotspot. */
   readonly isExpensive: boolean;
-  addEventListener(type: 'change', callback: EventListener | null, options?: AddEventListenerOptions): void;
-  removeEventListener(type: 'change', callback: EventListener | null): void;
+  addEventListener<K extends keyof NetworkEventMap>(
+    type: K,
+    callback: ((event: NetworkEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof NetworkEventMap>(
+    type: K,
+    callback: ((event: NetworkEventMap[K]) => void) | null,
+  ): void;
 }
 
 interface Application {

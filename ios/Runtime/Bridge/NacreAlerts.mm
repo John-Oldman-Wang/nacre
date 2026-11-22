@@ -40,7 +40,6 @@
 static const void* kNacreAlertActionStateKey = &kNacreAlertActionStateKey;
 // Associated object key: UIActivityViewController -> the result of the latest completion callback
 // (a dictionary). The JS side takes it before dispatching complete; see AlertsCallMethod
-static const void* kNacreActivityCompletionKey = &kNacreActivityCompletionKey;
 
 namespace nacre_bridge {
 
@@ -269,9 +268,9 @@ static bool AlertsConstruct(const std::string& className, const NacreArgs& args,
           @"completed": @(completed),
           @"activityError": failure,
         };
-        objc_setAssociatedObject(strongSheet, kNacreActivityCompletionKey, result,
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        NacreEmitEvent(strongSheet, "UIActivityViewController", kActivityEventName);
+        NacreEmitEventWithJSON(strongSheet, "UIActivityViewController", kActivityEventName,
+                               @(EncodeJSON(result).c_str()),
+                               "UIActivityViewControllerCompletionEvent");
         // After the user chooses a destination, the system dismisses the sheet itself, which has to be
         // reported just like alerts. Also queued after complete
         NotifyDismissedBySystem(strongSheet, "UIActivityViewController");
@@ -532,18 +531,6 @@ static bool AlertsCallMethod(id object, NSString* sel, const NacreArgs& args,
       // The configuration block is passed as nil: measured, the text field is already created by this
       // line, and JS gets it from textFields and configures it, with the same effect
       [alert addTextFieldWithConfigurationHandler:nil];
-      return true;
-    }
-    return false;
-  }
-  if ([object isKindOfClass:UIActivityViewController.class]) {
-    // Used by the runtime itself: takes the result of the most recent completion callback. Taking
-    // it clears it, so when JS dispatches a complete event itself, this is null
-    if ([sel isEqualToString:@"nacre:takeCompletion"]) {
-      NSDictionary* result = objc_getAssociatedObject(object, kNacreActivityCompletionKey);
-      objc_setAssociatedObject(object, kNacreActivityCompletionKey, nil,
-                               OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-      *out = result != nil ? EncodeJSON(result) : "null";
       return true;
     }
     return false;

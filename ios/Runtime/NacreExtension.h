@@ -381,11 +381,17 @@ void NacreRegisterDomain(const NacreDomain& domain);
 // className is the JS class to wrap the object with when it has no wrapper yet.
 // Three kinds of payload: none, a piece of JSON text (the extra fields on the event object), a
 // native object.
+//
+// Events with a payload give eventClass: the JS class to build the event object with (a name like
+// 'UIControlTouchEvent' that a built-in script registered with ctx.defineEventClass). "Which event
+// is which class" is written in one place only, here. Without it (nullptr) it is a plain Event and
+// the payload's fields can't be attached
 void NacreEmitEvent(id object, const char* className, NSString* type);
 void NacreEmitEventWithJSON(id object, const char* className, NSString* type,
-                            NSString* _Nullable json);
+                            NSString* _Nullable json, const char* _Nullable eventClass = nullptr);
 void NacreEmitEventWithObject(id object, const char* className, NSString* type,
-                              id _Nullable payload, const char* payloadClass);
+                              id _Nullable payload, const char* payloadClass,
+                              const char* _Nullable eventClass = nullptr);
 
 // ---- Synchronous callbacks: the system asks, JS answers on the spot ----
 //
@@ -405,7 +411,7 @@ void NacreEmitEventWithObject(id object, const char* className, NSString* type,
 // happens as usual.
 // json is the fields the event carries (the text of a JSON object); pass nil if there are none.
 BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
-                        NSString* _Nullable json);
+                        NSString* _Nullable json, const char* _Nullable eventClass = nullptr);
 
 // "Notification on the spot": the system isn't waiting for an answer, but at this moment it is
 // doing something JS needs to follow along with. The first case is the keyboard: the system sends
@@ -414,7 +420,7 @@ BOOL NacreEmitEventSync(id object, const char* className, NSString* type,
 // (measured on a real device). Dispatches a **not cancelable** event on the spot.
 // Main thread only; off the main thread, or with no engine, nothing is dispatched
 void NacreEmitEventNow(id object, const char* className, NSString* type,
-                       NSString* _Nullable json);
+                       NSString* _Nullable json, const char* _Nullable eventClass = nullptr);
 
 // "A value needed on the spot": the system isn't asking yes or no but wants a value (where a scroll
 // view should stop on release).
@@ -425,7 +431,8 @@ void NacreEmitEventNow(id object, const char* className, NSString* type,
 // the caller uses the system's original value, and must also check the shape of the returned value
 // itself. Main thread only
 NSString* _Nullable NacreEmitEventForAnswer(id object, const char* className, NSString* type,
-                                            NSString* json, NSString* field);
+                                            NSString* json, NSString* field,
+                                            const char* _Nullable eventClass = nullptr);
 
 // The "a piece of code run on the spot" kind (UIKit takes a block and runs it inside the call): the
 // JS side registers that code under a number (the built-in scripts' callWithBlock / registerBlock)

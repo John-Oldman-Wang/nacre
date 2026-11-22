@@ -273,9 +273,19 @@ declare class AVMetadataMachineReadableCodeObject extends AVMetadataObject {
 }
 
 /** Event object of `detect`. */
-declare interface AVCaptureMetadataOutputDetectEvent extends Event {
+declare class AVCaptureMetadataOutputDetectEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<AVCaptureMetadataOutputDetectEvent, 'objects'>>);
   /** Everything recognized in this frame; at least one. */
   readonly objects: readonly AVMetadataObject[];
+}
+
+/** The event object for each event name on the metadata output. */
+interface AVCaptureMetadataOutputEventMap {
+  /**
+   * Something being looked for is in the frame. Fires on every frame; dispatched on the next turn
+   * (deferred), not cancelable.
+   */
+  'detect': AVCaptureMetadataOutputDetectEvent;
 }
 
 /**
@@ -310,29 +320,52 @@ declare class AVCaptureMetadataOutput extends AVCaptureOutput {
   get rectOfInterest(): CGRect;
   set rectOfInterest(value: CGRectLike);
 
+  addEventListener<K extends keyof AVCaptureMetadataOutputEventMap>(
+    type: K,
+    callback: ((event: AVCaptureMetadataOutputEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
   /**
-   * `detect`: something being looked for is in the frame. Fires on every frame; dispatched on the
-   * next turn (deferred), not cancelable.
+   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
+   * events.
    */
-  addEventListener(type: 'detect', callback: EventListener<AVCaptureMetadataOutputDetectEvent> | null,
-                   options?: AddEventListenerOptions): void;
   addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
-  removeEventListener(type: 'detect', callback: EventListener<AVCaptureMetadataOutputDetectEvent> | null): void;
+  removeEventListener<K extends keyof AVCaptureMetadataOutputEventMap>(
+    type: K,
+    callback: ((event: AVCaptureMetadataOutputEventMap[K]) => void) | null,
+  ): void;
   removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /** Event object of `interrupt`. */
-declare interface AVCaptureSessionInterruptEvent extends Event {
+declare class AVCaptureSessionInterruptEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<AVCaptureSessionInterruptEvent, 'reason'>>);
   /** Why it was interrupted. `null` when the system does not say. */
   readonly reason: AVCaptureSessionInterruptionReason | null;
 }
 
 /** Event object of `runtimeerror`. */
-declare interface AVCaptureSessionRuntimeErrorEvent extends Event {
-  /** The description the system gives. */
-  readonly message: string;
-  /** The raw value of `NSError.code`. */
-  readonly code: number;
+declare class AVCaptureSessionRuntimeErrorEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<AVCaptureSessionRuntimeErrorEvent, 'error'>>);
+  /**
+   * The error from the system: `message` is the description, `code` and `domain` are the original
+   * values.
+   */
+  readonly error: NSError;
+}
+
+/** The event object for each event name on the session. */
+interface AVCaptureSessionEventMap {
+  /** The preview started. */
+  'start': Event;
+  /** It stopped (including when the system stopped it). */
+  'stop': Event;
+  /** It was interrupted. */
+  'interrupt': AVCaptureSessionInterruptEvent;
+  /** The interruption ended. */
+  'interruptend': Event;
+  /** An error occurred during preview. */
+  'runtimeerror': AVCaptureSessionRuntimeErrorEvent;
 }
 
 /**
@@ -392,21 +425,20 @@ declare class AVCaptureSession extends NSObject {
    */
   readonly isInterrupted: boolean;
 
+  addEventListener<K extends keyof AVCaptureSessionEventMap>(
+    type: K,
+    callback: ((event: AVCaptureSessionEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
   /**
-   * `start`: capture started. `stop`: it stopped (including when the system stopped it).
-   * `interruptend`: the interruption ended.
+   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
+   * events.
    */
-  addEventListener(type: 'start' | 'stop' | 'interruptend', callback: EventListener | null,
-                   options?: AddEventListenerOptions): void;
-  /** `interrupt`: capture was interrupted. */
-  addEventListener(type: 'interrupt', callback: EventListener<AVCaptureSessionInterruptEvent> | null,
-                   options?: AddEventListenerOptions): void;
-  /** `runtimeerror`: an error occurred during capture. */
-  addEventListener(type: 'runtimeerror', callback: EventListener<AVCaptureSessionRuntimeErrorEvent> | null,
-                   options?: AddEventListenerOptions): void;
   addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
-  removeEventListener(type: 'interrupt', callback: EventListener<AVCaptureSessionInterruptEvent> | null): void;
-  removeEventListener(type: 'runtimeerror', callback: EventListener<AVCaptureSessionRuntimeErrorEvent> | null): void;
+  removeEventListener<K extends keyof AVCaptureSessionEventMap>(
+    type: K,
+    callback: ((event: AVCaptureSessionEventMap[K]) => void) | null,
+  ): void;
   removeEventListener(type: string, callback: EventListener | null): void;
 }
 

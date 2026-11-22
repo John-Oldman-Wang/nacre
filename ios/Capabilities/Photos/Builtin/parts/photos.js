@@ -13,7 +13,7 @@
 
   const {
     constructNative,
-    defineField,
+    Event,
     defineNativeClass,
     describeValue,
     has,
@@ -265,12 +265,12 @@
   // Picking finished. Native code stores the results and sends an internal event with a number;
   // here the list of results is taken by number, and pick is built and dispatched. The detour is
   // because an event can carry only one object, and the results are a list
+  const PHPickerViewControllerFinishEvent = ctx.defineEventClass(
+    'PHPickerViewControllerFinishEvent', Event, { results: ['frozenArray', () => Object.freeze([])] });
   internalEventHandlers.set('@photos-picked', (picker, payload) => {
     const token = payload !== null && typeof payload === 'object' ? payload.token : null;
     const results = nativeCallObjectArray(picker, 'nacre:takeResults', [token]);
-    const event = new Event('pick');
-    defineField(event, 'results', Object.freeze(results));
-    picker.dispatchEvent(event);
+    picker.dispatchEvent(new PHPickerViewControllerFinishEvent('pick', { results }));
   });
 
   // ---- Photo library ----

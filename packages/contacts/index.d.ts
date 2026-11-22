@@ -165,21 +165,34 @@ type CNContactPickerEventType =
   | 'cancel' | 'contactselect' | 'contactsselect' | 'contactpropertyselect';
 
 /** Event object of `contactselect`. */
-declare interface CNContactPickerContactEvent extends Event {
+declare class CNContactPickerContactEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CNContactPickerContactEvent, 'contact'>>);
   /** The contact the user selected. */
   readonly contact: CNContact;
 }
 
 /** Event object of `contactsselect`. */
-declare interface CNContactPickerContactsEvent extends Event {
+declare class CNContactPickerContactsEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CNContactPickerContactsEvent, 'contacts'>>);
   /** The contacts the user checked. */
   readonly contacts: CNContact[];
 }
 
 /** Event object of `contactpropertyselect`. */
-declare interface CNContactPickerContactPropertyEvent extends Event {
+declare class CNContactPickerContactPropertyEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CNContactPickerContactPropertyEvent, 'contactProperty'>>);
   /** The item the user selected in the contact detail. */
   readonly contactProperty: CNContactProperty;
+}
+
+/**
+ * The event object for each event name on the contact picker: its own four, plus those of the page.
+ */
+interface CNContactPickerViewControllerEventMap extends UIViewControllerEventMap {
+  'cancel': Event;
+  'contactselect': CNContactPickerContactEvent;
+  'contactsselect': CNContactPickerContactsEvent;
+  'contactpropertyselect': CNContactPickerContactPropertyEvent;
 }
 
 /**
@@ -215,42 +228,13 @@ declare class CNContactPickerViewController extends UIViewController {
    */
   displayedPropertyKeys: CNContactKey[] | null;
 
-  addEventListener(
-    type: 'contactselect',
-    callback: EventListener<CNContactPickerContactEvent> | null,
+  addEventListener<K extends keyof CNContactPickerViewControllerEventMap>(
+    type: K,
+    callback: ((event: CNContactPickerViewControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type: 'contactsselect',
-    callback: EventListener<CNContactPickerContactsEvent> | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  addEventListener(
-    type: 'contactpropertyselect',
-    callback: EventListener<CNContactPickerContactPropertyEvent> | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  addEventListener(
-    type: CNContactPickerEventType | UIPresentationEventType
-        | UIViewControllerAppearanceEventType | 'traitchange',
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'contactselect',
-    callback: EventListener<CNContactPickerContactEvent> | null,
-  ): void;
-  removeEventListener(
-    type: 'contactsselect',
-    callback: EventListener<CNContactPickerContactsEvent> | null,
-  ): void;
-  removeEventListener(
-    type: 'contactpropertyselect',
-    callback: EventListener<CNContactPickerContactPropertyEvent> | null,
-  ): void;
-  removeEventListener(
-    type: CNContactPickerEventType | UIPresentationEventType
-        | UIViewControllerAppearanceEventType | 'traitchange',
-    callback: EventListener | null,
+  removeEventListener<K extends keyof CNContactPickerViewControllerEventMap>(
+    type: K,
+    callback: ((event: CNContactPickerViewControllerEventMap[K]) => void) | null,
   ): void;
 }

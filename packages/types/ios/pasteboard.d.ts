@@ -2,6 +2,12 @@
 //
 // The pasteboard (clipboard).
 
+/** The event object for each event name on the pasteboard. */
+interface UIPasteboardEventMap {
+  /** The pasteboard's content changed. */
+  'change': Event;
+}
+
 /**
  * The system pasteboard. Cannot be created with `new`; use `UIPasteboard.generalPasteboard`.
  *
@@ -16,12 +22,15 @@ declare class UIPasteboard extends NSObject {
   /** The pasteboard shared by the whole system. */
   static readonly generalPasteboard: UIPasteboard;
 
-  addEventListener(
-    type: 'change',
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIPasteboardEventMap>(
+    type: K,
+    callback: ((event: UIPasteboardEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: 'change', callback: EventListener | null): void;
+  removeEventListener<K extends keyof UIPasteboardEventMap>(
+    type: K,
+    callback: ((event: UIPasteboardEventMap[K]) => void) | null,
+  ): void;
 
   /**
    * The text on the pasteboard. `null` when there is no text.

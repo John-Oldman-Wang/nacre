@@ -6,6 +6,15 @@
 // Views
 // ---------------------------------------------------------------------------
 
+/**
+ * The event object for each event name on a view. `addEventListener` types the callback's argument
+ * by it.
+ */
+interface UIViewEventMap {
+  /** The trait collection changed. */
+  'traitchange': UITraitChangeEvent;
+}
+
 declare class UIView extends UIResponder {
   constructor();
 
@@ -270,9 +279,37 @@ declare class UIView extends UIResponder {
   constraintsAffectingLayoutForAxis(
     axis: UILayoutConstraintAxis,
   ): readonly NSLayoutConstraint[];
+
+  addEventListener<K extends keyof UIViewEventMap>(
+    type: K,
+    callback: ((event: UIViewEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIViewEventMap>(
+    type: K,
+    callback: ((event: UIViewEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
-type ScrollEventName = UIScrollViewEventType | (string & {});
+/** The event object for each event name on a scroll view. */
+interface UIScrollViewEventMap extends UIViewEventMap {
+  'scroll': Event;
+  'dragbegin': Event;
+  /** The system asks synchronously where to stop: the listener changes `targetContentOffset`. */
+  'beforedragend': UIScrollViewDragEndEvent;
+  'dragend': Event;
+  'deceleratebegin': Event;
+  'decelerateend': Event;
+  'scrollanimationend': Event;
+  'scrolltotop': Event;
+  'adjustedcontentinsetchange': Event;
+}
 
 /**
  * Whether to dismiss the keyboard when the user drags the scroll view.
@@ -404,11 +441,21 @@ declare class UIScrollView extends UIView {
   /** Running the `setContentOffset` animation. */
   readonly isScrollAnimating: boolean;
 
-  addEventListener(
-    type: ScrollEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIScrollViewEventMap>(
+    type: K,
+    callback: ((event: UIScrollViewEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIScrollViewEventMap>(
+    type: K,
+    callback: ((event: UIScrollViewEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /**
@@ -441,7 +488,13 @@ declare class UINavigationItem extends NSObject {
   rightBarButtonItems: readonly UIBarButtonItem[];
 }
 
-type NavEventName = UINavigationControllerEventType | (string & {});
+/** The event object for each event name on a navigation controller. */
+interface UINavigationControllerEventMap extends UIViewControllerEventMap {
+  /** Which page is about to be shown. */
+  'beforeshow': UINavigationControllerEvent;
+  /** Which page has been shown. */
+  'show': UINavigationControllerEvent;
+}
 
 /**
  * A page stack. Push pages on and pop them off; the back button and the edge swipe-back gesture
@@ -506,11 +559,21 @@ declare class UINavigationController extends UIViewController {
   /** Hide/show the navigation bar with animation. */
   setNavigationBarHidden(hidden: boolean, options?: { animated?: boolean }): void;
 
-  addEventListener(
-    type: NavEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UINavigationControllerEventMap>(
+    type: K,
+    callback: ((event: UINavigationControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UINavigationControllerEventMap>(
+    type: K,
+    callback: ((event: UINavigationControllerEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /**
@@ -519,7 +582,13 @@ declare class UINavigationController extends UIViewController {
  */
 type UIWindowEventType = 'becomekey' | 'resignkey' | 'becomevisible' | 'becomehidden';
 
-type WindowEventName = UIWindowEventType | (string & {});
+/** The event object for each event name on a window. */
+interface UIWindowEventMap extends UIViewEventMap {
+  'becomekey': Event;
+  'resignkey': Event;
+  'becomevisible': Event;
+  'becomehidden': Event;
+}
 
 /**
  * The root of the view tree; it must be bound to a scene.
@@ -549,11 +618,36 @@ declare class UIWindow extends UIView {
    * Listeners must be registered before makeKeyAndVisible(); otherwise the event has already been
    * dispatched.
    */
-  addEventListener(
-    type: WindowEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIWindowEventMap>(
+    type: K,
+    callback: ((event: UIWindowEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIWindowEventMap>(
+    type: K,
+    callback: ((event: UIWindowEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
+}
+
+/**
+ * The event object for each event name on a page. The four appearance and disappearance events
+ * are merged in from appearance.d.ts.
+ */
+interface UIViewControllerEventMap {
+  /** The trait collection changed. */
+  'traitchange': UITraitChangeEvent;
+  /** When presented modally: the user started dragging it down. */
+  'beforedismiss': Event;
+  /** When presented modally: the user dragged it away. */
+  'dismiss': Event;
+  /** When presented modally: `isModalInPresentation` blocked an attempt to drag it away. */
+  'dismissattempt': Event;
 }
 
 /** A page. Constructible: we create it, the system does not hand it to us. */
@@ -596,11 +690,21 @@ declare class UIViewController extends UIResponder {
    */
   isModalInPresentation: boolean;
 
-  addEventListener(
-    type: UIPresentationEventType | (string & {}),
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIViewControllerEventMap>(
+    type: K,
+    callback: ((event: UIViewControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIViewControllerEventMap>(
+    type: K,
+    callback: ((event: UIViewControllerEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
   /** The navigation controller it is in; `null` if it is not on a stack. */
   readonly navigationController: UINavigationController | null;
   /** The parent container controller (a navigation controller is one kind of container). */
@@ -716,14 +820,27 @@ declare class UITabBar extends UIView {
   set unselectedItemTintColor(value: string | UIColor | null);
 }
 
+/**
+ * The navigation controller's `beforeshow` and `show`: the page about to be shown, or already
+ * shown.
+ */
+declare class UINavigationControllerEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UINavigationControllerEvent, 'viewController'>>);
+  readonly viewController: UIViewController;
+}
+
 /** The `tabselect` event. */
-interface UITabBarControllerEvent extends Event {
+declare class UITabBarControllerEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UITabBarControllerEvent, 'viewController'>>);
   /** The page the user tapped. */
   readonly viewController: UIViewController;
 }
 
-type TabEventName =
-  UITabBarControllerEventType | UIPresentationEventType | (string & {});
+/** The event object for each event name on a tab bar controller. */
+interface UITabBarControllerEventMap extends UIViewControllerEventMap {
+  /** The user tapped an item. */
+  'tabselect': UITabBarControllerEvent;
+}
 
 /**
  * The bottom tab bar. Each page takes one item; tapping an item shows its page.
@@ -777,11 +894,21 @@ declare class UITabBarController extends UIViewController {
    * `tabselect`: the user tapped an item. The event object has `viewController`. When presented
    * modally, `beforedismiss` / `dismiss` / `dismissattempt` can also be listened to.
    */
-  addEventListener(
-    type: TabEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UITabBarControllerEventMap>(
+    type: K,
+    callback: ((event: UITabBarControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, so JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UITabBarControllerEventMap>(
+    type: K,
+    callback: ((event: UITabBarControllerEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 // ---------------------------------------------------------------------------

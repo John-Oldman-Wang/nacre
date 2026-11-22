@@ -88,12 +88,21 @@ type UICollectionViewEventType =
   | 'itemselect' | 'itemdeselect' | 'beforedisplay' | 'displayend';
 
 /** The event object for the list's four events. */
-declare interface UICollectionViewItemEvent extends Event {
+declare class UICollectionViewItemEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UICollectionViewItemEvent, 'indexPath'>>);
   /**
    * The item's position when the event happened. Listeners run a little later: if the data
    * changed in the meantime, a different item may now be at this position.
    */
   readonly indexPath: NSIndexPath;
+}
+
+/** The event object for each event name on a list: the scroll view's, plus its own four. */
+interface UICollectionViewEventMap extends UIScrollViewEventMap {
+  'itemselect': UICollectionViewItemEvent;
+  'itemdeselect': UICollectionViewItemEvent;
+  'beforedisplay': UICollectionViewItemEvent;
+  'displayend': UICollectionViewItemEvent;
 }
 
 /** Base class of the objects that decide how cells are arranged. Cannot be constructed. */
@@ -290,21 +299,21 @@ declare class UICollectionView extends UIScrollView {
     options: { atScrollPosition: readonly UICollectionViewScrollPosition[]; animated?: boolean },
   ): void;
 
-  addEventListener(
-    type: UICollectionViewEventType,
-    callback: EventListener<UICollectionViewItemEvent> | null,
+  addEventListener<K extends keyof UICollectionViewEventMap>(
+    type: K,
+    callback: ((event: UICollectionViewEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type: ScrollEventName,
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UICollectionViewEventMap>(
+    type: K,
+    callback: ((event: UICollectionViewEventMap[K]) => void) | null,
   ): void;
-  removeEventListener(
-    type: UICollectionViewEventType,
-    callback: EventListener<UICollectionViewItemEvent> | null,
-  ): void;
-  removeEventListener(type: ScrollEventName, callback: EventListener | null): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 /**

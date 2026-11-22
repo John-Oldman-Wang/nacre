@@ -19,7 +19,7 @@ const thrown = (fn) => {
   return err === null ? '没抛' : err.constructor.name;
 };
 /**
- * Waits until the condition holds, for at most limit milliseconds
+ * Waits for a condition to hold, at most limit milliseconds
  * @param {() => boolean} ready
  * @param {number} [limit]
  */
@@ -130,7 +130,7 @@ export function stepCollection(ctx) {
   assert('标识是对象', thrown(() => snap.appendItemsWithIdentifiers([{}])), 'TypeError');
   // @ts-expect-error identifiers can only be strings or integers
   assert('标识是 null', thrown(() => snap.appendItemsWithIdentifiers([null])), 'TypeError');
-  // @ts-expect-error an array is required
+  // @ts-expect-error requires an array
   assert('给的不是数组', thrown(() => snap.appendItemsWithIdentifiers('abc')), 'TypeError');
   assert('加到不存在的分区', thrown(() => snap.appendItemsWithIdentifiers(['q'], { intoSectionWithIdentifier: 'nope' })), 'TypeError');
   assert('插到不存在的项旁边', thrown(() => snap.insertItemsWithIdentifiers(['q'], { beforeItemWithIdentifier: 'nope' })), 'TypeError');
@@ -444,6 +444,7 @@ export function stepCollection(ctx) {
     assert('beforedisplay 带 indexPath，是 NSIndexPath', displayEvent !== null &&
            /** @type {UICollectionViewItemEvent} */ (displayEvent).indexPath instanceof NSIndexPath, true);
     assert('beforedisplay 不能取消', displayEvent !== null && /** @type {Event} */ (displayEvent).cancelable, false);
+    assert('beforedisplay 是 UICollectionViewItemEvent', displayEvent instanceof UICollectionViewItemEvent, true);
 
     // ===================================================================
     // 7. Changing data: delete two items, insert one at the top, change one item's content

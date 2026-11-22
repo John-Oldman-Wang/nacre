@@ -9,13 +9,11 @@
   const {
     Event,
     INSETS_FIELDS,
-    WebContentsClass,
     WebSocketClass,
     answerInvoke,
     colorArg,
     colorString,
     constructNative,
-    defineField,
     defineNativeClass,
     disown,
     has,
@@ -728,15 +726,18 @@
   // object**: a scroll position can be read from contentOffset, so scroll carries nothing (which is
   // what lets it be merged without loss); navigation's "which page" can't be read from the nav at
   // the moment of beforeshow (topViewController hasn't switched yet), so it is carried.
-  // Which field the event payload goes on. The value can be a native object (beforeshow carries
-  // viewController) or a plain JSON value (an animation's stop carries a boolean): the sink treats
-  // them the same
-  const objectEventField = {
-    beforeshow: 'viewController', show: 'viewController', tabselect: 'viewController',
-    traitchange: 'previousTraitCollection',
-    stop: 'finished',
-    tick: 'frame', message: 'data', error: 'message',
-  };
+  // When the payload isn't a dictionary (a native object, a boolean, a piece of text), which field
+  // it goes on. Keyed by event class (native names the class when it fires an event), not by event
+  // name: names like stop, error and message are too generic
+  const payloadField = new Map([
+    ['UINavigationControllerEvent', 'viewController'],
+    ['UITabBarControllerEvent', 'viewController'],
+    ['UITraitChangeEvent', 'previousTraitCollection'],
+    ['CAAnimationEvent', 'finished'],
+    ['CADisplayLinkEvent', 'frame'],
+    ['MessageEvent', 'data'],
+    ['ErrorEvent', 'message'],
+  ]);
 
   // Native calls back here when it wants to dispatch an event to a particular object itself (scene
   // lifecycle events go this way)
@@ -748,11 +749,27 @@
   // by the time they happen; they are created not cancelable, and preventDefault() silently has no
   // effect, per the standard
   const cancelableNativeEvents = new Set(['will-navigate']);
-  // When a field an event carries needs converting to another type, register a converter here:
-  // event name -> (field) => field. The text field's beforeinput uses it to turn range into an
-  // NSRange. Unregistered fields are attached as is
+  // When an event's fields need converting to another type, register a converter here: event class
+  // name -> (init, the object firing the event) => init. The text field's beforeinput uses it to
+  // turn range into an NSRange. Unregistered ones are used as is; values that are exactly { x, y }
+  // are first all turned into CGPoint
   const eventFieldConverters = new Map();
   ctx.eventFieldConverters = eventFieldConverters;
+  // Keyboard: the two positions are CGRects
+  eventFieldConverters.set('UIScreenKeyboardEvent', (init) => ({
+    ...init, frame: toRect(init.frame), previousFrame: toRect(init.previousFrame),
+  }));
+  // WebSocket messages: origin is the origin of the connection URL, as on the Web
+  eventFieldConverters.set('MessageEvent', (init, socket) => {
+    let origin = '';
+    try { origin = new URL(socket.url).origin; } catch (err) { origin = ''; }
+    return { ...init, origin };
+  });
+  // The preload script threw while running: provide the path and the error, per Electron
+  eventFieldConverters.set('WebContentsPreloadErrorEvent', (init, contents) => ({
+    preloadPath: preloadPaths.get(contents) || '',
+    error: new Error(typeof init.message === 'string' ? init.message : ''),
+  }));
   // A domain's own internal events: names start with @, they aren't dispatched to listeners but
   // handed straight to the registered handler (wrapper, payload). For cases where "the system asks
   // for something on the spot": native fires an @-prefixed event with NacreEmitEventSync and the
@@ -764,7 +781,11 @@
   // cancelable: native says it is **waiting for the answer on the spot** for this dispatch (a
   // synchronous callback, see NacreEmitEventSync), so the event is created cancelable and
   // preventDefault() really can stop it
-  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable, answerField) {
+  //
+  // eventClass: native says which class to build this event with (only events with fields have
+  // one). The fields come from the payload and are passed to that class's constructor as init
+  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable, answerField,
+                                      eventClass) {
     // The two internal events the runtime subscribes to itself: the system changed an ownership
     // relationship on its own, and the mirror has to follow.
     // Not dispatched to listeners
@@ -812,90 +833,38 @@
       answerInvoke(wrapper, payload);
       return false;
     }
-    const event = new Event(type, {
-      cancelable: cancelable === true || cancelableNativeEvents.has(type),
-    });
-    const field = objectEventField[type];
-    if (wrapper instanceof WebContentsClass && type === 'preload-error') {
-      // The preload script threw while running. Provide the path and the error, per Electron
-      defineField(event, 'preloadPath', preloadPaths.get(wrapper) || '');
-      defineField(event, 'error', new Error(payload && payload.message));
-    } else if (wrapper instanceof WebContentsClass) {
-      // Web content events. The payload is a dictionary, and whatever it has is attached: field
-      // names follow Electron, and the native side already lists them per event
-      if (payload !== undefined && payload !== null && typeof payload === 'object') {
-        for (const key of Object.keys(payload)) defineField(event, key, payload[key]);
+    let EventClass = Event;
+    if (typeof eventClass === 'string') {
+      const found = ctx.eventClasses.get(eventClass);
+      if (found !== undefined) {
+        EventClass = found;
+      } else {
+        console.warn('[Nacre] the native side fired "' + type + '" as ' + eventClass +
+                     ', which is not a known event class; dispatching a plain Event');
       }
-    } else if (field !== undefined && payload !== undefined) {
-      defineField(event, field, payload);
-    } else if (payload !== undefined && payload !== null &&
-               typeof payload === 'object' && 'previousFrame' in payload && 'duration' in payload) {
-      // The three keyboard events (keyboardshow / keyboardhide / keyboardchange on the screen).
-      // Recognized by the payload's shape: the two positions become CGRect, consistent with
-      // elsewhere
-      defineField(event, 'frame', toRect(payload.frame));
-      defineField(event, 'previousFrame', toRect(payload.previousFrame));
-      defineField(event, 'duration', payload.duration);
-    } else if (payload !== undefined && payload !== null &&
-               typeof payload === 'object' && 'wasClean' in payload) {
-      // WebSocket close. Recognized by **the payload's shape**, not the event name: the name
-      // 'close' is too generic, and other objects will use it in the future
-      defineField(event, 'code', payload.code);
-      defineField(event, 'reason', payload.reason);
-      defineField(event, 'wasClean', payload.wasClean);
-    } else if (payload !== undefined && payload !== null &&
-               typeof payload === 'object' && 'tapCount' in payload) {
-      // Touch-type control events. Native gives a payload **only for these nine**, so this code
-      // doesn't need to mirror that table: if a payload arrives, attach it. location becomes a
-      // CGPoint, consistent with elsewhere; when there is no real touch point
-      // (sendActionsForControlEvents), native gives null
-      defineField(event, 'location',
-                  payload.location === null ? null : toPoint(payload.location));
-      defineField(event, 'tapCount', payload.tapCount);
-    } else if (payload !== undefined && payload !== null &&
-               typeof payload === 'object' && 'numberOfTouches' in payload) {
-      // Gesture events. Also recognized by the payload's shape: names like began / ended are too
-      // generic
-      defineField(event, 'location',
-                  payload.location === null ? null : toPoint(payload.location));
-      defineField(event, 'numberOfTouches', payload.numberOfTouches);
-      // Each gesture's own values: a pan's translation / velocity (points), a pinch's scale /
-      // velocity, a rotation's rotation / velocity (numbers). Whatever native gives is attached;
-      // this code doesn't mirror that table. Values that are { x, y } become CGPoint, consistent
-      // with location
-      for (const key of Object.keys(payload)) {
-        if (key === 'location' || key === 'numberOfTouches') continue;
-        const value = payload[key];
-        defineField(event, key,
-                    value !== null && typeof value === 'object' ? toPoint(value) : value);
-      }
-    } else if (payload !== undefined && payload !== null && typeof payload === 'object' &&
-               Object.getPrototypeOf(payload) === Object.prototype) {
-      // None of the above: data that a registered domain sent with NacreEmitEventWithJSON. Whatever
-      // fields native gives end up on the event object; this code knows nothing about any domain.
-      // Values that are exactly { x, y } become CGPoint, consistent with elsewhere.
-      //
-      // Without this branch, fields from a new domain can't reach JS: this function only recognizes
-      // the shapes it knows, and it lives in a shared file that a new domain can't add to from its
-      // own files
-      const convert = eventFieldConverters.get(type);
-      if (convert !== undefined) payload = convert(payload);
-      for (const key of Object.keys(payload)) {
-        const value = payload[key];
-        const isPoint = value !== null && typeof value === 'object' &&
-                        Object.keys(value).length === 2 &&
-                        typeof value.x === 'number' && typeof value.y === 'number';
-        if (key === answerField) {
-          // The field for which a value is needed on the spot: listeners may change it, and it is
-          // handed back to native after dispatch
-          Object.defineProperty(event, key, {
-            value: isPoint ? toPoint(value) : value, enumerable: true, writable: true,
-          });
-        } else {
-          defineField(event, key, isPoint ? toPoint(value) : value);
+    }
+    // Payload -> init. Each entry of a dictionary is a field ({ x, y } becomes a CGPoint); any
+    // other payload goes on the field this class registered
+    /** @type {Record<string, unknown>} */
+    let init = {};
+    if (payload !== undefined && payload !== null) {
+      const field = payloadField.get(eventClass);
+      if (field !== undefined) {
+        init[field] = payload;
+      } else if (typeof payload === 'object' && Object.getPrototypeOf(payload) === Object.prototype) {
+        for (const key of Object.keys(payload)) {
+          const value = payload[key];
+          const isPoint = value !== null && typeof value === 'object' &&
+                          Object.keys(value).length === 2 &&
+                          typeof value.x === 'number' && typeof value.y === 'number';
+          init[key] = isPoint ? toPoint(value) : value;
         }
       }
     }
+    const convert = eventFieldConverters.get(eventClass);
+    if (convert !== undefined) init = convert(init, wrapper);
+    init.cancelable = cancelable === true || cancelableNativeEvents.has(type);
+    const event = new EventClass(type, init);
     wrapper.dispatchEvent(event);
     if (typeof answerField === 'string') {
       // What goes back to native is plain data: structs are encoded by their fields (CGPoint's x

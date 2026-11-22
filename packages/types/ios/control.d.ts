@@ -45,21 +45,20 @@ type UIButtonRole = 'normal' | 'primary' | 'cancel' | 'destructive';
 /**
  * The data carried by touch control events (the nine `touch*` events).
  *
- * As with the navigation events that carry a payload, the callback parameter's type is not narrowed
- * (the `EventTarget` base class signature does not allow it); cast it to read them:
- *
  * ```js
  * button.addEventListener('touchupinside', (e) => {
- *   const { location, tapCount } = /** @type {UIControlTouchEvent} *\/ (e);
+ *   const { location, tapCount } = e;
  * });
  * ```
  *
- * **Only those nine `touch*` events have these fields.** Text events such as `input`, and `change`
- * / `click` / `menuaction`, do not: the last three have no fixed relation to a touch (code changing
- * `slider.value` also fires them), and what is uncertain is not promised. This is how the Web does
- * it: `clientX` is on `MouseEvent`, and `KeyboardEvent` has no such field at all.
+ * **Only those nine `touch*` events have these fields.** Text events such as `input`, and
+ * `change` / `click` / `menuaction`, do not: the last three have no fixed relation to a touch
+ * (code changing `slider.value` also fires them), and what is uncertain is not promised. This is
+ * how the Web does it: `clientX` is on `MouseEvent`, and `KeyboardEvent` has no such field at
+ * all.
  */
-declare interface UIControlTouchEvent extends Event {
+declare class UIControlTouchEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIControlTouchEvent, 'location' | 'tapCount'>>);
   /**
    * The touch location in **this control's own coordinate space**.
    *
@@ -69,6 +68,26 @@ declare interface UIControlTouchEvent extends Event {
   readonly location: CGPoint | null;
   /** The tap count. 0 when there is no real touch. */
   readonly tapCount: number;
+}
+
+/** The event object for each event name on a control. */
+interface UIControlEventMap extends UIViewEventMap {
+  'touchdown': UIControlTouchEvent;
+  'touchdownrepeat': UIControlTouchEvent;
+  'touchdraginside': UIControlTouchEvent;
+  'touchdragoutside': UIControlTouchEvent;
+  'touchdragenter': UIControlTouchEvent;
+  'touchdragexit': UIControlTouchEvent;
+  'touchupinside': UIControlTouchEvent;
+  'touchupoutside': UIControlTouchEvent;
+  'touchcancel': UIControlTouchEvent;
+  'change': Event;
+  'click': Event;
+  'menuaction': Event;
+  'focus': Event;
+  'input': Event;
+  'blur': Event;
+  'return': Event;
 }
 
 declare class UIControl extends UIView {
@@ -100,17 +119,18 @@ declare class UIControl extends UIView {
   sendActionsForControlEvents(types: readonly UIControlEventType[]): void;
 
   /**
-   * An event name that is not recognized throws `TypeError`: a control's event types are a fixed
-   * set, and a typo should not silently fail to respond.
+   * Event names can only be those in the map: a typo is reported by type checking. The runtime
+   * does not reject unknown names; it treats them as custom events (received only when you
+   * `dispatchEvent` them yourself).
    */
-  addEventListener(
-    type: UIControlEventType | UITraitChangeEventType,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIControlEventMap>(
+    type: K,
+    callback: ((event: UIControlEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(
-    type: UIControlEventType | UITraitChangeEventType,
-    callback: EventListener | null,
+  removeEventListener<K extends keyof UIControlEventMap>(
+    type: K,
+    callback: ((event: UIControlEventMap[K]) => void) | null,
   ): void;
 }
 
@@ -176,7 +196,10 @@ declare class UIBarItem extends NSObject {
   tag: number;
 }
 
-type BarButtonEventName = UIBarButtonItemEventType | (string & {});
+/** The event object for each event name on a navigation bar button. */
+interface UIBarButtonItemEventMap {
+  'click': Event;
+}
 
 /**
  * A button on a navigation bar. **It is neither a `UIView` nor a `UIControl`**: it is a
@@ -216,9 +239,19 @@ declare class UIBarButtonItem extends UIBarItem {
   isHidden: boolean;
   customView: UIView | null;
 
-  addEventListener(
-    type: BarButtonEventName,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIBarButtonItemEventMap>(
+    type: K,
+    callback: ((event: UIBarButtonItemEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIBarButtonItemEventMap>(
+    type: K,
+    callback: ((event: UIBarButtonItemEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }

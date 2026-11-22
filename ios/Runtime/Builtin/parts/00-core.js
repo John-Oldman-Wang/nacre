@@ -166,34 +166,16 @@
     }
   }
 
-  // ---------- Error events ----------
-  // The runtime dispatches these two kinds of event synchronously on the JS thread, and the
-  // dispatcher gets the return value, so they are cancelable: calling preventDefault() stops the
-  // runtime from printing its default log line.
+  // Puts a read-only, enumerable field on an object. Event fields no longer use it (event class
+  // fields are getters on the prototype, see core's 05-events.js), but other places still do
 
   function defineField(obj, name, value) {
     Object.defineProperty(obj, name, { value, enumerable: true });
   }
 
-  class ErrorEvent extends Event {
-    constructor(type, options) {
-      const o = options == null ? {} : options;
-      super(type, o);
-      defineField(this, 'message', o.message === undefined ? '' : o.message);
-      defineField(this, 'error', o.error);
-      defineField(this, 'filename', o.filename === undefined ? '' : o.filename);
-      defineField(this, 'lineno', o.lineno === undefined ? 0 : o.lineno);
-    }
-  }
-
-  class PromiseRejectionEvent extends Event {
-    constructor(type, options) {
-      const o = options == null ? {} : options;
-      super(type, o);
-      defineField(this, 'reason', o.reason);
-      defineField(this, 'promise', o.promise);
-    }
-  }
+  // ErrorEvent and PromiseRejectionEvent are Web-standard event classes, in core's 05-events.js.
+  // The runtime dispatches them synchronously on the JS thread (21-application.js), so they are
+  // cancelable: calling preventDefault() stops the runtime from printing its default log line
 
   // ---------- Native object wrappers ----------
   // The handle id is kept under a Symbol held in the closure rather than in a V8 internal field.
@@ -202,10 +184,8 @@
 
   // What this part provides
   Object.assign(ctx, {
-    ErrorEvent,
     Event,
     EventTarget,
-    PromiseRejectionEvent,
     define,
     defineField,
     initWrapper,

@@ -44,7 +44,8 @@ static void NacreAppearanceEmit(UIViewController* controller, NSString* type, BO
   }
   nacre_bridge::NacreEmitEventWithJSON(controller, className, type,
                                        animated ? @"{\"animated\":true}"
-                                                : @"{\"animated\":false}");
+                                                : @"{\"animated\":false}",
+                                       "UIViewControllerAppearanceEvent");
 }
 
 // The four replacement methods. After the swap, [self nacre_viewWillAppear:] calls the original

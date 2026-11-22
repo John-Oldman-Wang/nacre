@@ -360,17 +360,22 @@ nacre::NativeObjectRef CreateBlob(
     // Event outlets for registered domains (NacreEmitEvent…). The three payload kinds map to the
     // three emitEvent overloads
     NacreSetEventSink(^(id object, const char* className, NSString* type, NSString* json,
-                        id payload, const char* payloadClass) {
+                        id payload, const char* payloadClass, const char* eventClass) {
       NacreRuntime* strongSelf = weakSelf;
       if (strongSelf == nil) return;
       if (json != nil) {
-        [strongSelf emitEvent:type from:object className:className json:json.UTF8String];
+        [strongSelf emitEvent:type
+                         from:object
+                    className:className
+                         json:json.UTF8String
+                   eventClass:eventClass];
       } else if (payloadClass != nullptr) {
         [strongSelf emitEvent:type
                          from:object
                     className:className
                          with:payload
-                 payloadClass:payloadClass];
+                 payloadClass:payloadClass
+                   eventClass:eventClass];
       } else {
         [strongSelf emitEvent:type from:object className:className then:nil];
       }
@@ -384,7 +389,8 @@ nacre::NativeObjectRef CreateBlob(
     // native and native asks back (nested). Tasks posted by the platform are only processed at the
     // outermost level; when nested, the outer level processes them itself after returning
     NacreSetSyncSinks(
-        ^BOOL(id object, const char* className, NSString* type, NSString* json, BOOL cancelable) {
+        ^BOOL(id object, const char* className, NSString* type, NSString* json, BOOL cancelable,
+              const char* eventClass) {
           NacreRuntime* strongSelf = weakSelf;
           if (strongSelf == nil) return NO;
           auto engine = strongSelf->_engine;
@@ -392,7 +398,8 @@ nacre::NativeObjectRef CreateBlob(
           const bool nested = (*engine)->IsInJS();
           const bool prevented = (*engine)->EmitObjectEventWithJSON(
               {NacreKeep(object), className}, type.UTF8String,
-              json != nil ? json.UTF8String : "null", cancelable == YES);
+              json != nil ? json.UTF8String : "null", cancelable == YES,
+              eventClass != nullptr ? eventClass : "");
           if (!nested) (*engine)->PumpMessageLoop();
           return prevented ? YES : NO;
         },
@@ -416,7 +423,7 @@ nacre::NativeObjectRef CreateBlob(
     // "Needs a value on the spot": enters JS on the spot like the ask above, only what comes back
     // is the value of one field on the event
     NacreSetAnswerSink(^NSString*(id object, const char* className, NSString* type,
-                                  NSString* json, NSString* field) {
+                                  NSString* json, NSString* field, const char* eventClass) {
       NacreRuntime* strongSelf = weakSelf;
       if (strongSelf == nil) return nil;
       auto engine = strongSelf->_engine;
@@ -424,12 +431,14 @@ nacre::NativeObjectRef CreateBlob(
       const bool nested = (*engine)->IsInJS();
       const std::string answer = (*engine)->EmitObjectEventForAnswer(
           {NacreKeep(object), className}, type.UTF8String,
-          json != nil ? json.UTF8String : "null", field.UTF8String);
+          json != nil ? json.UTF8String : "null", field.UTF8String,
+          eventClass != nullptr ? eventClass : "");
       if (!nested) (*engine)->PumpMessageLoop();
       return answer.empty() ? nil : @(answer.c_str());
     });
     // WebSocket's event outlet. That file does not know NacreRuntime, so it is plugged in here
-    WebSocketSetEmitter(^(id task, NSString* type, NSString* json, NacreBlob* blob) {
+    WebSocketSetEmitter(^(id task, NSString* type, NSString* json, NacreBlob* blob,
+                          const char* eventClass) {
       NacreRuntime* strongSelf = weakSelf;
       if (strongSelf == nil) return;
       if (blob != nil) {
@@ -437,34 +446,40 @@ nacre::NativeObjectRef CreateBlob(
                          from:task
                     className:"WebSocket"
                          with:blob
-                 payloadClass:"Blob"];
+                 payloadClass:"Blob"
+                   eventClass:eventClass];
       } else if (json != nil) {
-        [strongSelf emitEvent:type from:task className:"WebSocket" json:json.UTF8String];
+        [strongSelf emitEvent:type
+                         from:task
+                    className:"WebSocket"
+                         json:json.UTF8String
+                   eventClass:eventClass];
       } else {
         [strongSelf emitEvent:type from:task className:"WebSocket" then:nil];
       }
     });
     // Web view event outlet, same as above
-    WebViewSetEmitter(^(id contents, NSString* type, NSString* json) {
+    WebViewSetEmitter(^(id contents, NSString* type, NSString* json, const char* eventClass) {
       NacreRuntime* strongSelf = weakSelf;
       if (strongSelf == nil) return;
       if (json != nil) {
         [strongSelf emitEvent:type
                          from:contents
                     className:"WebContents"
-                         json:json.UTF8String];
+                         json:json.UTF8String
+                   eventClass:eventClass];
       } else {
         [strongSelf emitEvent:type from:contents className:"WebContents" then:nil];
       }
     });
     // Session's event outlet (cookies changed). Same approach
-    WebSessionSetEmitter(^(id session, NSString* type, NSString* json) {
+    WebSessionSetEmitter(^(id session, NSString* type, NSString* json, const char* eventClass) {
       [weakSelf emitEvent:type from:session className:"Session" then:nil];
     });
     // The cancelable one (will-navigate): after dispatching, hand back "was it canceled". It goes
     // through postToJS, so `answer` is always called; if the engine is gone, it counts as not
     // canceled
-    WebViewSetAsker(^(id contents, NSString* type, NSString* json,
+    WebViewSetAsker(^(id contents, NSString* type, NSString* json, const char* eventClass,
                       void (^answer)(BOOL prevented)) {
       NacreRuntime* strongSelf = weakSelf;
       if (strongSelf == nil) {
@@ -474,11 +489,12 @@ nacre::NativeObjectRef CreateBlob(
       auto engine = strongSelf->_engine;
       std::string t = type.UTF8String;
       std::string payload = json.UTF8String ?: "null";
+      std::string eventCls = eventClass != nullptr ? eventClass : "";
       [strongSelf postToJS:^{
         BOOL prevented = NO;
         if (*engine) {
           prevented = (*engine)->EmitObjectEventWithJSON(
-              {NacreKeep(contents), "WebContents"}, t, payload);
+              {NacreKeep(contents), "WebContents"}, t, payload, false, eventCls);
         }
         answer(prevented);
       }];
@@ -1078,7 +1094,11 @@ nacre::NativeObjectRef CreateBlob(
                 @"{\"location\":{\"x\":%.6f,\"y\":%.6f},\"tapCount\":%ld}",
                 p.x, p.y, (long)touch.tapCount];
   }
-  [self emitEvent:type from:control className:"UIControl" json:json.UTF8String];
+  [self emitEvent:type
+             from:control
+        className:"UIControl"
+             json:json.UTF8String
+       eventClass:"UIControlTouchEvent"];
 }
 
 // The generic "something happened natively, tell JS". Deferred one turn; `completion` runs after
@@ -1102,15 +1122,17 @@ nacre::NativeObjectRef CreateBlob(
              from:(id)object
         className:(const char*)className
              with:(id)payload
-    payloadClass:(const char*)payloadClass {
+    payloadClass:(const char*)payloadClass
+      eventClass:(const char*)eventClass {
   auto engine = _engine;
   std::string t = type.UTF8String;
   std::string cls = className;
   std::string payloadCls = payloadClass;
+  std::string eventCls = eventClass != nullptr ? eventClass : "";
   [self postToJS:^{
     if (*engine) {
       (*engine)->EmitObjectEventWith({NacreKeep(object), cls}, t,
-                                     {NacreKeep(payload), payloadCls});
+                                     {NacreKeep(payload), payloadCls}, eventCls);
     }
   }];
 }
@@ -1121,14 +1143,16 @@ nacre::NativeObjectRef CreateBlob(
 - (void)emitEvent:(NSString*)type
              from:(id)object
         className:(const char*)className
-             json:(const std::string&)json {
+             json:(const std::string&)json
+       eventClass:(const char*)eventClass {
   auto engine = _engine;
   std::string t = type.UTF8String;
   std::string cls = className;
   std::string payload = json;
+  std::string eventCls = eventClass != nullptr ? eventClass : "";
   [self postToJS:^{
     if (*engine) {
-      (*engine)->EmitObjectEventWithJSON({NacreKeep(object), cls}, t, payload);
+      (*engine)->EmitObjectEventWithJSON({NacreKeep(object), cls}, t, payload, false, eventCls);
     }
   }];
 }
@@ -1175,7 +1199,8 @@ nacre::NativeObjectRef CreateBlob(
                      from:environment
                 className:cls
                      with:previous
-             payloadClass:"UITraitCollection"];
+             payloadClass:"UITraitCollection"
+               eventClass:"UITraitChangeEvent"];
     };
     if (TraitSetSubscription(object, @(type.c_str()), on, emit, error)) return true;
   }

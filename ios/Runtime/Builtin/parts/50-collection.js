@@ -48,7 +48,7 @@
 
   // Classes that can only be obtained elsewhere, never `new`ed yourself
   function noPublicInit(newTarget, hint) {
-    finalCheck(newTarget);   // If it's subclassing, report the subclassing first
+    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
       'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') + ' ' + hint);
   }
@@ -397,17 +397,10 @@
     }
   });
 
-  // The indexPath carried by the list's four events crosses the bridge as { section, item } and is
-  // turned into an NSIndexPath.
-  // The tab bar controller also uses the name itemselect (it carries a page and doesn't go through
-  // this table)
-  const withPath = (fields) => (
-    fields !== null && typeof fields === 'object' && fields.indexPath != null
-      ? { indexPath: toPath(fields.indexPath) }
-      : fields);
-  for (const type of ['itemselect', 'itemdeselect', 'beforedisplay', 'displayend']) {
-    eventFieldConverters.set(type, withPath);
-  }
+  // The indexPath carried by the list's four events (UICollectionViewItemEvent) crosses the bridge
+  // as { section, item } and is turned into an NSIndexPath
+  eventFieldConverters.set('UICollectionViewItemEvent', (fields) => (
+    fields.indexPath != null ? { indexPath: toPath(fields.indexPath) } : fields));
 
   // ---- Snapshots ----
   defineNativeClass('NSDiffableDataSourceSnapshot',

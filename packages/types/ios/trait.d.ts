@@ -33,7 +33,8 @@ declare class UITraitCollection extends NSObject {
 }
 
 /** The `traitchange` event. */
-interface UITraitChangeEvent extends Event {
+declare class UITraitChangeEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UITraitChangeEvent, 'previousTraitCollection'>>);
   /**
    * The set of values before the change. Read the current values from
    * `event.target.traitCollection`.

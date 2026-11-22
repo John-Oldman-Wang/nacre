@@ -39,7 +39,12 @@
 // Return the BOOL the system wants: YES unless a listener canceled
 - (BOOL)ask:(NSString*)type view:(UITextView*)view json:(NSString*)json {
   if (![self.types containsObject:type]) return YES;
-  return !nacre_bridge::NacreEmitEventSync(view, "UITextView", type, json);
+  // The two that carry fields each have their own class; beforefocus and beforeblur carry none and
+  // are plain Events
+  const char* eventClass = [type isEqualToString:@"beforeinput"] ? "UITextBeforeInputEvent"
+                           : [type isEqualToString:@"linkclick"] ? "UITextViewLinkClickEvent"
+                                                                 : nullptr;
+  return !nacre_bridge::NacreEmitEventSync(view, "UITextView", type, json, eventClass);
 }
 
 - (BOOL)textViewShouldBeginEditing:(UITextView*)textView {

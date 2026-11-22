@@ -16,15 +16,18 @@
 type UIViewControllerAppearanceEventType =
   | 'beforeappear' | 'appear' | 'beforedisappear' | 'disappear';
 
-/**
- * The event object for those four events.
- *
- * A page's `addEventListener` does not declare a separate callback type for these four names
- * (several page subclasses redeclare it, so it cannot be added), so the callback receives a plain
- * `Event`. To read `animated`, mark the event object as this type with JSDoc's `@type` (see the API
- * docs for how).
- */
-declare interface UIViewControllerAppearanceEvent extends Event {
+/** The event object for those four events. */
+declare class UIViewControllerAppearanceEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIViewControllerAppearanceEvent, 'animated'>>);
   /** Whether this appearance or disappearance has a transition animation. */
   readonly animated: boolean;
+}
+
+// Merged into the page's event map; subclasses of the page (navigation controller, tab
+// controller…) inherit it
+interface UIViewControllerEventMap {
+  'beforeappear': UIViewControllerAppearanceEvent;
+  'appear': UIViewControllerAppearanceEvent;
+  'beforedisappear': UIViewControllerAppearanceEvent;
+  'disappear': UIViewControllerAppearanceEvent;
 }

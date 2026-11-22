@@ -118,6 +118,19 @@ static const char* GestureClassName(UIGestureRecognizer* recognizer) {
   return "UIGestureRecognizer";
 }
 
+// Which JS class this recognizer's events are built with: the three kinds with their own values
+// each have a class; the rest use the base class
+static const char* GestureEventClassName(UIGestureRecognizer* recognizer) {
+  if ([recognizer isKindOfClass:UIPanGestureRecognizer.class]) return "UIPanGestureRecognizerEvent";
+  if ([recognizer isKindOfClass:UIPinchGestureRecognizer.class]) {
+    return "UIPinchGestureRecognizerEvent";
+  }
+  if ([recognizer isKindOfClass:UIRotationGestureRecognizer.class]) {
+    return "UIRotationGestureRecognizerEvent";
+  }
+  return "UIGestureRecognizerEvent";
+}
+
 // A point in an event payload. Same format as location: six decimal places, null when not finite
 static NSString* GesturePointJSON(CGPoint p) {
   return (isfinite(p.x) && isfinite(p.y))
@@ -173,7 +186,8 @@ static NSString* GestureNumberJSON(CGFloat n) {
                        nacre_bridge::GestureNumberJSON(turn.velocity)];
   }
   [json appendString:@"}"];
-  nacre_bridge::NacreEmitEventWithJSON(sender, nacre_bridge::GestureClassName(sender), type, json);
+  nacre_bridge::NacreEmitEventWithJSON(sender, nacre_bridge::GestureClassName(sender), type, json,
+                                       nacre_bridge::GestureEventClassName(sender));
 }
 
 @end
@@ -189,7 +203,7 @@ static NSString* GestureNumberJSON(CGFloat n) {
                        nacre_bridge::GesturePointJSON([recognizer locationInView:recognizer.view]),
                        (unsigned long)recognizer.numberOfTouches];
   return !nacre_bridge::NacreEmitEventSync(recognizer, nacre_bridge::GestureClassName(recognizer),
-                                           @"beforebegin", json);
+                                           @"beforebegin", json, "UIGestureRecognizerEvent");
 }
 
 // Whether it can recognize together with another: yes if it is in the table. UIKit asks both

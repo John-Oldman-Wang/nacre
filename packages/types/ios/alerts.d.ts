@@ -31,6 +31,11 @@ type UIAlertControllerSeverity = 'default' | 'critical';
 /** The event names of an alert button. There is only one: the user tapped this button. */
 type UIAlertActionEventType = 'click';
 
+/** The event object for each event name on an alert button. */
+interface UIAlertActionEventMap {
+  'click': Event;
+}
+
 /**
  * A button on an alert.
  *
@@ -51,18 +56,29 @@ declare class UIAlertAction extends NSObject {
    * unknown value throws `TypeError`.
    */
   static actionWithTitle(title: string, options: { style: UIAlertActionStyle }): UIAlertAction;
-  addEventListener(
-    type: UIAlertActionEventType,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIAlertActionEventMap>(
+    type: K,
+    callback: ((event: UIAlertActionEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: UIAlertActionEventType, callback: EventListener | null): void;
+  removeEventListener<K extends keyof UIAlertActionEventMap>(
+    type: K,
+    callback: ((event: UIAlertActionEventMap[K]) => void) | null,
+  ): void;
 
   /** The text on the button. */
   readonly title: string;
   readonly style: UIAlertActionStyle;
   /** Defaults to `true`. When `false`, the button is grayed out and cannot be tapped. */
   isEnabled: boolean;
+}
+
+/**
+ * The event object for each event name on an alert. None of the page's other events are
+ * dispatched on an alert; only the inherited `traitchange` is.
+ */
+interface UIAlertControllerEventMap {
+  'traitchange': UITraitChangeEvent;
 }
 
 /**
@@ -99,10 +115,14 @@ declare class UIAlertController extends UIViewController {
    * to know which button the user tapped, listen for `click` on that button (`UIAlertAction`).
    * Only the inherited `traitchange` can be listened for.
    */
-  addEventListener(
-    type: 'traitchange',
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIAlertControllerEventMap>(
+    type: K,
+    callback: ((event: UIAlertControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof UIAlertControllerEventMap>(
+    type: K,
+    callback: ((event: UIAlertControllerEventMap[K]) => void) | null,
   ): void;
 
   /** Explanatory text below the title. */
@@ -165,18 +185,20 @@ type UIActivitySectionTypes = 'peopleSuggestions';
 type UIActivityViewControllerEventType = 'complete';
 
 /**
- * The data the `complete` event carries.
- *
- * The callback parameter's type is not narrowed (the `EventTarget` base class signature does not
- * allow it); cast it to read it:
- *
- * ```js
- * sheet.addEventListener('complete', (e) => {
- *   const { completed } = /** @type {UIActivityViewControllerCompletionEvent} *\/ (e);
- * });
- * ```
+ * The event object for each event name on the share sheet: its own `complete`, plus the page's
+ * `traitchange` and the three modal events. The page's four appearance events are not dispatched
+ * on the share sheet.
  */
-declare interface UIActivityViewControllerCompletionEvent extends Event {
+interface UIActivityViewControllerEventMap
+  extends Omit<UIViewControllerEventMap, UIViewControllerAppearanceEventType> {
+  'complete': UIActivityViewControllerCompletionEvent;
+}
+
+/**
+ * The data carried by the `complete` event.
+ */
+declare class UIActivityViewControllerCompletionEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIActivityViewControllerCompletionEvent, 'activityType' | 'completed' | 'activityError'>>);
   /**
    * Which action the user chose. A built-in action is one of the names in `UIActivityType`; a
    * third-party extension is its own identifier; `null` when the sheet was closed without
@@ -200,14 +222,13 @@ declare interface UIActivityViewControllerCompletionEvent extends Event {
  * AirDrop, Save to Photos…).
  *
  * It is a page; present it with `presentViewController()`. The items to share are given at
- * construction and cannot be replaced afterwards. **Each sheet is used once**; create a new one for
- * every share.
+ * construction and cannot be replaced afterwards. **Each sheet is used once**; create a new one
+ * for every share.
  *
  * ```js
  * const sheet = new UIActivityViewController(['Check this out', new URL('https://example.com')]);
  * sheet.addEventListener('complete', (e) => {
- *   const { completed } = /** @type {UIActivityViewControllerCompletionEvent} *\/ (e);
- *   console.log(completed ? 'Shared' : 'Not shared');
+ *   console.log(e.completed ? 'Shared' : 'Not shared');
  * });
  * vc.presentViewController(sheet, { animated: true });
  * ```
@@ -218,11 +239,21 @@ declare class UIActivityViewController extends UIViewController {
    * Anything else throws `TypeError`.
    */
   constructor(activityItems: ReadonlyArray<string | URL | UIImage>);
-  addEventListener(
-    type: UIActivityViewControllerEventType | UIPresentationEventType | (string & {}),
-    callback: EventListener | null,
+  addEventListener<K extends keyof UIActivityViewControllerEventMap>(
+    type: K,
+    callback: ((event: UIActivityViewControllerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof UIActivityViewControllerEventMap>(
+    type: K,
+    callback: ((event: UIActivityViewControllerEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 
   /** System actions to leave out of the sheet. Defaults to `null`: nothing is excluded. */
   excludedActivityTypes: UIActivityType[] | null;

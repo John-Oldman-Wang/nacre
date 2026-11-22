@@ -12,15 +12,12 @@
     EventTarget,
     PromiseRejectionEvent,
     define,
-    defineField,
     disown,
     nativeClassObject,
     internalEventHandlers,
     own,
     ownAll,
     ownOne,
-    toText,
-    toTextOrNull,
     native,
   } = ctx;
 
@@ -125,12 +122,12 @@
       event = new PromiseRejectionEvent(type, Object.assign({ cancelable: true }, payload));
     } else {
       // Events dispatched from native notifications: the runtime deliberately runs them one turn
-      // later, by which time the dispatcher has long returned, so they aren't cancelable
-      event = new Event(type);
-      // Fields in the payload are attached to the event as is, e.g. sceneconnect's event.scene
-      if (payload != null) {
-        for (const key of Object.keys(payload)) defineField(event, key, payload[key]);
-      }
+      // later, by which time the dispatcher has long returned, so they aren't cancelable.
+      // The two that carry a scene (sceneconnect / scenedisconnect) are SceneEvents
+      const SceneEvent = ctx.eventClasses.get('SceneEvent');
+      event = payload != null && 'scene' in payload
+        ? new SceneEvent(type, { scene: payload.scene })
+        : new Event(type);
       // The scene wrappers are kept alive by application: it is permanent, whereas once a scene's
       // wrapper is collected, later events dispatched to that scene land on a new wrapper and all
       // listeners are lost.
@@ -146,28 +143,23 @@
   // Another app or a link opened this app. The system hands it to a particular scene; the event is
   // on application (the great majority of apps have one scene, and one place is easier to write)
   // and carries which scene it was.
-  class OpenURLEvent extends Event {
-    constructor(type, options) {
-      const o = options == null ? {} : options;
-      super(type, o);
-      // url and scene are required: an "opened" without an address or without knowing which scene
-      // makes no sense.
-      // So e.scene needs no null check in listeners
-      if (o.url === undefined || o.url === null) {
-        throw new TypeError("Failed to construct 'OpenURLEvent': url is required");
-      }
-      if (!(o.scene instanceof UIWindowScene)) {
-        throw new TypeError("Failed to construct 'OpenURLEvent': scene must be a UIWindowScene");
-      }
-      // The full address from the system, as is, not parsed
-      defineField(this, 'url', toText(o.url));
-      defineField(this, 'scene', o.scene);
-      // Bundle ID of the source app. null when the system doesn't provide it; universal links don't
-      // have it
-      defineField(this, 'sourceApplication', toTextOrNull(o.sourceApplication));
-    }
-  }
-  define(globalThis, 'OpenURLEvent', OpenURLEvent);
+  //
+  // url: the full address from the system, as is, not parsed. sourceApplication: the bundle ID of
+  // the source app, null when the system doesn't provide it; universal links don't have it.
+  // url and scene are required: an "opened" without an address or without knowing which scene makes
+  // no sense.
+  // So e.scene needs no null check in listeners
+  const OpenURLEvent = ctx.defineEventClass('OpenURLEvent', Event,
+    { url: ['string', ''], scene: ['UIWindowScene?', null], sourceApplication: ['string?', null] }, {
+      check(o) {
+        if (o.url === undefined || o.url === null) {
+          throw new TypeError("Failed to construct 'OpenURLEvent': url is required");
+        }
+        if (!(o.scene instanceof UIWindowScene)) {
+          throw new TypeError("Failed to construct 'OpenURLEvent': scene must be a UIWindowScene");
+        }
+      },
+    });
 
   // Native dispatches each address as the internal event @openurl on its scene (NacreOpenURL.mm),
   // which is turned into application's openurl here. Native has already deferred it, so it isn't
@@ -180,6 +172,6 @@
     }));
   });
 
-  // What this part provides
+  // What this part provides to the others
   Object.assign(ctx, { Application, application });
 })

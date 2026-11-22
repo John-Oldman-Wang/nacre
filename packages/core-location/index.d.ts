@@ -58,6 +58,13 @@ type CLLocationDistanceFilter = number | 'none';
 /** The three location events. */
 type CLLocationManagerEventType = 'locationupdate' | 'locationerror' | 'authorizationchange';
 
+/** The event object for each event name on the location manager. */
+interface CLLocationManagerEventMap {
+  'locationupdate': CLLocationUpdateEvent;
+  'locationerror': CLLocationErrorEvent;
+  'authorizationchange': Event;
+}
+
 /**
  * Latitude and longitude, in degrees. North and east are positive, south and west negative.
  *
@@ -163,7 +170,8 @@ type CLLocationError =
   | (NSError & { readonly name: 'LocationUnknownError' | 'NSError' });
 
 /** Event object of `locationupdate`. */
-declare interface CLLocationUpdateEvent extends Event {
+declare class CLLocationUpdateEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CLLocationUpdateEvent, 'locations'>>);
   /**
    * The locations reported this time, at least one, oldest first, **the last one is the latest**.
    * The system sometimes batches several locations into one report.
@@ -172,7 +180,8 @@ declare interface CLLocationUpdateEvent extends Event {
 }
 
 /** Event object of `locationerror`. */
-declare interface CLLocationErrorEvent extends Event {
+declare class CLLocationErrorEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CLLocationErrorEvent, 'error'>>);
   readonly error: CLLocationError;
 }
 
@@ -255,38 +264,13 @@ declare class CLLocationManager extends NSObject {
    */
   requestLocation(): Promise<CLLocation>;
 
-  addEventListener(
-    type: 'locationupdate',
-    callback: EventListener<CLLocationUpdateEvent> | null,
+  addEventListener<K extends keyof CLLocationManagerEventMap>(
+    type: K,
+    callback: ((event: CLLocationManagerEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type: 'locationerror',
-    callback: EventListener<CLLocationErrorEvent> | null,
-    options?: AddEventListenerOptions,
+  removeEventListener<K extends keyof CLLocationManagerEventMap>(
+    type: K,
+    callback: ((event: CLLocationManagerEventMap[K]) => void) | null,
   ): void;
-  addEventListener(
-    type: 'authorizationchange',
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  /**
-   * When the event name is a variable (one of the three), this overload applies and the event
-   * object is typed as the widest, `Event`.
-   */
-  addEventListener(
-    type: CLLocationManagerEventType,
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'locationupdate',
-    callback: EventListener<CLLocationUpdateEvent> | null,
-  ): void;
-  removeEventListener(
-    type: 'locationerror',
-    callback: EventListener<CLLocationErrorEvent> | null,
-  ): void;
-  removeEventListener(type: 'authorizationchange', callback: EventListener | null): void;
-  removeEventListener(type: CLLocationManagerEventType, callback: EventListener | null): void;
 }

@@ -97,6 +97,12 @@ type UNShowPreviewsSetting = 'always' | 'whenAuthenticated' | 'never';
 type UNUserNotificationCenterEventType =
   | 'notification' | 'notificationclick';
 
+/** The event object for each event name on the notification center. */
+interface UNUserNotificationCenterEventMap {
+  'notification': UNNotificationPresentEvent;
+  'notificationclick': UNNotificationResponseEvent;
+}
+
 /**
  * This app's notification settings at a given moment.
  *
@@ -403,13 +409,15 @@ type UNError =
   | (NSError & { readonly name: 'NSError' });
 
 /** The event object of `notification`. */
-declare interface UNNotificationPresentEvent extends Event {
+declare class UNNotificationPresentEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UNNotificationPresentEvent, 'notification'>>);
   /** The notification that just arrived. */
   readonly notification: UNNotification;
 }
 
 /** The event object of `notificationclick`. */
-declare interface UNNotificationResponseEvent extends Event {
+declare class UNNotificationResponseEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UNNotificationResponseEvent, 'response'>>);
   readonly response: UNNotificationResponse;
 }
 
@@ -500,32 +508,13 @@ declare class UNUserNotificationCenter extends NSObject {
    */
   foregroundPresentationOptions: UNNotificationPresentationOptions[];
 
-  addEventListener(
-    type: 'notification',
-    callback: EventListener<UNNotificationPresentEvent> | null,
+  addEventListener<K extends keyof UNUserNotificationCenterEventMap>(
+    type: K,
+    callback: ((event: UNUserNotificationCenterEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  addEventListener(
-    type: 'notificationclick',
-    callback: EventListener<UNNotificationResponseEvent> | null,
-    options?: AddEventListenerOptions,
+  removeEventListener<K extends keyof UNUserNotificationCenterEventMap>(
+    type: K,
+    callback: ((event: UNUserNotificationCenterEventMap[K]) => void) | null,
   ): void;
-  /**
-   * When the event name is a variable (one of the two), this overload applies and the event object
-   * is typed as the widest, `Event`.
-   */
-  addEventListener(
-    type: UNUserNotificationCenterEventType,
-    callback: EventListener | null,
-    options?: AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'notification',
-    callback: EventListener<UNNotificationPresentEvent> | null,
-  ): void;
-  removeEventListener(
-    type: 'notificationclick',
-    callback: EventListener<UNNotificationResponseEvent> | null,
-  ): void;
-  removeEventListener(type: UNUserNotificationCenterEventType, callback: EventListener | null): void;
 }

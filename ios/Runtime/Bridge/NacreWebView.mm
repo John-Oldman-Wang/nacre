@@ -198,10 +198,15 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
 }
 
 - (void)emit:(NSString*)type payload:(id)payload {
+  [self emit:type payload:payload eventClass:nullptr];
+}
+
+// Events with fields get an eventClass: which JS class the event object is built with
+- (void)emit:(NSString*)type payload:(id)payload eventClass:(const char*)eventClass {
   if (g_webContentsEmit == nil) return;
   NSString* json =
       payload == nil ? nil : @(nacre_bridge::EncodeJSON(payload).c_str());
-  g_webContentsEmit(self, type, json);
+  g_webContentsEmit(self, type, json, eventClass);
 }
 
 // Reject every pending load except keep (nil means all)
@@ -291,12 +296,13 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
     return;
   }
   [self emit:@"console-message"
-      payload:@{
-        @"level" : level,
-        @"message" : text,
-        @"lineNumber" : [line isKindOfClass:NSNumber.class] ? line : @0,
-        @"sourceId" : [source isKindOfClass:NSString.class] ? source : @"",
-      }];
+         payload:@{
+           @"level" : level,
+           @"message" : text,
+           @"lineNumber" : [line isKindOfClass:NSNumber.class] ? line : @0,
+           @"sourceId" : [source isKindOfClass:NSString.class] ? source : @"",
+         }
+      eventClass:"WebContentsConsoleMessageEvent"];
 }
 
 // One message from the page end. The content is JSON text: { kind, channel, args }
@@ -328,7 +334,9 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
     return;
   }
   if ([kind isEqualToString:@"send"]) {
-    [self emit:@"ipc-message" payload:@{@"channel" : channel, @"args" : args}];
+    [self emit:@"ipc-message"
+           payload:@{@"channel" : channel, @"args" : args}
+        eventClass:"WebContentsIpcMessageEvent"];
     reply(nil, nil);
   } else if ([kind isEqualToString:@"invoke"]) {
     NSInteger replyId = ++self.nextReplyId;
@@ -338,7 +346,8 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   } else if ([kind isEqualToString:@"preload-error"]) {
     id text = ((NSArray*)args).firstObject;
     [self emit:@"preload-error"
-        payload:@{@"message" : [text isKindOfClass:NSString.class] ? text : @""}];
+           payload:@{@"message" : [text isKindOfClass:NSString.class] ? text : @""}
+        eventClass:"WebContentsPreloadErrorEvent"];
     reply(nil, nil);
   } else {
     reply(nil, @"malformed message");
@@ -377,7 +386,9 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   if ([keyPath isEqualToString:@"loading"]) {
     [self emit:webView.isLoading ? @"did-start-loading" : @"did-stop-loading" payload:nil];
   } else if ([keyPath isEqualToString:@"title"]) {
-    [self emit:@"page-title-updated" payload:@{@"title" : webView.title ?: @""}];
+    [self emit:@"page-title-updated"
+           payload:@{@"title" : webView.title ?: @""}
+        eventClass:"WebContentsPageTitleUpdatedEvent"];
   }
 }
 
@@ -484,7 +495,7 @@ static BOOL OnlyFragmentDiffers(NSString* target, NSString* current) {
     @"isMainFrame" : @YES,
     @"navigationType" : nacre_bridge::NameForWebNavigationType(action.navigationType) ?: @"other"
   }).c_str());
-  g_webContentsAsk(self, @"will-navigate", json, ^(BOOL prevented) {
+  g_webContentsAsk(self, @"will-navigate", json, "WebContentsWillNavigateEvent", ^(BOOL prevented) {
     decisionHandler(prevented ? WKNavigationActionPolicyCancel
                               : WKNavigationActionPolicyAllow);
   });
@@ -516,7 +527,8 @@ static BOOL OnlyFragmentDiffers(NSString* target, NSString* current) {
       payload:@{
         @"url" : webView.URL.absoluteString ?: @"",
         @"httpResponseCode" : @(self.responseCode)
-      }];
+      }
+      eventClass:"WebContentsDidNavigateEvent"];
 }
 
 - (void)webView:(WKWebView*)webView didFinishNavigation:(WKNavigation*)navigation {
@@ -544,7 +556,8 @@ static BOOL OnlyFragmentDiffers(NSString* target, NSString* current) {
         @"validatedURL" : [failing isKindOfClass:NSString.class] ? failing : @"",
         // This delegate only reports main-document navigations; subframe failures never reach here
         @"isMainFrame" : @YES
-      }];
+      }
+      eventClass:"WebContentsDidFailLoadEvent"];
   NacreAsyncDone done = nil;
   if (navigation != nil) done = [self.pending objectForKey:navigation];
   if (done != nil) {

@@ -102,11 +102,17 @@ declare class UIStatusBarManager extends NSObject {
  * The scene's `geometrychange` event. Dispatched synchronously: the listener runs inside the
  * rotation animation. Not cancelable.
  */
-interface UIWindowSceneGeometryChangeEvent extends Event {
+declare class UIWindowSceneGeometryChangeEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIWindowSceneGeometryChangeEvent, 'previousInterfaceOrientation'>>);
   /**
    * The orientation before the change. Read the current orientation from `scene.effectiveGeometry`.
    */
   readonly previousInterfaceOrientation: UIInterfaceOrientation;
+}
+
+// Merged into the scene's event map
+interface UIWindowSceneEventMap {
+  'geometrychange': UIWindowSceneGeometryChangeEvent;
 }
 
 interface UIWindowScene {

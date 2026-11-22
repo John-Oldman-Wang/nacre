@@ -41,6 +41,18 @@ type UISearchBarEventType =
   | 'cancel' | 'bookmarkclick' | 'resultslistclick'
   | 'scopechange';
 
+/** The event object for each event name on a search bar. */
+interface UISearchBarEventMap extends UIViewEventMap {
+  'focus': Event;
+  'blur': Event;
+  'input': Event;
+  'search': Event;
+  'cancel': Event;
+  'bookmarkclick': Event;
+  'resultslistclick': Event;
+  'scopechange': Event;
+}
+
 /**
  * A toolbar: a horizontal bar holding `UIBarButtonItem`s from left to right.
  *
@@ -241,16 +253,17 @@ declare class UISearchBar extends UIView {
   inputAccessoryView: UIView | null;
 
   /**
-   * An event name that is not recognized throws `TypeError`: a search bar's events are a fixed few,
-   * and a typo should not silently fail to respond.
+   * Event names can only be those in the map: a typo is reported by type checking. The runtime
+   * does not reject unknown names; it treats them as custom events (received only when you
+   * `dispatchEvent` them yourself).
    */
-  addEventListener(
-    type: UISearchBarEventType | UITraitChangeEventType,
-    callback: EventListener | null,
+  addEventListener<K extends keyof UISearchBarEventMap>(
+    type: K,
+    callback: ((event: UISearchBarEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(
-    type: UISearchBarEventType | UITraitChangeEventType,
-    callback: EventListener | null,
+  removeEventListener<K extends keyof UISearchBarEventMap>(
+    type: K,
+    callback: ((event: UISearchBarEventMap[K]) => void) | null,
   ): void;
 }

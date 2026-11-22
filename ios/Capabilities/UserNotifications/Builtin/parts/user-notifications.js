@@ -492,12 +492,14 @@
                                       notificationFromWire(wire.notification));
   }
 
-  // The fields events carry cross the bridge as plain objects and are turned into the types above
-  // here
-  eventFieldConverters.set('notification', (fields) => ({
+  // Event classes. Fields cross the bridge as plain objects and are turned into the types above here
+  ctx.defineEventClass('UNNotificationPresentEvent', ctx.Event, { notification: ['UNNotification?', null] });
+  ctx.defineEventClass('UNNotificationResponseEvent', ctx.Event,
+                       { response: ['UNNotificationResponse?', null] });
+  eventFieldConverters.set('UNNotificationPresentEvent', (fields) => ({
     notification: notificationFromWire(fields.notification),
   }));
-  eventFieldConverters.set('notificationclick', (fields) => ({
+  eventFieldConverters.set('UNNotificationResponseEvent', (fields) => ({
     response: responseFromWire(fields.response),
   }));
 

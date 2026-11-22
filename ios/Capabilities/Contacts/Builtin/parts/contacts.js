@@ -10,7 +10,6 @@
   const {
     Event,
     constructNative,
-    defineField,
     defineNativeClass,
     describeValue,
     finalCheck,
@@ -213,16 +212,16 @@
   });
 
   // The selected things are native objects, brought over by native code in runtime-internal events
-  // (starting with @); the event object is built here, the fields are attached, and then it is
-  // dispatched to listeners.
-  //
-  // This detour is needed because the core's event sink names the field of an object payload using
-  // a table hard-coded by event name; new event names aren't in it, and that file isn't this
-  // package's to change
+  // (starting with @); the event object is built here and then dispatched to listeners. Each of the
+  // three kinds of selection has its own event class
+  const eventClasses = {
+    contact: ctx.defineEventClass('CNContactPickerContactEvent', Event, { contact: ['CNContact?', null] }),
+    contacts: ctx.defineEventClass('CNContactPickerContactsEvent', Event, { contacts: ['array', () => []] }),
+    contactProperty: ctx.defineEventClass('CNContactPickerContactPropertyEvent', Event,
+                                          { contactProperty: ['CNContactProperty?', null] }),
+  };
   function dispatch(picker, type, field, value) {
-    const event = new Event(type);
-    defineField(event, field, value);
-    picker.dispatchEvent(event);
+    picker.dispatchEvent(new eventClasses[field](type, { [field]: value }));
   }
   internalEventHandlers.set('@contactpicker:contact', (picker, contact) => {
     dispatch(picker, 'contactselect', 'contact', contact);

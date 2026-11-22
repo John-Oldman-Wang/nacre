@@ -207,37 +207,34 @@ declare class NSItemProvider extends NSObject {
 type PHPickerViewControllerEventType = 'pick';
 
 /**
- * The data the `pick` event carries.
- *
- * The callback parameter's type is not narrowed (the `EventTarget` base class signature does not
- * allow it); cast it to read it:
- *
- * ```js
- * picker.addEventListener('pick', (e) => {
- *   const { results } = /** @type {PHPickerViewControllerFinishEvent} *\/ (e);
- * });
- * ```
+ * Data carried by the `pick` event.
  */
-declare interface PHPickerViewControllerFinishEvent extends Event {
+declare class PHPickerViewControllerFinishEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<PHPickerViewControllerFinishEvent, 'results'>>);
   /** The selected items. An empty array when the user tapped Cancel. */
   readonly results: readonly PHPickerResult[];
+}
+
+/** The event object for each event name on the picker: its own `pick`, plus the page's events. */
+interface PHPickerViewControllerEventMap extends UIViewControllerEventMap {
+  'pick': PHPickerViewControllerFinishEvent;
 }
 
 /**
  * The system photo picker. It is a page; present it with `presentViewController()`.
  *
- * It runs in the system's own process and the app receives only the items the user selected, so it
- * **needs no photo library permission** and shows no permission prompt.
+ * It runs in the system's own process and the app receives only the items the user selected,
+ * so it **needs no photo library permission** and shows no permission prompt.
  *
- * Dispatches `pick` when the user finishes selecting or cancels. The system **does not dismiss it
- * by itself**; call `dismissViewController()` in the listener.
+ * Dispatches `pick` when the user finishes selecting or cancels. The system **does not dismiss
+ * it by itself**; call `dismissViewController()` in the listener.
  *
  * ```js
  * const config = new PHPickerConfiguration();
  * config.filter = PHPickerFilter.imagesFilter;
  * const picker = new PHPickerViewController(config);
  * picker.addEventListener('pick', async (e) => {
- *   const { results } = /** @type {PHPickerViewControllerFinishEvent} *\/ (e);
+ *   const { results } = e;
  *   picker.dismissViewController({ animated: true });
  *   if (results.length === 0) return;   // canceled
  *   imageView.image = await results[0].itemProvider.loadObjectOfClass(UIImage);
@@ -254,6 +251,22 @@ declare class PHPickerViewController extends UIViewController {
 
   /** The copy of the configuration made at construction. */
   readonly configuration: PHPickerConfiguration;
+
+  addEventListener<K extends keyof PHPickerViewControllerEventMap>(
+    type: K,
+    callback: ((event: PHPickerViewControllerEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  /**
+   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
+   * events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof PHPickerViewControllerEventMap>(
+    type: K,
+    callback: ((event: PHPickerViewControllerEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }
 
 // ---------- Saving images ----------

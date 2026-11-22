@@ -5,7 +5,8 @@
  * spot where to stop. Dispatched synchronously, not cancelable. Change `targetContentOffset` in
  * the listener and scrolling stops there.
  */
-interface UIScrollViewDragEndEvent extends Event {
+declare class UIScrollViewDragEndEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<UIScrollViewDragEndEvent, 'velocity' | 'targetContentOffset'>>);
   /** The velocity at release, in pt/ms. */
   readonly velocity: CGPoint;
   /**

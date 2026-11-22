@@ -18,7 +18,6 @@
   const {
     EventTarget,
     define,
-    defineField,
     defineNativeClass,
     internalEventHandlers,
     kSubscribe,
@@ -53,23 +52,15 @@
   const kPromises = Symbol('push.promises');
 
   // The Web Push push event is an ExtendableEvent: waitUntil can be called only during dispatch
-  class PushEvent extends Event {
-    constructor(type, init) {
-      super(type);
-      const o = init == null ? {} : init;
-      defineField(this, 'data', o.data === undefined ? {} : o.data);
-      this[kDispatching] = false;
-      this[kPromises] = [];
+  const PushEvent = ctx.defineEventClass('PushEvent', Event, { data: ['any', () => ({})] });
+  define(PushEvent.prototype, 'waitUntil', function waitUntil(promise) {
+    if (this[kDispatching] !== true) {
+      throw new ctx.DOMException('waitUntil must be called while the push event is being dispatched',
+                                 'InvalidStateError');
     }
-    waitUntil(promise) {
-      if (!this[kDispatching]) {
-        throw new ctx.DOMException('waitUntil must be called while the push event is being dispatched',
-                                   'InvalidStateError');
-      }
-      this[kPromises].push(Promise.resolve(promise));
-    }
-  }
-  define(globalThis, 'PushEvent', PushEvent);
+    if (this[kPromises] === undefined) this[kPromises] = [];
+    this[kPromises].push(Promise.resolve(promise));
+  });
 
   // Native code dispatches a silent push as the internal event @push on RemoteNotifications,
   // carrying a number and the payload. Here a PushEvent is built and dispatched, and once all the
@@ -83,7 +74,7 @@
     } finally {
       event[kDispatching] = false;
     }
-    const promises = event[kPromises];
+    const promises = event[kPromises] || [];
     const finish = (result) => nativeCall(target, 'nacre:finishPush', [payload.id, result]);
     if (promises.length === 0) {
       finish('noData');

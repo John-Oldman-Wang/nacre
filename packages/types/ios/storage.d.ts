@@ -11,6 +11,11 @@ type StorageValue =
   | readonly StorageValue[]
   | { readonly [key: string]: StorageValue };
 
+/** The event object for each event name on local storage. */
+interface NSUserDefaultsEventMap {
+  'change': Event;
+}
+
 declare class NSUserDefaults extends NSObject {
   /** Only the runtime provides it; use `application.storage`. */
   private constructor();
@@ -54,10 +59,19 @@ declare class NSUserDefaults extends NSObject {
    * Limits: changes from other processes and iCloud are not received. Exactly the opposite of the
    * Web's `storage` event, which fires only when **another tab** makes a change, not for your own.
    */
-  addEventListener(type: 'change', callback: (event: Event) => void,
-                   options?: { once?: boolean }): void;
-  addEventListener(type: string, callback: (event: Event) => void,
-                   options?: { once?: boolean }): void;
-  removeEventListener(type: 'change', callback: (event: Event) => void): void;
-  removeEventListener(type: string, callback: (event: Event) => void): void;
+  addEventListener<K extends keyof NSUserDefaultsEventMap>(
+    type: K,
+    callback: ((event: NSUserDefaultsEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
+  ): void;
+  /**
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
+   */
+  addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
+  removeEventListener<K extends keyof NSUserDefaultsEventMap>(
+    type: K,
+    callback: ((event: NSUserDefaultsEventMap[K]) => void) | null,
+  ): void;
+  removeEventListener(type: string, callback: EventListener | null): void;
 }

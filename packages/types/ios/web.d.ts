@@ -77,7 +77,8 @@ type WebNavigationType =
  * });
  * ```
  */
-interface WebContentsWillNavigateEvent extends Event {
+declare class WebContentsWillNavigateEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsWillNavigateEvent, 'url' | 'isMainFrame' | 'navigationType'>>);
   /** The address it is going to. */
   readonly url: string;
   /** Always `true`: navigations inside an `<iframe>` do not dispatch this event. */
@@ -87,7 +88,8 @@ interface WebContentsWillNavigateEvent extends Event {
 }
 
 /** The `did-fail-load` event. */
-interface WebContentsDidFailLoadEvent extends Event {
+declare class WebContentsDidFailLoadEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsDidFailLoadEvent, 'errorCode' | 'errorDescription' | 'validatedURL' | 'isMainFrame'>>);
   /**
    * The system's error code. Common ones: `-999` stopped or superseded by another navigation,
    * `-1003` the host name cannot be resolved, `-1009` no network, `-1001` timed out.
@@ -107,7 +109,8 @@ interface WebContentsDidFailLoadEvent extends Event {
 }
 
 /** The `did-navigate` event: the page switched to a new document. */
-interface WebContentsDidNavigateEvent extends Event {
+declare class WebContentsDidNavigateEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsDidNavigateEvent, 'url' | 'httpResponseCode'>>);
   /** The new address. */
   readonly url: string;
   /** The HTTP status code. `-1` for non-HTTP navigations (`data:`, `about:`). */
@@ -119,7 +122,8 @@ interface WebContentsDidNavigateEvent extends Event {
  *
  * Any script in the page can send such messages; treat them as untrusted input.
  */
-interface WebContentsIpcMessageEvent extends Event {
+declare class WebContentsIpcMessageEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsIpcMessageEvent, 'channel' | 'args'>>);
   /** The channel name. */
   readonly channel: string;
   /** The arguments following the channel name. Passed as JSON. */
@@ -127,7 +131,8 @@ interface WebContentsIpcMessageEvent extends Event {
 }
 
 /** The `preload-error` event: the preload script threw an exception while running. */
-interface WebContentsPreloadErrorEvent extends Event {
+declare class WebContentsPreloadErrorEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsPreloadErrorEvent, 'preloadPath' | 'error'>>);
   /** The path given when the `WebView` was created. */
   readonly preloadPath: string;
   /** The error that was thrown. `message` is the result of `String(error)` on the page side. */
@@ -145,7 +150,7 @@ interface WebContentsIpcInvokeEvent {
  *
  * ```js
  * contents.ipc.handle('get-user', async (event, id) => {
- *   return { id, name: 'Jack' };
+ *   return { id, name: 'Alice' };
  * });
  * // In the page's preload script: const user = await ipcRenderer.invoke('get-user', 7)
  * ```
@@ -165,7 +170,8 @@ interface WebContentsIPC {
 }
 
 /** The `page-title-updated` event. */
-interface WebContentsPageTitleUpdatedEvent extends Event {
+declare class WebContentsPageTitleUpdatedEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsPageTitleUpdatedEvent, 'title'>>);
   /** The new title. At the moment of switching pages it first becomes an empty string. */
   readonly title: string;
 }
@@ -173,7 +179,8 @@ interface WebContentsPageTitleUpdatedEvent extends Event {
 /**
  * The `console-message` event: the page called a `console` method, or an exception went uncaught.
  */
-interface WebContentsConsoleMessageEvent extends Event {
+declare class WebContentsConsoleMessageEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsConsoleMessageEvent, 'level' | 'message' | 'lineNumber' | 'sourceId'>>);
   /**
    * `'info'` (`log`, `info`), `'warning'`, `'error'` (including uncaught exceptions), `'debug'`.
    */
@@ -236,12 +243,12 @@ interface NavigationHistory {
 declare class WebContents extends EventTarget {
   private constructor();
 
-  addEventListener<K extends WebContentsEventType>(
+  addEventListener<K extends keyof WebContentsEventMap>(
     type: K,
     callback: ((event: WebContentsEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener<K extends WebContentsEventType>(
+  removeEventListener<K extends keyof WebContentsEventMap>(
     type: K,
     callback: ((event: WebContentsEventMap[K]) => void) | null,
   ): void;
@@ -433,6 +440,11 @@ interface CookieDetails {
   sameSite?: 'unspecified' | 'no_restriction' | 'lax' | 'strict';
 }
 
+/** The event object for each event name on cookies. */
+interface CookiesEventMap {
+  'changed': Event;
+}
+
 /**
  * The cookies of one partition. Get it from `session.cookies`; you cannot create one yourself.
  *
@@ -449,12 +461,15 @@ interface Cookies extends EventTarget {
    * count). The event does **not** say which one: the system does not tell, so call `get` again
    * after receiving it.
    */
-  addEventListener(
-    type: 'changed',
-    callback: EventListener | null,
+  addEventListener<K extends keyof CookiesEventMap>(
+    type: K,
+    callback: ((event: CookiesEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: 'changed', callback: EventListener | null): void;
+  removeEventListener<K extends keyof CookiesEventMap>(
+    type: K,
+    callback: ((event: CookiesEventMap[K]) => void) | null,
+  ): void;
   /** Read. With no conditions, all cookies in this partition. */
   get(filter?: CookieFilter): Promise<Cookie[]>;
   /** Write one. One with the same name, domain and path is overwritten. */

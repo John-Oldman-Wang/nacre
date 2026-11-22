@@ -157,7 +157,7 @@ export function stepContacts(ctx) {
     picker.displayedPropertyKeys = [1];
   }, () => picker.displayedPropertyKeys), ENUM_IGNORED);
   throwsTypeError(assert, '不是数组被拒',
-                  // @ts-expect-error an array is required
+                  // @ts-expect-error requires an array
                   () => { picker.displayedPropertyKeys = 'phoneNumbers'; }, 'array');
   assert('写错之后原来的值没动',
          picker.displayedPropertyKeys && picker.displayedPropertyKeys.length, 7);
@@ -291,6 +291,7 @@ export function stepContacts(ctx) {
     ['选联系人', open('选联系人', (shown, finish) => {
       shown.addEventListener('contactselect', (e) => {
         assert('真实触摸：选联系人，e.target 是这个选择器', e.target === shown, true);
+        assert('真实触摸：选联系人，是 CNContactPickerContactEvent', e instanceof CNContactPickerContactEvent, true);
         checkContact(assert, '真实触摸：选联系人，', e.contact);
         finish();
       });

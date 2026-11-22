@@ -107,12 +107,13 @@
     return ctx.makeError(fields.name, fields.message, fields);
   }
 
-  // The fields events carry cross the bridge as plain objects and are turned into the types above
-  // here
-  eventFieldConverters.set('locationupdate', (fields) => ({
+  // Event classes. Fields cross the bridge as plain objects and are turned into the types above here
+  ctx.defineEventClass('CLLocationUpdateEvent', ctx.Event, { locations: ['array', () => []] });
+  ctx.defineEventClass('CLLocationErrorEvent', ctx.Event, { error: ['any', null] });
+  eventFieldConverters.set('CLLocationUpdateEvent', (fields) => ({
     locations: fields.locations.map(toLocation),
   }));
-  eventFieldConverters.set('locationerror', (fields) => ({ error: toError(fields) }));
+  eventFieldConverters.set('CLLocationErrorEvent', (fields) => ({ error: toError(fields) }));
 
   // ---------- CLLocationManager ----------
   //

@@ -16,7 +16,7 @@
     RECT_FIELDS,
     constructNative,
     define,
-    defineField,
+    Event,
     defineNativeClass,
     describeValue,
     disown,
@@ -296,16 +296,24 @@
     return values;
   }
 
+  // ---------- Event classes ----------
+  const AVCaptureMetadataOutputDetectEvent = ctx.defineEventClass(
+    'AVCaptureMetadataOutputDetectEvent', Event, { objects: ['frozenArray', () => Object.freeze([])] });
+  ctx.defineEventClass('AVCaptureSessionInterruptEvent', Event, { reason: ['string?', null] });
+  ctx.defineEventClass('AVCaptureSessionRuntimeErrorEvent', Event, { error: ['NSError?', null] });
+  // Session error: the system's NSError is brought over as is and built into an NSError
+  ctx.eventFieldConverters.set('AVCaptureSessionRuntimeErrorEvent', (fields) => ({
+    error: ctx.makeError('NSError', fields.message, fields),
+  }));
+
   // Native code dispatches a frame's batch on the output as the internal event @detect: build the
   // values and dispatch detect.
   // A native notification, dispatched on the next turn, not cancelable
   internalEventHandlers.set('@detect', (output, batch) => {
     if (batch === null || batch === undefined) return;
-    const objects = Object.freeze(valuesFrom(batch));
+    const objects = valuesFrom(batch);
     if (objects.length === 0) return;
-    const event = new Event('detect');
-    defineField(event, 'objects', objects);
-    output.dispatchEvent(event);
+    output.dispatchEvent(new AVCaptureMetadataOutputDetectEvent('detect', { objects }));
   });
 
   // ---------- Session ----------

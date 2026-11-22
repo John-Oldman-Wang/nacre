@@ -281,10 +281,14 @@ class Engine {
   // Dispatches an event to a native object's own JS wrapper (rather than application).
   // Scene lifecycle events go this way.
   void EmitObjectEvent(const NativeObjectRef& target, const std::string& type);
-  // Same as above, plus a native object as the payload (navigation's beforeshow / show have to
-  // carry "which page")
+  // Same as above, plus a native object as payload (navigation's beforeshow / show carry "which
+  // page").
+  //
+  // The ones with a payload all take event_class: which class the event object is built with (a
+  // name such as 'UIControlTouchEvent', registered by the built-in script). Which event uses which
+  // class is written only once, on the native side. An empty string means a plain Event
   void EmitObjectEventWith(const NativeObjectRef& target, const std::string& type,
-                           const NativeObjectRef& payload);
+                           const NativeObjectRef& payload, const std::string& event_class = "");
   // Same as above, but the payload is a JSON value rather than a native object (an animation's stop
   // carries finished). The sink on the JS side treats both alike: whatever it gets, it attaches to
   // the event
@@ -299,7 +303,8 @@ class Engine {
   // **on the spot** for this return value to decide whether to do the default action (the text
   // field's beforeinput and the like; see the synchronous callbacks below).
   bool EmitObjectEventWithJSON(const NativeObjectRef& target, const std::string& type,
-                               const std::string& json, bool cancelable = false);
+                               const std::string& json, bool cancelable = false,
+                               const std::string& event_class = "");
 
   // Dispatches a non-cancelable event synchronously, with the answer_field field of the event
   // object **writable**; after dispatch, its value is encoded as JSON text and returned. Used when
@@ -308,7 +313,8 @@ class Engine {
   // JSON can't represent, a listener threw, or the engine hit a problem, returns an empty string
   // and the caller uses the system's original value.
   std::string EmitObjectEventForAnswer(const NativeObjectRef& target, const std::string& type,
-                                       const std::string& json, const std::string& answer_field);
+                                       const std::string& json, const std::string& answer_field,
+                                       const std::string& event_class = "");
 
   // ---- Synchronous callbacks: the system asks, JS answers on the spot ----
   //

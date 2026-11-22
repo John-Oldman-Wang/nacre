@@ -23,6 +23,14 @@ declare class CAMediaTimingFunction extends NSObject {
   controlPointAtIndex(index: number): CGPoint;
 }
 
+/** The event object for each event name on an animation. */
+interface CAAnimationEventMap {
+  /** The animation started. */
+  'start': Event;
+  /** The animation stopped: it finished, or it was removed. */
+  'stop': CAAnimationEvent;
+}
+
 /**
  * Base class of animations. Cannot be constructed directly; use {@link CABasicAnimation}.
  *
@@ -39,14 +47,14 @@ declare class CAMediaTimingFunction extends NSObject {
  */
 declare class CAAnimation extends NSObject {
   protected constructor();
-  addEventListener(
-    type: CAAnimationEventType,
-    listener: (event: CAAnimationEvent) => void,
-    options?: { once?: boolean; signal?: AbortSignal },
+  addEventListener<K extends keyof CAAnimationEventMap>(
+    type: K,
+    callback: ((event: CAAnimationEventMap[K]) => void) | null,
+    options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(
-    type: CAAnimationEventType,
-    listener: (event: CAAnimationEvent) => void,
+  removeEventListener<K extends keyof CAAnimationEventMap>(
+    type: K,
+    callback: ((event: CAAnimationEventMap[K]) => void) | null,
   ): void;
 
   // ---- Timing (from CAMediaTiming) ----
@@ -84,10 +92,11 @@ declare class CAAnimation extends NSObject {
   removedOnCompletion: boolean;
 }
 
-/** The animation's `start` / `stop` events. `finished` is only on `stop`. */
-declare interface CAAnimationEvent extends Event {
-  /** Whether the animation ran to completion (`true`) or was removed (`false`). Only on `stop`. */
-  readonly finished?: boolean;
+/** The animation's `stop` event. `start` is a plain `Event`. */
+declare class CAAnimationEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CAAnimationEvent, 'finished'>>);
+  /** Whether the animation ran to completion (`true`) or was removed (`false`). */
+  readonly finished: boolean;
 }
 
 /** Animates one property. Cannot be constructed itself; use {@link CABasicAnimation}. */
@@ -285,17 +294,9 @@ declare class NSRunLoop extends NSObject {
 
 /**
  * The `tick` event of `CADisplayLink`. Once per frame.
- *
- * As with the navigation events that carry a payload, the callback parameter's type is not narrowed
- * (the `EventTarget` base class signature does not allow it); cast it to get `frame`:
- *
- * ```js
- * link.addEventListener('tick', (e) => {
- *   const frame = /** @type {CADisplayLinkEvent} *\/ (e).frame;
- * });
- * ```
  */
-declare interface CADisplayLinkEvent extends Event {
+declare class CADisplayLinkEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<CADisplayLinkEvent, 'frame'>>);
   /**
    * The time of this frame, **in seconds** (same as ObjC).
    *
@@ -307,6 +308,11 @@ declare interface CADisplayLinkEvent extends Event {
     /** The frame to render for. Use this for prediction, not `timestamp`. */
     readonly targetTimestamp: number;
   };
+}
+
+/** The event object for each event name on a display link. */
+interface CADisplayLinkEventMap {
+  'tick': CADisplayLinkEvent;
 }
 
 /**
@@ -332,12 +338,15 @@ declare interface CADisplayLinkEvent extends Event {
  */
 declare class CADisplayLink extends NSObject {
   constructor();
-  addEventListener(
-    type: 'tick',
-    callback: EventListener | null,
+  addEventListener<K extends keyof CADisplayLinkEventMap>(
+    type: K,
+    callback: ((event: CADisplayLinkEventMap[K]) => void) | null,
     options?: AddEventListenerOptions,
   ): void;
-  removeEventListener(type: 'tick', callback: EventListener | null): void;
+  removeEventListener<K extends keyof CADisplayLinkEventMap>(
+    type: K,
+    callback: ((event: CADisplayLinkEventMap[K]) => void) | null,
+  ): void;
 
   /** Without `forMode` it is `'default'`, which pauses during scrolling. */
   addToRunLoop(runLoop: NSRunLoop, options?: { forMode?: NSRunLoopMode }): void;
