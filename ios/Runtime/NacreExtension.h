@@ -211,6 +211,15 @@ NSString* JoinEnumNames(NSDictionary<NSString*, NSNumber*>* table);
 
 /// Error message for a wrong enum value, listing all the allowed values
 std::string EnumError(NSString* what, id _Nullable given, NSString* choices);
+
+/// A synchronous error (the sentence written into error) throws TypeError by default. To throw
+/// another class, wrap it with this:
+///   *error = NacreNamedError(@"RangeError", message);
+///   *error = NacreNamedError(@"InvalidStateError", message);   // DOMException
+/// The leading \x01 is a marker the engine recognizes (kNamedErrorMarker in core/engine/Engine.h)
+static inline std::string NacreNamedError(NSString* name, NSString* message) {
+  return std::string(1, '\x01') + name.UTF8String + '\x01' + message.UTF8String;
+}
 // ---- Registering capability domains ----
 //
 // A hard-coded chain of ifs (one function per capability domain, asked in order "do you claim

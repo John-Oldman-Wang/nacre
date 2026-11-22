@@ -410,6 +410,7 @@ struct Engine::Impl {
   v8::Global<v8::Function> wrapper_factory;  // From built-in JS: (className, id) -> wrapper
   v8::Global<v8::Function> block_sink;         // From built-in JS: (id, argsJSON) -> calls the registered block
   v8::Global<v8::Function> object_event_sink;  // From built-in JS: (wrapper, type) -> void
+  v8::Global<v8::Function> error_factory;      // From built-in JS: (name, message, detail) -> error object
   std::unordered_map<int, void*> handle_to_ptr;
   std::unordered_map<void*, int> ptr_to_handle;
   std::unordered_map<int, v8::Global<v8::Object>> wrappers;  // weak
@@ -642,6 +643,36 @@ struct Engine::Impl {
     return it == handle_to_ptr.end() ? nullptr : it->second;
   }
 
+  static void NativeSetErrorFactory(const v8::FunctionCallbackInfo<v8::Value>& info) {
+    Impl* self = From(info.GetIsolate());
+    if (info.Length() > 0 && info[0]->IsFunction()) {
+      self->error_factory.Reset(info.GetIsolate(), info[0].As<v8::Function>());
+    }
+  }
+
+  // Creates an error via the built-in script's factory. When the factory isn't installed yet (or
+  // throws itself), fall back to the plainest approach: TypeError stays TypeError, anything else
+  // is Error with a name
+  v8::Local<v8::Value> MakeError(v8::Isolate* isolate, v8::Local<v8::Context> ctx,
+                                 const std::string& name, const std::string& message,
+                                 v8::Local<v8::Value> detail) {
+    if (!error_factory.IsEmpty()) {
+      v8::TryCatch try_catch(isolate);
+      v8::Local<v8::Value> args[] = {Utf8(isolate, name), Utf8(isolate, message), detail};
+      v8::Local<v8::Value> made;
+      if (error_factory.Get(isolate)->Call(ctx, v8::Undefined(isolate), 3, args).ToLocal(&made)) {
+        return made;
+      }
+    }
+    if (name == "TypeError") return v8::Exception::TypeError(Utf8(isolate, message));
+    if (name == "RangeError") return v8::Exception::RangeError(Utf8(isolate, message));
+    v8::Local<v8::Value> error = v8::Exception::Error(Utf8(isolate, message));
+    if (error->IsObject() && !name.empty()) {
+      error.As<v8::Object>()->Set(ctx, Utf8(isolate, "name"), Utf8(isolate, name)).Check();
+    }
+    return error;
+  }
+
   static void NativeSetWrapperFactory(const v8::FunctionCallbackInfo<v8::Value>& info) {
     Impl* self = From(info.GetIsolate());
     if (info.Length() > 0 && info[0]->IsFunction()) {
@@ -830,10 +861,21 @@ struct Engine::Impl {
   }
 
   // Class methods with arguments that return a native object
-  // The host rejected this write or call: no such property, or the value is not accepted. Always
-  // throws TypeError; a wrong value for a Web IDL enum argument is also a TypeError.
+  // The host rejected this write or call: no such property, or the value is not accepted. Throws
+  // TypeError by default; a wrong value for a Web IDL enum argument is also a TypeError. Messages
+  // starting with kNamedErrorMarker are built with the name in the marker (RangeError,
+  // DOMException...)
   static bool Rejected(v8::Isolate* isolate, const std::string& error) {
     if (error.empty()) return false;
+    if (error[0] == kNamedErrorMarker) {
+      const size_t end = error.find(kNamedErrorMarker, 1);
+      if (end != std::string::npos) {
+        v8::Local<v8::Context> ctx = isolate->GetCurrentContext();
+        isolate->ThrowException(From(isolate)->MakeError(
+            isolate, ctx, error.substr(1, end - 1), error.substr(end + 1), v8::Undefined(isolate)));
+        return true;
+      }
+    }
     isolate->ThrowException(v8::Exception::TypeError(Utf8(isolate, error)));
     return true;
   }
@@ -1206,6 +1248,7 @@ struct Engine::Impl {
         {"setIdleTimerDisabled", NativeSetIdleTimerDisabled},
         {"setEventSink", NativeSetEventSink},
         {"setWrapperFactory", NativeSetWrapperFactory},
+        {"setErrorFactory", NativeSetErrorFactory},
         {"scenes", NativeScenes},
         {"setObjectEventSink", NativeSetObjectEventSink},
         {"setBlockSink", NativeSetBlockSink},
@@ -1475,6 +1518,7 @@ Engine::~Engine() {
   // Every Global must be released before the Isolate is destroyed
   impl_->event_sink.Reset();
   impl_->wrapper_factory.Reset();
+  impl_->error_factory.Reset();
   impl_->object_event_sink.Reset();
   impl_->block_sink.Reset();
   impl_->wrappers.clear();
@@ -1831,40 +1875,17 @@ void Engine::RejectCall(int call_id, const std::string& name,
   NACRE_SETTLE_PROLOGUE(call_id);
   if (resolver.IsEmpty()) return;
   v8::TryCatch try_catch(isolate);
-  // TypeError must be created as a real TypeError instance, not just an Error with its name
-  // changed: per the Web spec, fetch rejects with a TypeError on a network failure, and user code
-  // checks it with instanceof.
-  // For the rest (AbortError and the like) the Web uses DOMException; we don't have that class, so
-  // as a fallback we use an Error with name set, and JS tells them apart by err.name.
-  v8::Local<v8::Value> error =
-      name == "TypeError" ? v8::Exception::TypeError(Utf8(isolate, message))
-                          : v8::Exception::Error(Utf8(isolate, message));
-  if (error->IsObject() && !name.empty() && name != "TypeError") {
-    error.As<v8::Object>()
-        ->Set(ctx, Utf8(isolate, "name"), Utf8(isolate, name))
-        .Check();
+  // Which class is built is decided by the built-in script's factory (05-dom-exception.js):
+  // TypeError, DOMException, or the platform's error. The raw values from the system (domain /
+  // code) are passed along: the upper layer gets a usable category (err.name), and the lower
+  // layer keeps the facts (err.cause or the error itself)
+  v8::Local<v8::Value> detail = v8::Undefined(isolate);
+  if (!detail_json.empty() &&
+      !v8::JSON::Parse(ctx, Utf8(isolate, detail_json)).ToLocal(&detail)) {
+    try_catch.Reset();
+    detail = v8::Undefined(isolate);
   }
-  // Attach, as is, the facts the mapping can't cover. The upper layer gives a convenient category
-  // (err.name), the lower layer keeps the facts (err.code / err.domain): the two-layer API split
-  // applied to errors
-  if (error->IsObject() && !detail_json.empty()) {
-    v8::Local<v8::Value> detail;
-    if (v8::JSON::Parse(ctx, Utf8(isolate, detail_json)).ToLocal(&detail) &&
-        detail->IsObject()) {
-      v8::Local<v8::Object> from = detail.As<v8::Object>();
-      v8::Local<v8::Array> keys;
-      if (from->GetOwnPropertyNames(ctx).ToLocal(&keys)) {
-        for (uint32_t i = 0; i < keys->Length(); i++) {
-          v8::Local<v8::Value> k, v;
-          if (keys->Get(ctx, i).ToLocal(&k) && from->Get(ctx, k).ToLocal(&v)) {
-            error.As<v8::Object>()->Set(ctx, k, v).Check();
-          }
-        }
-      }
-    } else {
-      try_catch.Reset();
-    }
-  }
+  v8::Local<v8::Value> error = impl_->MakeError(isolate, ctx, name, message, detail);
   if (resolver->Reject(ctx, error).IsNothing()) try_catch.Reset();
   impl_->AfterSettle();
 }

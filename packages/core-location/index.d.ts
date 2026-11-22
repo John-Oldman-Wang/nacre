@@ -134,34 +134,33 @@ declare class CLLocation {
 }
 
 /**
- * The `Error` when location fails: what `requestLocation()` and `requestWhenInUseAuthorization()`
+ * The error when location fails: what `requestLocation()` and `requestWhenInUseAuthorization()`
  * reject with, and also what the `locationerror` event carries.
  *
+ * Meanings the Web has a name for are a `DOMException`, with the system's original value on `cause`
+ * (an `NSError` whose `domain` is `'kCLErrorDomain'`); those raised by the runtime itself
+ * (`AbortError` and `InvalidStateError`) have no `cause`:
+ *
  * - `'NotAllowedError'`: not authorized
- * - `'LocationUnknownError'`: the location cannot be determined at this moment. During continuous
- *   updates the system keeps trying
  * - `'NetworkError'`: a network problem
  * - `'AbortError'`: `requestLocation()` was canceled by `startUpdatingLocation()` or
  *   `stopUpdatingLocation()`
  * - `'InvalidStateError'`: this cannot be done right now (a one-shot request during continuous
  *   updates, requesting authorization while the app is in the background, the usage description
  *   missing from Info.plist)
- * - `'CLError'`: another error from the system; look at `code`
+ *
+ * iOS-specific ones are an `NSError`, with `domain` and `code` the system's original values:
+ *
+ * - `'LocationUnknownError'`: the location cannot be determined at this moment. During continuous
+ *   updates the system keeps trying
+ * - `'NSError'`: another error from the system; look at `code`
  */
-interface CLLocationError extends Error {
-  name: 'NotAllowedError' | 'LocationUnknownError' | 'NetworkError' | 'AbortError'
-      | 'InvalidStateError' | 'CLError';
-  /**
-   * The raw value of `NSError.code`. 0 for errors from the runtime itself (the last two and
-   * `AbortError`).
-   */
-  code: number;
-  /**
-   * `'kCLErrorDomain'` for errors from the system, an empty string for errors from the runtime
-   * itself.
-   */
-  domain: string;
-}
+type CLLocationError =
+  | (DOMException & {
+      readonly name: 'NotAllowedError' | 'NetworkError' | 'AbortError' | 'InvalidStateError';
+      readonly cause?: NSError;
+    })
+  | (NSError & { readonly name: 'LocationUnknownError' | 'NSError' });
 
 /** Event object of `locationupdate`. */
 declare interface CLLocationUpdateEvent extends Event {

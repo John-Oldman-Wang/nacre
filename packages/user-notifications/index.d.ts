@@ -393,18 +393,14 @@ declare class UNNotificationResponse {
 /**
  * Errors from notifications: what the Promise-returning methods of this class reject with.
  *
- * - `'NotAllowedError'` — the user has not allowed this app to post notifications
- * - `'UNError'` — any other error from the system; look at `code`
+ * - `'NotAllowedError'` — the user has not allowed this app to post notifications. It is a
+ *   `DOMException`; the system's original value is on `cause` (an `NSError` whose `domain` is
+ *   `'UNErrorDomain'`)
+ * - `'NSError'` — any other error from the system. It is an `NSError`; look at `code`
  */
-interface UNError extends Error {
-  name: 'NotAllowedError' | 'UNError';
-  /** The raw value of `NSError.code`. */
-  code: number;
-  /**
-   * The raw value of `NSError.domain`; `'UNErrorDomain'` for notification errors from the system.
-   */
-  domain: string;
-}
+type UNError =
+  | (DOMException & { readonly name: 'NotAllowedError'; readonly cause?: NSError })
+  | (NSError & { readonly name: 'NSError' });
 
 /** The event object of `notification`. */
 declare interface UNNotificationPresentEvent extends Event {

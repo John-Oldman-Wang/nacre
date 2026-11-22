@@ -188,17 +188,18 @@ export async function stepAvCapture(ctx) {
   assert('摄像头：最大变焦只读',
          thrown(() => { /** @type {any} */ (device).maxAvailableVideoZoomFactor = 2; }), 'TypeError');
 
-  assert('没锁：写 torchMode 抛 TypeError', thrown(() => { device.torchMode = 'off'; }), 'TypeError');
-  assert('没锁：写 videoZoomFactor 抛 TypeError', thrown(() => { device.videoZoomFactor = 1; }), 'TypeError');
+  assert('没锁：写 torchMode 抛 InvalidStateError', thrown(() => { device.torchMode = 'off'; }), 'InvalidStateError');
+  assert('没锁：写 videoZoomFactor 抛 InvalidStateError', thrown(() => { device.videoZoomFactor = 1; }), 'InvalidStateError');
+  assert('没锁：抛的是 DOMException', (() => { try { device.videoZoomFactor = 1; } catch (err) { return err instanceof DOMException; } return false; })(), true);
   const unlockedMessage = messageOf(() => { device.videoZoomFactor = 1; });
   console.log('  · 实测：没锁时的报错 ' + unlockedMessage);
   assert('没锁：报错是「系统拒绝」加系统给的原因', REFUSED.test(unlockedMessage), true);
-  assert('没锁：写 focusMode 抛 TypeError',
-         thrown(() => { device.focusMode = 'continuousAutoFocus'; }), 'TypeError');
-  assert('没锁：写 focusPointOfInterest 抛 TypeError',
-         thrown(() => { device.focusPointOfInterest = { x: 0.5, y: 0.5 }; }), 'TypeError');
-  assert('没锁：写 autoFocusRangeRestriction 抛 TypeError',
-         thrown(() => { device.autoFocusRangeRestriction = 'none'; }), 'TypeError');
+  assert('没锁：写 focusMode 抛 InvalidStateError',
+         thrown(() => { device.focusMode = 'continuousAutoFocus'; }), 'InvalidStateError');
+  assert('没锁：写 focusPointOfInterest 抛 InvalidStateError',
+         thrown(() => { device.focusPointOfInterest = { x: 0.5, y: 0.5 }; }), 'InvalidStateError');
+  assert('没锁：写 autoFocusRangeRestriction 抛 InvalidStateError',
+         thrown(() => { device.autoFocusRangeRestriction = 'none'; }), 'InvalidStateError');
   // The header says it throws without a lock; measured, the system does not stop it (iPhone 14, iOS
   // 27.2, measured both before and after authorization). Following the system's behavior, we don't
   // stop it either
@@ -242,7 +243,7 @@ export async function stepAvCapture(ctx) {
   assert('输出：写当前不能识别的种类抛 TypeError',
          thrown(() => { spare.metadataObjectTypes = ['qrCode']; }), 'TypeError');
   assert('输出：写错名字', enumIgnored(() => {
-    // @ts-expect-error deliberately invalid device type
+    // @ts-expect-error deliberately invalid type
     spare.metadataObjectTypes = ['qr'];
   }, () => spare.metadataObjectTypes), ENUM_IGNORED);
   assert('输出：metadataObjectTypes 写不是数组的抛 TypeError',
@@ -342,7 +343,7 @@ export async function stepAvCapture(ctx) {
     assert('锁：变焦写 2 读回来', device.videoZoomFactor, 2);
     device.videoZoomFactor = /** @type {any} */ ('1.5');
     assert('锁：变焦写字符串 1.5 按数转', device.videoZoomFactor, 1.5);
-    assert('锁：变焦超出范围抛 TypeError', thrown(() => { device.videoZoomFactor = 100000; }), 'TypeError');
+    assert('锁：变焦超出范围抛 RangeError', thrown(() => { device.videoZoomFactor = 100000; }), 'RangeError');
     const rangeMessage = messageOf(() => { device.videoZoomFactor = 100000; });
     console.log('  · 实测：变焦超出范围的报错 ' + rangeMessage);
     assert('锁：变焦超出范围的报错是「系统拒绝」加系统给的原因', REFUSED.test(rangeMessage), true);
@@ -380,7 +381,7 @@ export async function stepAvCapture(ctx) {
   } finally {
     device.unlockForConfiguration();
   }
-  assert('锁：交还之后再写又抛 TypeError', thrown(() => { device.videoZoomFactor = 1; }), 'TypeError');
+  assert('锁：交还之后再写又抛 InvalidStateError', thrown(() => { device.videoZoomFactor = 1; }), 'InvalidStateError');
 
   // ---- Attaching the camera ----
   const input = new AVCaptureDeviceInput(device);

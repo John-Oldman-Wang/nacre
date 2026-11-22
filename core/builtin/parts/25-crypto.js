@@ -15,11 +15,8 @@
     Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array,
     Int32Array, Uint32Array, BigInt64Array, BigUint64Array,
   ];
-  // The Web uses DOMException; we don't have that class, so as fetch does, rename an Error
   function namedError(name, message) {
-    const err = new Error(message);
-    err.name = name;
-    return err;
+    return new ctx.DOMException(message, name);
   }
   function fillRandom(array) {
     if (!native.randomFill(array)) {

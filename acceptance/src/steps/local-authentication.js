@@ -14,7 +14,7 @@ const ERROR_NAMES = [
   'AuthenticationFailedError', 'UserCancelError', 'UserFallbackError', 'SystemCancelError',
   'PasscodeNotSetError', 'BiometryNotAvailableError', 'BiometryNotEnrolledError',
   'BiometryLockoutError', 'AppCancelError', 'InvalidContextError', 'NotInteractiveError',
-  'LAError',
+  'NSError',
 ];
 
 /**
@@ -92,7 +92,7 @@ export function stepLocalAuthentication(ctx) {
     context.canEvaluatePolicy('biometrics');
   }, choices);
   throwsTypeError(assert, 'canEvaluatePolicy：不带策略抛', () => {
-    // @ts-expect-error the argument is missing
+    // @ts-expect-error missing argument
     context.canEvaluatePolicy();
   }, choices);
   throwsTypeError(assert, 'canEvaluatePolicy：策略给数字抛', () => {
@@ -127,7 +127,7 @@ export function stepLocalAuthentication(ctx) {
     assert('canEvaluatePolicyError(' + policy + ')：能认证时是 null，不能时不是',
            why === null, can);
     if (why === null) continue;
-    assert(policy + ' 的原因：是 Error', why instanceof Error, true);
+    assert(policy + ' 的原因：是 NSError', why instanceof NSError, true);
     assert(policy + ' 的原因：name 是约定的十二个之一', ERROR_NAMES.includes(why.name), true);
     assert(policy + ' 的原因：name 是「开始不了」的四种之一', CANNOT_START.includes(why.name), true);
     assert(policy + ' 的原因：code 是数', typeof why.code, 'number');
@@ -143,7 +143,7 @@ export function stepLocalAuthentication(ctx) {
     context.canEvaluatePolicyError('biometrics');
   }, ['canEvaluatePolicyError', ...choices]);
   throwsTypeError(assert, 'canEvaluatePolicyError：不带策略抛', () => {
-    // @ts-expect-error the argument is missing
+    // @ts-expect-error missing argument
     context.canEvaluatePolicyError();
   }, choices);
   throwsTypeError(assert, 'canEvaluatePolicyError：策略给数字抛', () => {
@@ -190,11 +190,11 @@ export function stepLocalAuthentication(ctx) {
   context.touchIDAuthenticationAllowableReuseDuration = '30';
   assert('写字符串 "30"：转成数', context.touchIDAuthenticationAllowableReuseDuration, 30);
   throwsTypeError(assert, '写转不出数的值抛', () => {
-    // @ts-expect-error a number is required
+    // @ts-expect-error requires a number
     context.touchIDAuthenticationAllowableReuseDuration = 'soon';
   }, ['finite number']);
   throwsTypeError(assert, '写 undefined 抛', () => {
-    // @ts-expect-error a number is required
+    // @ts-expect-error requires a number
     context.touchIDAuthenticationAllowableReuseDuration = undefined;
   }, ['finite number']);
   throwsTypeError(assert, '写 NaN 抛', () => {
@@ -232,11 +232,11 @@ export function stepLocalAuthentication(ctx) {
     context.evaluatePolicy('faceID', reason);
   }, choices);
   throwsTypeError(assert, 'evaluatePolicy：不带策略同步抛', () => {
-    // @ts-expect-error the argument is missing
+    // @ts-expect-error missing argument
     context.evaluatePolicy();
   });
   throwsTypeError(assert, 'evaluatePolicy：不带 options 同步抛', () => {
-    // @ts-expect-error options are missing
+    // @ts-expect-error missing options
     context.evaluatePolicy('deviceOwnerAuthentication');
   }, ['localizedReason']);
   throwsTypeError(assert, 'evaluatePolicy：options 给 null 同步抛', () => {
@@ -293,7 +293,7 @@ export function stepLocalAuthentication(ctx) {
       settled = true;
       console.log('  实测：' + label + ' → ' + describeFailure(err));
       assert(label + '：被拒绝，err.name 在约定的名字里', names.includes(err.name), true);
-      assert(label + '：拒绝的是 Error', err instanceof Error, true);
+      assert(label + '：拒绝的是 NSError', err instanceof NSError, true);
       assert(label + '：err.name 是约定的十二个之一', ERROR_NAMES.includes(err.name), true);
       assert(label + '：err.code 是数', typeof err.code, 'number');
       assert(label + '：err.domain', err.domain, LA_DOMAIN);

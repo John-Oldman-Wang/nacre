@@ -43,11 +43,11 @@ interface LAEvaluatePolicyOptions {
  * The `Error` that `evaluatePolicy()` rejects with when authentication does not succeed;
  * `canEvaluatePolicyError()` returns it too.
  *
- * `name` says which kind it is; `code` is the system's raw `LAError` value and `domain` is
- * `'com.apple.LocalAuthentication'`.
+ * It is an `NSError`: `name` says which kind it is; `code` is the system's raw `LAError` value
+ * and `domain` is `'com.apple.LocalAuthentication'`.
  */
-interface LAError extends Error {
-  name:
+interface LAError extends NSError {
+  readonly name:
     /** The user could not be authenticated (for example, not recognized after several tries). */
     | 'AuthenticationFailedError'
     /** The user tapped Cancel. */
@@ -77,9 +77,7 @@ interface LAError extends Error {
     /** Authentication needs to show UI, but `interactionNotAllowed` is `true`. */
     | 'NotInteractiveError'
     /** Anything not listed above. Check `code`. */
-    | 'LAError';
-  code: number;
-  domain: string;
+    | 'NSError';
 }
 
 /**

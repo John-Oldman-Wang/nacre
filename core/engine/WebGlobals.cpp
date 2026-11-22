@@ -246,12 +246,13 @@ void Base64DecodeString(const v8::FunctionCallbackInfo<v8::Value>& info) {
 // structuredClone
 // ---------------------------------------------------------------------------
 //
-// V8's ValueSerializer is written after HTML's structured clone algorithm (Chrome's postMessage and
-// structuredClone use it): serialize to bytes, then deserialize, and you have a clone. Cycles, the
-// same object appearing several times, Map / Set / typed arrays / Error are all handled by it; this
-// only fills in the three things V8 leaves to the embedder:
-//   1. What to throw when something "can't be cloned": the standard says DataCloneError; we have
-//      no DOMException, so throw an Error whose name is DataCloneError
+// V8's ValueSerializer is written after HTML's structured clone algorithm (Chrome's postMessage
+// and structuredClone use it): serialize to bytes, then deserialize, and you have a clone.
+// Cycles, the same object appearing several times, Map / Set / typed arrays / Error are all
+// handled by it; this only fills in the three things V8 leaves to the embedder:
+//   1. What to throw when something "can't be cloned": the standard says DataCloneError (a
+//      DOMException). DOMException is defined by the built-in script and built by the factory
+//      it provides; without a factory, fall back to an Error whose name is DataCloneError
 //   2. Which ordinary JS objects are really "platform objects". Wrappers of native objects,
 //      structs, EventTarget and so on are ordinary objects to V8; without intercepting them,
 //      they would be cloned into empty shells that lost their prototype and internal state,
@@ -270,14 +271,27 @@ v8::Local<v8::Value> MakeDataCloneError(v8::Isolate* isolate, v8::Local<v8::Cont
 class CloneDelegate : public v8::ValueSerializer::Delegate {
  public:
   CloneDelegate(v8::Isolate* isolate, v8::Local<v8::Context> ctx,
-                v8::Local<v8::Value> is_platform_object)
+                v8::Local<v8::Value> is_platform_object, v8::Local<v8::Value> make_clone_error)
       : isolate_(isolate),
         ctx_(ctx),
         is_platform_object_(is_platform_object),
+        make_clone_error_(make_clone_error),
         object_prototype_(v8::Object::New(isolate)->GetPrototype()) {}
 
   void ThrowDataCloneError(v8::Local<v8::String> message) override {
-    isolate_->ThrowException(MakeDataCloneError(isolate_, ctx_, message));
+    // The factory is called inside its own TryCatch (if it throws, treat it as no factory), and the
+    // throw must happen outside that scope: thrown inside, it would be caught and dropped along with it
+    v8::Local<v8::Value> made;
+    if (make_clone_error_->IsFunction()) {
+      v8::TryCatch try_catch(isolate_);
+      v8::Local<v8::Value> argv[] = {message};
+      if (!make_clone_error_.As<v8::Function>()
+               ->Call(ctx_, v8::Undefined(isolate_), 1, argv)
+               .ToLocal(&made)) {
+        made.Clear();
+      }
+    }
+    isolate_->ThrowException(made.IsEmpty() ? MakeDataCloneError(isolate_, ctx_, message) : made);
   }
 
   // Have V8 ask IsHostObject for every ordinary object rather than only looking at internal fields
@@ -342,6 +356,7 @@ class CloneDelegate : public v8::ValueSerializer::Delegate {
   v8::Isolate* isolate_;
   v8::Local<v8::Context> ctx_;
   v8::Local<v8::Value> is_platform_object_;
+  v8::Local<v8::Value> make_clone_error_;
   v8::Local<v8::Value> object_prototype_;
 };
 
@@ -349,9 +364,10 @@ struct FreeDeleter {
   void operator()(uint8_t* data) const { std::free(data); }
 };
 
-// structuredClone(value, isPlatformObject) -> the cloned value
+// structuredClone(value, isPlatformObject, makeCloneError) -> the cloned value
 //
 // isPlatformObject is a predicate provided by the built-in script: (object) => boolean.
+// makeCloneError is a factory provided by the built-in script: (message) => DataCloneError.
 // On failure the exception has already been thrown; just return
 void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
   v8::Isolate* isolate = info.GetIsolate();
@@ -360,7 +376,9 @@ void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
 
   v8::Local<v8::Value> is_platform_object = v8::Undefined(isolate);
   if (info.Length() > 1) is_platform_object = info[1];
-  CloneDelegate delegate(isolate, ctx, is_platform_object);
+  v8::Local<v8::Value> make_clone_error = v8::Undefined(isolate);
+  if (info.Length() > 2) make_clone_error = info[2];
+  CloneDelegate delegate(isolate, ctx, is_platform_object, make_clone_error);
 
   // The serialized memory was obtained by V8 with realloc (the delegate doesn't replace the
   // allocator), so it is returned with free

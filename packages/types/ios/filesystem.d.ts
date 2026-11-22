@@ -15,19 +15,17 @@ interface FileStat {
 }
 
 /**
- * The `Error` rejected with on failure.
+ * The `DOMException` a failed operation rejects with. `'OperationError'` when nothing more
+ * specific matches.
  *
- * `name` borrows the standard `DOMException` names; anything the mapping does not cover becomes
- * `'FileError'`, and then the raw values `code` / `domain` tell them apart.
+ * The system's raw error is on `cause` (an `NSError`, usually with `domain`
+ * `'NSCocoaErrorDomain'`).
  */
-interface FileSystemError extends Error {
-  name: 'NotFoundError' | 'NotAllowedError' | 'InvalidModificationError'
+interface FileSystemError extends DOMException {
+  readonly name: 'NotFoundError' | 'NotAllowedError' | 'InvalidModificationError'
       | 'QuotaExceededError' | 'NoModificationAllowedError' | 'TypeMismatchError'
-      | 'FileError';
-  /** The raw value of `NSError.code`. */
-  code: number;
-  /** Usually `'NSCocoaErrorDomain'`. */
-  domain: string;
+      | 'OperationError';
+  readonly cause?: NSError;
 }
 
 declare class FileSystem {

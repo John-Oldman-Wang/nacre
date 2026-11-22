@@ -188,8 +188,11 @@ declare interface UIActivityViewControllerCompletionEvent extends Event {
    * the sheet.
    */
   readonly completed: boolean;
-  /** The error when the action failed, with `code` and `domain`; `null` if there is none. */
-  readonly activityError: (Error & { readonly code: number; readonly domain: string }) | null;
+  /**
+   * The error the system gave when the action failed, with the raw `code` and `domain`; `null` when
+   * there is none.
+   */
+  readonly activityError: NSError | null;
 }
 
 /**

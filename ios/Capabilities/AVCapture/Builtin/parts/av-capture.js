@@ -106,10 +106,12 @@
     get position() { requireNative(this, 'position'); return nativeGet(this, 'position'); }
 
     // ---- The right to change settings ----
-    // Failing to get it isn't a bad argument; throw Error
+    // Failing to get it isn't a bad argument; throw the NSError the system gives
     lockForConfiguration() {
       const failure = nativeCall(this, 'lockForConfiguration', []);
-      if (failure !== null) throw new Error('lockForConfiguration failed: ' + failure);
+      if (failure !== null) {
+        throw ctx.makeError('NSError', 'lockForConfiguration failed: ' + failure.message, failure);
+      }
     }
     unlockForConfiguration() { nativeCall(this, 'unlockForConfiguration', []); }
 
@@ -185,12 +187,14 @@
         throw new TypeError('AVCaptureDeviceInput needs an AVCaptureDevice, got ' + describeValue(device));
       }
       super();
-      // The arguments are right but the system still can't create it (no authorization, the camera
-      // is in use): not an argument error, so throw Error
+      // The arguments are right but the system still can't create it (no authorization, the camera is
+      // in use): not an argument error, so throw NSError.
+      // The construction channel can bring back only a message; domain and code can't come back
       try {
         constructNative(this, new.target, 'AVCaptureDeviceInput', [device]);
       } catch (err) {
-        throw new Error('cannot open this camera: ' + (err instanceof Error ? err.message : String(err)));
+        throw ctx.makeError('NSError',
+                            'cannot open this camera: ' + (err instanceof Error ? err.message : String(err)));
       }
       own(this, 'device', device);
     }

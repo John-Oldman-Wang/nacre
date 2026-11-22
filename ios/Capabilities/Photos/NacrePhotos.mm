@@ -176,9 +176,9 @@ static NacreAsyncResult* MissingUsageDescription() {
 }
 
 // Errors from saving an image. The two no-permission cases give NotAllowedError, the rest give
-// PhotosError, with code and domain passed through as is
+// NSError, with code and domain passed through as is
 static NacreAsyncResult* PhotosFailure(NSError* error, NSString* what) {
-  NSString* name = @"PhotosError";
+  NSString* name = @"NSError";
   if ([error.domain isEqualToString:PHPhotosErrorDomain] &&
       (error.code == PHPhotosErrorAccessUserDenied ||
        error.code == PHPhotosErrorAccessRestricted)) {

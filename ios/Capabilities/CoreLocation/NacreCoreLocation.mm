@@ -190,7 +190,7 @@ bool MetersFromJS(id value, NSString* key, NSDictionary<NSString*, NSNumber*>* n
 // The upper layer gets a usable category (name), and the lower layer passes the NSError's code and
 // domain through as is: the same division of labor as file I/O and the keychain
 NSString* LocationErrorName(NSError* error) {
-  if (![error.domain isEqualToString:kCLErrorDomain]) return @"CLError";
+  if (![error.domain isEqualToString:kCLErrorDomain]) return @"NSError";
   switch ((CLError)error.code) {
     case kCLErrorDenied:
       return @"NotAllowedError";
@@ -199,7 +199,7 @@ NSString* LocationErrorName(NSError* error) {
     case kCLErrorNetwork:
       return @"NetworkError";
     default:
-      return @"CLError";
+      return @"NSError";
   }
 }
 

@@ -86,9 +86,7 @@
       static timeout(ms) {
         const s = makeSignal();
         setTimeout(() => {
-          const err = new Error('The operation timed out');
-          err.name = 'TimeoutError';
-          abortSignal(s, err);
+          abortSignal(s, new ctx.DOMException('The operation timed out', 'TimeoutError'));
         }, Number(ms) || 0);
         return s;
       }
@@ -104,9 +102,7 @@
     if (signal[kAborted]) return;   // abort only once
     signal[kAborted] = true;
     if (reason === undefined) {
-      const err = new Error('The operation was aborted');
-      err.name = 'AbortError';   // The Web uses DOMException; we don't have that class
-      signal[kReason] = err;
+      signal[kReason] = new ctx.DOMException('The operation was aborted', 'AbortError');
     } else {
       signal[kReason] = reason;
     }
@@ -169,9 +165,7 @@
   const reading = new Set();
 
   function abortError() {
-    const err = new Error('The operation was aborted');
-    err.name = 'AbortError';   // The Web uses DOMException; we don't have that class
-    return err;
+    return new ctx.DOMException('The operation was aborted', 'AbortError');
   }
 
   // blob: the content of a Request / Response constructed in JS (no state is created when there is

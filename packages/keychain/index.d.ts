@@ -49,12 +49,15 @@ interface KeychainWriteOptions {
   accessible?: KeychainAccessible;
 }
 
-/** The `Error` rejected with on failure. `code` is the raw `OSStatus` value. */
-interface KeychainError extends Error {
-  name: 'NotAllowedError' | 'SecurityError' | 'TypeMismatchError'
-      | 'InvalidModificationError' | 'KeychainError';
-  code: number;
-  domain: string;
+/**
+ * The `DOMException` rejected with on errors (wrong arguments are `TypeError`). Errors that cannot
+ * be mapped are `'OperationError'`. The system's original `OSStatus` value is in `cause.code`, and
+ * `cause.domain` is `'NSOSStatusErrorDomain'`.
+ */
+interface KeychainError extends DOMException {
+  readonly name: 'NotAllowedError' | 'SecurityError' | 'TypeMismatchError'
+      | 'InvalidModificationError' | 'OperationError';
+  readonly cause?: NSError;
 }
 
 declare class Keychain {

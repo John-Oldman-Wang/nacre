@@ -101,15 +101,10 @@
   });
   const toLocation = (fields) => (fields == null ? null : new CLLocation(kFromSystem, fields));
 
-  // Location errors. The upper layer gives a convenient category (name), the lower layer keeps the
-  // facts (code / domain are the NSError's raw values): the same shape as the Error a Promise
-  // rejects with
+  // Location errors. Built by the same factory as Promise rejections: names that exist on the Web
+  // are DOMException, with the system's raw value on cause; iOS-specific ones are NSError
   function toError(fields) {
-    const error = new Error(fields.message);
-    error.name = fields.name;
-    error.code = fields.code;
-    error.domain = fields.domain;
-    return error;
+    return ctx.makeError(fields.name, fields.message, fields);
   }
 
   // The fields events carry cross the bridge as plain objects and are turned into the types above

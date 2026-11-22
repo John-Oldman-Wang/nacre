@@ -20,11 +20,8 @@
 
   const { define, kHandle, kListeners, native } = ctx;
 
-  // The Web uses DOMException; we don't have that class, so as crypto and fetch do, rename an Error
   function namedError(name, message) {
-    const err = new Error(message);
-    err.name = name;
-    return err;
+    return new ctx.DOMException(message, name);
   }
 
   // A Web IDL dictionary argument: undefined and null count as empty; any other non-object value
@@ -259,6 +256,7 @@
           'leave it out and the ArrayBuffer is copied instead');
       }
     }
-    return native.structuredClone(value, isPlatformObject);
+    return native.structuredClone(value, isPlatformObject,
+                                  (message) => namedError('DataCloneError', message));
   });
 })

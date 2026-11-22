@@ -99,7 +99,12 @@ NacreAsyncResult* Failure(NSString* name, NSString* message) {
   NSArray<NacreAsyncDone>* waiting = [self.pending copy];
   [self.pending removeAllObjects];
   for (NacreAsyncDone done in waiting) {
-    done(Failure(@"Error", error.localizedDescription ?: @"registration failed"));
+    // Doesn't map to any Web name: the upper layer falls back to OperationError, and the system's raw
+    // value goes into cause
+    NacreAsyncResult* r = Failure(@"OperationError", error.localizedDescription ?: @"registration failed");
+    r.errorCode = error.code;
+    r.errorDomain = error.domain ?: @"";
+    done(r);
   }
 }
 

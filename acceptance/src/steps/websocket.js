@@ -35,6 +35,7 @@ export function stepWebSocket(ctx) {
     () => { console.log('  ✗ 没开就发居然成功了'); },
     (e) => {
       assert('没开就发被拒', e.name, 'InvalidStateError');
+      assert('没开就发被拒：是 DOMException', e instanceof DOMException, true);
       // The connection may already have failed on its own (CLOSED). Per WHATWG, close() on a CLOSED
       // connection does nothing
       const before = idle.readyState;

@@ -17,6 +17,8 @@ async function rejects(label, fn, expectedName) {
     assert(label, '没有 reject', '以 ' + expectedName + ' reject');
   } catch (err) {
     assert(label, /** @type {any} */ (err).name, expectedName);
+    // Every meaning the Web has a name for is a DOMException; TypeError is still TypeError
+    if (expectedName !== 'TypeError') assert(label + '：是 DOMException', err instanceof DOMException, true);
   }
 }
 

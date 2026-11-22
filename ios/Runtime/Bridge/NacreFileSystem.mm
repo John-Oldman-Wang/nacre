@@ -33,10 +33,10 @@ dispatch_queue_t FileQueue() {
 
 // Cocoa file error codes -> standard DOMException names. Web names are borrowed because JS
 // developers know them, and the Web's File System Access API uses this same set.
-// Anything the mapping does not cover becomes FileError, but code / domain are handed over as is,
-// as an escape hatch.
+// Anything the mapping does not cover becomes OperationError; code / domain are still handed over,
+// and JS builds them into an NSError on cause.
 NSString* FileErrorName(NSError* error) {
-  if (![error.domain isEqualToString:NSCocoaErrorDomain]) return @"FileError";
+  if (![error.domain isEqualToString:NSCocoaErrorDomain]) return @"OperationError";
   switch (error.code) {
     case NSFileNoSuchFileError:
     case NSFileReadNoSuchFileError:
@@ -53,14 +53,14 @@ NSString* FileErrorName(NSError* error) {
     case NSFileReadInvalidFileNameError:
       return @"TypeMismatchError";
     default:
-      return @"FileError";
+      return @"OperationError";
   }
 }
 
 NacreAsyncResult* Failure(NSError* error, NSString* fallback) {
   NacreAsyncResult* r = [NacreAsyncResult new];
   r.isError = YES;
-  r.errorName = error ? FileErrorName(error) : @"FileError";
+  r.errorName = error ? FileErrorName(error) : @"OperationError";
   r.errorMessage = error.localizedDescription ?: fallback;
   r.errorCode = error ? error.code : 0;
   r.errorDomain = error.domain ?: @"";

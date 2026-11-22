@@ -237,16 +237,24 @@ static bool RequireVideo(id mediaType, NSString* what, std::string* error) {
   return false;
 }
 
-// An exception thrown by the system -> a message for JS: the member name plus the reason the system
+// An exception thrown by the system -> an error for JS: the member name plus the reason the system
 // gives, without guessing at the cause.
 // Writing without a lock, writing torchMode without a torch, a focus mode the camera doesn't
 // support: the system throws NSGenericException for all of them, so they can't be told apart by
 // exception name; the system's reason explains it (without a lock it says to call
-// lockForConfiguration first, measured)
+// lockForConfiguration first, measured).
+// Which class to throw goes by exception name:
+//   NSRangeException    -> RangeError (zoom out of range, measured)
+//   NSGenericException  -> DOMException InvalidStateError (can't be done in the current state)
+//   others              -> TypeError (NSInvalidArgumentException means a bad argument)
 static std::string Refusal(NSString* what, NSException* e) {
-  return [NSString stringWithFormat:@"%@: the system refused (%@)", what,
-                                    e.reason ?: e.name]
-      .UTF8String;
+  NSString* message = [NSString stringWithFormat:@"%@: the system refused (%@)", what,
+                                                 e.reason ?: e.name];
+  if ([e.name isEqualToString:NSRangeException]) return NacreNamedError(@"RangeError", message);
+  if ([e.name isEqualToString:NSGenericException]) {
+    return NacreNamedError(@"InvalidStateError", message);
+  }
+  return message.UTF8String;
 }
 
 static NSDictionary* PointJSON(CGPoint p) { return @{@"x": @(p.x), @"y": @(p.y)}; }
@@ -784,14 +792,16 @@ static bool AVCaptureCall(id object, NSString* sel, const NacreArgs& args, std::
   }
   if ([object isKindOfClass:AVCaptureDevice.class]) {
     AVCaptureDevice* device = (AVCaptureDevice*)object;
-    // When it can't be obtained, give JS a message (JS throws Error, not TypeError: the arguments
-    // are fine)
+    // When it can't be obtained, hand the system's NSError to JS (JS throws NSError, not TypeError:
+    // the arguments are fine)
     if ([sel isEqualToString:@"lockForConfiguration"]) {
       NSError* failure = nil;
       if ([device lockForConfiguration:&failure]) {
         *out = "null";
       } else {
-        *out = EncodeJSON(failure.localizedDescription ?: @"lockForConfiguration failed");
+        *out = EncodeJSON(@{@"message" : failure.localizedDescription ?: @"lockForConfiguration failed",
+                            @"domain" : failure.domain ?: @"",
+                            @"code" : @(failure.code)});
       }
       return true;
     }

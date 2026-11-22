@@ -283,19 +283,20 @@ type PHAuthorizationStatus =
   | 'limited';
 
 /**
- * The `Error` a failed save rejects with. `code` and `domain` are the raw values of the system's
- * `NSError`.
+ * The error a failed save rejects with.
+ *
+ * - `'NotAllowedError'`: the user did not grant access, or it is restricted by the system. A
+ *   `DOMException`
+ * - `'InvalidStateError'`: the project's Info.plist has no `NSPhotoLibraryAddUsageDescription`.
+ *   A `DOMException`
+ * - `'NSError'`: any other failure. An `NSError`; `code` and `domain` are the system's raw values
+ *
+ * When either of the first two comes from a system error, the raw error is on `cause` (an
+ * `NSError`).
  */
-interface PHPhotoLibraryError extends Error {
-  /**
-   * `NotAllowedError`: the user did not grant access, or it is restricted by the system.
-   * `InvalidStateError`: the project's Info.plist has no `NSPhotoLibraryAddUsageDescription`.
-   * `PhotosError`: any other failure.
-   */
-  name: 'NotAllowedError' | 'InvalidStateError' | 'PhotosError';
-  code: number;
-  domain: string;
-}
+type PHPhotoLibraryError =
+  | (DOMException & { readonly name: 'NotAllowedError' | 'InvalidStateError'; readonly cause?: NSError })
+  | (NSError & { readonly name: 'NSError' });
 
 /** The changes for `performChanges()` to make. There is only one kind for now. */
 interface PHPhotoLibraryChanges {

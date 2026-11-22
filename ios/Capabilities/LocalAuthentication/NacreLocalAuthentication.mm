@@ -146,7 +146,7 @@ static std::string PolicyErrorJSON(NSError* error) {
   NSDictionary* fields = @{
     // Returned NO without an error: the header doesn't promise this can't happen, so provide a
     // recognizable fallback
-    @"name": error != nil ? LocalAuthenticationErrorName(error) : @"LAError",
+    @"name": error != nil ? LocalAuthenticationErrorName(error) : @"NSError",
     @"message": message,
     @"code": @(error != nil ? error.code : 0),
     @"domain": error.domain ?: LAErrorDomain,
@@ -207,9 +207,9 @@ static bool LocalAuthenticationCallMethod(id object, NSString* sel, const NacreA
 // ---- Authentication ----
 // LAError -> err.name. The name is the constant without the LAError prefix plus an Error suffix;
 // the raw value is in err.code. Only those that occur on iOS with these two policies are listed;
-// the rest are all called LAError
+// the rest are all called NSError
 static NSString* LocalAuthenticationErrorName(NSError* error) {
-  if (![error.domain isEqualToString:LAErrorDomain]) return @"LAError";
+  if (![error.domain isEqualToString:LAErrorDomain]) return @"NSError";
   switch (error.code) {
     case LAErrorAuthenticationFailed: return @"AuthenticationFailedError";
     case LAErrorUserCancel: return @"UserCancelError";
@@ -222,7 +222,7 @@ static NSString* LocalAuthenticationErrorName(NSError* error) {
     case LAErrorAppCancel: return @"AppCancelError";
     case LAErrorInvalidContext: return @"InvalidContextError";
     case LAErrorNotInteractive: return @"NotInteractiveError";
-    default: return @"LAError";
+    default: return @"NSError";
   }
 }
 

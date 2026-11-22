@@ -12,6 +12,13 @@
 
 namespace nacre {
 
+// A message the host writes into error throws TypeError by default. To throw another class,
+// start it with this marker:
+//   "\x01RangeError\x01what is out of range", "\x01InvalidStateError\x01…"
+// The engine hands the name and message to the built-in script to build the error (rules in
+// core/builtin/parts/05-dom-exception.js)
+inline constexpr char kNamedErrorMarker = '\x01';
+
 enum class LogLevel { Debug, Log, Info, Warn, Error };
 
 // Capabilities the engine needs from the host (the iOS layer)
@@ -339,11 +346,11 @@ class Engine {
   void SettleBytes(int call_id, void* data, size_t byte_length,
                    void (*deleter)(void* data, size_t length, void* info),
                    void* deleter_info);
-  // Rejects. name is the error type ('TypeError' / 'AbortError' …), from which the JS side builds
-  // the matching Error.
-  // detail_json is an object whose keys are attached to the Error as is: it carries the facts the
-  // mapping can't cover (this is how a file error's code / domain are handed over). An empty string
-  // means none.
+  // Rejects. name is the error type ('TypeError' / 'AbortError' …), from which the built-in script
+  // builds the matching class (TypeError, DOMException, or the platform's error). detail_json is
+  // the raw value from the system {"domain": …, "code": …}, which the platform builds into its own
+  // error (NSError on iOS): for names that exist on the Web it is attached as cause, for other names
+  // it is the error itself. An empty string means none.
   void RejectCall(int call_id, const std::string& name, const std::string& message,
                   const std::string& detail_json = "");
 
