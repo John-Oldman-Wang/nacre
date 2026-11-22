@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/av-capture",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Camera capture and code scanning for Nacre: AVCaptureSession, cameras, and detecting codes and faces in the feed. Installing it adds these classes",
   "license": "FSL-1.1-MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "NacreAVCapture.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.1",
-    "@nacrejs/types": "0.0.1"
+    "@nacrejs/ios": "0.0.2",
+    "@nacrejs/types": "0.0.2"
   },
   "publishConfig": {
     "access": "public",

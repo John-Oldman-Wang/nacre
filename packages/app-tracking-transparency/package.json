@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/app-tracking-transparency",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Tracking authorization and the advertising identifier for Nacre: ATTrackingManager and ASIdentifierManager. Installing it adds these two classes",
   "license": "FSL-1.1-MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "NacreAppTrackingTransparency.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.1",
-    "@nacrejs/types": "0.0.1"
+    "@nacrejs/ios": "0.0.2",
+    "@nacrejs/types": "0.0.2"
   },
   "publishConfig": {
     "access": "public",

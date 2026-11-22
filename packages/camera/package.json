@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/camera",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Camera for Nacre: take a photo with the system camera screen. Installing it adds UIImagePickerController",
   "license": "FSL-1.1-MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "NacreCamera.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.1",
-    "@nacrejs/types": "0.0.1"
+    "@nacrejs/ios": "0.0.2",
+    "@nacrejs/types": "0.0.2"
   },
   "publishConfig": {
     "access": "public",

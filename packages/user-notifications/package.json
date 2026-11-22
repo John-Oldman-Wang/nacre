@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/user-notifications",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Notifications for Nacre: send local notifications and get events when a notification arrives or is tapped. Installing it adds UNUserNotificationCenter",
   "license": "FSL-1.1-MIT",
   "repository": {
@@ -15,8 +15,8 @@
     "NacreUserNotifications.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.1",
-    "@nacrejs/types": "0.0.1"
+    "@nacrejs/ios": "0.0.2",
+    "@nacrejs/types": "0.0.2"
   },
   "publishConfig": {
     "access": "public",
