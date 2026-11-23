@@ -11,7 +11,8 @@
 //
 // Rules: classes are put on the global object under their simple class names; Java's getText() /
 // setText() are merged into one property, text; the class hierarchy follows Android. Handwritten
-// for now; bindgen will generate it later.
+// for now; bindgen will generate it later. JS classes can extend them, but inheritance exists only
+// in the JS layer (see nearestNative in 01-bridge.js).
 (function (ctx) {
   'use strict';
 
@@ -20,7 +21,6 @@
     abstractOnly,
     constructNative,
     defineNativeClass,
-    finalCheck,
     kSubscribe,
     nativeCall,
     nativeCallObject,
@@ -63,7 +63,6 @@
 
   class View extends EventTarget {
     constructor(context) {
-      finalCheck(new.target);
       super();
       if (arguments.length < 1) {
         throw new TypeError("Failed to construct '" + new.target.name + "': 1 argument required.");

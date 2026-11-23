@@ -138,45 +138,43 @@
 
   // ---- Construction ----
 
-  // Native classes are all final, as on iOS: JS does not implement Java classes.
-  // The line `class X extends TextView {}` itself can't be intercepted; it can only be reported at
-  // new
-  function finalCheck(newTarget) {
-    if (nativeClassNames.has(newTarget)) return;
-    let base = Object.getPrototypeOf(newTarget);
-    while (typeof base === 'function' && !nativeClassNames.has(base)) {
-      base = Object.getPrototypeOf(base);
-    }
-    const name = (newTarget && newTarget.name) || 'this class';
-    const baseName = nativeClassNames.get(base) || 'a native class';
-    throw new TypeError(
-      'Illegal constructor: ' + name + ' extends ' + baseName +
-      ', but subclassing native classes is not supported yet');
+  // ---- Inheritance at the JS layer ----
+  //
+  // JS classes can extend native classes, but inheritance exists only at the JS layer: native
+  // always creates the nearest native class on the prototype chain, and the native world has no
+  // type for the JS subclass. Methods a subclass overrides only take effect for JS's own calls; the
+  // system never calls them, and anything the system has to tell JS goes through events. So native
+  // holds no JS objects.
+
+  // The native class nearest to cls on the prototype chain (cls itself if it is a native class)
+  function nearestNative(cls) {
+    let c = cls;
+    while (typeof c === 'function' && !nativeClassNames.has(c)) c = Object.getPrototypeOf(c);
+    return typeof c === 'function' ? c : undefined;
   }
 
-  // Classes only the system or the runtime can create (Activity, Context). The wrapper factory does
-  // not go through the constructor, so this throws unconditionally
+  // Classes only the system can create (Activity, Context): neither they nor their JS
+  // subclasses can be new'ed. The wrapper factory does not go through the constructor, so this
+  // throws unconditionally
   function nativeOnly(newTarget) {
-    finalCheck(newTarget);
-    throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
-      ' is created by the system, not by new');
+    const name = nativeClassNames.get(nearestNative(newTarget)) || 'this class';
+    throw new TypeError('Illegal constructor: ' + name + ' is created by the system, not by new');
   }
 
-  // Abstract classes on the inheritance chain (ViewGroup): they can't be new'ed themselves, but
-  // mustn't block the subclasses that can
+  // Abstract class (ViewGroup): if it is the nearest native class, there is nothing to create
   function abstractOnly(newTarget, cls) {
-    if (newTarget === cls) {
+    if (nearestNative(newTarget) === cls) {
       throw new TypeError(
-        'Illegal constructor: ' + nativeClassNames.get(cls) + ' is abstract and cannot be constructed');
+        'Illegal constructor: ' + nativeClassNames.get(cls) +
+        ' is abstract and cannot be constructed; extend a concrete class such as LinearLayout');
     }
   }
 
   // JS constructs a native object: this comes first, then native creates the object and binds it to
-  // this. Every class on the constructor chain calls this once, and only "the class being new'ed"
-  // actually creates it
-  function constructNative(wrapper, builtAs, className, args) {
-    if (nativeClasses[className] !== builtAs) return;
+  // this. Every native class on the constructor chain calls this once, and only the level of "the
+  // native class nearest to new.target" actually creates it
+  function constructNative(wrapper, newTarget, className, args) {
+    if (nativeClassNames.get(nearestNative(newTarget)) !== className) return;
     const { values, handles } = splitArgs(args);
     const handle = native.construct(className, values, handles, wrapper);
     if (!handle) throw new TypeError('cannot construct ' + className + ' with these arguments');
@@ -214,7 +212,6 @@
     constructNative,
     defineNativeClass,
     describeValue,
-    finalCheck,
     nativeCall,
     nativeCallObject,
     nativeClassNames,

@@ -71,8 +71,8 @@ export async function stepSlice(ctx) {
   // Button is a ready-made component (a TextView with the system theme's style) and is not bound:
   // any view can be tapped, and the App defines the style itself
   assert('没有 Button 这个全局名字', 'Button' in globalThis, false);
-  class MyText extends TextView {}
-  assert('继承 TextView 之后 new 抛 TypeError', thrown(() => new MyText(activity)), 'TypeError');
+  // The behavior of extending native classes (inheritance in the JS layer) is tested in
+  // inheritance.js
 
   // ===== Creating views, text =====
   const plain = new View(activity);
