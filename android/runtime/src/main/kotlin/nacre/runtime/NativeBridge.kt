@@ -1,0 +1,218 @@
+// The layer between native objects and the engine: the identity table, reading and writing
+// properties, calling methods, creating objects, subscribing to events. The engine calls in here
+// through JNI (NacreJni.cpp); everything runs on the main thread.
+//
+// For now this is a small handwritten table with only the few classes and members the first
+// vertical slice uses. bindgen will generate it later.
+package nacre.runtime
+
+import android.app.Activity
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.json.JSONObject
+import java.util.IdentityHashMap
+
+// Errors such as a wrong argument type: JS throws TypeError. For other exceptions (thrown by Java
+// itself) JS gets an Error whose name is the exception's class name; see errorText
+internal class NacreTypeError(message: String) : RuntimeException(message)
+
+internal class NativeBridge(
+    private val activity: Activity,
+    // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
+    // the spot)
+    private val emit: (target: Any, type: String) -> Unit,
+) {
+    // ---- Identity table ----
+    //
+    // Java objects have no fixed address, so the "pointer" handed to the engine is a number issued
+    // here: the same object always has the same number, so JS always gets the same wrapper. The
+    // table holds objects strongly: while the JS wrapper is alive, the native object is alive (the
+    // engine retains it); when the wrapper is collected, the engine releases it, this side lets go,
+    // and only then can Java collect it. Same idea as iOS's "CFRetain while the wrapper is alive"
+    private val ids = IdentityHashMap<Any, Long>()
+    private val objects = HashMap<Long, Any>()
+    private val retains = HashMap<Long, Int>()
+    private var nextId = 1L
+
+    fun intern(obj: Any): Long {
+        ids[obj]?.let { return it }
+        val id = nextId++
+        ids[obj] = id
+        objects[id] = obj
+        retains[id] = 0
+        return id
+    }
+
+    fun retain(id: Long) {
+        retains[id]?.let { retains[id] = it + 1 }
+    }
+
+    fun release(id: Long) {
+        val count = retains[id] ?: return
+        if (count > 1) retains[id] = count - 1 else forget(id)
+    }
+
+    // Objects handed to the engine but not retained by it (building the wrapper failed) are cleared
+    // when the main thread is idle. A normal handoff retains within the same JNI call, so by idle
+    // time the count is long past 0
+    fun sweep() {
+        val unclaimed = retains.filterValues { it == 0 }.keys
+        for (id in unclaimed) forget(id)
+    }
+
+    private fun forget(id: Long) {
+        retains.remove(id)
+        objects.remove(id)?.let { ids.remove(it) }
+    }
+
+    private fun obj(id: Long): Any? = objects[id]
+
+    // JS looks up the class by this name. From most specific to most general; the first match wins
+    fun className(obj: Any): String = when (obj) {
+        is Activity -> "Activity"
+        is TextView -> "TextView"
+        is LinearLayout -> "LinearLayout"
+        is ViewGroup -> "ViewGroup"
+        is View -> "View"
+        is Context -> "Context"
+        else -> "Object"
+    }
+
+    fun classNameOf(id: Long): String = obj(id)?.let(::className) ?: ""
+
+    // ---- Constructing objects ----
+
+    fun construct(className: String, args: ByteArray, ptrs: LongArray): Long {
+        val context = ptrs.getOrNull(0)?.let(::obj) as? Context
+            ?: throw NacreTypeError("new $className: argument 1 must be a Context")
+        val view: View = when (className) {
+            "View" -> View(context)
+            "LinearLayout" -> LinearLayout(context)
+            "TextView" -> TextView(context)
+            else -> throw NacreTypeError("Illegal constructor: $className cannot be constructed")
+        }
+        return intern(view)
+    }
+
+    // ---- Properties ----
+
+    // Returns the JSON as UTF-8 bytes (not passed back to C++ as a Java string: JNI strings are
+    // "modified UTF-8")
+    fun readProperty(id: Long, name: String): ByteArray {
+        val target = obj(id)
+        val json = when {
+            target is TextView && name == "text" -> JSONObject.quote(target.text.toString())
+            target is ViewGroup && name == "childCount" -> target.childCount.toString()
+            target is View && name == "paddingLeft" -> target.paddingLeft.toString()
+            target is View && name == "paddingTop" -> target.paddingTop.toString()
+            target is View && name == "paddingRight" -> target.paddingRight.toString()
+            target is View && name == "paddingBottom" -> target.paddingBottom.toString()
+            else -> "null"
+        }
+        return json.toByteArray(Charsets.UTF_8)
+    }
+
+    fun writeProperty(id: Long, name: String, packed: ByteArray) {
+        val target = obj(id)
+        val value = Packed.decode(packed)
+        when {
+            target is TextView && name == "text" -> {
+                // JS has already converted it to a string per Web IDL; this side only validates
+                target.text = value as? String ?: throw NacreTypeError("text must be a string")
+            }
+            else -> throw NacreTypeError(
+                "${target?.let(::className) ?: "object"} has no writable property $name")
+        }
+    }
+
+    // Class-level object property: no instance, located by name. For now only application.activity
+    fun readClassObjectProperty(className: String, name: String): Long = when {
+        className == "@application" && name == "activity" -> intern(activity)
+        else -> 0L
+    }
+
+    // ---- Methods ----
+
+    fun callMethod(id: Long, name: String, packed: ByteArray, ptrs: LongArray): ByteArray {
+        val target = obj(id)
+        when {
+            target is Activity && name == "setContentView" -> target.setContentView(viewArg(ptrs, name))
+            target is ViewGroup && name == "addView" -> target.addView(viewArg(ptrs, name))
+            target is View && name == "setPadding" -> {
+                // JS has already converted them to four integers per Web IDL; this side only
+                // validates
+                val args = Packed.decode(packed) as? List<*>
+                val ints = args?.map { (it as? Double)?.toInt() }
+                if (ints == null || ints.size != 4 || ints.any { it == null }) {
+                    throw NacreTypeError("setPadding: expected 4 numbers")
+                }
+                target.setPadding(ints[0]!!, ints[1]!!, ints[2]!!, ints[3]!!)
+            }
+            else -> throw NacreTypeError(
+                "${target?.let(::className) ?: "object"} has no method $name")
+        }
+        return NULL_JSON
+    }
+
+    // Methods that return a native object. null returns 0
+    fun callObjectMethod(id: Long, name: String, packed: ByteArray, ptrs: LongArray): Long {
+        val target = obj(id)
+        val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
+        return when {
+            target is ViewGroup && name == "getChildAt" -> {
+                // JS has already converted it to an integer per Web IDL; this side only validates
+                val index = (args.getOrNull(0) as? Double)?.toInt()
+                    ?: throw NacreTypeError("getChildAt: index must be a number")
+                target.getChildAt(index)?.let(::intern) ?: 0L
+            }
+            else -> throw NacreTypeError(
+                "${target?.let(::className) ?: "object"} has no method $name")
+        }
+    }
+
+    private fun viewArg(ptrs: LongArray, where: String): View =
+        ptrs.getOrNull(0)?.let(::obj) as? View
+            ?: throw NacreTypeError("$where: argument 1 must be a View")
+
+    // ---- Events ----
+
+    // The listeners for an event type went from none to some or from some to none. A callback is
+    // only installed for types native actually dispatches; an unknown name is JS's own custom event
+    // and nothing is done
+    fun setEventSubscription(id: Long, type: String, on: Boolean) {
+        val view = obj(id) as? View ?: return
+        if (type != "click") return
+        if (on) {
+            clickableBefore[view] = view.isClickable
+            // The callback receives the View itself, not an id: the JS wrapper may have been
+            // collected long ago (when nothing references something on screen), so when a click
+            // arrives the id is issued again and the wrapper rebuilt
+            view.setOnClickListener { emit(it, "click") }
+        } else {
+            view.setOnClickListener(null)
+            // setOnClickListener also makes the view clickable; restore it when removing
+            clickableBefore.remove(view)?.let { view.isClickable = it }
+        }
+    }
+
+    private val clickableBefore = IdentityHashMap<View, Boolean>()
+
+    // Writes an exception as the message the engine understands: argument errors are a plain
+    // message (JS throws TypeError); for those thrown by Java itself, "\u0001ClassName\u0001" is
+    // put in front, and JS gets an Error whose name is that class name
+    fun errorText(error: Throwable): ByteArray {
+        val text = if (error is NacreTypeError) {
+            error.message ?: "TypeError"
+        } else {
+            "\u0001${error.javaClass.simpleName}\u0001${error.message ?: ""}"
+        }
+        return text.toByteArray(Charsets.UTF_8)
+    }
+
+    companion object {
+        private val NULL_JSON = "null".toByteArray(Charsets.UTF_8)
+    }
+}

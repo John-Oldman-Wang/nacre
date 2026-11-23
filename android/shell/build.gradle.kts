@@ -44,6 +44,10 @@ android {
 
 dependencies {
     implementation(project(":runtime"))
+    // The host shell extends ComponentActivity: result callbacks for permissions, image picking and
+    // so on, and the back key callback on Android 11 and 12, exist only in the AndroidX version. It
+    // carries no styling (AppCompatActivity does)
+    implementation("androidx.activity:activity:1.12.4")
 }
 
 // The main.js the host shell runs. Defaults to src/main/js/main.js (only checks that console output

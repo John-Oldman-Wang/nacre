@@ -24,6 +24,7 @@ import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
 import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
+import { stepSlice } from './steps/slice.js';
 
 /**
  * Context shared by the steps. This batch only needs the assertion.
@@ -55,6 +56,17 @@ run('stepWebGlobals', () => stepWebGlobals(ctx));
 run('stepTimers', () => stepTimers(ctx));
 run('stepPerformance', () => stepPerformance(ctx));
 
+// The vertical slice waits for two taps and reports "done" itself; the end marker waits for it
+/** @type {Promise<unknown>} */
+const sliceDone = (async () => {
+  try {
+    await stepSlice(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepSlice 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+})();
+
 // After everything has run, print one end-marker line; the runner outside waits for it. As on iOS:
 // no new assertion for 5 consecutive seconds counts as finished, checked once a second
 let seen = assertStats().asserts;
@@ -66,4 +78,4 @@ const tick = () => {
   if (calm < 5) { setTimeout(tick, 1000); return; }
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
-setTimeout(tick, 1000);
+sliceDone.then(() => { setTimeout(tick, 1000); });

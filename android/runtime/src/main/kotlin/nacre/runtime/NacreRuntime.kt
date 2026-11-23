@@ -4,14 +4,25 @@
 // No scheduling: what the App does is decided entirely by JS.
 package nacre.runtime
 
-import android.content.res.AssetManager
+import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.MessageQueue
 import kotlin.math.ceil
 
-class NacreRuntime private constructor() : AutoCloseable {
+class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
     private var handle = 0L
+
+    // The layer between native objects and the engine. System callbacks (such as a click) come in
+    // and are dispatched to JS on the next turn: native notifications do not enter JS on the spot,
+    // same as iOS
+    private val bridge: NativeBridge = NativeBridge(activity) { target, type ->
+        handler.post {
+            if (handle != 0L) {
+                nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
+            }
+        }
+    }
 
     // The engine's wakeups and posted tasks all go on this main-thread Handler, in the same queue
     // as other main-thread messages, so the order is deterministic (iOS uses the main queue, for
@@ -26,7 +37,10 @@ class NacreRuntime private constructor() : AutoCloseable {
     // When the main thread's message queue becomes empty, the idle time is given to V8 for
     // incremental GC. Returning true keeps it installed, called every time the queue becomes empty
     private val idleHandler = MessageQueue.IdleHandler {
-        if (handle != 0L) nativeRunIdleTasks(handle, IDLE_SECONDS)
+        if (handle != 0L) {
+            nativeRunIdleTasks(handle, IDLE_SECONDS)
+            bridge.sweep()
+        }
         true
     }
 
@@ -84,10 +98,11 @@ class NacreRuntime private constructor() : AutoCloseable {
 
         // Creates a runtime and runs all the built-in scripts in file-name order. JS runs on the
         // main thread; every engine method may only be called on the main thread
-        fun create(assets: AssetManager): NacreRuntime {
+        fun create(activity: Activity): NacreRuntime {
             checkThread()
-            val runtime = NacreRuntime()
-            runtime.handle = nativeCreate(runtime)
+            val assets = activity.assets
+            val runtime = NacreRuntime(activity)
+            runtime.handle = nativeCreate(runtime, runtime.bridge)
             val names = assets.list(PARTS_DIR).orEmpty().filter { it.endsWith(".js") }.sorted()
             for (name in names) {
                 val source = assets.open("$PARTS_DIR/$name").use { it.readBytes() }
@@ -112,13 +127,14 @@ class NacreRuntime private constructor() : AutoCloseable {
             }
         }
 
-        @JvmStatic private external fun nativeCreate(self: NacreRuntime): Long
+        @JvmStatic private external fun nativeCreate(self: NacreRuntime, bridge: NativeBridge): Long
         @JvmStatic private external fun nativeRunBuiltinPart(handle: Long, name: ByteArray, source: ByteArray): Boolean
         @JvmStatic private external fun nativeFinishBuiltinParts(handle: Long)
         @JvmStatic private external fun nativeEvaluate(handle: Long, name: ByteArray, source: ByteArray): Boolean
         @JvmStatic private external fun nativeFireDueTimers(handle: Long)
         @JvmStatic private external fun nativeRunTask(handle: Long, id: Long)
         @JvmStatic private external fun nativeRunIdleTasks(handle: Long, seconds: Double)
+        @JvmStatic private external fun nativeEmitObjectEvent(handle: Long, id: Long, className: String, type: String)
         @JvmStatic private external fun nativeDestroy(handle: Long)
         @JvmStatic private external fun nativeV8Version(): String
     }
