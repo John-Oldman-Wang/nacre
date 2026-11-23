@@ -1,0 +1,8 @@
+# Downloaded by scripts/fetch-v8.sh
+Vendor/
+# Gradle and build outputs
+.gradle/
+.kotlin/
+build/
+.cxx/
+local.properties
