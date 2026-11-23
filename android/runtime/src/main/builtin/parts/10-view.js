@@ -22,6 +22,7 @@
     constructNative,
     defineNativeClass,
     kSubscribe,
+    makeWindowInsets,
     nativeCall,
     nativeCallObject,
     nativeGet,
@@ -49,7 +50,22 @@
   }
   defineNativeClass('Context', Context);
 
+  // Events native actually dispatches on an activity
+  const activityEvents = new Set(['windowinsetschange']);
+
   class Activity extends Context {
+    // Window insets (safe area): how much the status bar, navigation bar, cutout, keyboard… each
+    // take up. Each read is a new snapshot. null before the window is attached to the screen (at
+    // onCreate), because the system has not dispatched any yet
+    get windowInsets() {
+      const raw = nativeGet(this, 'windowInsets');
+      return raw === null ? null : makeWindowInsets(raw);
+    }
+
+    [kSubscribe](type, on) {
+      if (activityEvents.has(type)) subscribeNative(this, type, on);
+    }
+
     // Sets the view as the activity's content. The activity holds it
     setContentView(view) {
       requireInstance(view, View, 'setContentView');

@@ -26,6 +26,7 @@ import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
 import { stepSlice } from './steps/slice.js';
 import { stepInheritance } from './steps/inheritance.js';
+import { stepSafeArea, watchSafeArea } from './steps/safe-area.js';
 
 /**
  * Context shared by the steps. This batch only needs the assertion.
@@ -57,6 +58,14 @@ run('stepWebGlobals', () => stepWebGlobals(ctx));
 run('stepTimers', () => stepTimers(ctx));
 run('stepPerformance', () => stepPerformance(ctx));
 
+// The safe area must be subscribed at the moment of onCreate (to catch the first dispatch when the
+// window is attached), so it goes first
+try {
+  watchSafeArea();
+} catch (err) {
+  console.log('  ✗ watchSafeArea 中途抛了: ' + (err instanceof Error ? err.message : String(err)));
+}
+
 // The vertical slice waits for two taps and reports "done" itself; the end marker waits for it
 /** @type {Promise<unknown>} */
 const sliceDone = (async () => {
@@ -70,6 +79,12 @@ const sliceDone = (async () => {
     await stepInheritance(ctx);
   } catch (err) {
     console.log('  ✗ 步骤 stepInheritance 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+  try {
+    await stepSafeArea(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepSafeArea 中途抛了，它后面的断言没跑: ' +
                 (err instanceof Error ? err.message : String(err)));
   }
 })();

@@ -10,6 +10,7 @@ import android.app.Activity
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
@@ -105,6 +106,8 @@ internal class NativeBridge(
         val target = obj(id)
         val json = when {
             target is TextView && name == "text" -> JSONObject.quote(target.text.toString())
+            target is Activity && name == "windowInsets" ->
+                target.window.decorView.rootWindowInsets?.let(::insetsJson) ?: "null"
             target is ViewGroup && name == "childCount" -> target.childCount.toString()
             target is View && name == "paddingLeft" -> target.paddingLeft.toString()
             target is View && name == "paddingTop" -> target.paddingTop.toString()
@@ -183,7 +186,12 @@ internal class NativeBridge(
     // only installed for types native actually dispatches; an unknown name is JS's own custom event
     // and nothing is done
     fun setEventSubscription(id: Long, type: String, on: Boolean) {
-        val view = obj(id) as? View ?: return
+        val target = obj(id)
+        if (target is Activity && type == "windowinsetschange") {
+            subscribeWindowInsets(target, on)
+            return
+        }
+        val view = target as? View ?: return
         if (type != "click") return
         if (on) {
             clickableBefore[view] = view.isClickable
@@ -199,6 +207,49 @@ internal class NativeBridge(
     }
 
     private val clickableBefore = IdentityHashMap<View, Boolean>()
+
+    // ---- Window insets (safe area) ----
+
+    // Every time the system dispatches window insets it goes through the activity's outermost view
+    // first. The event is only sent when the value changed (the system dispatches the same value
+    // several times); the dispatch itself is handed to its default handling unchanged, with no
+    // layout decisions made for JS
+    private var lastInsets: WindowInsets? = null
+
+    private fun subscribeWindowInsets(activity: Activity, on: Boolean) {
+        val decor = activity.window.decorView
+        if (on) {
+            lastInsets = null
+            decor.setOnApplyWindowInsetsListener { v, insets ->
+                if (insets != lastInsets) {
+                    lastInsets = insets
+                    emit(activity, "windowinsetschange")
+                }
+                v.onApplyWindowInsets(insets)
+            }
+        } else {
+            decor.setOnApplyWindowInsetsListener(null)
+            lastInsets = null
+        }
+    }
+
+    // Each kind of inset is named after WindowInsets.Type; each is [left, top, right, bottom], in
+    // pixels
+    private fun insetsJson(insets: WindowInsets): String {
+        val types = linkedMapOf(
+            "systemBars" to WindowInsets.Type.systemBars(),
+            "statusBars" to WindowInsets.Type.statusBars(),
+            "navigationBars" to WindowInsets.Type.navigationBars(),
+            "displayCutout" to WindowInsets.Type.displayCutout(),
+            "ime" to WindowInsets.Type.ime(),
+            "systemGestures" to WindowInsets.Type.systemGestures(),
+            "tappableElement" to WindowInsets.Type.tappableElement(),
+        )
+        return types.entries.joinToString(",", "{", "}") { (name, type) ->
+            val i = insets.getInsets(type)
+            "\"$name\":[${i.left},${i.top},${i.right},${i.bottom}]"
+        }
+    }
 
     // Writes an exception as the message the engine understands: argument errors are a plain
     // message (JS throws TypeError); for those thrown by Java itself, "\u0001ClassName\u0001" is
