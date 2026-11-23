@@ -1,12 +1,19 @@
 // Entry point of the runtime on the Android side: Kotlin's NacreRuntime calls in here through JNI,
-// and this hands off to core/engine. Only the runtime's own concerns, no scheduling.
+// and this hands off to core/engine. Only the runtime's own concerns (event loop, native entry
+// points), no scheduling.
 #include <android/log.h>
 #include <jni.h>
+#include <stdlib.h>
 
+#include <cstdint>
+#include <functional>
+#include <memory>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 #include "Engine.h"
+#include "UrlParts.h"
 
 namespace {
 
@@ -56,30 +63,142 @@ std::string FromBytes(JNIEnv* env, jbyteArray bytes) {
   return out;
 }
 
-nacre::Engine* FromHandle(jlong handle) { return reinterpret_cast<nacre::Engine*>(handle); }
+JavaVM* g_vm = nullptr;
+
+// The engine is used on the main thread throughout, and the main thread has long been attached to
+// the JVM; this only fetches its JNIEnv
+JNIEnv* CurrentEnv() {
+  JNIEnv* env = nullptr;
+  g_vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
+  return env;
+}
+
+// One runtime: the engine, plus what calling back into the Kotlin object needs
+struct Runtime {
+  std::unique_ptr<nacre::Engine> engine;
+  jobject self = nullptr;  // global reference to NacreRuntime
+  jmethodID schedule_wakeup = nullptr;
+  jmethodID post_task = nullptr;
+  // Tasks handed over by post_task are kept here; Kotlin queues them on the main thread, and when
+  // their turn comes they are fetched by number and run
+  std::unordered_map<int64_t, std::function<void()>> tasks;
+  int64_t next_task_id = 1;
+};
+
+Runtime* FromHandle(jlong handle) { return reinterpret_cast<Runtime*>(handle); }
+
+// These entry points all come back from messages on the main thread; after a round of JS, process
+// the tasks posted by the V8 platform (microtasks are drained automatically by kAuto), same as
+// iOS's postToJS:
+void AfterTask(Runtime* runtime) {
+  if (runtime->engine) runtime->engine->PumpMessageLoop();
+}
 
 }  // namespace
 
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
+  g_vm = vm;
+  return JNI_VERSION_1_6;
+}
+
 extern "C" JNIEXPORT jlong JNICALL
-Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv*, jclass) {
+Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self) {
   nacre::Engine::InitializeV8Once();
+
+  auto* runtime = new Runtime();
+  runtime->self = env->NewGlobalRef(self);
+  jclass cls = env->GetObjectClass(self);
+  runtime->schedule_wakeup = env->GetMethodID(cls, "scheduleWakeup", "(D)V");
+  runtime->post_task = env->GetMethodID(cls, "postTask", "(J)V");
+  env->DeleteLocalRef(cls);
+
   nacre::EngineHost host;
   host.log = WriteLog;
-  return reinterpret_cast<jlong>(new nacre::Engine(std::move(host)));
+  host.parse_url = [](const std::string& url, const std::string& base) {
+    return nacre::ParseUrlParts(url, base);
+  };
+  // The system's random source (bionic's arc4random draws from the kernel's getrandom):
+  // cryptographically strong, never fails
+  host.fill_random = [](void* bytes, size_t length) {
+    arc4random_buf(bytes, length);
+    return true;
+  };
+  // "Call me after delay_ms"; each call replaces the previous one, a negative value cancels. Kotlin
+  // schedules it with the main thread's Handler, in the same queue as other main-thread messages,
+  // so the order is deterministic
+  host.schedule_wakeup = [runtime](double delay_ms) {
+    CurrentEnv()->CallVoidMethod(runtime->self, runtime->schedule_wakeup, delay_ms);
+  };
+  // Appends a task to the end of the main-thread queue. The deferred settlement of unhandled
+  // rejections goes through this
+  host.post_task = [runtime](std::function<void()> task) {
+    const int64_t id = runtime->next_task_id++;
+    runtime->tasks.emplace(id, std::move(task));
+    CurrentEnv()->CallVoidMethod(runtime->self, runtime->post_task, static_cast<jlong>(id));
+  };
+
+  runtime->engine = std::make_unique<nacre::Engine>(std::move(host));
+  return reinterpret_cast<jlong>(runtime);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_nacre_runtime_NacreRuntime_nativeRunBuiltinPart(JNIEnv* env, jclass, jlong handle,
+                                                     jbyteArray name, jbyteArray source) {
+  Runtime* runtime = FromHandle(handle);
+  nacre::Script script{FromBytes(env, name), FromBytes(env, source)};
+  const bool ok = runtime->engine->RunBuiltinPart(script);
+  AfterTask(runtime);
+  return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_nacre_runtime_NacreRuntime_nativeFinishBuiltinParts(JNIEnv*, jclass, jlong handle) {
+  FromHandle(handle)->engine->FinishBuiltinParts();
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_nacre_runtime_NacreRuntime_nativeEvaluate(JNIEnv* env, jclass, jlong handle,
                                                jbyteArray name, jbyteArray source) {
-  nacre::Engine* engine = FromHandle(handle);
-  if (engine == nullptr) return JNI_FALSE;
+  Runtime* runtime = FromHandle(handle);
   nacre::Script script{FromBytes(env, name), FromBytes(env, source)};
-  return engine->Evaluate(script) ? JNI_TRUE : JNI_FALSE;
+  const bool ok = runtime->engine->Evaluate(script);
+  AfterTask(runtime);
+  return ok ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_nacre_runtime_NacreRuntime_nativeDestroy(JNIEnv*, jclass, jlong handle) {
-  delete FromHandle(handle);
+Java_nacre_runtime_NacreRuntime_nativeFireDueTimers(JNIEnv*, jclass, jlong handle) {
+  Runtime* runtime = FromHandle(handle);
+  runtime->engine->FireDueTimers();
+  AfterTask(runtime);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_nacre_runtime_NacreRuntime_nativeRunTask(JNIEnv*, jclass, jlong handle, jlong id) {
+  Runtime* runtime = FromHandle(handle);
+  auto it = runtime->tasks.find(id);
+  if (it == runtime->tasks.end()) return;
+  std::function<void()> task = std::move(it->second);
+  runtime->tasks.erase(it);
+  task();
+  AfterTask(runtime);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_nacre_runtime_NacreRuntime_nativeRunIdleTasks(JNIEnv*, jclass, jlong handle,
+                                                   jdouble seconds) {
+  FromHandle(handle)->engine->RunIdleTasks(seconds);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_nacre_runtime_NacreRuntime_nativeDestroy(JNIEnv* env, jclass, jlong handle) {
+  Runtime* runtime = FromHandle(handle);
+  // Shut down the engine first: its destructor may still call back into the host, and self must
+  // still be there then
+  runtime->engine.reset();
+  runtime->tasks.clear();
+  env->DeleteGlobalRef(runtime->self);
+  delete runtime;
 }
 
 extern "C" JNIEXPORT jstring JNICALL

@@ -1,32 +1,25 @@
 #!/usr/bin/env bash
-# Builds, installs and launches the development host shell on the connected Android device, and
-# reads logcat to judge the result.
+# Runs the acceptance tests on a connected Android device: bundles acceptance-android, builds the
+# host shell, installs, launches, and judges by reading logcat.
 #
 #   bash android/scripts/run-device.sh            # Debug
 #   bash android/scripts/run-device.sh --release  # Release
 #
-# Pass or fail is the exit code: when main.js in the shell finishes it prints every line in EXPECT
-# below; if they all appear in logcat in time the exit code is 0, otherwise the missing lines are
-# listed and the exit code is 1.
+# Pass or fail is the exit code. Judging is the same as iOS's acceptance tests
+# (acceptance/scripts/lib/report.mjs): wait for the end marker `[acceptance] done {…}`; if there is
+# no ✗ and failed in the end marker is 0, the exit code is 0. Not seeing the end marker within the
+# time limit, the App exiting early, or any ✗ all give 1, with the reason printed at the end.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="$(cd "$ROOT/.." && pwd)"
 VARIANT="Debug"
 [ "${1:-}" = "--release" ] && VARIANT="Release"
 
 PACKAGE="com.test.test"
 ACTIVITY="nacre.shell.MainActivity"
 TAG="Nacre"
-TIMEOUT=20
-
-# What main.js prints, in logcat's "level/tag: message" format
-EXPECT=(
-  "I/$TAG: JS 跑起来了 object 2"
-  "I/$TAG: 严格模式 true"
-  "W/$TAG: 警告 1"
-  "E/$TAG: 出错 [1,2]"
-  "I/$TAG: 结束"
-)
+TIMEOUT=180
 
 : "${ANDROID_HOME:?set ANDROID_HOME first (the location of the Android SDK)}"
 ADB="$ANDROID_HOME/platform-tools/adb"
@@ -37,9 +30,14 @@ if [ "$("$ADB" devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')" = 0 ];
 fi
 
 bash "$ROOT/scripts/fetch-v8.sh"
+bash "$ROOT/scripts/fetch-ada.sh"
+
+echo "== Bundling the acceptance suite"
+( cd "$REPO/acceptance-android" && { [ -d node_modules ] || npm ci --silent; } && npm run --silent build )
+BUNDLE="$REPO/acceptance-android/build/main.js"
 
 echo "== Building ($VARIANT)"
-( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" )
+( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" "-PnacreMainJs=$BUNDLE" )
 APK="$(ls "$ROOT"/shell/build/outputs/apk/"$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"/*.apk | head -1)"
 
 echo "== Installing $(basename "$APK")"
@@ -50,28 +48,49 @@ echo "== Launching"
 "$ADB" logcat -c
 "$ADB" shell am start -W -n "$PACKAGE/$ACTIVITY" >/dev/null
 
-# Only look at the logs from this launch with this tag. The -v brief format is "I/Nacre  ( pid):
-# message"; drop the pid in the middle before comparing
-LOG=""
-missing=("${EXPECT[@]}")
+LOG_FILE="$(mktemp)"
+trap 'rm -f "$LOG_FILE"' EXIT
+
+# Only this tag's content, with prefixes like "I/Nacre( pid): " removed; what is left is exactly
+# what console printed
+read_log() {
+  "$ADB" logcat -d -v raw -s "$TAG:V" | grep -v '^---------' > "$LOG_FILE" || true
+}
+
+STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do
-  LOG="$("$ADB" logcat -d -v brief -s "$TAG:V" | sed -E 's/^([A-Z])\/([^ (]+) *\( *[0-9]+\): /\1\/\2: /')"
-  missing=()
-  for line in "${EXPECT[@]}"; do
-    grep -qxF "$line" <<<"$LOG" || missing+=("$line")
-  done
-  [ "${#missing[@]}" = 0 ] && break
+  read_log
+  if grep -q '^\[acceptance\] done ' "$LOG_FILE"; then STATUS="done"; break; fi
+  if [ -z "$("$ADB" shell pidof "$PACKAGE" | tr -d '\r')" ]; then
+    sleep 1; read_log
+    grep -q '^\[acceptance\] done ' "$LOG_FILE" && STATUS="done" || STATUS="exited"
+    break
+  fi
   sleep 1
 done
 
-echo "== logcat ($TAG)"
-grep -v '^-----' <<<"$LOG" || true
-
-if [ "${#missing[@]}" != 0 ]; then
-  echo
-  echo "Acceptance failed ($VARIANT): these lines did not appear within ${TIMEOUT} seconds" >&2
-  printf '  %s\n' "${missing[@]}" >&2
-  exit 1
-fi
-echo
-echo "Acceptance passed ($VARIANT)"
+node --input-type=module - "$LOG_FILE" "$STATUS" "$VARIANT" "$REPO" <<'NODE'
+import { readFileSync } from 'node:fs';
+const [logFile, status, variant, repo] = process.argv.slice(2);
+const { parseLog } = await import(repo + '/acceptance/scripts/lib/report.mjs');
+const text = readFileSync(logFile, 'utf8');
+const parsed = parseLog(text);
+const reasons = [];
+if (status === 'timeout') reasons.push('no end marker within the time limit');
+if (status === 'exited') reasons.push('the app exited early (no end marker)');
+if (parsed.failed > 0) reasons.push(`${parsed.failed} assertion(s) failed`);
+if (parsed.done && Number(parsed.done.failed) > 0 && parsed.failed === 0) {
+  reasons.push(`the end marker records ${parsed.done.failed} failure(s)`);
+}
+console.log(`== Result (${variant}): ${parsed.passed} passed, ${parsed.failed} failed` +
+  (parsed.done ? `, end marker ${JSON.stringify(parsed.done)}` : ''));
+for (const f of parsed.failures) console.log('  ✗ ' + f);
+for (const u of parsed.unverified) console.log('  ! ' + u);
+if (reasons.length > 0) {
+  // Without an end marker, print the last lines to show where it stopped
+  if (!parsed.done) console.log(text.trim().split('\n').slice(-20).join('\n'));
+  console.error(`\nAcceptance failed (${variant}): ` + reasons.join('; '));
+  process.exit(1);
+}
+console.log(`\nAcceptance passed (${variant})`);
+NODE

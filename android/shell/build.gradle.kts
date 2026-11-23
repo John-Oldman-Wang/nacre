@@ -30,6 +30,12 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            assets.directories += layout.buildDirectory.dir("generated/nacre-assets").get().asFile.path
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -39,3 +45,18 @@ android {
 dependencies {
     implementation(project(":runtime"))
 }
+
+// The main.js the host shell runs. Defaults to src/main/js/main.js (only checks that console output
+// reaches logcat); for acceptance runs, scripts/run-device.sh swaps in the one the acceptance suite
+// builds, with -PnacreMainJs=<path>
+val mainJs = providers.gradleProperty("nacreMainJs")
+    .map { file(it) }
+    .orElse(provider { file("src/main/js/main.js") })
+
+val copyMainJs by tasks.registering(Copy::class) {
+    from(mainJs) { rename { "main.js" } }
+    into(layout.buildDirectory.dir("generated/nacre-assets"))
+    inputs.property("mainJsPath", mainJs.map { it.absolutePath })
+}
+
+tasks.named("preBuild") { dependsOn(copyMainJs) }

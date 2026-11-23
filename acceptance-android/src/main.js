@@ -1,0 +1,69 @@
+// Entry point of the acceptance tests on Android. For now it only checks the Web standards set (the
+// built-in scripts in core/builtin shared by both platforms): console, Event / EventTarget,
+// DOMException and a few Web event classes, URL / URLSearchParams / Headers, timers and microtasks,
+// performance, crypto, TextEncoder / TextDecoder / atob / btoa / structuredClone.
+//
+// The steps are copied from acceptance/src/steps/, minus the parts that need application, native
+// classes, the network or Intl; the assertion names and expected values that remain match iOS
+// exactly. The first line of each file says what was removed.
+//
+// The output format is the same as on iOS: one line per assertion
+// ("  ✓ name = value", "  ✗ name = …"), and after everything has run one line "[acceptance] done
+// {…}".
+//
+// Bundling: npm run build  →  build/main.js (iife, classic script)
+
+// —— Top level: imported for side effects, run at the top level of the script ——
+import './steps/console-basics.js';
+
+import { assert, assertStats } from './support.js';
+import { stepUrl } from './steps/url.js';
+import { stepCrypto } from './steps/crypto.js';
+import { stepEvents } from './steps/events.js';
+import { stepErrors } from './steps/errors.js';
+import { stepWebGlobals } from './steps/web-globals.js';
+import { stepTimers } from './steps/timers.js';
+import { stepPerformance } from './steps/performance.js';
+
+/**
+ * Context shared by the steps. This batch only needs the assertion.
+ *
+ * @typedef {object} StepContext
+ * @property {typeof assert} assert Assertion
+ */
+
+/** @type {StepContext} */
+const ctx = { assert };
+
+// Wrap each step: if a step throws midway, record one failure and keep running the steps after it
+/** @param {string} name @param {() => unknown} fn */
+const run = (name, fn) => {
+  try {
+    fn();
+  } catch (err) {
+    console.log('  ✗ 步骤 ' + name + ' 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+};
+
+// Run the fully synchronous ones first, then the ones with asynchronous parts
+run('stepUrl', () => stepUrl(ctx));
+run('stepCrypto', () => stepCrypto(ctx));
+run('stepEvents', () => stepEvents(ctx));
+run('stepErrors', () => stepErrors(ctx));
+run('stepWebGlobals', () => stepWebGlobals(ctx));
+run('stepTimers', () => stepTimers(ctx));
+run('stepPerformance', () => stepPerformance(ctx));
+
+// After everything has run, print one end-marker line; the runner outside waits for it. As on iOS:
+// no new assertion for 5 consecutive seconds counts as finished, checked once a second
+let seen = assertStats().asserts;
+let calm = 0;
+const tick = () => {
+  const now = assertStats().asserts;
+  calm = now === seen ? calm + 1 : 0;
+  seen = now;
+  if (calm < 5) { setTimeout(tick, 1000); return; }
+  console.log('[acceptance] done ' + JSON.stringify(assertStats()));
+};
+setTimeout(tick, 1000);

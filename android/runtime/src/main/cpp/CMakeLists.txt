@@ -8,11 +8,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # This file is in android/runtime/src/main/cpp/; five levels up is the repository root
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.." ABSOLUTE)
 set(CORE_ENGINE "${REPO_ROOT}/core/engine")
+set(CORE_URL "${REPO_ROOT}/core/url")
 set(V8_DIR "${REPO_ROOT}/android/Vendor/v8")
+set(ADA_DIR "${REPO_ROOT}/android/Vendor/ada")
 set(V8_LIB "${V8_DIR}/lib/${ANDROID_ABI}/libv8_monolith.a")
 
 if(NOT EXISTS "${V8_LIB}")
   message(FATAL_ERROR "${V8_LIB} not found; run android/scripts/fetch-v8.sh first")
+endif()
+
+if(NOT EXISTS "${ADA_DIR}/ada.cpp")
+  message(FATAL_ERROR "${ADA_DIR}/ada.cpp not found; run android/scripts/fetch-ada.sh first")
 endif()
 
 add_library(v8_monolith STATIC IMPORTED)
@@ -23,9 +29,14 @@ add_library(nacre SHARED
   "${CORE_ENGINE}/Engine.cpp"
   "${CORE_ENGINE}/TextCodec.cpp"
   "${CORE_ENGINE}/WebGlobals.cpp"
+  "${CORE_URL}/UrlParts.cpp"
+  "${ADA_DIR}/ada.cpp"
 )
 
-target_include_directories(nacre PRIVATE "${CORE_ENGINE}" "${V8_DIR}/include")
+target_include_directories(nacre PRIVATE "${CORE_ENGINE}" "${CORE_URL}" "${ADA_DIR}" "${V8_DIR}/include")
+
+# URLPattern isn't needed, so it isn't built in
+target_compile_definitions(nacre PRIVATE ADA_INCLUDE_URL_PATTERN=0)
 
 # These two macros determine the layout of V8 objects and must match the prebuilt library,
 # which has pointer compression on (the library defines v8::internal::MainCage::base_).

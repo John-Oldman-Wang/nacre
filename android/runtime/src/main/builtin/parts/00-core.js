@@ -1,0 +1,212 @@
+// The runtime's foundation: internal Symbols, Event, EventTarget
+//
+// Copied from ios/Runtime/Builtin/parts/00-core.js, minus kSyncStack used by the iOS navigation
+// stack, plus has and kHandle, which core's built-in scripts need (on iOS these two are in
+// 01-bridge.js).
+// The two copies should be one shared file, but moving it into core/ would touch the iOS runtime,
+// so they will be unified once Android's bridge is settled.
+//
+// This is one part of the built-in script: the whole file is one function expression; the runtime
+// compiles and runs the parts in file-name order and calls each function once with the shared ctx.
+(function (ctx) {
+  'use strict';
+
+  // The first part takes this and puts it on ctx
+  const native = globalThis.__nacre_native;
+
+  // Internal state is stored under Symbols scoped inside the IIFE: accessible across classes, yet
+  // never showing up as public properties
+  const kTarget = Symbol('target');
+  const kDefaultPrevented = Symbol('defaultPrevented');
+  const kStopImmediate = Symbol('stopImmediate');
+  const kListeners = Symbol('listeners');
+  // Native classes override this to learn "the listeners for a type went from none to some / from
+  // some to none". By default it does nothing - a pure JS EventTarget does not need to tell anyone.
+  const kSubscribe = Symbol('subscribe');
+  // The Symbol on wrapper objects that holds the native handle. core's 28-web-globals.js uses it to
+  // recognize wrapper objects (structuredClone does not clone them); Android has no bridge yet, so
+  // for now no object carries it
+  const kHandle = Symbol('nativeHandle');
+  // **Adding a listener does not change an object's lifetime.** Whether an object stays alive
+  // depends only on whether it can be reached from application (the ownership mirror, see ownership
+  // below). A global set of strong references, holding every object with a listener until all its
+  // listeners are removed, would mean buttons removed from the UI, or on a page that was popped,
+  // are never collected.
+
+  // Whether a member of an options object is "present": a member whose value is undefined counts as
+  // absent (the Web IDL convention)
+  function has(o, key) {
+    return o[key] !== undefined;
+  }
+
+  function define(obj, name, value) {
+    // Consistent with ECMAScript built-ins: non-enumerable, writable, configurable
+    Object.defineProperty(obj, name, {
+      value, writable: true, enumerable: false, configurable: true,
+    });
+    return value;
+  }
+
+  // ---------- Event ----------
+
+  class Event {
+    constructor(type, options) {
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to construct 'Event': 1 argument required, but only 0 present.");
+      }
+      const o = options == null ? {} : options;
+      Object.defineProperty(this, 'type', { value: String(type), enumerable: true });
+      Object.defineProperty(this, 'cancelable', { value: Boolean(o.cancelable), enumerable: true });
+      this[kTarget] = null;
+      this[kDefaultPrevented] = false;
+      this[kStopImmediate] = false;
+    }
+    get target() { return this[kTarget]; }
+    get currentTarget() { return this[kTarget]; }
+    get defaultPrevented() { return this[kDefaultPrevented]; }
+    preventDefault() {
+      // Silently ignored when cancelable is false, consistent with the standard
+      if (this.cancelable) this[kDefaultPrevented] = true;
+    }
+    // No propagation for now; the interface is kept so that adding bubbling later does not break
+    // existing code
+    stopPropagation() {}
+    stopImmediatePropagation() { this[kStopImmediate] = true; }
+  }
+
+  // ---------- EventTarget ----------
+
+  // The "factory settings" of a wrapper object. The constructor path and the native side's wrapper
+  // factory share this code so the two do not drift apart - the factory does not go through the
+  // constructor (see setWrapperFactory).
+  function initWrapper(obj) {
+    Object.defineProperty(obj, kListeners, {
+      value: new Map(), writable: false, enumerable: false, configurable: false,
+    });
+    return obj;
+  }
+
+  class EventTarget {
+    constructor() {
+      initWrapper(this);
+    }
+
+    addEventListener(type, callback, options) {
+      if (this[kListeners] === undefined) throw new TypeError('Illegal invocation');
+      if (arguments.length < 2) {
+        throw new TypeError("Failed to execute 'addEventListener': 2 arguments required.");
+      }
+      if (callback == null) return;
+      if (typeof callback !== 'function') {
+        throw new TypeError("Failed to execute 'addEventListener': parameter 2 is not of type 'Function'.");
+      }
+      const t = String(type);
+      const once = typeof options === 'object' && options !== null ? Boolean(options.once) : false;
+      let list = this[kListeners].get(t);
+      if (list === undefined) {
+        // This type goes from none to some: tell native "I want to listen" **first**, and register
+        // only if that succeeds. Native rejects event names it does not recognize (throws
+        // TypeError). If we registered first, after a throw the entry would remain in the table:
+        // registering the same callback again would be treated as a duplicate, and a different
+        // callback would no longer ask native, both passing silently; and that key would keep the
+        // listener table from ever being empty. Subscription is synchronous, and native only
+        // registers inside it (adding a target, setting a delegate, adding an observer); none of
+        // these make the system call back on the spot, so there is no re-entry in between.
+        this[kSubscribe](t, true);
+        list = [];
+        this[kListeners].set(t, list);
+      }
+      // The same (type, callback) is registered only once, consistent with the standard
+      for (const entry of list) if (entry.callback === callback) return;
+      list.push({ callback, once });
+    }
+
+    removeEventListener(type, callback) {
+      if (this[kListeners] === undefined) throw new TypeError('Illegal invocation');
+      const t = String(type);
+      const list = this[kListeners].get(t);
+      if (list === undefined) return;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].callback !== callback) continue;
+        // Mark it as "removed": a dispatch in progress holds a snapshot of the list, this entry may
+        // still be waiting in the snapshot, and must be skipped when its turn comes (see
+        // dispatchEvent)
+        list[i].removed = true;
+        list.splice(i, 1);
+        // This type goes from some to none: tell native "no need to send any more"
+        if (list.length === 0) {
+          this[kListeners].delete(t);
+          this[kSubscribe](t, false);
+        }
+        return;
+      }
+    }
+
+    // Subscribes to nothing by default. Native classes override it.
+    [kSubscribe](type, on) {}
+
+    dispatchEvent(event) {
+      if (this[kListeners] === undefined) throw new TypeError('Illegal invocation');
+      if (!(event instanceof Event)) {
+        throw new TypeError("Failed to execute 'dispatchEvent': parameter 1 is not of type 'Event'.");
+      }
+      event[kTarget] = this;
+      event[kStopImmediate] = false;
+      const list = this[kListeners].get(event.type);
+      if (list !== undefined) {
+        // Snapshot first: listeners added during dispatch are not called this round. Removal is
+        // different - a listener that has not had its turn yet and was removed by an earlier one is
+        // not called this round (both Chrome and the DOM standard do this: each entry has a
+        // "removed" flag that is checked when its turn comes). Adding the same function back after
+        // removing it is a new registration and is not in this snapshot
+        for (const entry of list.slice()) {
+          if (entry.removed) continue;
+          // once listeners are removed before they are called, consistent with the standard
+          if (entry.once) this.removeEventListener(event.type, entry.callback);
+          try {
+            entry.callback.call(this, event);
+          } catch (e) {
+            // One listener throwing must neither stop the other listeners nor propagate to the
+            // dispatcher. After catching it, report it as an uncaught exception: the application
+            // error event, and if nobody calls preventDefault, the default log line. This is the
+            // same as a listener's exception going to window.onerror in a browser. If an error
+            // listener itself throws, the engine does not dispatch it again
+            native.reportError(e);
+          }
+          if (event[kStopImmediate]) break;
+        }
+      }
+      return !event[kDefaultPrevented];
+    }
+  }
+
+  // Puts a read-only, enumerable field on an object. Event fields no longer use it (event class
+  // fields are getters on the prototype, see core's 05-events.js), but other places still do
+
+  function defineField(obj, name, value) {
+    Object.defineProperty(obj, name, { value, enumerable: true });
+  }
+
+  // ErrorEvent and PromiseRejectionEvent are Web-standard event classes, in core's 05-events.js.
+  // The runtime dispatches them synchronously on the JS thread (21-application.js), so they are
+  // cancelable: calling preventDefault() stops the runtime from printing its default log line
+
+  // ---------- Native object wrappers ----------
+  // The handle id is kept under a Symbol held in the closure rather than in a V8 internal field.
+  // With an internal field, objects would have to be created bypassing the JS constructor, and the
+  // EventTarget listener table could not be initialized.
+
+  // What this part provides
+  Object.assign(ctx, {
+    Event,
+    EventTarget,
+    define,
+    defineField,
+    has,
+    initWrapper,
+    kHandle,
+    kListeners,
+    kSubscribe,
+    native,
+  });
+})

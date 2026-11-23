@@ -1,24 +1,74 @@
-// The runtime's entry point on the Kotlin side. It only creates the engine, runs scripts and shuts
-// the engine down, with no scheduling: what the App does is decided entirely by JS.
+// Entry point of the runtime on the Kotlin side: creates the engine, runs the built-in scripts,
+// executes the App's scripts, shuts the engine down, plus the event loop's wiring (timer wakeups,
+// posted tasks, GC while the main thread is idle).
+// No scheduling: what the App does is decided entirely by JS.
 package nacre.runtime
 
+import android.content.res.AssetManager
+import android.os.Handler
 import android.os.Looper
+import android.os.MessageQueue
+import kotlin.math.ceil
 
-class NacreRuntime private constructor(private var handle: Long) : AutoCloseable {
+class NacreRuntime private constructor() : AutoCloseable {
+    private var handle = 0L
+
+    // The engine's wakeups and posted tasks all go on this main-thread Handler, in the same queue
+    // as other main-thread messages, so the order is deterministic (iOS uses the main queue, for
+    // the same reason)
+    private val handler = Handler(Looper.getMainLooper())
+
+    // The "generation" of timer wakeups. The order in which timers fire is decided by the engine's
+    // heap; this only wakes it up. Each new arrangement invalidates the old one: when an old
+    // message wakes up on time and finds the generation does not match, it does nothing
+    private var wakeupGeneration = 0L
+
+    // When the main thread's message queue becomes empty, the idle time is given to V8 for
+    // incremental GC. Returning true keeps it installed, called every time the queue becomes empty
+    private val idleHandler = MessageQueue.IdleHandler {
+        if (handle != 0L) nativeRunIdleTasks(handle, IDLE_SECONDS)
+        true
+    }
 
     // Executes a script. If there is an uncaught exception, the error has already been logged to
     // logcat and false is returned
     fun evaluate(name: String, source: ByteArray): Boolean {
-        checkThread()
-        check(handle != 0L) { "NacreRuntime is closed" }
+        checkOpen()
         return nativeEvaluate(handle, name.toByteArray(Charsets.UTF_8), source)
     }
 
     override fun close() {
         checkThread()
         if (handle == 0L) return
+        Looper.myQueue().removeIdleHandler(idleHandler)
+        handler.removeCallbacksAndMessages(null)
         nativeDestroy(handle)
         handle = 0L
+    }
+
+    private fun checkOpen() {
+        checkThread()
+        check(handle != 0L) { "NacreRuntime is closed" }
+    }
+
+    // ---- The two calls native makes back in (JNI looks them up by name; renaming requires
+    // changing NacreJni.cpp too) ----
+
+    @Suppress("unused")
+    private fun scheduleWakeup(delayMs: Double) {
+        val generation = ++wakeupGeneration
+        if (delayMs < 0) return  // the heap is empty: only invalidate, do not schedule a new one
+        val wake = Runnable {
+            if (handle != 0L && generation == wakeupGeneration) nativeFireDueTimers(handle)
+        }
+        // Zero delay posts straight to the end of the queue, without postDelayed. Milliseconds are
+        // rounded up: waking early would find nothing due in that round
+        if (delayMs <= 0) handler.post(wake) else handler.postDelayed(wake, ceil(delayMs).toLong())
+    }
+
+    @Suppress("unused")
+    private fun postTask(id: Long) {
+        handler.post { if (handle != 0L) nativeRunTask(handle, id) }
     }
 
     companion object {
@@ -26,10 +76,31 @@ class NacreRuntime private constructor(private var handle: Long) : AutoCloseable
             System.loadLibrary("nacre")
         }
 
-        // JS runs on the main thread; every engine method may only be called on the main thread
-        fun create(): NacreRuntime {
+        // Location of the built-in scripts in the package: the ones from core/builtin/parts/ that
+        // Android uses, plus runtime/src/main/builtin/parts/, merged into this one directory at
+        // build time (see runtime/build.gradle.kts)
+        private const val PARTS_DIR = "nacre/parts"
+        private const val IDLE_SECONDS = 0.005
+
+        // Creates a runtime and runs all the built-in scripts in file-name order. JS runs on the
+        // main thread; every engine method may only be called on the main thread
+        fun create(assets: AssetManager): NacreRuntime {
             checkThread()
-            return NacreRuntime(nativeCreate())
+            val runtime = NacreRuntime()
+            runtime.handle = nativeCreate(runtime)
+            val names = assets.list(PARTS_DIR).orEmpty().filter { it.endsWith(".js") }.sorted()
+            for (name in names) {
+                val source = assets.open("$PARTS_DIR/$name").use { it.readBytes() }
+                // Script names are the same as on iOS and show up in stack traces
+                val scriptName = "nacre:internal/parts/$name"
+                // Any failure is fatal: the later scripts would keep running on a half-loaded state
+                check(nativeRunBuiltinPart(runtime.handle, scriptName.toByteArray(Charsets.UTF_8), source)) {
+                    "Nacre builtin script failed: $scriptName"
+                }
+            }
+            nativeFinishBuiltinParts(runtime.handle)
+            Looper.myQueue().addIdleHandler(runtime.idleHandler)
+            return runtime
         }
 
         val v8Version: String
@@ -41,8 +112,13 @@ class NacreRuntime private constructor(private var handle: Long) : AutoCloseable
             }
         }
 
-        @JvmStatic private external fun nativeCreate(): Long
+        @JvmStatic private external fun nativeCreate(self: NacreRuntime): Long
+        @JvmStatic private external fun nativeRunBuiltinPart(handle: Long, name: ByteArray, source: ByteArray): Boolean
+        @JvmStatic private external fun nativeFinishBuiltinParts(handle: Long)
         @JvmStatic private external fun nativeEvaluate(handle: Long, name: ByteArray, source: ByteArray): Boolean
+        @JvmStatic private external fun nativeFireDueTimers(handle: Long)
+        @JvmStatic private external fun nativeRunTask(handle: Long, id: Long)
+        @JvmStatic private external fun nativeRunIdleTasks(handle: Long, seconds: Double)
         @JvmStatic private external fun nativeDestroy(handle: Long)
         @JvmStatic private external fun nativeV8Version(): String
     }
