@@ -43,13 +43,33 @@ APK="$(ls "$ROOT"/shell/build/outputs/apk/"$(echo "$VARIANT" | tr '[:upper:]' '[
 echo "== Installing $(basename "$APK")"
 "$ADB" install -r "$APK" >/dev/null
 
+# The network steps need a local test server (acceptance/scripts/test-server.mjs, also used by iOS's
+# acceptance tests). It runs on the Mac at 127.0.0.1:47831, and adb reverse forwards the same
+# address on the phone to it
+PORT=47831
+SERVER_PID=""
+if ! curl -fsS "http://127.0.0.1:$PORT/ping" >/dev/null 2>&1; then
+  echo "== Starting the local test server"
+  node "$REPO/acceptance/scripts/test-server.mjs" >/dev/null 2>&1 &
+  SERVER_PID=$!
+  for _ in $(seq 1 20); do
+    curl -fsS "http://127.0.0.1:$PORT/ping" >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+fi
+"$ADB" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null
+cleanup_server() {
+  "$ADB" reverse --remove "tcp:$PORT" >/dev/null 2>&1 || true
+  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+}
+
 echo "== Launching"
 "$ADB" shell am force-stop "$PACKAGE"
 "$ADB" logcat -c
 "$ADB" shell am start -W -n "$PACKAGE/$ACTIVITY" >/dev/null
 
 LOG_FILE="$(mktemp)"
-trap 'rm -f "$LOG_FILE"' EXIT
+trap 'rm -f "$LOG_FILE"; cleanup_server' EXIT
 
 # Only this tag's content, with prefixes like "I/Nacre( pid): " removed; what is left is exactly
 # what console printed
@@ -67,17 +87,29 @@ tap_requests() {
   while [ "$TAPPED" -lt "$count" ]; do
     TAPPED=$((TAPPED + 1))
     text="$(printf '%s\n' "$requests" | sed -n "${TAPPED}p")"
-    "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null
-    local point
-    point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml | python3 -c '
+    # Delete the old file before dumping: when the App is busy uiautomator may not get an idle UI
+    # and fail to write a new one, and without deleting we would read the previous UI. If not found,
+    # dump again after a second, up to 5 times
+    local point="" attempt
+    for attempt in 1 2 3 4 5; do
+      "$ADB" shell rm -f /sdcard/nacre-ui.xml
+      "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+      point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
 import sys, re, xml.etree.ElementTree as ET
 want = sys.argv[1]
-for node in ET.fromstring(sys.stdin.read()).iter("node"):
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+for node in root.iter("node"):
     if node.get("text") == want:
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
         print((x1 + x2) // 2, (y1 + y2) // 2)
         break
 ' "$text")"
+      [ -n "$point" ] && break
+      sleep 1
+    done
     if [ -z "$point" ]; then
       echo "  (no view showing \"$text\" found on screen, not tapped)"
       continue

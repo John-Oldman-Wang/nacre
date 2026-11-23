@@ -153,6 +153,10 @@
     return typeof c === 'function' ? c : undefined;
   }
 
+  // core's built-in scripts (Blob in 23-fetch) call this at construction to block subclassing.
+  // Android has JS-layer inheritance, so it does not block: as on the Web, Blob can be subclassed
+  function finalCheck() {}
+
   // Classes only the system can create (Activity, Context): neither they nor their JS
   // subclasses can be new'ed. The wrapper factory does not go through the constructor, so this
   // throws unconditionally
@@ -212,6 +216,7 @@
     constructNative,
     defineNativeClass,
     describeValue,
+    finalCheck,
     nativeCall,
     nativeCallObject,
     nativeClassNames,

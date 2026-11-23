@@ -1,6 +1,6 @@
 // Copied from acceptance/src/steps/web-globals.js, minus the few cases that clone native objects
-// and Blob / application / AbortController / Response, and the part that compares case by case with
-// the web page (along with its block and status label).
+// and application, and the part that compares case by case with the web page (along with its block
+// and status label).
 //
 // The five Web standard globals: TextEncoder, TextDecoder, atob, btoa, structuredClone.
 //
@@ -548,11 +548,14 @@ export function stepWebGlobals(ctx) {
     assert('DataCloneError 的信息里说了不能克隆', error.message.includes('could not be cloned'), true);
   }
   // The runtime's own objects: events and the network classes
+  literal('克隆 Blob：抛 DataCloneError', () => structuredClone(new Blob(['abc'])), '抛 DataCloneError');
   literal('克隆 EventTarget：抛 DataCloneError', () => structuredClone(new EventTarget()), '抛 DataCloneError');
   literal('克隆 Event：抛 DataCloneError', () => structuredClone(new Event('x')), '抛 DataCloneError');
+  literal('克隆 AbortController：抛 DataCloneError', () => structuredClone(new AbortController()), '抛 DataCloneError');
   literal('克隆 URL：抛 DataCloneError', () => structuredClone(new URL('https://example.com/')), '抛 DataCloneError');
   literal('克隆 URLSearchParams：抛 DataCloneError', () => structuredClone(new URLSearchParams('a=1')), '抛 DataCloneError');
   literal('克隆 Headers：抛 DataCloneError', () => structuredClone(new Headers()), '抛 DataCloneError');
+  literal('克隆 Response：抛 DataCloneError', () => structuredClone(new Response('x')), '抛 DataCloneError');
   literal('克隆 TextEncoder：抛 DataCloneError', () => structuredClone(new TextEncoder()), '抛 DataCloneError');
   literal('克隆 TextDecoder：抛 DataCloneError', () => structuredClone(new TextDecoder()), '抛 DataCloneError');
 

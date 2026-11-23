@@ -1,15 +1,15 @@
-// Entry point of the acceptance tests on Android. For now it only checks the Web standards set (the
+// Entry point of the acceptance tests on Android. For now it only tests the Web standards set (the
 // built-in scripts in core/builtin shared by both platforms): console, Event / EventTarget,
 // DOMException and a few Web event classes, URL / URLSearchParams / Headers, timers and microtasks,
-// performance, crypto, TextEncoder / TextDecoder / atob / btoa / structuredClone.
+// performance, crypto, TextEncoder / TextDecoder / atob / btoa / structuredClone, fetch / Request /
+// Response (including the response.body stream) / Blob / AbortController.
 //
 // The steps are copied from acceptance/src/steps/, minus the parts that need application, native
-// classes, the network or Intl; the assertion names and expected values that remain match iOS
+// classes, WebSocket or Intl; the assertion names and expected values that remain match iOS
 // exactly. The first line of each file says what was removed.
 //
-// The output format is the same as on iOS: one line per assertion
-// ("  ✓ name = value", "  ✗ name = …"), and after everything has run one line "[acceptance] done
-// {…}".
+// The output format is the same as on iOS: one line per assertion ("  ✓ name = value", "  ✗ name =
+// …"), and after everything has run one line "[acceptance] done {…}".
 //
 // Bundling: npm run build  →  build/main.js (iife, classic script)
 
@@ -24,6 +24,8 @@ import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
 import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
+import { stepFetch } from './steps/fetch.js';
+import { stepFetchStream } from './steps/fetch-stream.js';
 import { stepSlice } from './steps/slice.js';
 import { stepInheritance } from './steps/inheritance.js';
 import { stepSafeArea, watchSafeArea } from './steps/safe-area.js';
@@ -89,6 +91,28 @@ const sliceDone = (async () => {
   }
 })();
 
+// The two network steps do not touch the UI and run in parallel with the chain above; between
+// themselves they run one after the other: fetch-stream has assertions that measure timing and
+// backpressure, and the fetch step has assertions that measure concurrent timing, so neither lets
+// the other's traffic mix in while it runs (on iOS these two steps never run at the same time
+// either). The half that uses the local test server needs the runner to start the server and set up
+// adb reverse first
+/** @type {Promise<unknown>} */
+const networkDone = (async () => {
+  try {
+    await stepFetch(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepFetch 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+  try {
+    await stepFetchStream(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepFetchStream 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+})();
+
 // After everything has run, print one end-marker line; the runner outside waits for it. As on iOS:
 // no new assertion for 5 consecutive seconds counts as finished, checked once a second
 let seen = assertStats().asserts;
@@ -100,4 +124,4 @@ const tick = () => {
   if (calm < 5) { setTimeout(tick, 1000); return; }
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
-sliceDone.then(() => { setTimeout(tick, 1000); });
+Promise.allSettled([sliceDone, networkDone]).then(() => { setTimeout(tick, 1000); });

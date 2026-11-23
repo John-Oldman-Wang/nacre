@@ -44,19 +44,21 @@ android {
 // own src/main/builtin/parts/, merged into nacre/parts/ in the package; the runtime runs them in
 // file name order.
 //
-// The other four in core wait until Android's bridge is settled: 06-websocket (WebSocket is a
-// native class), 23-fetch (Response and Blob are native classes), 26-intl and 27-intl-date (they go
-// through the class-method channel).
+// Not yet wired up from core: 06-websocket (WebSocket is a native class), 26-intl and 27-intl-date
+// (they go through the channel for calling class methods).
 val corePartsInUse = listOf(
     "05-dom-exception.js",
     "05-events.js",
     "22-url.js",
+    "23-fetch.js",
     "24-timer.js",
     "25-crypto.js",
     "28-web-globals.js",
 )
 
-val copyBuiltinParts by tasks.registering(Copy::class) {
+// Use Sync, not Copy: Copy does not delete old files in the target directory, so scripts removed
+// from the list would stay in the package
+val copyBuiltinParts by tasks.registering(Sync::class) {
     val coreParts = rootProject.file("../core/builtin/parts")
     val ownParts = file("src/main/builtin/parts")
     from(coreParts) { include(corePartsInUse) }
@@ -72,3 +74,8 @@ val copyBuiltinParts by tasks.registering(Copy::class) {
 }
 
 tasks.named("preBuild") { dependsOn(copyBuiltinParts) }
+
+dependencies {
+    // Networking layer for fetch and WebSocket
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+}

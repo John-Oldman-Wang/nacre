@@ -15,8 +15,28 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
 
     // The layer between native objects and the engine. System callbacks (such as a click) come in
     // and are dispatched to JS on the next turn: native notifications do not enter JS on the spot,
-    // same as iOS
-    private val bridge: NativeBridge = NativeBridge(activity) { target, type ->
+    // same as iOS Settling async calls: whatever thread they come from, they are moved to the main
+    // thread and then handed to the engine
+    private val settle = object : Settle {
+        override fun json(callId: Int, json: String) = onMain {
+            nativeSettleJson(handle, callId, json.toByteArray(Charsets.UTF_8))
+        }
+        override fun bytes(callId: Int, data: ByteArray) = onMain { nativeSettleBytes(handle, callId, data) }
+        override fun obj(callId: Int, value: Any) = onMain {
+            nativeSettleObject(handle, callId, bridge.intern(value), bridge.className(value))
+        }
+        override fun reject(callId: Int, name: String, message: String) = onMain {
+            nativeReject(handle, callId, name, message.toByteArray(Charsets.UTF_8))
+        }
+    }
+
+    // Done after posting to the end of the main-thread queue (doing it on the spot would settle
+    // before JS has the Promise)
+    private fun onMain(block: () -> Unit) {
+        handler.post { if (handle != 0L) block() }
+    }
+
+    private val bridge: NativeBridge = NativeBridge(activity, settle) { target, type ->
         handler.post {
             if (handle != 0L) {
                 nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
@@ -56,6 +76,7 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         if (handle == 0L) return
         Looper.myQueue().removeIdleHandler(idleHandler)
         handler.removeCallbacksAndMessages(null)
+        bridge.close()
         nativeDestroy(handle)
         handle = 0L
     }
@@ -135,6 +156,10 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         @JvmStatic private external fun nativeRunTask(handle: Long, id: Long)
         @JvmStatic private external fun nativeRunIdleTasks(handle: Long, seconds: Double)
         @JvmStatic private external fun nativeEmitObjectEvent(handle: Long, id: Long, className: String, type: String)
+        @JvmStatic private external fun nativeSettleJson(handle: Long, callId: Int, json: ByteArray)
+        @JvmStatic private external fun nativeSettleBytes(handle: Long, callId: Int, data: ByteArray)
+        @JvmStatic private external fun nativeSettleObject(handle: Long, callId: Int, id: Long, className: String)
+        @JvmStatic private external fun nativeReject(handle: Long, callId: Int, name: String, message: ByteArray)
         @JvmStatic private external fun nativeDestroy(handle: Long)
         @JvmStatic private external fun nativeV8Version(): String
     }

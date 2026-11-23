@@ -22,6 +22,8 @@ internal class NacreTypeError(message: String) : RuntimeException(message)
 
 internal class NativeBridge(
     private val activity: Activity,
+    // Settling async calls (fetch, reading a Blob)
+    private val settle: Settle,
     // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
     // the spot)
     private val emit: (target: Any, type: String) -> Unit,
@@ -73,6 +75,7 @@ internal class NativeBridge(
 
     // JS looks up the class by this name. From most specific to most general; the first match wins
     fun className(obj: Any): String = when (obj) {
+        is NacreBlob -> "Blob"
         is Activity -> "Activity"
         is TextView -> "TextView"
         is LinearLayout -> "LinearLayout"
@@ -106,6 +109,8 @@ internal class NativeBridge(
         val target = obj(id)
         val json = when {
             target is TextView && name == "text" -> JSONObject.quote(target.text.toString())
+            target is NacreBlob && name == "size" -> target.data.size.toString()
+            target is NacreBlob && name == "type" -> JSONObject.quote(target.type)
             target is Activity && name == "windowInsets" ->
                 target.window.decorView.rootWindowInsets?.let(::insetsJson) ?: "null"
             target is ViewGroup && name == "childCount" -> target.childCount.toString()
@@ -179,6 +184,52 @@ internal class NativeBridge(
     private fun viewArg(ptrs: LongArray, where: String): View =
         ptrs.getOrNull(0)?.let(::obj) as? View
             ?: throw NacreTypeError("$where: argument 1 must be a View")
+
+    // ---- Blob and fetch (core/builtin/parts/23-fetch.js) ----
+
+    private val fetch = FetchService(settle)
+
+    // new Blob(parts, { type }). Returns the id, to which the engine binds the Blob JS is
+    // constructing
+    fun createBlob(partsJson: ByteArray, buffers: Array<ByteArray?>, type: ByteArray): Long =
+        intern(NacreBlob.fromParts(String(partsJson, Charsets.UTF_8), buffers, String(type, Charsets.UTF_8)))
+
+    // Reads a Blob's contents. The bytes are already in memory, but UTF-8 decoding is CPU work, so
+    // it is done in the background
+    fun readObjectAsync(id: Long, kind: String, callId: Int) {
+        val blob = obj(id) as? NacreBlob
+        if (blob == null) {
+            settle.reject(callId, "TypeError", "not a Blob")
+            return
+        }
+        readWork.execute {
+            if (kind == "text") settle.json(callId, JSONObject.quote(NacreBlob.decodeUtf8(blob.data)))
+            else settle.bytes(callId, blob.data.copyOf())
+        }
+    }
+
+    private val readWork = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "nacre.blob.read").apply { isDaemon = true }
+    }
+
+    fun fetchStart(url: ByteArray, optionsJson: ByteArray, bodyId: Long, callId: Int): Int {
+        val body = if (bodyId == 0L) null else obj(bodyId)
+        if (body != null && body !is NacreBlob) {
+            settle.reject(callId, "TypeError", "fetch body must be a Blob")
+            return 0
+        }
+        return fetch.start(String(url, Charsets.UTF_8), String(optionsJson, Charsets.UTF_8),
+                           body as NacreBlob?, callId)
+    }
+
+    fun fetchReadBody(requestId: Int, kind: String, callId: Int) = fetch.readBody(requestId, kind, callId)
+    fun fetchCancel(requestId: Int) = fetch.cancel(requestId)
+    fun fetchRelease(requestId: Int) = fetch.release(requestId)
+
+    fun close() {
+        fetch.close()
+        readWork.shutdownNow()
+    }
 
     // ---- Events ----
 
