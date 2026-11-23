@@ -1,5 +1,5 @@
-// The numbers in the home page's stats bar are counted at build time from the directories of the
-// Chinese originals, not written by hand.
+// The numbers in the home page's stats bar are counted from the repository at build time, not
+// written by hand.
 // The English version matches the Chinese page for page (checked by check-translation.py), so
 // counting the Chinese one is enough.
 import fs from 'node:fs';
@@ -14,15 +14,38 @@ function walk(dir, depth, out) {
   return out;
 }
 
+// A class page's frontmatter says native: <ObjC class name>. The Web standard ones (URL, Blob,
+// fetch…) and concept pages don't have this line and don't count as native classes
+function isNativeClassPage(file) {
+  const head = /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(file, 'utf8'));
+  return head !== null && /^native:/m.test(head[1]);
+}
+
+// Capability packages: packages under packages/ whose manifest has capability; the example
+// module (private) doesn't count
+function capabilityPackages(packages) {
+  return fs.readdirSync(packages, { withFileTypes: true }).filter((e) => {
+    if (!e.isDirectory()) return false;
+    const manifest = path.join(packages, e.name, 'nacre-ios.json');
+    const pkg = path.join(packages, e.name, 'package.json');
+    if (!fs.existsSync(manifest) || !fs.existsSync(pkg)) return false;
+    return 'capability' in JSON.parse(fs.readFileSync(manifest, 'utf8')) &&
+      JSON.parse(fs.readFileSync(pkg, 'utf8')).private !== true;
+  }).length;
+}
+
 export default {
-  watch: ['api/**/*.md', 'guides/*.md'],
+  // Only watch the docs directory: a change in the number of capability packages shows up only
+  // after restarting the dev server (the build counts as usual)
+  watch: ['api/*.md', 'api/**/*.md', 'guides/*.md'],
   load() {
     const src = globalThis.VITEPRESS_CONFIG?.srcDir ?? process.cwd();
     const api = path.join(src, 'api');
-    // Classes with member pages: each subdirectory under api/ holds one class's member pages
-    const classes = fs.readdirSync(api, { withFileTypes: true }).filter((e) => e.isDirectory()).length;
+    const classes = fs.readdirSync(api).filter((f) => f.endsWith('.md'))
+      .filter((f) => isNativeClassPage(path.join(api, f))).length;
     const members = walk(api, 0, []).length;
     const guides = fs.readdirSync(path.join(src, 'guides')).filter((f) => f.endsWith('.md') && f !== 'README.md').length;
-    return { classes, members, guides, languages: 2 };
+    const capabilities = capabilityPackages(path.join(src, '..', 'packages'));
+    return { classes, members, guides, capabilities };
   },
 };
