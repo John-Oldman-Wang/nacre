@@ -142,6 +142,12 @@
     const result = native.callObj(obj[kHandle], name, values, handles);
     return result === undefined ? null : result;
   }
+  // Class methods whose return value is not a native object (used by core's Intl; the class name
+  // NacreIntl is just an address on the bridge)
+  function nativeClassCallValue(className, name, args) {
+    const { values, handles } = splitArgs(args);
+    return JSON.parse(native.classCallValue(className, name, values, handles));
+  }
   // Class-level object properties: no instance, located by class name
   function nativeClassObject(className, name) {
     const result = native.classObjProp(className, name);
@@ -290,6 +296,7 @@
     nativeCallAsync,
     nativeCallObject,
     nativeClassNames,
+    nativeClassCallValue,
     nativeClassObject,
     nativeGet,
     nativeOnly,

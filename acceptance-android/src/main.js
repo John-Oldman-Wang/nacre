@@ -2,10 +2,11 @@
 // built-in scripts in core/builtin shared by both platforms): console, Event / EventTarget,
 // DOMException and a few Web event classes, URL / URLSearchParams / Headers, timers and microtasks,
 // performance, crypto, TextEncoder / TextDecoder / atob / btoa / structuredClone, fetch / Request /
-// Response (including the response.body stream) / Blob / AbortController.
+// Response (including the response.body stream) / Blob / AbortController, Intl.NumberFormat /
+// Intl.DateTimeFormat / toLocale*String / String.prototype.normalize.
 //
 // The steps are copied from acceptance/src/steps/, minus the parts that need application, native
-// classes, WebSocket or Intl; the assertion names and expected values that remain match iOS
+// classes or web pages (WebView); the assertion names and expected values that remain match iOS
 // exactly. The first line of each file says what was removed.
 //
 // The output format is the same as on iOS: one line per assertion ("  ✓ name = value", "  ✗ name =
@@ -22,6 +23,9 @@ import { stepCrypto } from './steps/crypto.js';
 import { stepEvents } from './steps/events.js';
 import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
+import { stepIntlNumber } from './steps/intl-number.js';
+import { stepIntlDate } from './steps/intl-date.js';
+import { stepNormalize } from './steps/normalize.js';
 import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
 import { stepFetch } from './steps/fetch.js';
@@ -58,6 +62,13 @@ run('stepCrypto', () => stepCrypto(ctx));
 run('stepEvents', () => stepEvents(ctx));
 run('stepErrors', () => stepErrors(ctx));
 run('stepWebGlobals', () => stepWebGlobals(ctx));
+// The three Intl steps: on iOS they come last because the three comparisons against the web results
+// take over ten seconds of the main thread. Only assertions with fixed expected values are left
+// here, all synchronous, so they come before the timers step: their native calls are done before
+// the timers start measuring time
+run('stepIntlNumber', () => stepIntlNumber(ctx));
+run('stepIntlDate', () => stepIntlDate(ctx));
+run('stepNormalize', () => stepNormalize(ctx));
 run('stepTimers', () => stepTimers(ctx));
 run('stepPerformance', () => stepPerformance(ctx));
 // WebSocket's asynchronous parts each wait on their own (as on iOS, they do not report "done"), at

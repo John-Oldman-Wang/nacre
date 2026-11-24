@@ -44,8 +44,6 @@ android {
 // own src/main/builtin/parts/, merged into nacre/parts/ in the package; the runtime runs them in
 // file name order.
 //
-// Not yet wired up from core: 26-intl and 27-intl-date (they go through the channel for calling
-// class methods).
 val corePartsInUse = listOf(
     "05-dom-exception.js",
     "05-events.js",
@@ -54,6 +52,8 @@ val corePartsInUse = listOf(
     "23-fetch.js",
     "24-timer.js",
     "25-crypto.js",
+    "26-intl.js",
+    "27-intl-date.js",
     "28-web-globals.js",
 )
 

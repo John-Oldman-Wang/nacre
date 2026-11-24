@@ -219,6 +219,16 @@ internal class NativeBridge(
         ptrs.getOrNull(0)?.let(::obj) as? View
             ?: throw NacreTypeError("$where: argument 1 must be a View")
 
+    // ---- Class methods (no instance; located by class name) ----
+
+    // Class methods whose return value is not a native object. For now only the Intl group (the
+    // class name NacreIntl is just an address on the bridge)
+    fun callClassMethod(className: String, name: String, packed: ByteArray, ptrs: LongArray): ByteArray {
+        if (className != "NacreIntl") throw NacreTypeError("$className has no class method $name")
+        val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
+        return NacreIntl.call(name, args).toByteArray(Charsets.UTF_8)
+    }
+
     // ---- Async methods (returning a Promise) ----
 
     // send and ping are both "send it and wait for a result", so they are Promises on the JS side
