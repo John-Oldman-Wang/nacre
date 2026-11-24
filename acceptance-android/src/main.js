@@ -29,6 +29,7 @@ import { stepFetchStream } from './steps/fetch-stream.js';
 import { stepSlice } from './steps/slice.js';
 import { stepInheritance } from './steps/inheritance.js';
 import { stepSafeArea, watchSafeArea } from './steps/safe-area.js';
+import { stepWebSocket } from './steps/websocket.js';
 
 /**
  * Context shared by the steps. This batch only needs the assertion.
@@ -59,6 +60,9 @@ run('stepErrors', () => stepErrors(ctx));
 run('stepWebGlobals', () => stepWebGlobals(ctx));
 run('stepTimers', () => stepTimers(ctx));
 run('stepPerformance', () => stepPerformance(ctx));
+// WebSocket's asynchronous parts each wait on their own (as on iOS, they do not report "done"), at
+// most 10 seconds each; the "no new assertion for 5 seconds" before the end marker covers them
+run('stepWebSocket', () => stepWebSocket(ctx));
 
 // The safe area must be subscribed at the moment of onCreate (to catch the first dispatch when the
 // window is attached), so it goes first

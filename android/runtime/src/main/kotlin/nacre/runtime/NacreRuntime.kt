@@ -36,13 +36,19 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         handler.post { if (handle != 0L) block() }
     }
 
-    private val bridge: NativeBridge = NativeBridge(activity, settle) { target, type ->
-        handler.post {
-            if (handle != 0L) {
-                nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
-            }
+    private val bridge: NativeBridge = NativeBridge(activity, settle, object : NativeBridge.Emitter {
+        override fun plain(target: Any, type: String) = onMain {
+            nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
         }
-    }
+        override fun json(target: Any, type: String, json: String, eventClass: String) = onMain {
+            nativeEmitObjectEventJson(handle, bridge.intern(target), bridge.className(target), type,
+                                      json.toByteArray(Charsets.UTF_8), eventClass)
+        }
+        override fun obj(target: Any, type: String, payload: Any, eventClass: String) = onMain {
+            nativeEmitObjectEventWith(handle, bridge.intern(target), bridge.className(target), type,
+                                      bridge.intern(payload), bridge.className(payload), eventClass)
+        }
+    })
 
     // The engine's wakeups and posted tasks all go on this main-thread Handler, in the same queue
     // as other main-thread messages, so the order is deterministic (iOS uses the main queue, for
@@ -156,6 +162,11 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         @JvmStatic private external fun nativeRunTask(handle: Long, id: Long)
         @JvmStatic private external fun nativeRunIdleTasks(handle: Long, seconds: Double)
         @JvmStatic private external fun nativeEmitObjectEvent(handle: Long, id: Long, className: String, type: String)
+        @JvmStatic private external fun nativeEmitObjectEventJson(
+            handle: Long, id: Long, className: String, type: String, json: ByteArray, eventClass: String)
+        @JvmStatic private external fun nativeEmitObjectEventWith(
+            handle: Long, id: Long, className: String, type: String,
+            payloadId: Long, payloadClass: String, eventClass: String)
         @JvmStatic private external fun nativeSettleJson(handle: Long, callId: Int, json: ByteArray)
         @JvmStatic private external fun nativeSettleBytes(handle: Long, callId: Int, data: ByteArray)
         @JvmStatic private external fun nativeSettleObject(handle: Long, callId: Int, id: Long, className: String)

@@ -47,6 +47,14 @@
     }
     return value;
   }
+  // Multi-value edge: remove one
+  function disown(owner, name, value) {
+    const slot = ownership.get(owner);
+    const list = slot === undefined ? undefined : slot.get(name);
+    if (!list) return;
+    const i = list.indexOf(value);
+    if (i >= 0) list.splice(i, 1);
+  }
   // Multi-value edge: add one
   function ownOne(owner, name, value) {
     if (value == null) return;
@@ -68,6 +76,10 @@
   // Non-nullable string: null and undefined give the empty string, anything else String()
   function toText(v) {
     return v == null ? '' : String(v);
+  }
+  // Nullable string: null and undefined give null, anything else String()
+  function toTextOrNull(v) {
+    return v == null ? null : String(v);
   }
   // Integer: Number(), then truncated toward zero; not a finite number throws TypeError
   function toInteger(v, where) {
@@ -117,6 +129,12 @@
     requireNative(obj, name);
     const { values, handles } = splitArgs(args);
     return JSON.parse(native.call(obj[kHandle], name, values, handles));
+  }
+  // Methods that return a Promise: native resolves it after finishing the work in the background
+  function nativeCallAsync(obj, name, args) {
+    requireNative(obj, name);
+    const { values, handles } = splitArgs(args);
+    return native.callAsync(obj[kHandle], name, values, handles);
   }
   function nativeCallObject(obj, name, args) {
     requireNative(obj, name);
@@ -195,19 +213,69 @@
     return wrapper;
   });
 
-  // Events sent from native. For now only ones without data (click): dispatch a plain Event, not
-  // cancelable
-  native.setObjectEventSink(function (wrapper, type, payload, rebuilt) {
+  // ---- Events from native ----
+  //
+  // When native dispatches an event it says "which class to create it with" (eventClass, a name
+  // registered by core's 05-events.js). When the payload is a dictionary, each entry is a field;
+  // when it is not (a string, a Blob), it goes on the field registered for that class, keyed by the
+  // event class, not the event name (names like message and error are too generic)
+  const payloadField = new Map([
+    ['MessageEvent', 'data'],
+    ['ErrorEvent', 'message'],
+  ]);
+  // Fields carried by an event that need converting are registered here: event class name → (init,
+  // the object dispatching the event) => init
+  const eventFieldConverters = new Map([
+    // WebSocket messages: origin is the origin of the connection URL, as on the Web
+    ['MessageEvent', (init, socket) => {
+      let origin = '';
+      try { origin = new ctx.URL(socket.url).origin; } catch (err) { origin = ''; }
+      return { ...init, origin };
+    }],
+  ]);
+  // Native always sends the events of these classes, whether or not anyone subscribed
+  const alwaysEmitted = new Set(['WebSocket']);
+
+  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable, answerField,
+                                      eventClass) {
     // The wrapper was created just for this dispatch, which means the original was collected, and
     // the listeners attached to it are gone too. This should not happen normally: if native is
     // still dispatching events, someone holds it, yet the mirror has no matching edge
-    if (rebuilt) {
+    if (rebuilt && !alwaysEmitted.has(wrapper.constructor.name)) {
       console.warn('[Nacre] ' + wrapper.constructor.name + ' fired "' + type +
                    '" after its JS wrapper was collected; its listeners are gone ' +
                    'and this event was dropped.');
       return false;
     }
-    wrapper.dispatchEvent(new ctx.Event(type, { cancelable: false }));
+    let EventClass = ctx.Event;
+    if (typeof eventClass === 'string') {
+      const found = ctx.eventClasses.get(eventClass);
+      if (found !== undefined) {
+        EventClass = found;
+      } else {
+        console.warn('[Nacre] the native side fired "' + type + '" as ' + eventClass +
+                     ', which is not a known event class; dispatching a plain Event');
+      }
+    }
+    let init = {};
+    if (payload !== undefined && payload !== null) {
+      const field = payloadField.get(eventClass);
+      if (field !== undefined) {
+        init[field] = payload;
+      } else if (typeof payload === 'object' && Object.getPrototypeOf(payload) === Object.prototype) {
+        init = { ...payload };
+      }
+    }
+    const convert = eventFieldConverters.get(eventClass);
+    if (convert !== undefined) init = convert(init, wrapper);
+    init.cancelable = false;
+    wrapper.dispatchEvent(new EventClass(type, init));
+    // The WebSocket closed: the system no longer holds it, so let go here too. Done after the
+    // dispatch, since listeners still use it. A failed connection also ends up here: native always
+    // adds a close after error
+    if (type === 'close' && ctx.WebSocketClass !== undefined && wrapper instanceof ctx.WebSocketClass) {
+      disown(ctx.application, 'webSockets', wrapper);
+    }
     return false;
   });
 
@@ -216,8 +284,10 @@
     constructNative,
     defineNativeClass,
     describeValue,
+    disown,
     finalCheck,
     nativeCall,
+    nativeCallAsync,
     nativeCallObject,
     nativeClassNames,
     nativeClassObject,
@@ -231,5 +301,6 @@
     subscribeNative,
     toInteger,
     toText,
+    toTextOrNull,
   });
 })

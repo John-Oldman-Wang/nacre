@@ -26,8 +26,20 @@ internal class NativeBridge(
     private val settle: Settle,
     // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
     // the spot)
-    private val emit: (target: Any, type: String) -> Unit,
+    private val emitter: Emitter,
 ) {
+    // Where events go out. Implemented in NacreRuntime: posted to the next turn on the main thread,
+    // then handed to the engine
+    interface Emitter {
+        // Events without data (click, windowinsetschange)
+        fun plain(target: Any, type: String)
+        // Events carrying one JSON value. eventClass is the class JS uses to build the event
+        // (MessageEvent, CloseEvent...)
+        fun json(target: Any, type: String, json: String, eventClass: String)
+        // Events carrying one native object (a binary message received by a WebSocket is a Blob)
+        fun obj(target: Any, type: String, payload: Any, eventClass: String)
+    }
+
     // ---- Identity table ----
     //
     // Java objects have no fixed address, so the "pointer" handed to the engine is a number issued
@@ -76,6 +88,7 @@ internal class NativeBridge(
     // JS looks up the class by this name. From most specific to most general; the first match wins
     fun className(obj: Any): String = when (obj) {
         is NacreBlob -> "Blob"
+        is NacreWebSocket -> "WebSocket"
         is Activity -> "Activity"
         is TextView -> "TextView"
         is LinearLayout -> "LinearLayout"
@@ -90,6 +103,14 @@ internal class NativeBridge(
     // ---- Constructing objects ----
 
     fun construct(className: String, args: ByteArray, ptrs: LongArray): Long {
+        if (className == "WebSocket") {
+            // new WebSocket(url, { protocols, headers }). An invalid URL returns 0, and the JS side
+            // throws TypeError
+            val values = Packed.decode(args) as? List<*> ?: emptyList<Any?>()
+            val url = values.getOrNull(0) as? String ?: return 0L
+            return NacreWebSocket.open(url, values.getOrNull(1) as? Map<*, *>, webSocketEvents)
+                ?.let(::intern) ?: 0L
+        }
         val context = ptrs.getOrNull(0)?.let(::obj) as? Context
             ?: throw NacreTypeError("new $className: argument 1 must be a Context")
         val view: View = when (className) {
@@ -109,6 +130,10 @@ internal class NativeBridge(
         val target = obj(id)
         val json = when {
             target is TextView && name == "text" -> JSONObject.quote(target.text.toString())
+            target is NacreWebSocket && name == "readyState" -> target.readyState.toString()
+            target is NacreWebSocket && name == "url" -> JSONObject.quote(target.url)
+            target is NacreWebSocket && name == "protocol" -> JSONObject.quote(target.protocol)
+            target is NacreWebSocket && name == "maximumMessageSize" -> target.maximumMessageSize.toString()
             target is NacreBlob && name == "size" -> target.data.size.toString()
             target is NacreBlob && name == "type" -> JSONObject.quote(target.type)
             target is Activity && name == "windowInsets" ->
@@ -127,6 +152,10 @@ internal class NativeBridge(
         val target = obj(id)
         val value = Packed.decode(packed)
         when {
+            target is NacreWebSocket && name == "maximumMessageSize" -> {
+                target.maximumMessageSize = (value as? Double)?.toInt()
+                    ?: throw NacreTypeError("maximumMessageSize must be a number")
+            }
             target is TextView && name == "text" -> {
                 // JS has already converted it to a string per Web IDL; this side only validates
                 target.text = value as? String ?: throw NacreTypeError("text must be a string")
@@ -148,6 +177,11 @@ internal class NativeBridge(
         val target = obj(id)
         when {
             target is Activity && name == "setContentView" -> target.setContentView(viewArg(ptrs, name))
+            target is NacreWebSocket && name == "close" -> {
+                // JS has already converted code to an integer (or null) and reason to a string (or null)
+                val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
+                target.close((args.getOrNull(0) as? Double)?.toInt(), args.getOrNull(1) as? String)
+            }
             target is ViewGroup && name == "addView" -> target.addView(viewArg(ptrs, name))
             target is View && name == "setPadding" -> {
                 // JS has already converted them to four integers per Web IDL; this side only
@@ -184,6 +218,38 @@ internal class NativeBridge(
     private fun viewArg(ptrs: LongArray, where: String): View =
         ptrs.getOrNull(0)?.let(::obj) as? View
             ?: throw NacreTypeError("$where: argument 1 must be a View")
+
+    // ---- Async methods (returning a Promise) ----
+
+    // send and ping are both "send it and wait for a result", so they are Promises on the JS side
+    fun callAsync(id: Long, name: String, packed: ByteArray, ptrs: LongArray, callId: Int) {
+        val target = obj(id)
+        if (target is NacreWebSocket) {
+            when (name) {
+                "send" -> {
+                    val blob = ptrs.getOrNull(0)?.let(::obj) as? NacreBlob
+                    val text = (Packed.decode(packed) as? List<*>)?.getOrNull(0) as? String
+                    target.send(text, blob, settle, callId)
+                }
+                // OkHttp has no public API to "send a ping by hand and wait for the pong", only
+                // automatic periodic pings
+                "ping" -> settle.reject(callId, "NotSupportedError",
+                                        "ping: not supported on Android (OkHttp has no manual ping)")
+                else -> settle.reject(callId, "TypeError", "WebSocket has no method $name")
+            }
+            return
+        }
+        settle.reject(callId, "TypeError", "${target?.let(::className) ?: "object"} has no method $name")
+    }
+
+    // WebSocket events: always sent, regardless of whether anyone subscribed (same as iOS)
+    private val webSocketEvents = object : NacreWebSocket.Events {
+        override fun plain(socket: NacreWebSocket, type: String) = emitter.plain(socket, type)
+        override fun json(socket: NacreWebSocket, type: String, json: String, eventClass: String) =
+            emitter.json(socket, type, json, eventClass)
+        override fun blob(socket: NacreWebSocket, type: String, blob: NacreBlob, eventClass: String) =
+            emitter.obj(socket, type, blob, eventClass)
+    }
 
     // ---- Blob and fetch (core/builtin/parts/23-fetch.js) ----
 
@@ -249,7 +315,7 @@ internal class NativeBridge(
             // The callback receives the View itself, not an id: the JS wrapper may have been
             // collected long ago (when nothing references something on screen), so when a click
             // arrives the id is issued again and the wrapper rebuilt
-            view.setOnClickListener { emit(it, "click") }
+            view.setOnClickListener { emitter.plain(it, "click") }
         } else {
             view.setOnClickListener(null)
             // setOnClickListener also makes the view clickable; restore it when removing
@@ -274,7 +340,7 @@ internal class NativeBridge(
             decor.setOnApplyWindowInsetsListener { v, insets ->
                 if (insets != lastInsets) {
                     lastInsets = insets
-                    emit(activity, "windowinsetschange")
+                    emitter.plain(activity, "windowinsetschange")
                 }
                 v.onApplyWindowInsets(insets)
             }

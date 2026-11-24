@@ -23,9 +23,7 @@ package nacre.runtime
 
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.Dispatcher
 import okhttp3.Headers
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -36,22 +34,10 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 internal class FetchService(private val settle: Settle) {
 
-    // Timeouts match iOS's NSURLSession defaults: a request only times out after 60 seconds with no
-    // data going in or out, and the request as a whole has no time limit (the Web's fetch has no
-    // overall time limit either). OkHttp's default is 10 seconds each, which slightly slow services
-    // exceed
-    private val client: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(60, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(60, TimeUnit.SECONDS)
-            .dispatcher(Dispatcher().apply { maxRequestsPerHost = 64 })
-            .build()
-    }
+    private val client get() = Network.client
     private val work: ExecutorService = Executors.newCachedThreadPool { r ->
         Thread(r, "nacre.fetch.work").apply { isDaemon = true }
     }

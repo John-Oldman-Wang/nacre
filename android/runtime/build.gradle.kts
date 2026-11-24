@@ -44,11 +44,12 @@ android {
 // own src/main/builtin/parts/, merged into nacre/parts/ in the package; the runtime runs them in
 // file name order.
 //
-// Not yet wired up from core: 06-websocket (WebSocket is a native class), 26-intl and 27-intl-date
-// (they go through the channel for calling class methods).
+// Not yet wired up from core: 26-intl and 27-intl-date (they go through the channel for calling
+// class methods).
 val corePartsInUse = listOf(
     "05-dom-exception.js",
     "05-events.js",
+    "06-websocket.js",
     "22-url.js",
     "23-fetch.js",
     "24-timer.js",

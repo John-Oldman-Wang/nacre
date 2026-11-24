@@ -70,3 +70,27 @@ export function runCase(fn) {
     return '抛 ' + (e && e.name);
   }
 }
+
+// Runs through a custom event on an object using an event name it does not have: it can be
+// registered, a self-dispatched event is received, and after removal it is not.
+// Unknown event names on native objects are not rejected; they are treated as custom events, as
+// with EventTarget in browsers
+/**
+ * @param {EventTarget} target
+ * @param {string} name
+ * @returns {string} "收到一次" (received once) when everything is right
+ */
+export function customEventWorks(target, name) {
+  let got = 0;
+  const listener = () => { got++; };
+  const loose = /** @type {any} */ (target);
+  try {
+    loose.addEventListener(name, listener);
+    loose.dispatchEvent(new Event(name));
+    loose.removeEventListener(name, listener);
+    loose.dispatchEvent(new Event(name));
+  } catch (err) {
+    return '抛了：' + (err instanceof Error ? err.message : String(err));
+  }
+  return got === 1 ? '收到一次' : '收到 ' + got + ' 次';
+}
