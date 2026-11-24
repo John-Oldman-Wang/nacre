@@ -15,6 +15,11 @@ import java.util.IdentityHashMap
 // itself) JS gets an Error whose name is the exception's class name; see errorText
 internal class NacreTypeError(message: String) : RuntimeException(message)
 
+// The property write did not take effect, but it is not an error (an enum property got an unknown
+// value): JS does not throw, logs a warning, and the value stays the same. Only meaningful for
+// property writes; wrong method arguments throw NacreTypeError. For the wording see Enums.kt
+internal class NacreWarning(message: String) : RuntimeException(message)
+
 internal class NativeBridge(
     activity: Activity,
     // Settling async calls (fetch, reading a Blob)
@@ -140,10 +145,16 @@ internal class NativeBridge(
         return json.toByteArray(Charsets.UTF_8)
     }
 
-    fun writeProperty(id: Long, name: String, packed: ByteArray) {
+    // Returns an empty array when written; when the domain threw NacreWarning (value unchanged)
+    // returns that message's UTF-8 bytes, which the engine treats as a warning
+    fun writeProperty(id: Long, name: String, packed: ByteArray): ByteArray {
         val target = obj(id)
         val value = Packed.decode(packed)
-        if (target != null && domainsFor(target).any { it.write(target, name, value) }) return
+        try {
+            if (target != null && domainsFor(target).any { it.write(target, name, value) }) return ByteArray(0)
+        } catch (warning: NacreWarning) {
+            return (warning.message ?: "").toByteArray(Charsets.UTF_8)
+        }
         throw NacreTypeError("${describe(target)} has no writable property $name")
     }
 

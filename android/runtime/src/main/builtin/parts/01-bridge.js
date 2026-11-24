@@ -120,10 +120,13 @@
     requireNative(obj, name);
     return JSON.parse(native.getProp(obj[kHandle], name));
   }
-  // When the value can't be written, native throws itself
+  // When a write cannot go through, native throws itself. An enum property written with an
+  // unrecognized value: native does not throw, it hands back the message, the value is unchanged,
+  // and it is logged as a warning (same as iOS)
   function nativeSet(obj, name, value) {
     requireNative(obj, name);
-    native.setProp(obj[kHandle], name, value);
+    const warning = native.setProp(obj[kHandle], name, value);
+    if (warning !== undefined) console.warn('[Nacre] ' + warning + ', ignored');
   }
   function nativeCall(obj, name, args) {
     requireNative(obj, name);
