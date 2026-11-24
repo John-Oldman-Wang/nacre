@@ -1,18 +1,13 @@
-// The layer between native objects and the engine: the identity table, reading and writing
-// properties, calling methods, creating objects, subscribing to events. The engine calls in here
-// through JNI (NacreJni.cpp); everything runs on the main thread.
+// The layer between native objects and the engine: the identity table, plus asking each domain
+// (Domain.kt) in turn "is this yours". The engine calls in here through JNI (NacreJni.cpp);
+// everything is on the main thread.
 //
-// For now this is a small handwritten table with only the few classes and members the first
-// vertical slice uses. bindgen will generate it later.
+// This knows no specific class: each group of classes is handled in its own domain, registered in
+// Domains.kt. Only the few entry points the engine reserves (creating a Blob, reading a Blob,
+// fetch) are here; they are core conventions, not per class.
 package nacre.runtime
 
 import android.app.Activity
-import android.content.Context
-import android.view.View
-import android.view.ViewGroup
-import android.view.WindowInsets
-import android.widget.LinearLayout
-import android.widget.TextView
 import org.json.JSONObject
 import java.util.IdentityHashMap
 
@@ -21,7 +16,7 @@ import java.util.IdentityHashMap
 internal class NacreTypeError(message: String) : RuntimeException(message)
 
 internal class NativeBridge(
-    private val activity: Activity,
+    activity: Activity,
     // Settling async calls (fetch, reading a Blob)
     private val settle: Settle,
     // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
@@ -85,41 +80,54 @@ internal class NativeBridge(
 
     private fun obj(id: Long): Any? = objects[id]
 
-    // JS looks up the class by this name. From most specific to most general; the first match wins
-    fun className(obj: Any): String = when (obj) {
-        is NacreBlob -> "Blob"
-        is NacreWebSocket -> "WebSocket"
-        is Activity -> "Activity"
-        is TextView -> "TextView"
-        is LinearLayout -> "LinearLayout"
-        is ViewGroup -> "ViewGroup"
-        is View -> "View"
-        is Context -> "Context"
-        else -> "Object"
+    // ---- Domains ----
+
+    private val domains: List<Domain> = registeredDomains(DomainHost(activity, settle, emitter))
+
+    // "Java class -> JS class name" registered by all domains, sorted from deepest to shallowest in
+    // the inheritance hierarchy: an object uses the closest one
+    private class Entry(val type: Class<*>, val jsName: String, val domain: Domain, val depth: Int)
+    private val entries: List<Entry> = domains.flatMap { d ->
+        d.classes.map { (type, name) -> Entry(type, name, d, depthOf(type)) }
+    }.sortedByDescending { it.depth }
+
+    private fun depthOf(type: Class<*>): Int {
+        var depth = 0
+        var c: Class<*>? = type
+        while (c != null) { depth++; c = c.superclass }
+        return depth
     }
+
+    // JS looks up the class by this name: the closest class to this object across all domains
+    fun className(obj: Any): String = entries.firstOrNull { it.type.isInstance(obj) }?.jsName ?: "Object"
+
+    // The domains to ask: those that handle this object, the closest first (the domain of a
+    // subclass comes before that of its superclass, same as iOS)
+    private fun domainsFor(target: Any): List<Domain> {
+        val out = ArrayList<Domain>()
+        for (e in entries) if (e.type.isInstance(target) && e.domain !in out) out.add(e.domain)
+        return out
+    }
+
+    private fun describe(target: Any?) = target?.let(::className) ?: "object"
+    private fun argList(packed: ByteArray): List<*> = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
+    private fun objectsOf(ptrs: LongArray): List<Any?> = ptrs.map { if (it == 0L) null else obj(it) }
 
     fun classNameOf(id: Long): String = obj(id)?.let(::className) ?: ""
 
     // ---- Constructing objects ----
 
+    // Returns the id; returns 0 when it cannot be created (JS throws TypeError), or the domain
+    // throws NacreTypeError
     fun construct(className: String, args: ByteArray, ptrs: LongArray): Long {
-        if (className == "WebSocket") {
-            // new WebSocket(url, { protocols, headers }). An invalid URL returns 0, and the JS side
-            // throws TypeError
-            val values = Packed.decode(args) as? List<*> ?: emptyList<Any?>()
-            val url = values.getOrNull(0) as? String ?: return 0L
-            return NacreWebSocket.open(url, values.getOrNull(1) as? Map<*, *>, webSocketEvents)
-                ?.let(::intern) ?: 0L
+        val values = argList(args)
+        val objs = objectsOf(ptrs)
+        for (d in domains) {
+            if (className !in d.classes.values) continue
+            val made = d.construct(className, values, objs) ?: return 0L
+            return intern(made)
         }
-        val context = ptrs.getOrNull(0)?.let(::obj) as? Context
-            ?: throw NacreTypeError("new $className: argument 1 must be a Context")
-        val view: View = when (className) {
-            "View" -> View(context)
-            "LinearLayout" -> LinearLayout(context)
-            "TextView" -> TextView(context)
-            else -> throw NacreTypeError("Illegal constructor: $className cannot be constructed")
-        }
-        return intern(view)
+        throw NacreTypeError("Illegal constructor: $className cannot be constructed")
     }
 
     // ---- Properties ----
@@ -128,140 +136,79 @@ internal class NativeBridge(
     // "modified UTF-8")
     fun readProperty(id: Long, name: String): ByteArray {
         val target = obj(id)
-        val json = when {
-            target is TextView && name == "text" -> JSONObject.quote(target.text.toString())
-            target is NacreWebSocket && name == "readyState" -> target.readyState.toString()
-            target is NacreWebSocket && name == "url" -> JSONObject.quote(target.url)
-            target is NacreWebSocket && name == "protocol" -> JSONObject.quote(target.protocol)
-            target is NacreWebSocket && name == "maximumMessageSize" -> target.maximumMessageSize.toString()
-            target is NacreBlob && name == "size" -> target.data.size.toString()
-            target is NacreBlob && name == "type" -> JSONObject.quote(target.type)
-            target is Activity && name == "windowInsets" ->
-                target.window.decorView.rootWindowInsets?.let(::insetsJson) ?: "null"
-            target is ViewGroup && name == "childCount" -> target.childCount.toString()
-            target is View && name == "paddingLeft" -> target.paddingLeft.toString()
-            target is View && name == "paddingTop" -> target.paddingTop.toString()
-            target is View && name == "paddingRight" -> target.paddingRight.toString()
-            target is View && name == "paddingBottom" -> target.paddingBottom.toString()
-            else -> "null"
-        }
+        val json = target?.let { t -> domainsFor(t).firstNotNullOfOrNull { it.read(t, name) } } ?: "null"
         return json.toByteArray(Charsets.UTF_8)
     }
 
     fun writeProperty(id: Long, name: String, packed: ByteArray) {
         val target = obj(id)
         val value = Packed.decode(packed)
-        when {
-            target is NacreWebSocket && name == "maximumMessageSize" -> {
-                target.maximumMessageSize = (value as? Double)?.toInt()
-                    ?: throw NacreTypeError("maximumMessageSize must be a number")
-            }
-            target is TextView && name == "text" -> {
-                // JS has already converted it to a string per Web IDL; this side only validates
-                target.text = value as? String ?: throw NacreTypeError("text must be a string")
-            }
-            else -> throw NacreTypeError(
-                "${target?.let(::className) ?: "object"} has no writable property $name")
-        }
+        if (target != null && domainsFor(target).any { it.write(target, name, value) }) return
+        throw NacreTypeError("${describe(target)} has no writable property $name")
     }
 
-    // Class-level object property: no instance, located by name. For now only application.activity
-    fun readClassObjectProperty(className: String, name: String): Long = when {
-        className == "@application" && name == "activity" -> intern(activity)
-        else -> 0L
+    // Class-level object property (application.activity). Returns 0 when there is none
+    fun readClassObjectProperty(className: String, name: String): Long {
+        for (d in domains) {
+            val found = d.classObject(className, name)
+            if (found !== Domain.NOT_MINE) return found?.let(::intern) ?: 0L
+        }
+        return 0L
     }
 
     // ---- Methods ----
 
     fun callMethod(id: Long, name: String, packed: ByteArray, ptrs: LongArray): ByteArray {
         val target = obj(id)
-        when {
-            target is Activity && name == "setContentView" -> target.setContentView(viewArg(ptrs, name))
-            target is NacreWebSocket && name == "close" -> {
-                // JS has already converted code to an integer (or null) and reason to a string (or null)
-                val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
-                target.close((args.getOrNull(0) as? Double)?.toInt(), args.getOrNull(1) as? String)
-            }
-            target is ViewGroup && name == "addView" -> target.addView(viewArg(ptrs, name))
-            target is View && name == "setPadding" -> {
-                // JS has already converted them to four integers per Web IDL; this side only
-                // validates
-                val args = Packed.decode(packed) as? List<*>
-                val ints = args?.map { (it as? Double)?.toInt() }
-                if (ints == null || ints.size != 4 || ints.any { it == null }) {
-                    throw NacreTypeError("setPadding: expected 4 numbers")
-                }
-                target.setPadding(ints[0]!!, ints[1]!!, ints[2]!!, ints[3]!!)
-            }
-            else -> throw NacreTypeError(
-                "${target?.let(::className) ?: "object"} has no method $name")
-        }
-        return NULL_JSON
+        val args = argList(packed)
+        val objs = objectsOf(ptrs)
+        val json = target?.let { t -> domainsFor(t).firstNotNullOfOrNull { it.call(t, name, args, objs) } }
+            ?: throw NacreTypeError("${describe(target)} has no method $name")
+        return json.toByteArray(Charsets.UTF_8)
     }
 
     // Methods that return a native object. null returns 0
     fun callObjectMethod(id: Long, name: String, packed: ByteArray, ptrs: LongArray): Long {
         val target = obj(id)
-        val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
-        return when {
-            target is ViewGroup && name == "getChildAt" -> {
-                // JS has already converted it to an integer per Web IDL; this side only validates
-                val index = (args.getOrNull(0) as? Double)?.toInt()
-                    ?: throw NacreTypeError("getChildAt: index must be a number")
-                target.getChildAt(index)?.let(::intern) ?: 0L
+        val args = argList(packed)
+        val objs = objectsOf(ptrs)
+        if (target != null) {
+            for (d in domainsFor(target)) {
+                val result = d.callObject(target, name, args, objs)
+                if (result !== Domain.NOT_MINE) return result?.let(::intern) ?: 0L
             }
-            else -> throw NacreTypeError(
-                "${target?.let(::className) ?: "object"} has no method $name")
         }
+        throw NacreTypeError("${describe(target)} has no method $name")
     }
 
-    private fun viewArg(ptrs: LongArray, where: String): View =
-        ptrs.getOrNull(0)?.let(::obj) as? View
-            ?: throw NacreTypeError("$where: argument 1 must be a View")
-
-    // ---- Class methods (no instance; located by class name) ----
-
-    // Class methods whose return value is not a native object. For now only the Intl group (the
-    // class name NacreIntl is just an address on the bridge)
+    // Class methods whose return value is not a native object (the Intl group)
     fun callClassMethod(className: String, name: String, packed: ByteArray, ptrs: LongArray): ByteArray {
-        if (className != "NacreIntl") throw NacreTypeError("$className has no class method $name")
-        val args = Packed.decode(packed) as? List<*> ?: emptyList<Any?>()
-        return NacreIntl.call(name, args).toByteArray(Charsets.UTF_8)
+        val args = argList(packed)
+        val objs = objectsOf(ptrs)
+        val json = domains.firstNotNullOfOrNull { it.classCall(className, name, args, objs) }
+            ?: throw NacreTypeError("$className has no class method $name")
+        return json.toByteArray(Charsets.UTF_8)
     }
 
-    // ---- Async methods (returning a Promise) ----
-
-    // send and ping are both "send it and wait for a result", so they are Promises on the JS side
+    // Methods that return a Promise. The domain settles the result with settle
     fun callAsync(id: Long, name: String, packed: ByteArray, ptrs: LongArray, callId: Int) {
         val target = obj(id)
-        if (target is NacreWebSocket) {
-            when (name) {
-                "send" -> {
-                    val blob = ptrs.getOrNull(0)?.let(::obj) as? NacreBlob
-                    val text = (Packed.decode(packed) as? List<*>)?.getOrNull(0) as? String
-                    target.send(text, blob, settle, callId)
-                }
-                // OkHttp has no public API to "send a ping by hand and wait for the pong", only
-                // automatic periodic pings
-                "ping" -> settle.reject(callId, "NotSupportedError",
-                                        "ping: not supported on Android (OkHttp has no manual ping)")
-                else -> settle.reject(callId, "TypeError", "WebSocket has no method $name")
-            }
-            return
-        }
-        settle.reject(callId, "TypeError", "${target?.let(::className) ?: "object"} has no method $name")
+        val args = argList(packed)
+        val objs = objectsOf(ptrs)
+        if (target != null && domainsFor(target).any { it.callAsync(target, name, args, objs, callId) }) return
+        settle.reject(callId, "TypeError", "${describe(target)} has no method $name")
     }
 
-    // WebSocket events: always sent, regardless of whether anyone subscribed (same as iOS)
-    private val webSocketEvents = object : NacreWebSocket.Events {
-        override fun plain(socket: NacreWebSocket, type: String) = emitter.plain(socket, type)
-        override fun json(socket: NacreWebSocket, type: String, json: String, eventClass: String) =
-            emitter.json(socket, type, json, eventClass)
-        override fun blob(socket: NacreWebSocket, type: String, blob: NacreBlob, eventClass: String) =
-            emitter.obj(socket, type, blob, eventClass)
+    // ---- Events ----
+
+    // The listeners for an event type went from none to some or from some to none. If no domain
+    // handles it, it is JS's own custom event and nothing is done
+    fun setEventSubscription(id: Long, type: String, on: Boolean) {
+        val target = obj(id) ?: return
+        for (d in domainsFor(target)) if (d.subscribe(target, type, on)) return
     }
 
-    // ---- Blob and fetch (core/builtin/parts/23-fetch.js) ----
+    // ---- Blob and fetch (the dedicated entry points of core/builtin/parts/23-fetch.js) ----
 
     private val fetch = FetchService(settle)
 
@@ -305,77 +252,7 @@ internal class NativeBridge(
     fun close() {
         fetch.close()
         readWork.shutdownNow()
-    }
-
-    // ---- Events ----
-
-    // The listeners for an event type went from none to some or from some to none. A callback is
-    // only installed for types native actually dispatches; an unknown name is JS's own custom event
-    // and nothing is done
-    fun setEventSubscription(id: Long, type: String, on: Boolean) {
-        val target = obj(id)
-        if (target is Activity && type == "windowinsetschange") {
-            subscribeWindowInsets(target, on)
-            return
-        }
-        val view = target as? View ?: return
-        if (type != "click") return
-        if (on) {
-            clickableBefore[view] = view.isClickable
-            // The callback receives the View itself, not an id: the JS wrapper may have been
-            // collected long ago (when nothing references something on screen), so when a click
-            // arrives the id is issued again and the wrapper rebuilt
-            view.setOnClickListener { emitter.plain(it, "click") }
-        } else {
-            view.setOnClickListener(null)
-            // setOnClickListener also makes the view clickable; restore it when removing
-            clickableBefore.remove(view)?.let { view.isClickable = it }
-        }
-    }
-
-    private val clickableBefore = IdentityHashMap<View, Boolean>()
-
-    // ---- Window insets (safe area) ----
-
-    // Every time the system dispatches window insets it goes through the activity's outermost view
-    // first. The event is only sent when the value changed (the system dispatches the same value
-    // several times); the dispatch itself is handed to its default handling unchanged, with no
-    // layout decisions made for JS
-    private var lastInsets: WindowInsets? = null
-
-    private fun subscribeWindowInsets(activity: Activity, on: Boolean) {
-        val decor = activity.window.decorView
-        if (on) {
-            lastInsets = null
-            decor.setOnApplyWindowInsetsListener { v, insets ->
-                if (insets != lastInsets) {
-                    lastInsets = insets
-                    emitter.plain(activity, "windowinsetschange")
-                }
-                v.onApplyWindowInsets(insets)
-            }
-        } else {
-            decor.setOnApplyWindowInsetsListener(null)
-            lastInsets = null
-        }
-    }
-
-    // Each kind of inset is named after WindowInsets.Type; each is [left, top, right, bottom], in
-    // pixels
-    private fun insetsJson(insets: WindowInsets): String {
-        val types = linkedMapOf(
-            "systemBars" to WindowInsets.Type.systemBars(),
-            "statusBars" to WindowInsets.Type.statusBars(),
-            "navigationBars" to WindowInsets.Type.navigationBars(),
-            "displayCutout" to WindowInsets.Type.displayCutout(),
-            "ime" to WindowInsets.Type.ime(),
-            "systemGestures" to WindowInsets.Type.systemGestures(),
-            "tappableElement" to WindowInsets.Type.tappableElement(),
-        )
-        return types.entries.joinToString(",", "{", "}") { (name, type) ->
-            val i = insets.getInsets(type)
-            "\"$name\":[${i.left},${i.top},${i.right},${i.bottom}]"
-        }
+        for (d in domains) d.close()
     }
 
     // Writes an exception as the message the engine understands: argument errors are a plain
@@ -388,9 +265,5 @@ internal class NativeBridge(
             "\u0001${error.javaClass.simpleName}\u0001${error.message ?: ""}"
         }
         return text.toByteArray(Charsets.UTF_8)
-    }
-
-    companion object {
-        private val NULL_JSON = "null".toByteArray(Charsets.UTF_8)
     }
 }

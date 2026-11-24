@@ -29,6 +29,23 @@ if [ "$("$ADB" devices | awk 'NR>1 && $2=="device"' | wc -l | tr -d ' ')" = 0 ];
   exit 1
 fi
 
+# There is only one phone: several acceptance runs at the same time would fight over it. A lock
+# queues them (mkdir is atomic; macOS has no flock). The lock records the process ID that holds it;
+# if that process is gone, the lock is treated as stale and removed
+LOCK_DIR="${TMPDIR:-/tmp}/nacre-android-device.lock"
+while ! mkdir "$LOCK_DIR" 2>/dev/null; do
+  owner="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
+    rm -rf "$LOCK_DIR"
+    continue
+  fi
+  echo "== The phone is in use by another acceptance run (process ${owner:-?}), waiting for it to finish..."
+  sleep 10
+done
+echo $$ > "$LOCK_DIR/pid"
+release_lock() { rm -rf "$LOCK_DIR"; }
+trap release_lock EXIT
+
 bash "$ROOT/scripts/fetch-v8.sh"
 bash "$ROOT/scripts/fetch-ada.sh"
 
@@ -69,7 +86,7 @@ echo "== Launching"
 "$ADB" shell am start -W -n "$PACKAGE/$ACTIVITY" >/dev/null
 
 LOG_FILE="$(mktemp)"
-trap 'rm -f "$LOG_FILE"; cleanup_server' EXIT
+trap 'rm -f "$LOG_FILE"; cleanup_server; release_lock' EXIT
 
 # Only this tag's content, with prefixes like "I/Nacre( pid): " removed; what is left is exactly
 # what console printed

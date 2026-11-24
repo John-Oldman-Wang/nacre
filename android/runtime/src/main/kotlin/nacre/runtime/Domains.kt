@@ -1,0 +1,12 @@
+// The registry: every domain. Binding a group of classes adds one line here; no other shared file
+// needs to be touched. The order does not matter: which domain an object is asked of, and which JS
+// class name it gets, follow the class inheritance hierarchy, not this order.
+package nacre.runtime
+
+internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
+    ViewDomain(host),
+    WindowInsetsDomain(host),
+    BlobDomain(host),
+    WebSocketDomain(host),
+    IntlDomain(host),
+)
