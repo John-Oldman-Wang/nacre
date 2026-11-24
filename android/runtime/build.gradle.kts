@@ -79,4 +79,10 @@ tasks.named("preBuild") { dependsOn(copyBuiltinParts) }
 dependencies {
     // Networking layer for fetch and WebSocket
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    // ConstraintLayout. Its pom brings in appcompat, but ConstraintLayout itself uses none of its
+    // classes (checked in the 2.2.2 bytecode), so it is excluded to keep AppCompat's styles and
+    // resources out of the app
+    implementation("androidx.constraintlayout:constraintlayout:2.2.2") {
+        exclude(group = "androidx.appcompat")
+    }
 }
