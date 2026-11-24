@@ -137,10 +137,58 @@ for node in root.iter("node"):
   done
 }
 
+# JS logs "[acceptance] swipe <dx> <dy> <text on the view>" to request a finger swipe: find the view
+# showing that text, and swipe from the center of its visible part to the point offset by (dx, dy)
+# pixels, over 300 ms. Each request is swiped only once. The view is found the same way as for taps
+# (uiautomator dump; if not found, try again after a second, up to 5 times)
+SWIPED=0
+swipe_requests() {
+  local requests count line dx dy text
+  requests="$(grep '^\[acceptance\] swipe ' "$LOG_FILE" | sed 's/^\[acceptance\] swipe //' || true)"
+  count="$(printf '%s' "$requests" | grep -c . || true)"
+  while [ "$SWIPED" -lt "$count" ]; do
+    SWIPED=$((SWIPED + 1))
+    line="$(printf '%s\n' "$requests" | sed -n "${SWIPED}p")"
+    dx="$(printf '%s' "$line" | awk '{print $1}')"
+    dy="$(printf '%s' "$line" | awk '{print $2}')"
+    text="$(printf '%s' "$line" | cut -d' ' -f3-)"
+    local point="" attempt
+    for attempt in 1 2 3 4 5; do
+      "$ADB" shell rm -f /sdcard/nacre-ui.xml
+      "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+      point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1]
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+for node in root.iter("node"):
+    if node.get("text") == want:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$text")"
+      [ -n "$point" ] && break
+      sleep 1
+    done
+    if [ -z "$point" ]; then
+      echo "  (no view showing \"$text\" found on screen, not swiped)"
+      continue
+    fi
+    local x y
+    x="${point% *}"
+    y="${point#* }"
+    echo "  swipe \"$text\": $x $y → $((x + dx)) $((y + dy))"
+    "$ADB" shell input swipe "$x" "$y" "$((x + dx))" "$((y + dy))" 300
+  done
+}
+
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do
   read_log
   tap_requests
+  swipe_requests
   if grep -q '^\[acceptance\] done ' "$LOG_FILE"; then STATUS="done"; break; fi
   if [ -z "$("$ADB" shell pidof "$PACKAGE" | tr -d '\r')" ]; then
     sleep 1; read_log
