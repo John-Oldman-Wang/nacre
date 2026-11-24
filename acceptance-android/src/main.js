@@ -38,6 +38,7 @@ import { stepAppearance } from './steps/appearance.js';
 import { stepLayout } from './steps/layout.js';
 import { stepScroll } from './steps/scroll.js';
 import { stepAnimation } from './steps/animation.js';
+import { stepText } from './steps/text.js';
 
 /**
  * Context shared by the steps. This batch only needs the assertion.
@@ -130,6 +131,12 @@ const sliceDone = (async () => {
     await stepAnimation(ctx);
   } catch (err) {
     console.log('  ✗ 步骤 stepAnimation 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+  try {
+    await stepText(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepText 中途抛了，它后面的断言没跑: ' +
                 (err instanceof Error ? err.message : String(err)));
   }
 })();

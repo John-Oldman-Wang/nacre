@@ -151,6 +151,12 @@
     const { values, handles } = splitArgs(args);
     return JSON.parse(native.classCallValue(className, name, values, handles));
   }
+  // Class methods that return a native object (Typeface.create). null stays null
+  function nativeClassCallObject(className, name, args) {
+    const { values, handles } = splitArgs(args);
+    const result = native.classCall(className, name, values, handles);
+    return result === undefined ? null : result;
+  }
   // Class-level object properties: no instance, located by class name
   function nativeClassObject(className, name) {
     const result = native.classObjProp(className, name);
@@ -299,6 +305,7 @@
     nativeCallAsync,
     nativeCallObject,
     nativeClassNames,
+    nativeClassCallObject,
     nativeClassCallValue,
     nativeClassObject,
     nativeGet,

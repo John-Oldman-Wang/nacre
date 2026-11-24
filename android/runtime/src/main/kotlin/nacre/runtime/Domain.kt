@@ -69,6 +69,10 @@ internal abstract class Domain(protected val host: DomainHost) {
     // null when it is not this group's
     open fun classCall(className: String, name: String, args: List<*>, objects: List<Any?>): String? = null
 
+    // Class-level method (that returns a native object, possibly null). Returns NOT_MINE when it is
+    // not this group's
+    open fun classCallObject(className: String, name: String, args: List<*>, objects: List<Any?>): Any? = NOT_MINE
+
     // When the runtime shuts down
     open fun close() {}
 

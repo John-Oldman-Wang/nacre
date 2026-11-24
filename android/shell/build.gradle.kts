@@ -63,4 +63,19 @@ val copyMainJs by tasks.registering(Copy::class) {
     inputs.property("mainJsPath", mainJs.map { it.absolutePath })
 }
 
-tasks.named("preBuild") { dependsOn(copyMainJs) }
+// The project's assets/ (fonts, images and so on). Placed in app/ under assets in the package, so
+// they do not collide with main.js and nacre/; the runtime looks for them here
+// (Typeface.createFromAsset paths are relative to it).
+// For the acceptance tests, scripts/run-device.sh passes it in with -PnacreAssets=<directory>; if
+// it is not given, nothing is copied
+val projectAssets = providers.gradleProperty("nacreAssets").map { file(it) }
+
+val copyProjectAssets by tasks.registering(Sync::class) {
+    if (projectAssets.isPresent) from(projectAssets)
+    into(layout.buildDirectory.dir("generated/nacre-project-assets/app"))
+}
+
+android.sourceSets.getByName("main").assets.directories +=
+    layout.buildDirectory.dir("generated/nacre-project-assets").get().asFile.path
+
+tasks.named("preBuild") { dependsOn(copyMainJs, copyProjectAssets) }

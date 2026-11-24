@@ -201,6 +201,17 @@ internal class NativeBridge(
         return json.toByteArray(Charsets.UTF_8)
     }
 
+    // Class methods that return a native object (Typeface.create). null returns 0
+    fun callClassObjectMethod(className: String, name: String, packed: ByteArray, ptrs: LongArray): Long {
+        val args = argList(packed)
+        val objs = objectsOf(ptrs)
+        for (d in domains) {
+            val result = d.classCallObject(className, name, args, objs)
+            if (result !== Domain.NOT_MINE) return result?.let(::intern) ?: 0L
+        }
+        throw NacreTypeError("$className has no class method $name")
+    }
+
     // Methods that return a Promise. The domain settles the result with settle
     fun callAsync(id: Long, name: String, packed: ByteArray, ptrs: LongArray, callId: Int) {
         val target = obj(id)

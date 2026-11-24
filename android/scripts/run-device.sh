@@ -54,7 +54,8 @@ echo "== Bundling the acceptance suite"
 BUNDLE="$REPO/acceptance-android/build/main.js"
 
 echo "== Building ($VARIANT)"
-( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" "-PnacreMainJs=$BUNDLE" )
+( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" "-PnacreMainJs=$BUNDLE" \
+    "-PnacreAssets=$REPO/acceptance-android/assets" )
 APK="$(ls "$ROOT"/shell/build/outputs/apk/"$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"/*.apk | head -1)"
 
 echo "== Installing $(basename "$APK")"
