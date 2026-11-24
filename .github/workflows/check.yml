@@ -1,8 +1,9 @@
-# Checks run on every PR. Three jobs:
+# Checks run on every PR. Four jobs:
 #   static  Everything that needs no compiling: type checks, the test suites, doc links. Runs
 #           on Linux: Mac runners are often unavailable (on the first PR both jobs were
 #           canceled because no machine could be assigned), and this job should not wait on them
 #   docs    Builds the docs site, without deploying. Also on Linux
+#   android Builds the Android runtime and host shell without running them. Also on Linux
 #   build   Three-way check; builds the runtime and capability packages from source with
 #           Xcode 26, then rehearses the user's workflow. Mac only
 #
@@ -78,6 +79,57 @@ jobs:
         run: |
           npm ci
           npm run build
+
+  # Builds the Android runtime and the development host shell (Debug and Release); the shell
+  # contains the main.js bundled from the acceptance suite. Build only, no run: acceptance tests
+  # need a connected phone and run locally. Versions follow the build files under android/:
+  # compileSdk 37, NDK r29 (the prebuilt V8 library was built with r29; with a different major
+  # version the libc++ ABI does not match), CMake 4.1.2. The Gradle plugin installs build-tools
+  # itself
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Verifies that the gradle-wrapper.jar in the repository is the one Gradle officially
+      # publishes
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/wrapper/gradle-wrapper.properties
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-37.0' 'ndk;29.0.14206865' 'cmake;4.1.2' > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: android/Vendor/.v8-cache
+          key: android-v8-${{ hashFiles('android/scripts/fetch-v8.sh') }}
+      - name: Fetch V8 and ada
+        run: |
+          bash android/scripts/fetch-v8.sh
+          bash android/scripts/fetch-ada.sh
+      - name: Bundle the acceptance suite
+        working-directory: acceptance-android
+        run: |
+          npm ci
+          npm run build
+      - name: Build the shell (Debug and Release)
+        working-directory: android
+        run: ./gradlew --no-daemon :shell:assembleDebug :shell:assembleRelease "-PnacreMainJs=$GITHUB_WORKSPACE/acceptance-android/build/main.js"
+      - name: What was built
+        if: always()
+        run: |
+          built="$(for f in android/shell/build/outputs/apk/*/*.apk; do [ -f "$f" ] && echo "$(basename "$f") $(du -h "$f" | cut -f1)"; done | tr '\n' ';')"
+          echo "::notice::APKs built: ${built:-none}"
 
   build:
     runs-on: macos-26
