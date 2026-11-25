@@ -39,6 +39,7 @@ import { stepLayout } from './steps/layout.js';
 import { stepScroll } from './steps/scroll.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepText } from './steps/text.js';
+import { stepApp, watchApp } from './steps/app.js';
 
 /**
  * Context shared by the steps. This batch only needs the assertion.
@@ -79,6 +80,13 @@ run('stepPerformance', () => stepPerformance(ctx));
 // WebSocket's asynchronous parts each wait on their own (as on iOS, they do not report "done"), at
 // most 10 seconds each; the "no new assertion for 5 seconds" before the end marker covers them
 run('stepWebSocket', () => stepWebSocket(ctx));
+
+// App layer: the start and resume at launch must be subscribed at the moment of onCreate
+try {
+  watchApp();
+} catch (err) {
+  console.log('  ✗ watchApp 中途抛了: ' + (err instanceof Error ? err.message : String(err)));
+}
 
 // The safe area must be subscribed at the moment of onCreate (to catch the first dispatch when the
 // window is attached), so it goes first
@@ -174,4 +182,13 @@ const tick = () => {
   if (calm < 5) { setTimeout(tick, 1000); return; }
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
-Promise.allSettled([sliceDone, networkDone]).then(() => { setTimeout(tick, 1000); });
+// The App layer leaves the App once (opens a browser), so it runs after the tap and network steps
+// have finished
+Promise.allSettled([sliceDone, networkDone]).then(async () => {
+  try {
+    await stepApp(ctx);
+  } catch (err) {
+    console.log('  ✗ 步骤 stepApp 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+}).then(() => { setTimeout(tick, 1000); });

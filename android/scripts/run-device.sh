@@ -184,12 +184,86 @@ for node in root.iter("node"):
     "$ADB" shell input swipe "$x" "$y" "$((x + dx))" "$((y + dy))" 300
   done
 }
+# JS logs "[acceptance] <command> <arguments>" to request something the App cannot do by itself;
+# each is done once, in the order printed:
+#   key back                presses the back key
+#   backswipe commit|cancel  swipes in from the left edge: release after swiping across, or swipe
+#                            back to the edge and then release
+#   relaunch                brings the App back to the foreground with am start
+#   open <url>              opens the App with a URL (ACTION_VIEW)
+#   trim-memory <level>     sends one memory warning (level names as in am send-trim-memory)
+#   night yes|no            switches dark mode. Changes the phone's settings; restored when the
+#                           script exits
+ACTED=0
+NIGHT_BEFORE=""
+restore_night() {
+  [ -n "$NIGHT_BEFORE" ] && "$ADB" shell cmd uimode night "$NIGHT_BEFORE" >/dev/null 2>&1 || true
+}
+# Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
+# but the system still recognizes it
+back_swipe() {
+  local size w h y
+  size="$("$ADB" shell wm size | tr -d '\r' | awk -F': ' '/size/ { s = $2 } END { print s }')"
+  w="${size%x*}"; h="${size#*x}"; y=$((h / 2))
+  local steps="input motionevent DOWN 2 $y; input motionevent MOVE $((w / 10)) $y;"
+  steps="$steps input motionevent MOVE $((w / 4)) $y; input motionevent MOVE $((w / 2)) $y;"
+  if [ "$1" = "cancel" ]; then
+    # The system only treats it as "cancel" when it slides back to the edge slowly, step by step,
+    # and pauses at the edge before releasing; jumping back to the edge in one go and releasing is
+    # still taken as back (measured, Pixel 6, Android 17)
+    local x
+    for x in $((w * 2 / 5)) $((w * 3 / 10)) $((w / 5)) $((w / 10)) $((w / 36)) 5 2 2; do
+      steps="$steps input motionevent MOVE $x $y;"
+    done
+    steps="$steps input motionevent UP 2 $y"
+  else
+    steps="$steps input motionevent MOVE $((w * 2 / 3)) $y; input motionevent UP $((w * 2 / 3)) $y"
+  fi
+  "$ADB" shell "$steps"
+}
+action_requests() {
+  local requests count line cmd arg
+  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night)( |$)' "$LOG_FILE" |
+              sed 's/^\[acceptance\] //' || true)"
+  count="$(printf '%s' "$requests" | grep -c . || true)"
+  while [ "$ACTED" -lt "$count" ]; do
+    ACTED=$((ACTED + 1))
+    line="$(printf '%s\n' "$requests" | sed -n "${ACTED}p")"
+    cmd="${line%% *}"
+    arg=""
+    [ "$cmd" != "$line" ] && arg="${line#* }"
+    # The argument is spliced into a shell command on the phone, so only characters common in URLs
+    # are allowed
+    if [ -n "$arg" ] && ! printf '%s\n' "$arg" | grep -Eq '^[A-Za-z0-9:/?&=._%-]+$'; then
+      echo "  (\"$line\" has unrecognized characters in its argument, not done)"
+      continue
+    fi
+    # If a command on the phone fails (for example the system does not allow sending this level of
+    # memory warning), it is only printed and does not make the whole script exit: JS will not get
+    # the event, and that assertion will fail
+    case "$cmd" in
+      key) "$ADB" shell input keyevent "KEYCODE_$(printf '%s' "$arg" | tr '[:lower:]' '[:upper:]')" ;;
+      backswipe) back_swipe "$arg" ;;
+      relaunch) "$ADB" shell am start -n "$PACKAGE/$ACTIVITY" >/dev/null ;;
+      open) "$ADB" shell "am start -n $PACKAGE/$ACTIVITY -a android.intent.action.VIEW -d '$arg'" >/dev/null ;;
+      trim-memory) "$ADB" shell am send-trim-memory "$PACKAGE" "$arg" ;;
+      night)
+        if [ -z "$NIGHT_BEFORE" ]; then
+          NIGHT_BEFORE="$("$ADB" shell cmd uimode night | tr -d '\r' | awk -F': ' '{ print $2 }')"
+        fi
+        "$ADB" shell cmd uimode night "$arg" >/dev/null ;;
+    esac || echo "  (\"$line\" failed on the phone)"
+    echo "  $(date +%T) did \"$line\""
+  done
+}
+trap 'rm -f "$LOG_FILE"; restore_night; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do
   read_log
   tap_requests
   swipe_requests
+  action_requests
   if grep -q '^\[acceptance\] done ' "$LOG_FILE"; then STATUS="done"; break; fi
   if [ -z "$("$ADB" shell pidof "$PACKAGE" | tr -d '\r')" ]; then
     sleep 1; read_log

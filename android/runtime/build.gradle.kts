@@ -85,4 +85,7 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.2") {
         exclude(group = "androidx.appcompat")
     }
+    // App layer: lifecycle, back, configuration changes, new intents and memory warnings all come
+    // from ComponentActivity (AppDomain.kt). Same version as the host shell's
+    implementation("androidx.activity:activity:1.12.4")
 }
