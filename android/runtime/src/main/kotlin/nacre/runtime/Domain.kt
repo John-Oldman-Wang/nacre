@@ -8,12 +8,14 @@
 // "not mine" (null / false / NOT_MINE), and NativeBridge asks the next one.
 package nacre.runtime
 
-import android.app.Activity
+import android.app.Application
 
 // What the runtime provides to domains
 internal class DomainHost(
-    // The app's one and only activity
-    val activity: Activity,
+    // The App itself (the process-level context: assets, resources, contentResolver, package info).
+    // The runtime lives and dies with the App; activities come and go and there may be several at
+    // once: for activity-level things use the member's own object (target)
+    val app: Application,
     // Settling async calls (callable from any thread; the implementation moves it to the main
     // thread)
     val settle: Settle,
@@ -30,6 +32,11 @@ internal abstract class Domain(protected val host: DomainHost) {
     // The JS class name is the name registered by defineNativeClass on the JS side; the two must
     // match
     abstract val classes: Map<Class<*>, String>
+
+    // Enum tables to hand to JS: table name -> table. JS fetches the names once at startup, and
+    // misspelled names are caught on the spot in JS (see enumProperty in 01-bridge.js). Table names
+    // must be unique across all domains
+    open val enums: Map<String, EnumTable<*>> = emptyMap()
 
     // new on a JS class (className is the JS class name; only asked when it is a name in this
     // group's classes). objects are the native objects among the arguments, aligned with args by

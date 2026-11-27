@@ -483,8 +483,9 @@ Java_nacre_runtime_NacreRuntime_nativeRunIdleTasks(JNIEnv*, jclass, jlong handle
   FromHandle(handle)->engine->RunIdleTasks(seconds);
 }
 
-// A system callback has come in (Kotlin has already deferred it to the next turn); dispatch it to
-// this object's JS wrapper
+// A system callback came in; dispatch it to this object's JS wrapper. Most are called by Kotlin on
+// the next turn; activity configuration changes (density, system font size) are called
+// synchronously, because the runtime has to reset view lengths before the next layout
 extern "C" JNIEXPORT void JNICALL
 Java_nacre_runtime_NacreRuntime_nativeEmitObjectEvent(JNIEnv* env, jclass, jlong handle, jlong id,
                                                       jstring class_name, jstring type) {
@@ -519,6 +520,20 @@ Java_nacre_runtime_NacreRuntime_nativeEmitObjectEventWith(JNIEnv* env, jclass, j
                                        FromAsciiString(env, type),
                                        {PtrOf(payload_id), FromAsciiString(env, payload_class)},
                                        FromAsciiString(env, event_class));
+  AfterTask(runtime);
+}
+
+// App-level event carrying a native object: the host shell calls it synchronously when an activity
+// has been created (activitycreate) or is about to be destroyed (activitydestroy); the payload is {
+// activity: <the activity> }. Goes through the outlet the engine reserves for app-level events
+// (iOS's sceneconnect uses it too)
+extern "C" JNIEXPORT void JNICALL
+Java_nacre_runtime_NacreRuntime_nativeEmitAppEventWithObject(JNIEnv* env, jclass, jlong handle,
+                                                             jstring type, jstring key, jlong id,
+                                                             jstring class_name) {
+  Runtime* runtime = FromHandle(handle);
+  runtime->engine->EmitAppEventWithObject(FromAsciiString(env, type), FromAsciiString(env, key),
+                                          {PtrOf(id), FromAsciiString(env, class_name)});
   AfterTask(runtime);
 }
 

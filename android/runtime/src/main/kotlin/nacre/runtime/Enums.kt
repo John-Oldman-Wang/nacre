@@ -13,6 +13,9 @@ internal class EnumTable<T>(vararg entries: Pair<String, T>) {
 
     val choices: String get() = entries.joinToString(" / ") { it.first }
 
+    // All names, in ascending order of value. Handed to JS at startup
+    val names: List<String> get() = entries.map { it.first }
+
     // Reading: native value -> name. null if not in the table
     fun name(value: T): String? = entries.firstOrNull { it.second == value }?.first
 

@@ -1,14 +1,19 @@
 // The layout group: the ViewGroup.LayoutParams family, LinearLayout's members, FrameLayout,
-// ConstraintLayout, the members on View that read layout results, ViewGroup's hierarchy operations,
-// the layoutchange event. The native side is LayoutDomain.kt in android/runtime. All units are
-// pixels, as in Android.
+// ConstraintLayout, the members on View that read layout results, the layoutchange event. The
+// native side is LayoutDomain.kt in android/runtime. All units are pixels, as in Android.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
 // with the shared ctx.
 //
 // Members added to the classes in 10-view.js (View, ViewGroup, LinearLayout) are added here,
-// without changing that file. addView is replaced here with one that accepts every overload.
+// without changing that file.
+//
+// Transition period: the view tree has moved into JS (10-view.js). The methods here that changed
+// the native tree directly (the five forms of addView, the removeView family, indexOfChild,
+// bringChildToFront, updateViewLayout), View.parent and LinearLayout.orientation conflicted with
+// the new mechanism and have been removed; the rest still use the old style, only work on attached
+// views, and will be rewritten under the new rules in the second step.
 (function (ctx) {
   'use strict';
 
@@ -19,7 +24,6 @@
     defineEventClass,
     defineNativeClass,
     describeValue,
-    disown,
     kHandle,
     kSubscribe,
     nativeCall,
@@ -29,7 +33,6 @@
     nativeGet,
     nativeSet,
     own,
-    ownOne,
     requireInstance,
     subscribeNative,
     toInteger,
@@ -223,10 +226,6 @@
       own(this, 'layoutParams', params);
     });
 
-  // Parent view. What sits above the outermost view belongs to the system and is not a view, so
-  // this gives null
-  getter(View, 'parent', function () { return nativeCallObject(this, 'getParent', []); });
-
   method(View, 'measure', function measure(widthMeasureSpec, heightMeasureSpec) {
     requireArgs('measure', arguments.length, 2);
     nativeCall(this, 'measure', [toInteger(widthMeasureSpec, 'measure'), toInteger(heightMeasureSpec, 'measure')]);
@@ -279,83 +278,8 @@
     else subscribeBefore.call(this, type, on);
   };
 
-  // ---- ViewGroup: hierarchy operations ----
-  //
-  // A parent holds its children (the children edge); a view holds its params (the layoutParams
-  // edge)
-
-  // Five forms: (child), (child, index), (child, params), (child, width, height), (child, index,
-  // params)
-  method(ViewGroup, 'addView', function addView(child, a, b) {
-    requireArgs('addView', arguments.length, 1);
-    requireInstance(child, View, 'addView');
-    let withParams = false;
-    if (arguments.length < 2 || a === undefined) {
-      nativeCall(this, 'addView', [child]);
-    } else if (arguments.length < 3 || b === undefined) {
-      if (a instanceof LayoutParams) {
-        requireInstance(a, LayoutParams, 'addView');
-        nativeCall(this, 'addView@params', [child, a]);
-        withParams = true;
-      } else {
-        nativeCall(this, 'addView@index', [child, toInteger(a, 'addView')]);
-      }
-    } else if (b instanceof LayoutParams) {
-      requireInstance(b, LayoutParams, 'addView');
-      nativeCall(this, 'addView@indexParams', [child, toInteger(a, 'addView'), b]);
-      withParams = true;
-    } else {
-      nativeCall(this, 'addView@size', [child, toDimension(a, 'addView'), toDimension(b, 'addView')]);
-    }
-    ownOne(this, 'children', child);
-    // When the type is wrong the system swaps in a new one; what is held is the one it actually
-    // uses
-    if (withParams) own(child, 'layoutParams', nativeCallObject(child, 'getLayoutParams', []));
-  });
-
-  method(ViewGroup, 'removeView', function removeView(view) {
-    requireInstance(view, View, 'removeView');
-    nativeCall(this, 'removeView', [view]);
-    disown(this, 'children', view);
-  });
-  method(ViewGroup, 'removeViewAt', function removeViewAt(index) {
-    const i = toInteger(index, 'removeViewAt');
-    const child = this.getChildAt(i);
-    nativeCall(this, 'removeViewAt', [i]);
-    if (child !== null) disown(this, 'children', child);
-  });
-  method(ViewGroup, 'removeViews', function removeViews(start, count) {
-    requireArgs('removeViews', arguments.length, 2);
-    const s = toInteger(start, 'removeViews');
-    const n = toInteger(count, 'removeViews');
-    const removed = [];
-    for (let i = s; i < s + n; i++) removed.push(this.getChildAt(i));
-    nativeCall(this, 'removeViews', [s, n]);
-    for (const child of removed) if (child !== null) disown(this, 'children', child);
-  });
-  method(ViewGroup, 'removeAllViews', function removeAllViews() {
-    nativeCall(this, 'removeAllViews', []);
-    own(this, 'children', null);
-  });
-  method(ViewGroup, 'indexOfChild', function indexOfChild(view) {
-    requireInstance(view, View, 'indexOfChild');
-    return nativeCall(this, 'indexOfChild', [view]);
-  });
-  method(ViewGroup, 'bringChildToFront', function bringChildToFront(view) {
-    requireInstance(view, View, 'bringChildToFront');
-    nativeCall(this, 'bringChildToFront', [view]);
-  });
-  method(ViewGroup, 'updateViewLayout', function updateViewLayout(view, params) {
-    requireArgs('updateViewLayout', arguments.length, 2);
-    requireInstance(view, View, 'updateViewLayout');
-    requireInstance(params, LayoutParams, 'updateViewLayout');
-    nativeCall(this, 'updateViewLayout', [view, params]);
-    own(view, 'layoutParams', params);
-  });
-
   // ---- LinearLayout ----
 
-  enumProp(LinearLayout, 'orientation');
   getter(LinearLayout, 'gravity',
     function () { return nativeGet(this, 'gravity'); },
     function (v) { nativeSet(this, 'gravity', toNameList(v, 'gravity')); });

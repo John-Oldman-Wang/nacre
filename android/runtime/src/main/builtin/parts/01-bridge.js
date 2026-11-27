@@ -1,16 +1,29 @@
 // Bridge: wrappers of native objects, the ownership mirror, the channels across the bridge,
 // argument conversion.
 //
-// This is one part of the built-in script: the whole file is one function expression; the runtime
-// compiles and runs the parts in file-name order and calls each function once with the shared ctx.
+// This is one part of the built-in scripts: the whole file is a single function expression; the
+// runtime compiles and runs the parts in file name order, and calls each resulting function once
+// with the shared ctx.
 //
 // Modeled on iOS's 01-bridge.js, keeping only what the first vertical slice uses. The native side
 // is NativeBridge.kt in android/runtime: the "pointer" handed to the engine is an id it issues, and
 // the same Java object always has the same id, so what arrives here is always the same wrapper.
+//
+// Views are the exception (see 10-view.js): the view JS holds (the public object) is not bound to
+// anything native; only when it is attached to an activity is an internal native stand-in created
+// and bound to the native object. When the helpers here meet a public view, they use its stand-in
+// if it is attached, and throw InvalidStateError if it is free or detached; a stand-in coming back
+// from native is swapped for its public object before being handed out.
 (function (ctx) {
   'use strict';
 
   const { define, initWrapper, kHandle, native } = ctx;
+
+  // A public view carries its state (defined in 10-view.js): free or attached, stand-in, tree,
+  // written states
+  const kView = Symbol('view');
+  // A stand-in points back to its public object
+  const kOwner = Symbol('owner');
 
   const nativeClasses = Object.create(null);
   // Reverse lookup: class → native class name. Used at construction to tell whether the class being
@@ -89,9 +102,9 @@
     }
     return Math.trunc(n);
   }
-  // Must be an instance of a given native class
+  // Must be an instance of a given native class (a free public view counts too)
   function requireInstance(v, Cls, where) {
-    if (!(v instanceof Cls) || v[kHandle] === undefined) {
+    if (!(v instanceof Cls) || (v[kHandle] === undefined && v[kView] === undefined)) {
       throw new TypeError(where + ': expected a ' + nativeClassNames.get(Cls) + ', got ' + describeValue(v));
     }
     return v;
@@ -99,16 +112,40 @@
 
   // ---- Across the bridge ----
 
-  // "No native object": created bypassing the constructor (Object.create(X.prototype)); reported as
-  // Illegal invocation, same as Chrome
-  function requireNative(obj, what) {
-    if (obj == null || obj[kHandle] === undefined) throw new TypeError(what + ': Illegal invocation');
+  // A member that needs the native object is called on a free (or detached) view
+  function notAttached(what) {
+    return new ctx.DOMException("Failed to execute '" + what + "': the view is not attached to an activity",
+                                'InvalidStateError');
   }
 
+  // Handle used across the bridge. For an attached public view it is its stand-in's; for a free one
+  // it throws InvalidStateError. "No native object": created bypassing the constructor
+  // (Object.create(X.prototype)), reported as Illegal invocation, same as Chrome
+  function handleOf(obj, what) {
+    if (obj != null && obj[kHandle] !== undefined) return obj[kHandle];
+    const view = obj == null ? undefined : obj[kView];
+    if (view !== undefined) {
+      if (view.activity === null) throw notAttached(what);
+      return view.standIn[kHandle];
+    }
+    throw new TypeError(what + ': Illegal invocation');
+  }
+  function requireNative(obj, what) {
+    handleOf(obj, what);
+  }
+
+  // Object arguments become handles. An attached public view gives its stand-in; otherwise null
+  // (native rejects it as the wrong type)
   function splitArgs(args) {
     const values = [];
     const handles = [];
     for (const a of args) {
+      const view = a == null ? undefined : a[kView];
+      if (view !== undefined) {
+        values.push(null);
+        handles.push(view.activity !== null ? view.standIn[kHandle] : 0);
+        continue;
+      }
       const isObject = a != null && a[kHandle] !== undefined;
       values.push(isObject ? null : a);
       handles.push(isObject ? a[kHandle] : 0);
@@ -116,34 +153,37 @@
     return { values, handles };
   }
 
+  // When native hands back a stand-in, swap it for its public object
+  function publicOf(v) {
+    return v != null && v[kOwner] !== undefined ? v[kOwner] : v;
+  }
+
   function nativeGet(obj, name) {
-    requireNative(obj, name);
-    return JSON.parse(native.getProp(obj[kHandle], name));
+    return JSON.parse(native.getProp(handleOf(obj, name), name));
   }
   // When a write cannot go through, native throws itself. An enum property written with an
   // unrecognized value: native does not throw, it hands back the message, the value is unchanged,
   // and it is logged as a warning (same as iOS)
   function nativeSet(obj, name, value) {
-    requireNative(obj, name);
-    const warning = native.setProp(obj[kHandle], name, value);
+    const warning = native.setProp(handleOf(obj, name), name, value);
     if (warning !== undefined) console.warn('[Nacre] ' + warning + ', ignored');
   }
   function nativeCall(obj, name, args) {
-    requireNative(obj, name);
+    const handle = handleOf(obj, name);
     const { values, handles } = splitArgs(args);
-    return JSON.parse(native.call(obj[kHandle], name, values, handles));
+    return JSON.parse(native.call(handle, name, values, handles));
   }
   // Methods that return a Promise: native resolves it after finishing the work in the background
   function nativeCallAsync(obj, name, args) {
-    requireNative(obj, name);
+    const handle = handleOf(obj, name);
     const { values, handles } = splitArgs(args);
-    return native.callAsync(obj[kHandle], name, values, handles);
+    return native.callAsync(handle, name, values, handles);
   }
   function nativeCallObject(obj, name, args) {
-    requireNative(obj, name);
+    const handle = handleOf(obj, name);
     const { values, handles } = splitArgs(args);
-    const result = native.callObj(obj[kHandle], name, values, handles);
-    return result === undefined ? null : result;
+    const result = native.callObj(handle, name, values, handles);
+    return result === undefined ? null : publicOf(result);
   }
   // Class methods whose return value is not a native object (used by core's Intl; the class name
   // NacreIntl is just an address on the bridge)
@@ -155,18 +195,59 @@
   function nativeClassCallObject(className, name, args) {
     const { values, handles } = splitArgs(args);
     const result = native.classCall(className, name, values, handles);
-    return result === undefined ? null : result;
+    return result === undefined ? null : publicOf(result);
   }
   // Class-level object properties: no instance, located by class name
   function nativeClassObject(className, name) {
     const result = native.classObjProp(className, name);
-    return result === undefined ? null : result;
+    return result === undefined ? null : publicOf(result);
   }
-  // Tells native when the listeners for an event type go from none to some, or from some to none.
-  // Only notifies; doesn't touch the object's lifetime
+  // Tell native when listeners for an event type go from none to some and from some to none. This
+  // only notifies; it does not affect object lifetimes. While a public view has no stand-in yet, it
+  // is only recorded in JS (the listener is in its table anyway), and 10-view.js subscribes when
+  // the stand-in is created on attach; once it has a stand-in (attached, or detached) the
+  // subscription goes on the stand-in
   function subscribeNative(target, type, on) {
-    requireNative(target, 'addEventListener');
+    const view = target == null ? undefined : target[kView];
+    if (view !== undefined) {
+      if (view.standIn !== null) native.subscribe(view.standIn[kHandle], type, on);
+      return;
+    }
+    if (target == null || target[kHandle] === undefined) throw new TypeError('addEventListener: Illegal invocation');
     native.subscribe(target[kHandle], type, on);
+  }
+
+  // ---- Enum names ----
+  //
+  // The mapping between names and values lives only in native; native hands the names over once at
+  // startup, so an invalid name is checked in JS on the spot, even while the view is free. The
+  // wording matches Enums.kt
+  const enumTables = JSON.parse(native.classCallValue('@bridge', 'enumNames', [], []));
+  // convert returns this for an invalid write in a property position: the warning has been logged
+  // and the value is unchanged
+  const IGNORE = Symbol('ignore');
+
+  function enumNames(table) {
+    const names = enumTables[table];
+    if (names === undefined) throw new Error('internal: no enum table named ' + table);
+    return names;
+  }
+  function enumMessage(table, what, name) {
+    return what + ' has no value ' + JSON.stringify(name) + '; expected one of: ' + enumNames(table).join(' / ');
+  }
+  // Property position: String() first; a recognized name is returned; an unrecognized one logs a
+  // warning and returns IGNORE
+  function enumProperty(table, v, what) {
+    const name = String(v);
+    if (enumNames(table).includes(name)) return name;
+    console.warn('[Nacre] ' + enumMessage(table, what, name) + ', ignored');
+    return IGNORE;
+  }
+  // Method arguments and constructor arguments: an unrecognized one throws TypeError
+  function enumArgument(table, v, what) {
+    const name = String(v);
+    if (enumNames(table).includes(name)) return name;
+    throw new TypeError(enumMessage(table, what, name));
   }
 
   // ---- Construction ----
@@ -209,8 +290,10 @@
 
   // JS constructs a native object: this comes first, then native creates the object and binds it to
   // this. Every native class on the constructor chain calls this once, and only the level of "the
-  // native class nearest to new.target" actually creates it
+  // native class nearest to new.target" actually creates it. Views are not created here: they start
+  // out free, and 10-view.js creates the native object only when they are attached to an activity
   function constructNative(wrapper, newTarget, className, args) {
+    if (wrapper[kView] !== undefined) return;
     if (nativeClassNames.get(nearestNative(newTarget)) !== className) return;
     const { values, handles } = splitArgs(args);
     const handle = native.construct(className, values, handles, wrapper);
@@ -251,8 +334,10 @@
   // Native always sends the events of these classes, whether or not anyone subscribed
   const alwaysEmitted = new Set(['WebSocket']);
 
-  native.setObjectEventSink(function (wrapper, type, payload, rebuilt, cancelable, answerField,
+  native.setObjectEventSink(function (nativeWrapper, type, payload, rebuilt, cancelable, answerField,
                                       eventClass) {
+    // A view's events arrive on its stand-in and are forwarded to the public object
+    const wrapper = publicOf(nativeWrapper);
     // The wrapper was created just for this dispatch, which means the original was collected, and
     // the listeners attached to it are gone too. This should not happen normally: if native is
     // still dispatching events, someone holds it, yet the mirror has no matching edge
@@ -295,12 +380,20 @@
   });
 
   Object.assign(ctx, {
+    IGNORE,
     abstractOnly,
     constructNative,
     defineNativeClass,
     describeValue,
     disown,
+    enumArgument,
+    enumNames,
+    enumProperty,
     finalCheck,
+    kOwner,
+    kView,
+    nearestNative,
+    notAttached,
     nativeCall,
     nativeCallAsync,
     nativeCallObject,

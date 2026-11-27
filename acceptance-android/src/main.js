@@ -1,13 +1,25 @@
-// Entry point of the acceptance tests on Android. For now it only tests the Web standards set (the
-// built-in scripts in core/builtin shared by both platforms): console, Event / EventTarget,
-// DOMException and a few Web event classes, URL / URLSearchParams / Headers, timers and microtasks,
-// performance, crypto, TextEncoder / TextDecoder / atob / btoa / structuredClone, fetch / Request /
-// Response (including the response.body stream) / Blob / AbortController, Intl.NumberFormat /
-// Intl.DateTimeFormat / toLocale*String / String.prototype.normalize.
+// Entry point of the acceptance tests on Android. The Web standards set (the built-in scripts in
+// core/builtin shared by both platforms): console, Event / EventTarget, DOMException and a few Web
+// event classes, URL / URLSearchParams / Headers, timers and microtasks, performance, crypto,
+// TextEncoder / TextDecoder / atob / btoa / structuredClone, fetch / Request / Response (including
+// the response.body stream) / Blob / AbortController, Intl.NumberFormat / Intl.DateTimeFormat /
+// toLocale*String / String.prototype.normalize. Plus the basics of activities and views: the
+// vertical slice, inheritance in the JS layer, the safe area, the tree of free and attached views.
 //
-// The steps are copied from acceptance/src/steps/, minus the parts that need application, native
-// classes or web pages (WebView); the assertion names and expected values that remain match iOS
-// exactly. The first line of each file says what was removed.
+// The Web standards steps are copied from acceptance/src/steps/, minus the parts that need
+// application, native classes or web pages (WebView); the assertion names and expected values that
+// remain match iOS exactly. The first line of each file says what was removed.
+//
+// The activity steps start in application's activitycreate: the runtime is created when the App's
+// process starts and runs main.js; activities are created by the system afterwards, and when one is
+// ready the runtime dispatches activitycreate, which carries the activity. The last step closes the
+// activity and opens it again; the new activity also comes from activitycreate, and main.js does
+// not run again.
+//
+// Transition period (the first step of redesigning the Android API): the 7 groups appearance,
+// layout, scrolling, animation, text, App layer and images still use the old style and cannot run
+// until they are rewritten under the new rules in the second step, so they are commented out
+// below; each group re-enables its own lines once it is rewritten.
 //
 // The output format is the same as on iOS: one line per assertion ("  ✓ name = value", "  ✗ name =
 // …"), and after everything has run one line "[acceptance] done {…}".
@@ -30,33 +42,50 @@ import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
 import { stepFetch } from './steps/fetch.js';
 import { stepFetchStream } from './steps/fetch-stream.js';
-import { stepSlice } from './steps/slice.js';
+import { stepSlice, onActivityCreate } from './steps/slice.js';
 import { stepInheritance } from './steps/inheritance.js';
 import { stepSafeArea, watchSafeArea } from './steps/safe-area.js';
+import { stepTree } from './steps/tree.js';
+import { stepActivityLifecycle } from './steps/activity-lifecycle.js';
 import { stepWebSocket } from './steps/websocket.js';
-import { stepAppearance } from './steps/appearance.js';
-import { stepLayout } from './steps/layout.js';
-import { stepScroll } from './steps/scroll.js';
-import { stepAnimation } from './steps/animation.js';
-import { stepText } from './steps/text.js';
-import { stepApp, watchApp } from './steps/app.js';
-import { stepImage } from './steps/image.js';
+// Not run until they are rewritten in the second step:
+// import { stepAppearance } from './steps/appearance.js';
+// import { stepLayout } from './steps/layout.js';
+// import { stepScroll } from './steps/scroll.js';
+// import { stepAnimation } from './steps/animation.js';
+// import { stepText } from './steps/text.js';
+// import { stepApp, watchApp } from './steps/app.js';
+// import { stepImage } from './steps/image.js';
 
 /**
- * Context shared by the steps. This batch only needs the assertion.
+ * Context shared by the steps. The activity steps also need the activity (from activitycreate).
  *
  * @typedef {object} StepContext
  * @property {typeof assert} assert Assertion
+ * @property {Activity} [activity] The activity
  */
 
 /** @type {StepContext} */
 const ctx = { assert };
+
+// Whether the top level of main.js has finished: the first activitycreate must come after it
+let topLevelFinished = false;
 
 // Wrap each step: if a step throws midway, record one failure and keep running the steps after it
 /** @param {string} name @param {() => unknown} fn */
 const run = (name, fn) => {
   try {
     fn();
+  } catch (err) {
+    console.log('  ✗ 步骤 ' + name + ' 中途抛了，它后面的断言没跑: ' +
+                (err instanceof Error ? err.message : String(err)));
+  }
+};
+
+/** @param {string} name @param {() => Promise<unknown>} fn */
+const runAsync = async (name, fn) => {
+  try {
+    await fn();
   } catch (err) {
     console.log('  ✗ 步骤 ' + name + ' 中途抛了，它后面的断言没跑: ' +
                 (err instanceof Error ? err.message : String(err)));
@@ -82,78 +111,55 @@ run('stepPerformance', () => stepPerformance(ctx));
 // most 10 seconds each; the "no new assertion for 5 seconds" before the end marker covers them
 run('stepWebSocket', () => stepWebSocket(ctx));
 
-// App layer: the start and resume at launch must be subscribed at the moment of onCreate
-try {
-  watchApp();
-} catch (err) {
-  console.log('  ✗ watchApp 中途抛了: ' + (err instanceof Error ? err.message : String(err)));
-}
+// ===== Activities: wait for activitycreate =====
+// When the top level of main.js runs, no activity has been handed to JS yet
+run('activities', () => {
+  const list = application.activities;
+  assert('main.js 顶层执行时 application.activities 是空数组', Array.isArray(list) && list.length === 0, true);
+});
 
-// The safe area must be subscribed at the moment of onCreate (to catch the first dispatch when the
-// window is attached), so it goes first
-try {
-  watchSafeArea();
-} catch (err) {
-  console.log('  ✗ watchSafeArea 中途抛了: ' + (err instanceof Error ? err.message : String(err)));
-}
+// When an activity is created the runtime dispatches synchronously, right after the activity's
+// onCreate and before the first frame. The safe area must subscribe at this moment (to catch the
+// first dispatch when the window is attached); the start and resume of the App layer (re-enabled
+// in the second step) must also subscribe at this moment.
+// Only the first activity is taken: the one that is closed and reopened is handled by the last of
+// the activity steps
+/** @type {Promise<Activity | null>} */
+const created = new Promise((resolve) => {
+  const timer = setTimeout(() => resolve(null), 5000);
+  application.addEventListener('activitycreate', (e) => {
+    clearTimeout(timer);
+    assert('第一个 activitycreate 在 main.js 的顶层跑完之后才来', topLevelFinished, true);
+    const activity = /** @type {ActivityEvent} */ (e).activity;
+    run('onActivityCreate', () => onActivityCreate(/** @type {ActivityEvent} */ (e)));
+    run('watchSafeArea', () => watchSafeArea(activity));
+    // run('watchApp', () => watchApp(activity));
+    resolve(activity);
+  }, { once: true });
+});
 
-// The vertical slice waits for two taps and reports "done" itself; the end marker waits for it
+// The activity steps wait for taps and report "done" themselves; the end marker waits for it
 /** @type {Promise<unknown>} */
 const sliceDone = (async () => {
-  try {
-    await stepSlice(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepSlice 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepInheritance(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepInheritance 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepSafeArea(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepSafeArea 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepAppearance(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepAppearance 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepLayout(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepLayout 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepScroll(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepScroll 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepAnimation(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepAnimation 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepText(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepText 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepImage(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepImage 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
+  const activity = await created;
+  assert('5 秒内收到了 activitycreate', activity !== null, true);
+  if (activity === null) return;
+  ctx.activity = activity;
+  await runAsync('stepSlice', () => stepSlice(ctx));
+  await runAsync('stepInheritance', () => stepInheritance(ctx));
+  await runAsync('stepSafeArea', () => stepSafeArea(ctx));
+  // The tree step changes the phone's display density (restored when the script exits), so it comes
+  // last among the activity steps
+  await runAsync('stepTree', () => stepTree(ctx));
+  // Press back to close the activity and open it again; after that ctx.activity is the new activity
+  await runAsync('stepActivityLifecycle', () => stepActivityLifecycle(ctx));
+  // Not run until they are rewritten in the second step:
+  // await runAsync('stepAppearance', () => stepAppearance(ctx));
+  // await runAsync('stepLayout', () => stepLayout(ctx));
+  // await runAsync('stepScroll', () => stepScroll(ctx));
+  // await runAsync('stepAnimation', () => stepAnimation(ctx));
+  // await runAsync('stepText', () => stepText(ctx));
+  // await runAsync('stepImage', () => stepImage(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between
@@ -164,18 +170,8 @@ const sliceDone = (async () => {
 // adb reverse first
 /** @type {Promise<unknown>} */
 const networkDone = (async () => {
-  try {
-    await stepFetch(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepFetch 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
-  try {
-    await stepFetchStream(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepFetchStream 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
+  await runAsync('stepFetch', () => stepFetch(ctx));
+  await runAsync('stepFetchStream', () => stepFetchStream(ctx));
 })();
 
 // After everything has run, print one end-marker line; the runner outside waits for it. As on iOS:
@@ -189,13 +185,10 @@ const tick = () => {
   if (calm < 5) { setTimeout(tick, 1000); return; }
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
-// The App layer leaves the App once (opens a browser), so it runs after the tap and network steps
-// have finished
+// The App layer (re-enabled in the second step) leaves the App once (opens a browser), so it runs
+// after the tap and network steps have finished
 Promise.allSettled([sliceDone, networkDone]).then(async () => {
-  try {
-    await stepApp(ctx);
-  } catch (err) {
-    console.log('  ✗ 步骤 stepApp 中途抛了，它后面的断言没跑: ' +
-                (err instanceof Error ? err.message : String(err)));
-  }
+  // await runAsync('stepApp', () => stepApp(ctx));
 }).then(() => { setTimeout(tick, 1000); });
+
+topLevelFinished = true;

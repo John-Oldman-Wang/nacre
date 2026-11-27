@@ -7,7 +7,9 @@
 // fetch) are here; they are core conventions, not per class.
 package nacre.runtime
 
-import android.app.Activity
+import android.app.Application
+import android.view.View
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.IdentityHashMap
 
@@ -21,7 +23,7 @@ internal class NacreTypeError(message: String) : RuntimeException(message)
 internal class NacreWarning(message: String) : RuntimeException(message)
 
 internal class NativeBridge(
-    activity: Activity,
+    app: Application,
     // Settling async calls (fetch, reading a Blob)
     private val settle: Settle,
     // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
@@ -38,6 +40,10 @@ internal class NativeBridge(
         fun json(target: Any, type: String, json: String, eventClass: String)
         // Events carrying one native object (a binary message received by a WebSocket is a Blob)
         fun obj(target: Any, type: String, payload: Any, eventClass: String)
+        // Dispatched synchronously without data (not deferred to the next turn): the system is
+        // doing something right now that JS has to follow along with, for example the activity's
+        // density changed and view lengths must be reset before the next layout
+        fun plainNow(target: Any, type: String)
     }
 
     // ---- Identity table ----
@@ -87,7 +93,7 @@ internal class NativeBridge(
 
     // ---- Domains ----
 
-    private val domains: List<Domain> = registeredDomains(DomainHost(activity, settle, emitter))
+    private val domains: List<Domain> = registeredDomains(DomainHost(app, settle, emitter))
 
     // "Java class -> JS class name" registered by all domains, sorted from deepest to shallowest in
     // the inheritance hierarchy: an object uses the closest one
@@ -130,6 +136,10 @@ internal class NativeBridge(
         for (d in domains) {
             if (className !in d.classes.values) continue
             val made = d.construct(className, values, objs) ?: return 0L
+            // JS is the source of truth for view state: do not let the system pour old state
+            // (scroll position and the like) back into newly created views by id after the process
+            // was killed
+            if (made is View) made.isSaveEnabled = false
             return intern(made)
         }
         throw NacreTypeError("Illegal constructor: $className cannot be constructed")
@@ -158,7 +168,8 @@ internal class NativeBridge(
         throw NacreTypeError("${describe(target)} has no writable property $name")
     }
 
-    // Class-level object property (application.activity). Returns 0 when there is none
+    // Class-level object property (no instance; located by class name). Returns 0 when there is
+    // none
     fun readClassObjectProperty(className: String, name: String): Long {
         for (d in domains) {
             val found = d.classObject(className, name)
@@ -194,6 +205,7 @@ internal class NativeBridge(
 
     // Class methods whose return value is not a native object (the Intl group)
     fun callClassMethod(className: String, name: String, packed: ByteArray, ptrs: LongArray): ByteArray {
+        if (className == "@bridge" && name == "enumNames") return enumNames().toByteArray(Charsets.UTF_8)
         val args = argList(packed)
         val objs = objectsOf(ptrs)
         val json = domains.firstNotNullOfOrNull { it.classCall(className, name, args, objs) }
@@ -219,6 +231,20 @@ internal class NativeBridge(
         val objs = objectsOf(ptrs)
         if (target != null && domainsFor(target).any { it.callAsync(target, name, args, objs, callId) }) return
         settle.reject(callId, "TypeError", "${describe(target)} has no method $name")
+    }
+
+    // The names in every domain's enum tables: { tableName: [names...] }. JS fetches them once at
+    // startup and checks misspelled names on the spot; the mapping between names and values lives
+    // only on the native side
+    private fun enumNames(): String {
+        val out = JSONObject()
+        for (d in domains) {
+            for ((table, enum) in d.enums) {
+                check(!out.has(table)) { "enum table \"$table\" is registered twice" }
+                out.put(table, JSONArray(enum.names))
+            }
+        }
+        return out.toString()
     }
 
     // ---- Events ----

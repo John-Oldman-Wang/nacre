@@ -3,6 +3,8 @@
 // there is no JS subclass type in the native world; methods a subclass overrides only take effect
 // for JS's own calls, the system never calls them. Whatever the system has to tell JS goes through
 // events only.
+// Constructors take no arguments: a view is free when created and gets a native object only once
+// attached to a tree.
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -23,14 +25,13 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** @param {import("../main.js").StepContext} ctx */
 export async function stepInheritance(ctx) {
   const { assert } = ctx;
+  const activity = /** @type {Activity} */ (ctx.activity);
   console.log('  --- JS 层的继承 ---');
-  const activity = application.activity;
 
   class Card extends TextView {
     #flips = 0;
-    /** @param {Context} context */
-    constructor(context) {
-      super(context);
+    constructor() {
+      super();
       this.label = '卡片';
       this.text = '开';
     }
@@ -45,45 +46,46 @@ export async function stepInheritance(ctx) {
     }
   }
 
-  const card = new Card(activity);
-  assert('new 子类能建', card instanceof Card, true);
+  const card = new Card();
+  assert('new 子类不传参数能建', card instanceof Card, true);
   assert('子类实例也是 TextView', card instanceof TextView, true);
   assert('子类实例也是 View', card instanceof View, true);
+  assert('子类实例建出来是自由的', card.activity, null);
   assert('构造函数里设的 text 读得回来', card.text, '开');
   assert('子类自己的字段', /** @type {any} */ (card).label, '卡片');
   assert('子类的方法和私有字段', card.toggle(), 1);
-  assert('子类的方法改了原生的文字', card.text, '关');
+  assert('子类的方法改了文字', card.text, '关');
 
   class Row extends LinearLayout {}
-  const row = new Row(activity);
+  const row = new Row();
   assert('继承具体的布局类能建', row instanceof Row && row instanceof ViewGroup, true);
   row.addView(card);
-  assert('从原生读回来是同一个子类实例', row.getChildAt(0) === card, true);
-  assert('读回来的还是子类', row.getChildAt(0) instanceof Card, true);
+  assert('children 里是同一个子类实例', row.children[0] === card, true);
+  assert('children 里的还是子类', row.children[0] instanceof Card, true);
+  assert('子视图的 parent 是子类的布局', card.parent === row, true);
 
   class Grandchild extends Card {}
-  const grand = new Grandchild(activity);
+  const grand = new Grandchild();
   assert('隔两层继承也能建', grand instanceof Card && grand.text === '开', true);
 
   // ===== What cannot be constructed =====
   class MyGroup extends ViewGroup {}
-  assert('继承抽象类 ViewGroup，new 抛 TypeError', thrown(() => new MyGroup(activity)), 'TypeError');
+  assert('继承抽象类 ViewGroup，new 抛 TypeError', thrown(() => new MyGroup()), 'TypeError');
   class MyActivity extends Activity {}
   assert('继承 Activity，new 抛 TypeError', thrown(() => new MyActivity()), 'TypeError');
-  class MyContext extends Context {}
-  assert('继承 Context，new 抛 TypeError', thrown(() => new MyContext()), 'TypeError');
-  assert('子类不给 context 抛 TypeError', thrown(() => new Card(/** @type {any} */ (undefined))), 'TypeError');
 
   // ===== The system does not call JS overrides =====
   // Attach to the screen and let the system really draw a few frames (the vertical slice step has
   // finished, so replace the activity's content); onDraw in the subclass is just an ordinary JS
   // method that the system cannot see
-  const screen = new LinearLayout(activity);
-  screen.setPadding(0, 400, 0, 0);
+  const screen = new LinearLayout();
+  screen.paddingTop = 160;
   screen.addView(row);
-  activity.setContentView(screen);
+  activity.contentView = screen;
   card.text = '画出来了';
   await sleep(500);
-  assert('子类实例在屏幕上（父视图就是挂上去的那个）', screen.getChildAt(0) === row, true);
+  assert('子类实例挂上了', card.activity === activity && row.activity === activity, true);
+  assert('挂上之后 children 里还是同一个子类实例', screen.children[0] === row && row.children[0] === card, true);
+  assert('挂上之后改的文字读得回来', card.text, '画出来了');
   assert('子类里的 onDraw 系统不会来调', /** @type {any} */ (card).drawCalls, undefined);
 }

@@ -1,59 +1,405 @@
-// The native classes used by the first vertical slice: Context, Activity, View, ViewGroup,
-// LinearLayout, TextView.
-//
-// Button is not bound: it is just a TextView with the system theme's styling, with no capability
-// TextView lacks. Any view can be tapped, and the app defines its own styling (the "ready-made
-// components are not bound" rule).
+// Foundations of views: the free / attached mechanism, the view tree, an activity's content,
+// and the most basic classes: Activity, View, ViewGroup, LinearLayout, TextView. The native
+// side is ViewDomain.kt.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
 // with the shared ctx.
 //
-// Rules: classes are put on the global object under their simple class names; Java's getText() /
-// setText() are merged into one property, text; the class hierarchy follows Android. Handwritten
-// for now; bindgen will generate it later. JS classes can extend them, but inheritance exists only
-// in the JS layer (see nearestNative in 01-bridge.js).
+// Rules:
+//
+// - A view starts out **free**: new takes no arguments, there is no native object, and it belongs
+//   to no activity. Only when put into an activity's tree (by writing activity.contentView, or by
+//   adding it to an attached parent) is it **attached**: only then is the native object created,
+//   using that activity. Once taken out it is treated as free again.
+// - Each view has two objects: the public object JS holds (never bound to native), and the **native
+//   stand-in** created on attach (internal, bound to the native object). Once the engine's wrapper
+//   is bound to a native object it cannot be swapped, and moving to another activity requires
+//   creating it again, hence the split.
+// - The tree is kept in JS (children, parent). On attach, native children are arranged to match the
+//   JS tree.
+// - State (text, padding, orientation…) is authoritative in JS: while free only JS is
+//   written; while attached, writing JS also sets it on native. On attach the written states
+//   are set on native in registration order. Each group registers its states in its own file
+//   with ctx.defineViewState.
+// - Lengths are dp; while attached they are converted to whole pixels with the activity's density;
+//   when the density or system font scale changes, the whole attached tree is set again.
+//
+// Button is not bound: it is just a TextView with the system theme's styling, with no capability a
+// TextView lacks. JS classes can extend these classes, but inheritance exists only at the JS layer
+// (see nearestNative in 01-bridge.js).
 (function (ctx) {
   'use strict';
 
   const {
     EventTarget,
+    IGNORE,
     abstractOnly,
-    constructNative,
     defineNativeClass,
+    describeValue,
+    enumProperty,
+    kHandle,
+    kListeners,
+    kOwner,
     kSubscribe,
+    kView,
     makeWindowInsets,
+    native,
     nativeCall,
-    nativeCallObject,
+    nativeClassNames,
     nativeGet,
     nativeOnly,
     nativeSet,
-    own,
-    ownOne,
-    requireInstance,
+    nearestNative,
+    notAttached,
     subscribeNative,
     toInteger,
     toText,
   } = ctx;
 
-  // Events native actually dispatches. Other names are JS's own custom events and native need not
-  // be told
-  const viewEvents = new Set(['click']);
+  // ---- Argument conversion ----
 
-  // ---- Context, Activity: created by the system, cannot be new'ed ----
+  // Number: Number(v); not a finite number throws TypeError (Web IDL's double)
+  function toDouble(v, what) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new TypeError(what + ': expected a finite number, got ' + describeValue(v));
+    return n;
+  }
 
-  class Context extends EventTarget {
+  // ---- Lengths: dp ↔ pixels ----
+  //
+  // Round half away from zero (symmetric for negatives); anything nonzero is at least 1 pixel, so a
+  // thin line does not vanish at low density
+  function px(page, dp) {
+    const n = Math.round(Math.abs(dp) * page.density);
+    return Math.sign(dp) * (dp !== 0 && n === 0 ? 1 : n);
+  }
+  function dp(page, pixels) {
+    return pixels / page.density;
+  }
+
+  // ---- Activity record: content, density, system font scale ----
+
+  const pages = new WeakMap();  // Activity -> { contentView, density, fontScale }
+  // A destroyed activity: contentView reads null, and no views can be put in it any more
+  const destroyed = new WeakSet();
+
+  function pageOf(activity) {
+    let page = pages.get(activity);
+    if (page === undefined) {
+      const metrics = nativeGet(activity, '@metrics');
+      page = { contentView: null, density: metrics.density, fontScale: metrics.fontScale };
+      pages.set(activity, page);
+      // Native reports density and system font scale changes here on the spot (the activity is
+      // not recreated)
+      activity.addEventListener('@metricschange', onMetricsChange);
+    }
+    return page;
+  }
+
+  // ---- View record ----
+
+  function newViewState(nativeClass) {
+    return {
+      nativeClass,          // which native class to create on attach
+      parent: null,         // parent view in JS
+      children: [],         // child views in JS (only ViewGroup uses this)
+      snapshot: null,       // frozen snapshot of children, set to null when the tree changes
+      contentOf: null,      // which activity this is the contentView of
+      activity: null,       // which activity it is attached to; null when free or detached
+      standIn: null,        // stand-in: created on attach, kept when detached
+      values: new Map(),    // states that have been written
+    };
+  }
+
+  function stateOf(obj, what) {
+    const st = obj == null ? undefined : obj[kView];
+    if (st === undefined) throw new TypeError(what + ': Illegal invocation');
+    return st;
+  }
+
+  // Do something to each view in the whole subtree (including itself)
+  function walk(view, fn) {
+    fn(view);
+    for (const child of view[kView].children) walk(child, fn);
+  }
+
+  // ---- State registration (each group uses this in its own file) ----
+  //
+  // defineViewState(Cls, name, { order, initial, convert, apply, units }):
+  //   order    The order in which states are set on native on attach: smaller first, ties in
+  //            registration order. Leave gaps: orientation 100, padding 300, text 500; background
+  //            must come before padding (a background changes the padding)
+  //   initial  The value read when never written. Must equal the default of a newly created native
+  //            object: states that were never written are not set on native
+  //   convert  (v, name) => the value to store. Converts and validates in JS on the spot: a wrong
+  //            type throws right away; an invalid write in a property position (an enum name) logs
+  //            a warning and returns IGNORE, leaving the value unchanged
+  //   apply    (stand-in, value, activity, view) => sets it on native. Pass the stand-in to
+  //            nativeSet / nativeCall; activity is { density, fontScale }; states combined into one
+  //            call (the four paddings) read the others from the view
+  //   units    'dp': set again when the density changes; 'sp': set again when the density or the
+  //            system font scale changes; omitted: never set again
+  const ownStates = new Map();    // prototype -> what this prototype registered itself
+  const statesCache = new Map();  // prototype -> including inherited ones, sorted
+  let serial = 0;
+
+  function statesOf(proto) {
+    let list = statesCache.get(proto);
+    if (list !== undefined) return list;
+    list = [];
+    for (let p = proto; p !== null; p = Object.getPrototypeOf(p)) {
+      const own = ownStates.get(p);
+      if (own !== undefined) list.push(...own);
+    }
+    list.sort((x, y) => x.order - y.order || x.serial - y.serial);
+    statesCache.set(proto, list);
+    return list;
+  }
+
+  function defineViewState(Cls, name, spec) {
+    const entry = {
+      name,
+      order: spec.order,
+      initial: spec.initial,
+      convert: spec.convert,
+      apply: spec.apply,
+      units: spec.units,
+      serial: serial++,
+    };
+    const proto = Cls.prototype;
+    if (!ownStates.has(proto)) ownStates.set(proto, []);
+    ownStates.get(proto).push(entry);
+    statesCache.clear();
+    Object.defineProperty(proto, name, {
+      get() {
+        const st = stateOf(this, name);
+        return st.values.has(name) ? st.values.get(name) : entry.initial;
+      },
+      set(v) {
+        const st = stateOf(this, name);
+        const value = entry.convert(v, name);
+        if (value === IGNORE) return;
+        // Store first, then set: states combined into one call (padding) need to read the new value
+        // from the view. Restore if native rejects it
+        const had = st.values.has(name);
+        const old = st.values.get(name);
+        st.values.set(name, value);
+        if (st.activity === null) return;
+        try {
+          entry.apply(st.standIn, value, pageOf(st.activity), this);
+        } catch (err) {
+          if (had) st.values.set(name, old);
+          else st.values.delete(name);
+          throw err;
+        }
+      },
+      enumerable: false,
+      configurable: true,
+    });
+  }
+
+  // Set written states on native. If filter is given, only the ones it picks (on configuration
+  // changes, only those related to lengths and font sizes). Each entry has its own try: if native
+  // rejects one (something JS did not catch), log a warning and skip it, so attaching does not fail
+  // halfway
+  function applyStates(view, st, page, filter) {
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (!st.values.has(entry.name)) continue;
+      if (filter !== undefined && !filter(entry)) continue;
+      try {
+        entry.apply(st.standIn, st.values.get(entry.name), page, view);
+      } catch (err) {
+        warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
+      }
+    }
+  }
+
+  function warnSkipped(what, err) {
+    console.warn('[Nacre] ' + what + ' (' + (err instanceof Error ? err.name + ': ' + err.message : String(err)) +
+                 '), skipped');
+  }
+
+  // ---- Stand-ins ----
+
+  function createStandIn(view, st, activity) {
+    const standIn = Object.create(null);
+    standIn[kOwner] = view;
+    standIn.activity = activity;
+    const handle = native.construct(st.nativeClass, [null], [activity[kHandle]], standIn);
+    if (!handle) throw new TypeError('cannot construct ' + st.nativeClass);
+    Object.defineProperty(standIn, kHandle, { value: handle });
+    st.standIn = standIn;
+  }
+
+  // Install the listeners recorded in JS on native (on), or remove them. Each group's [kSubscribe]
+  // calls subscribeNative, which subscribes on the stand-in when the view has one
+  function listen(view, on) {
+    for (const type of view[kListeners].keys()) {
+      try {
+        view[kSubscribe](type, on);
+      } catch (err) {
+        warnSkipped('could not ' + (on ? 'add' : 'remove') + ' the "' + type + '" listener of ' +
+                    view.constructor.name, err);
+      }
+    }
+  }
+
+  // Drop the stand-in: remove the listeners on native and take it out of its native parent. After
+  // that it is collected, and the engine lets go of the native object
+  function dropStandIn(view, st) {
+    listen(view, false);
+    try {
+      nativeCall(st.standIn, '@detach', []);
+    } catch (err) {
+      warnSkipped('could not detach ' + view.constructor.name, err);
+    }
+    st.standIn = null;
+  }
+
+  // Arrange native children in this JS order
+  function syncChildren(view, st) {
+    try {
+      nativeCall(st.standIn, '@setChildren', st.children.map((child) => child[kView].standIn));
+    } catch (err) {
+      warnSkipped('could not add the children of ' + view.constructor.name, err);
+    }
+  }
+
+  // Take it out of its native parent (or the activity's content)
+  function detachNative(view, st) {
+    try {
+      nativeCall(st.standIn, '@detach', []);
+    } catch (err) {
+      warnSkipped('could not detach ' + view.constructor.name, err);
+    }
+  }
+
+  // ---- Attach ----
+  //
+  // The whole subtree, bottom up: create stand-ins (reuse stand-ins from the same activity, drop
+  // and recreate those from other activities), set written states, arrange native children, install
+  // listeners (state before events: installing click also changes clickable). Finally the caller
+  // attaches the subtree's root to the activity or the attached parent, so the whole subtree is put
+  // into the window only once
+  function build(view, activity, page) {
+    const st = view[kView];
+    // Already attached to this activity (an attached view moving somewhere else): the native side
+    // is fine, nothing to set again
+    if (st.activity === activity) return;
+    // The stand-in belongs to another activity (say it was attached on an activity that is now
+    // destroyed and kept when detached): drop it and recreate it on this activity
+    if (st.standIn !== null && st.standIn.activity !== activity) dropStandIn(view, st);
+    const reused = st.standIn !== null;
+    // A reused stand-in has its listeners removed first and installed again after the states are
+    // set, so states always come before events
+    if (reused) listen(view, false);
+    else createStandIn(view, st, activity);
+    for (const child of st.children) build(child, activity, page);
+    applyStates(view, st, page, undefined);
+    if (view instanceof ViewGroup && (reused || st.children.length > 0)) syncChildren(view, st);
+    listen(view, true);
+  }
+
+  function markAttached(view, activity) {
+    walk(view, (v) => { v[kView].activity = activity; });
+  }
+
+  function markDetached(view) {
+    walk(view, (v) => { v[kView].activity = null; });
+  }
+
+  // Take a view out of where it is now (a parent, or an activity's content). Only touches the
+  // JS records
+  function unlink(view, st) {
+    if (st.parent !== null) {
+      const pst = st.parent[kView];
+      pst.children.splice(pst.children.indexOf(view), 1);
+      pst.snapshot = null;
+      st.parent = null;
+    } else if (st.contentOf !== null) {
+      pageOf(st.contentOf).contentView = null;
+      st.contentOf = null;
+    }
+  }
+
+  // ---- Density or system font scale changed ----
+
+  function onMetricsChange(e) {
+    const activity = e.target;
+    const page = pages.get(activity);
+    if (page === undefined) return;
+    const metrics = nativeGet(activity, '@metrics');
+    const densityChanged = metrics.density !== page.density;
+    const fontScaleChanged = metrics.fontScale !== page.fontScale;
+    page.density = metrics.density;
+    page.fontScale = metrics.fontScale;
+    if (page.contentView === null || (!densityChanged && !fontScaleChanged)) return;
+    const affected = (entry) => (entry.units === 'dp' ? densityChanged
+      : entry.units === 'sp' ? densityChanged || fontScaleChanged : false);
+    walk(page.contentView, (v) => applyStates(v, v[kView], page, affected));
+  }
+
+  // The activity is about to be destroyed (activitydestroy has been dispatched): the content is
+  // detached and the native stand-ins dropped, so the content becomes free again and can be rebuilt
+  // in another activity. The native views go away with the activity, so there is no need to take
+  // them apart one by one. Views that kept this activity's stand-in when detached are not in the
+  // tree; the next time they are attached, build finds that the stand-in belongs to another
+  // activity, drops it and rebuilds
+  function releaseActivity(activity) {
+    destroyed.add(activity);
+    const page = pages.get(activity);
+    if (page === undefined) return;
+    const content = page.contentView;
+    if (content !== null) {
+      page.contentView = null;
+      content[kView].contentOf = null;
+      walk(content, (v) => {
+        const st = v[kView];
+        if (st.standIn !== null) {
+          listen(v, false);
+          st.standIn = null;
+        }
+        st.activity = null;
+      });
+    }
+    activity.removeEventListener('@metricschange', onMetricsChange);
+    pages.delete(activity);
+  }
+
+  // ---- A few more helpers for the groups ----
+
+  // Returns the stand-in when attached, otherwise null. Layout values (layout results and the like)
+  // are null while free
+  function attachedNative(view) {
+    const st = stateOf(view, 'attachedNative');
+    return st.activity !== null ? st.standIn : null;
+  }
+  // Returns the stand-in when attached, otherwise throws InvalidStateError. For actions
+  function requireAttached(view, what) {
+    const st = stateOf(view, what);
+    if (st.activity === null) throw notAttached(what);
+    return st.standIn;
+  }
+
+  function requireView(v, what, cls) {
+    if (!(v instanceof View) || v[kView] === undefined) {
+      throw new TypeError("Failed to execute '" + what + "' on '" + cls + "': parameter 1 is not of type 'View'.");
+    }
+    return v[kView];
+  }
+
+  // ---- Activity: created by the system, cannot be new'ed ----
+
+  // Events native actually dispatches on an activity
+  const activityEvents = new Set(['windowinsetschange', '@metricschange']);
+
+  class Activity extends EventTarget {
     constructor() {
       nativeOnly(new.target);
       super();
     }
-  }
-  defineNativeClass('Context', Context);
 
-  // Events native actually dispatches on an activity
-  const activityEvents = new Set(['windowinsetschange']);
-
-  class Activity extends Context {
     // Window insets (safe area): how much the status bar, navigation bar, cutout, keyboard… each
     // take up. Each read is a new snapshot. null before the window is attached to the screen (at
     // onCreate), because the system has not dispatched any yet
@@ -62,52 +408,70 @@
       return raw === null ? null : makeWindowInsets(raw);
     }
 
-    [kSubscribe](type, on) {
-      if (activityEvents.has(type)) subscribeNative(this, type, on);
+    // The activity's content. Writing a view attaches it: the whole tree is created on this
+    // activity and the previous content is taken out; if the view was elsewhere (under another
+    // parent, on another activity) it is moved over. Writing null takes it out. After the
+    // activity is destroyed it reads null; writing a view throws InvalidStateError, and writing
+    // null does nothing
+    get contentView() {
+      if (destroyed.has(this)) return null;
+      return pageOf(this).contentView;
+    }
+    set contentView(view) {
+      const next = view == null ? null : view;
+      if (next !== null && (!(next instanceof View) || next[kView] === undefined)) {
+        throw new TypeError("Failed to set the 'contentView' property on 'Activity': the value is not of type 'View'.");
+      }
+      if (destroyed.has(this)) {
+        if (next === null) return;
+        throw new ctx.DOMException("Failed to set the 'contentView' property on 'Activity': the activity has been destroyed",
+                                   'InvalidStateError');
+      }
+      const page = pageOf(this);
+      if (page.contentView === next) return;
+      const old = page.contentView;
+      if (next !== null) unlink(next, next[kView]);
+      if (old !== null) {
+        old[kView].contentOf = null;
+        markDetached(old);
+      }
+      page.contentView = next;
+      if (next === null) {
+        nativeCall(this, '@setContent', [null]);
+        return;
+      }
+      const st = next[kView];
+      st.contentOf = this;
+      build(next, this, page);
+      nativeCall(this, '@setContent', [st.standIn]);
+      markAttached(next, this);
     }
 
-    // Sets the view as the activity's content. The activity holds it
-    setContentView(view) {
-      requireInstance(view, View, 'setContentView');
-      nativeCall(this, 'setContentView', [view]);
-      own(this, 'contentView', view);
+    [kSubscribe](type, on) {
+      if (activityEvents.has(type)) subscribeNative(this, type, on);
     }
   }
   defineNativeClass('Activity', Activity);
 
   // ---- The View family ----
 
+  // Events native actually dispatches. Other names are JS's own custom events and native need not
+  // be told
+  const viewEvents = new Set(['click']);
+
   class View extends EventTarget {
-    constructor(context) {
+    // Takes no arguments (extra ones are ignored). It starts out free: record which native class to
+    // create on attach (the nearest one on the prototype chain)
+    constructor() {
       super();
-      if (arguments.length < 1) {
-        throw new TypeError("Failed to construct '" + new.target.name + "': 1 argument required.");
-      }
-      requireInstance(context, Context, 'new ' + new.target.name);
-      constructNative(this, new.target, 'View', [context]);
+      Object.defineProperty(this, kView, { value: newViewState(nativeClassNames.get(nearestNative(new.target))) });
     }
 
-    // Padding, in pixels, as in Android's API. Only the app itself can change it, so there is no
-    // change event
-    get paddingLeft() { return nativeGet(this, 'paddingLeft'); }
-    get paddingTop() { return nativeGet(this, 'paddingTop'); }
-    get paddingRight() { return nativeGet(this, 'paddingRight'); }
-    get paddingBottom() { return nativeGet(this, 'paddingBottom'); }
+    // Which activity's tree it is attached to; null when free or detached
+    get activity() { return stateOf(this, 'activity').activity; }
 
-    setPadding(left, top, right, bottom) {
-      if (arguments.length < 4) {
-        throw new TypeError("Failed to execute 'setPadding': 4 arguments required, but only " +
-                            arguments.length + ' present.');
-      }
-      // Convert all four before crossing the bridge: if one is wrong, the whole call has no effect
-      const values = [
-        toInteger(left, 'setPadding'),
-        toInteger(top, 'setPadding'),
-        toInteger(right, 'setPadding'),
-        toInteger(bottom, 'setPadding'),
-      ];
-      nativeCall(this, 'setPadding', values);
-    }
+    // The parent view in JS. An activity's contentView has null as parent
+    get parent() { return stateOf(this, 'parent').parent; }
 
     [kSubscribe](type, on) {
       if (viewEvents.has(type)) subscribeNative(this, type, on);
@@ -115,46 +479,143 @@
   }
   defineNativeClass('View', View);
 
+  // Padding: four dp values. start / end follow the layout direction (start is the left side
+  // in left-to-right). Native only has one method that sets all four, so each one sets all
+  // four together
+  const paddingOrder = ['paddingStart', 'paddingTop', 'paddingEnd', 'paddingBottom'];
+  for (const name of ['paddingTop', 'paddingBottom', 'paddingStart', 'paddingEnd']) {
+    defineViewState(View, name, {
+      order: 300,
+      initial: 0,
+      units: 'dp',
+      convert: (v, what) => toDouble(v, what),
+      apply: (standIn, value, page, view) => {
+        nativeCall(standIn, '@padding', paddingOrder.map((n) => px(page, view[n])));
+      },
+    });
+  }
+
   class ViewGroup extends View {
-    constructor(context) {
+    constructor() {
       abstractOnly(new.target, ViewGroup);
-      super(context);
+      super();
     }
 
-    get childCount() { return nativeGet(this, 'childCount'); }
-
-    // Adds a child view. The parent holds it. If it already has a parent, Java throws
-    // IllegalStateException
-    addView(child) {
-      requireInstance(child, View, 'addView');
-      nativeCall(this, 'addView', [child]);
-      ownOne(this, 'children', child);
+    // Children, as a frozen array. Each read returns the same array while the tree is unchanged,
+    // and a new one after it changes
+    get children() {
+      const st = stateOf(this, 'children');
+      if (st.snapshot === null) st.snapshot = Object.freeze(st.children.slice());
+      return st.snapshot;
     }
 
-    // The child view at index; null when out of range
-    getChildAt(index) {
-      return nativeCallObject(this, 'getChildAt', [toInteger(index, 'getChildAt')]);
+    // Add a child. index is "its position after adding"; omitted means at the end. If child already
+    // has a parent (or is some activity's content), it is moved over. When this view is attached,
+    // child's subtree is attached on the spot to the same activity
+    addView(child, options) {
+      const st = stateOf(this, 'addView');
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'addView' on 'ViewGroup': 1 argument required, but only 0 present.");
+      }
+      const cst = requireView(child, 'addView', 'ViewGroup');
+      if (options != null && typeof options !== 'object' && typeof options !== 'function') {
+        throw new TypeError("Failed to execute 'addView' on 'ViewGroup': parameter 2 is not of type 'object'.");
+      }
+      const o = options == null ? {} : options;
+      const index = o.index === undefined ? undefined : toInteger(o.index, 'addView');
+      for (let p = this; p !== null; p = p[kView].parent) {
+        if (p === child) {
+          throw new ctx.DOMException(
+            "Failed to execute 'addView' on 'ViewGroup': the new child is this view or one of its ancestors",
+            'HierarchyRequestError');
+        }
+      }
+      const max = st.children.length - (cst.parent === this ? 1 : 0);
+      const at = index === undefined ? max : index;
+      if (at < 0 || at > max) {
+        throw new RangeError("Failed to execute 'addView' on 'ViewGroup': index " + at +
+                             ' is out of range [0, ' + max + ']');
+      }
+      const wasAttached = cst.activity !== null;
+      unlink(child, cst);
+      st.children.splice(at, 0, child);
+      st.snapshot = null;
+      cst.parent = this;
+      const activity = st.activity;
+      if (activity !== null) {
+        build(child, activity, pageOf(activity));
+        syncChildren(this, st);
+        markAttached(child, activity);
+      } else if (wasAttached) {
+        // Moving from an attached place to under a free parent: take it out on the native side
+        detachNative(child, cst);
+        markDetached(child);
+      }
+    }
+
+    // Remove a child. Throws NotFoundError if it is not a child of this view
+    removeView(child) {
+      stateOf(this, 'removeView');
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'removeView' on 'ViewGroup': 1 argument required, but only 0 present.");
+      }
+      const cst = requireView(child, 'removeView', 'ViewGroup');
+      if (cst.parent !== this) {
+        throw new ctx.DOMException(
+          "Failed to execute 'removeView' on 'ViewGroup': the view is not a child of this view", 'NotFoundError');
+      }
+      unlink(child, cst);
+      if (cst.activity !== null) {
+        detachNative(child, cst);
+        markDetached(child);
+      }
+    }
+
+    // Remove all
+    removeAllViews() {
+      const st = stateOf(this, 'removeAllViews');
+      const removed = st.children.slice();
+      for (const child of removed) child[kView].parent = null;
+      st.children.length = 0;
+      st.snapshot = null;
+      if (st.activity !== null) {
+        syncChildren(this, st);
+        for (const child of removed) markDetached(child);
+      }
     }
   }
   defineNativeClass('ViewGroup', ViewGroup);
 
-  class LinearLayout extends ViewGroup {
-    constructor(context) {
-      super(context);
-      constructNative(this, new.target, 'LinearLayout', [context]);
-    }
-  }
+  class LinearLayout extends ViewGroup {}
   defineNativeClass('LinearLayout', LinearLayout);
 
-  class TextView extends View {
-    constructor(context) {
-      super(context);
-      constructNative(this, new.target, 'TextView', [context]);
-    }
+  // Orientation. Native hands the names to JS at startup, so an invalid write logs a warning on the
+  // spot, even while free
+  defineViewState(LinearLayout, 'orientation', {
+    order: 100,
+    initial: 'horizontal',
+    convert: (v, what) => enumProperty('orientation', v, what),
+    apply: (standIn, value) => nativeSet(standIn, 'orientation', value),
+  });
 
-    get text() { return nativeGet(this, 'text'); }
-    set text(v) { nativeSet(this, 'text', toText(v)); }
-  }
+  class TextView extends View {}
   defineNativeClass('TextView', TextView);
 
+  defineViewState(TextView, 'text', {
+    order: 500,
+    initial: '',
+    convert: (v) => toText(v),
+    apply: (standIn, value) => nativeSet(standIn, 'text', value),
+  });
+
+  Object.assign(ctx, {
+    Activity,
+    attachedNative,
+    defineViewState,
+    dp,
+    pageOf,
+    px,
+    releaseActivity,
+    requireAttached,
+  });
 })

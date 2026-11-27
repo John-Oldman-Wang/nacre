@@ -1,10 +1,15 @@
 // Safe area: how much the system bars, the display cutout and the keyboard take (window insets),
 // with events when they change.
 //
-// main.js runs in the activity's onCreate, when the window is not attached to the screen yet and
-// the system has not dispatched window insets, so they read as null; the first dispatch after
-// attaching triggers one windowinsetschange. So the subscription must happen right at the start
-// (watchSafeArea), and the assertions below wait for it.
+// activitycreate is dispatched in the activity's onCreate, when the window is not attached to the
+// screen yet and the system has not dispatched window insets, so they read as null; the first
+// dispatch after attaching triggers one windowinsetschange. So the subscription must happen in
+// activitycreate (watchSafeArea), and the assertions below wait for it.
+//
+// Window insets are still in pixels for now (switching them to dp belongs to the appearance
+// group's second step), while the padding used to place the text is dp; the App layer's
+// configuration.densityDpi converts between them (to be updated here when the App layer switches
+// to density in its second step).
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -22,9 +27,10 @@ function thrown(fn) {
 /** @type {{ insetsAtStart: unknown, first: Promise<Event | null>, count: () => number } | null} */
 let watched = null;
 
-// Called at startup: records the value read at the moment of onCreate and subscribes to changes
-export function watchSafeArea() {
-  const activity = application.activity;
+// Called in activitycreate: records the value read at the moment of onCreate and subscribes to
+// changes
+/** @param {Activity} activity */
+export function watchSafeArea(activity) {
   const insetsAtStart = activity.windowInsets;
   let count = 0;
   /** @type {(e: Event | null) => void} */
@@ -45,7 +51,7 @@ export function watchSafeArea() {
 export async function stepSafeArea(ctx) {
   const { assert } = ctx;
   console.log('  --- 安全区域 ---');
-  const activity = application.activity;
+  const activity = /** @type {Activity} */ (ctx.activity);
   if (watched === null) throw new Error('watchSafeArea() was not called at startup');
 
   assert('onCreate 时窗口还没挂上，windowInsets 是 null', watched.insetsAtStart, null);
@@ -90,12 +96,17 @@ export async function stepSafeArea(ctx) {
   assert('new WindowInsets() 抛 TypeError', thrown(() => new /** @type {any} */ (WindowInsets)()), 'TypeError');
 
   // ===== Laid out by the safe area, and tappable =====
-  const screen = new LinearLayout(activity);
-  screen.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-  const target = new TextView(activity);
+  // Pixels to dp: 1 dp is densityDpi / 160 pixels
+  const density = /** @type {any} */ (activity).configuration.densityDpi / 160;
+  const screen = new LinearLayout();
+  screen.paddingStart = bars.left / density;
+  screen.paddingTop = bars.top / density;
+  screen.paddingEnd = bars.right / density;
+  screen.paddingBottom = bars.bottom / density;
+  const target = new TextView();
   target.text = '安全区里的字';
   screen.addView(target);
-  activity.setContentView(screen);
+  activity.contentView = screen;
   const clicked = new Promise((resolve) => {
     const timer = setTimeout(() => resolve(false), 15000);
     target.addEventListener('click', () => { clearTimeout(timer); resolve(true); });

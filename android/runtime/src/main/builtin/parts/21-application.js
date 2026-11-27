@@ -1,18 +1,25 @@
-// application: the upper-layer object for the app layer (defined by Nacre itself, not an Android
-// class).
+// application: the upper-layer object for the app layer (defined by Nacre itself, not an
+// Android class).
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
 // with the shared ctx.
 //
-// For now its only member is activity: the app's one and only activity, created by the system and
-// handed to the runtime by the host shell. Lifecycle, the back key and so on will be added later.
+// The runtime lives and dies with the app's process, while activities come and go: the runtime is
+// created at process start and runs main.js; activities are created by the system, which dispatches
+// activitycreate synchronously once one is created (after onCreate, before the first frame) and
+// activitydestroy synchronously when it is destroyed (inside onDestroy); JS gets them from the
+// events. Only activities extending NacreActivity are handed to JS. application.activities is the
+// activities that exist now, possibly none. Lifecycle, the back key and so on are in 33-app.js.
 (function (ctx) {
   'use strict';
 
-  const { EventTarget, nativeClassObject, own } = ctx;
+  const { Activity, Event, EventTarget, native, pageOf, releaseActivity } = ctx;
 
   const kToken = Symbol('application');
+
+  // The activities that exist now: a frozen array, replaced with a new one when it changes
+  let activities = Object.freeze([]);
 
   class Application extends EventTarget {
     constructor(token) {
@@ -20,13 +27,49 @@
       super();
     }
 
-    // The app's one and only activity. application is global, so the activity and the whole UI tree
-    // it holds stay alive
-    get activity() {
-      return own(this, 'activity', nativeClassObject('@application', 'activity'));
+    // The activities that exist now. application is global, so the activities and their content
+    // stay alive
+    get activities() {
+      return activities;
     }
   }
 
   const application = new Application(kToken);
+
+  // The event class for activitycreate and activitydestroy: carries which activity, required
+  const ActivityEvent = ctx.defineEventClass('ActivityEvent', Event, { activity: ['any', null] }, {
+    check(o) {
+      if (!(o.activity instanceof Activity)) {
+        throw new TypeError("Failed to construct 'ActivityEvent': init.activity must be an Activity, got " +
+                            ctx.describeValue(o.activity));
+      }
+    },
+  });
+
+  // The runtime's entry point for dispatching app-level events. The return value tells the engine
+  // whether anyone called preventDefault (false means someone did)
+  native.setEventSink(function (type, payload) {
+    if (type === 'activitycreate') {
+      // Register the activity first, then dispatch: in listeners activities already includes it
+      const activity = payload.activity;
+      pageOf(activity);
+      activities = Object.freeze([...activities, activity]);
+      application.dispatchEvent(new ActivityEvent(type, { activity }));
+      return true;
+    }
+    if (type === 'activitydestroy') {
+      // Dispatch first, then remove: listeners can still use the activity and its content. After
+      // dispatching, the content becomes free again
+      const activity = payload.activity;
+      application.dispatchEvent(new ActivityEvent(type, { activity }));
+      releaseActivity(activity);
+      activities = Object.freeze(activities.filter((a) => a !== activity));
+      return true;
+    }
+    // error, unhandledrejection: not yet dispatched to application on Android, so log the default
+    // line as before
+    return true;
+  });
+
   Object.assign(ctx, { Application, application });
 })

@@ -4,6 +4,7 @@ package nacre.runtime
 
 import android.app.Activity
 import android.view.WindowInsets
+import java.util.WeakHashMap
 
 internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
 
@@ -21,11 +22,11 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
         // value several times); the dispatch itself is handed to its default handling unchanged,
         // with no layout decisions made for JS
         val decor = target.window.decorView
-        lastInsets = null
+        lastInsets.remove(target)
         if (on) {
             decor.setOnApplyWindowInsetsListener { v, insets ->
-                if (insets != lastInsets) {
-                    lastInsets = insets
+                if (insets != lastInsets[target]) {
+                    lastInsets[target] = insets
                     host.emitter.plain(target, "windowinsetschange")
                 }
                 v.onApplyWindowInsets(insets)
@@ -36,7 +37,9 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
         return true
     }
 
-    private var lastInsets: WindowInsets? = null
+    // The insets last sent for each activity (there may be several activities at once). Keys are
+    // weak references; the entry goes away with the activity
+    private val lastInsets = WeakHashMap<Activity, WindowInsets>()
 
     // Each kind of inset is named after WindowInsets.Type; each is [left, top, right, bottom], in
     // pixels

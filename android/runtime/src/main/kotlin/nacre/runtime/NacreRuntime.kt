@@ -1,16 +1,22 @@
 // Entry point of the runtime on the Kotlin side: creates the engine, runs the built-in scripts,
 // executes the App's scripts, shuts the engine down, plus the event loop's wiring (timer wakeups,
-// posted tasks, GC while the main thread is idle).
-// No scheduling: what the App does is decided entirely by JS.
+// posted tasks, GC while the main thread is idle). No scheduling: what the App does is decided
+// entirely by JS.
+//
+// The runtime lives and dies with the App's process: the host shell creates it in
+// Application.onCreate; activities come and go, activitycreate / activitydestroy are sent on
+// application when they are created and destroyed, and the runtime does not close with an activity.
 package nacre.runtime
 
 import android.app.Activity
+import android.app.Application
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.MessageQueue
 import kotlin.math.ceil
 
-class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
+class NacreRuntime private constructor(private val app: Application) : AutoCloseable {
     private var handle = 0L
 
     // The layer between native objects and the engine. System callbacks (such as a click) come in
@@ -36,7 +42,7 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         handler.post { if (handle != 0L) block() }
     }
 
-    private val bridge: NativeBridge = NativeBridge(activity, settle, object : NativeBridge.Emitter {
+    private val bridge: NativeBridge = NativeBridge(app, settle, object : NativeBridge.Emitter {
         override fun plain(target: Any, type: String) = onMain {
             nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
         }
@@ -47,6 +53,9 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         override fun obj(target: Any, type: String, payload: Any, eventClass: String) = onMain {
             nativeEmitObjectEventWith(handle, bridge.intern(target), bridge.className(target), type,
                                       bridge.intern(payload), bridge.className(payload), eventClass)
+        }
+        override fun plainNow(target: Any, type: String) {
+            if (handle != 0L) nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
         }
     })
 
@@ -70,6 +79,34 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         true
     }
 
+    // ---- Activities coming and going ----
+    //
+    // Only NacreActivity and its subclasses are recognized. Both are dispatched synchronously:
+    //   created:   onActivityPostCreated, after the activity's onCreate (including the host shell's
+    //              own code) has fully run and before onStart. Listeners subscribed in it receive
+    //              start and resume, and content set in it makes the first frame (measured)
+    //   destroyed: onActivityDestroyed, inside the activity's onDestroy, while the views are still
+    //              there
+    private val activityCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (activity is NacreActivity) emitActivityEvent("activitycreate", activity)
+        }
+        override fun onActivityDestroyed(activity: Activity) {
+            if (activity is NacreActivity) emitActivityEvent("activitydestroy", activity)
+        }
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityResumed(activity: Activity) {}
+        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+    }
+
+    private fun emitActivityEvent(type: String, activity: Activity) {
+        if (handle == 0L) return
+        nativeEmitAppEventWithObject(handle, type, "activity", bridge.intern(activity), bridge.className(activity))
+    }
+
     // Executes a script. If there is an uncaught exception, the error has already been logged to
     // logcat and false is returned
     fun evaluate(name: String, source: ByteArray): Boolean {
@@ -80,6 +117,7 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
     override fun close() {
         checkThread()
         if (handle == 0L) return
+        app.unregisterActivityLifecycleCallbacks(activityCallbacks)
         Looper.myQueue().removeIdleHandler(idleHandler)
         handler.removeCallbacksAndMessages(null)
         bridge.close()
@@ -123,12 +161,17 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         private const val PARTS_DIR = "nacre/parts"
         private const val IDLE_SECONDS = 0.005
 
-        // Creates a runtime and runs all the built-in scripts in file-name order. JS runs on the
-        // main thread; every engine method may only be called on the main thread
-        fun create(activity: Activity): NacreRuntime {
+        // Creates a runtime and runs all built-in scripts in file-name order. JS runs on the main
+        // thread, and every engine method may only be called on the main thread.
+        //
+        // The host shell calls this in Application.onCreate, one per process, and then evaluates
+        // main.js. Activities coming and going are subscribed here: the system creates the first
+        // activity only after Application.onCreate returns, so the first activity also goes through
+        // this path, and main.js always runs first
+        fun create(app: Application): NacreRuntime {
             checkThread()
-            val assets = activity.assets
-            val runtime = NacreRuntime(activity)
+            val assets = app.assets
+            val runtime = NacreRuntime(app)
             runtime.handle = nativeCreate(runtime, runtime.bridge)
             val names = assets.list(PARTS_DIR).orEmpty().filter { it.endsWith(".js") }.sorted()
             for (name in names) {
@@ -142,6 +185,7 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
             }
             nativeFinishBuiltinParts(runtime.handle)
             Looper.myQueue().addIdleHandler(runtime.idleHandler)
+            app.registerActivityLifecycleCallbacks(runtime.activityCallbacks)
             return runtime
         }
 
@@ -167,6 +211,8 @@ class NacreRuntime private constructor(activity: Activity) : AutoCloseable {
         @JvmStatic private external fun nativeEmitObjectEventWith(
             handle: Long, id: Long, className: String, type: String,
             payloadId: Long, payloadClass: String, eventClass: String)
+        @JvmStatic private external fun nativeEmitAppEventWithObject(
+            handle: Long, type: String, key: String, id: Long, className: String)
         @JvmStatic private external fun nativeSettleJson(handle: Long, callId: Int, json: ByteArray)
         @JvmStatic private external fun nativeSettleBytes(handle: Long, callId: Int, data: ByteArray)
         @JvmStatic private external fun nativeSettleObject(handle: Long, callId: Int, id: Long, className: String)

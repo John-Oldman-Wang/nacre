@@ -84,15 +84,22 @@ cleanup_server() {
 echo "== Launching"
 "$ADB" shell am force-stop "$PACKAGE"
 "$ADB" logcat -c
+# Store the log in a file continuously from the start instead of reading it with logcat -d each
+# time: the phone's log buffer is only a few hundred KB, and closing and reopening the activity
+# produces lots of system logs that push out earlier content (the requests below are recognized by
+# count, and missing ones would not be tapped). Only this tag's content is kept, with prefixes like
+# "I/Nacre( pid): " removed; what is left is exactly what console printed
+LOG_RAW="$(mktemp)"
+"$ADB" logcat -v raw -s "$TAG:V" > "$LOG_RAW" 2>/dev/null &
+LOGCAT_PID=$!
 "$ADB" shell am start -W -n "$PACKAGE/$ACTIVITY" >/dev/null
 
 LOG_FILE="$(mktemp)"
-trap 'rm -f "$LOG_FILE"; cleanup_server; release_lock' EXIT
+stop_log() { kill "$LOGCAT_PID" 2>/dev/null || true; wait "$LOGCAT_PID" 2>/dev/null || true; rm -f "$LOG_RAW" "$LOG_FILE"; }
+trap 'stop_log; cleanup_server; release_lock' EXIT
 
-# Only this tag's content, with prefixes like "I/Nacre( pid): " removed; what is left is exactly
-# what console printed
 read_log() {
-  "$ADB" logcat -d -v raw -s "$TAG:V" | grep -v '^---------' > "$LOG_FILE" || true
+  grep -v '^---------' "$LOG_RAW" > "$LOG_FILE" || true
 }
 
 # JS logs "[acceptance] tap <text on the button>" to request a tap: uiautomator finds the view
@@ -194,10 +201,22 @@ for node in root.iter("node"):
 #   trim-memory <level>     sends one memory warning (level names as in am send-trim-memory)
 #   night yes|no            switches dark mode. Changes the phone's settings; restored when the
 #                           script exits
+#   density <dpi>|restore   changes the display density (wm density); restore changes it back.
+#                           Changes the phone's settings; restored when the script exits
 ACTED=0
 NIGHT_BEFORE=""
 restore_night() {
   [ -n "$NIGHT_BEFORE" ] && "$ADB" shell cmd uimode night "$NIGHT_BEFORE" >/dev/null 2>&1 || true
+}
+# The original display density: the override value if one is set on the phone, reset if none
+DENSITY_BEFORE=""
+restore_density() {
+  [ -z "$DENSITY_BEFORE" ] && return 0
+  if [ "$DENSITY_BEFORE" = "reset" ]; then
+    "$ADB" shell wm density reset >/dev/null 2>&1 || true
+  else
+    "$ADB" shell wm density "$DENSITY_BEFORE" >/dev/null 2>&1 || true
+  fi
 }
 # Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
 # but the system still recognizes it
@@ -223,7 +242,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -252,11 +271,17 @@ action_requests() {
           NIGHT_BEFORE="$("$ADB" shell cmd uimode night | tr -d '\r' | awk -F': ' '{ print $2 }')"
         fi
         "$ADB" shell cmd uimode night "$arg" >/dev/null ;;
+      density)
+        if [ -z "$DENSITY_BEFORE" ]; then
+          DENSITY_BEFORE="$("$ADB" shell wm density | tr -d '\r' | awk -F': ' '/Override density/ { print $2 }')"
+          [ -z "$DENSITY_BEFORE" ] && DENSITY_BEFORE="reset"
+        fi
+        if [ "$arg" = "restore" ]; then restore_density; else "$ADB" shell wm density "$arg" >/dev/null; fi ;;
     esac || echo "  (\"$line\" failed on the phone)"
     echo "  $(date +%T) did \"$line\""
   done
 }
-trap 'rm -f "$LOG_FILE"; restore_night; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_night; restore_density; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do
