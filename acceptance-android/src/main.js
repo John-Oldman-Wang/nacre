@@ -54,7 +54,7 @@ import { stepWebSocket } from './steps/websocket.js';
 // import { stepScroll } from './steps/scroll.js';
 // import { stepAnimation } from './steps/animation.js';
 // import { stepText } from './steps/text.js';
-// import { stepApp, watchApp } from './steps/app.js';
+import { stepApp, watchApp } from './steps/app.js';
 // import { stepImage } from './steps/image.js';
 
 /**
@@ -120,8 +120,8 @@ run('activities', () => {
 
 // When an activity is created the runtime dispatches synchronously, right after the activity's
 // onCreate and before the first frame. The safe area must subscribe at this moment (to catch the
-// first dispatch when the window is attached); the start and resume of the App layer (re-enabled
-// in the second step) must also subscribe at this moment.
+// first dispatch when the window is attached); the App layer's start and resume must also subscribe
+// at this moment.
 // Only the first activity is taken: the one that is closed and reopened is handled by the last of
 // the activity steps
 /** @type {Promise<Activity | null>} */
@@ -133,7 +133,7 @@ const created = new Promise((resolve) => {
     const activity = /** @type {ActivityEvent} */ (e).activity;
     run('onActivityCreate', () => onActivityCreate(/** @type {ActivityEvent} */ (e)));
     run('watchSafeArea', () => watchSafeArea(activity));
-    // run('watchApp', () => watchApp(activity));
+    run('watchApp', () => watchApp(activity));
     resolve(activity);
   }, { once: true });
 });
@@ -185,10 +185,10 @@ const tick = () => {
   if (calm < 5) { setTimeout(tick, 1000); return; }
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
-// The App layer (re-enabled in the second step) leaves the App once (opens a browser), so it runs
-// after the tap and network steps have finished
+// The App layer leaves the App (opens a browser) and at the end also closes the activity and opens
+// a new one with a URL, so it runs after the tap and network steps have finished
 Promise.allSettled([sliceDone, networkDone]).then(async () => {
-  // await runAsync('stepApp', () => stepApp(ctx));
+  await runAsync('stepApp', () => stepApp(ctx));
 }).then(() => { setTimeout(tick, 1000); });
 
 topLevelFinished = true;

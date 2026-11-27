@@ -8,8 +8,8 @@
 //
 // On the pixel side the basics have no members that can read anything, so this borrows two
 // members not yet moved to the new rules (transition period): the layout group's measuredHeight /
-// measuredWidth (usable on attached views) and the App layer's configuration.densityDpi. These
-// places get updated when the layout group switches to frame and the App layer to density.
+// measuredWidth (usable on attached views; to be updated when the layout group switches to
+// frame). The density comes from the App layer's configuration.density (how many pixels 1 dp is).
 //
 // The last part changes the phone's display density: it logs "[acceptance] density 560", which
 // android/scripts/run-device.sh applies with adb shell wm density, and "density restore" restores
@@ -91,7 +91,7 @@ function px(dp, density) {
 }
 
 /** @param {Activity} activity */
-const densityOf = (activity) => /** @type {any} */ (activity).configuration.densityDpi / 160;
+const densityOf = (activity) => activity.configuration.density;
 
 /**
  * Waits until the activity's density becomes dpi, for at most ms milliseconds. true if it did
@@ -100,7 +100,7 @@ const densityOf = (activity) => /** @type {any} */ (activity).configuration.dens
 async function waitForDensity(activity, dpi, ms) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    if (/** @type {any} */ (activity).configuration.densityDpi === dpi) return true;
+    if (activity.configuration.density === dpi / 160) return true;
     await sleep(200);
   }
   return false;
@@ -318,7 +318,7 @@ export async function stepTree(ctx) {
   // ===== Pixels: once attached, dp is converted to pixels by the activity's density =====
   activity.contentView = screen;
   const density = densityOf(activity);
-  const startDpi = /** @type {any} */ (activity).configuration.densityDpi;
+  const startDpi = density * 160;
   console.log('  实测：密度 ' + startDpi + ' dpi（1 dp = ' + density + ' 像素）');
   // An empty layout with only padding: in a vertical layout its height is the sum of the top and
   // bottom padding

@@ -1,15 +1,17 @@
-// App layer: application's package info, openURL(), trimmemory; the activity lifecycle, back,
-// configuration changes, being opened by a link.
+// App layer: application's package info, openURL(), trimmemory, openurl; the activity lifecycle,
+// back, configuration changes.
 //
 // Most system events need outside help to trigger: pressing the back key, swiping from the screen
 // edge, returning to the foreground, opening with a URL, sending a memory warning, switching dark
 // mode. JS logs a line "[acceptance] <command> <arguments>" and run-device.sh carries it out. This
-// step leaves the App once (openURL opens a browser), so it runs after all the steps that tap and
-// after the two network steps.
+// step leaves the App (openURL opens a browser) and at the end also closes the activity and opens a
+// new one with a URL, so it runs after all other steps.
 //
-// main.js runs in the activity's onCreate. The start and resume at launch are only caught if they
-// are subscribed right at the beginning, so the subscriptions live in watchApp(), which the entry
-// point calls first.
+// When an activity is created the runtime dispatches activitycreate synchronously; the activity's
+// start and resume must be subscribed at that moment to be caught. main.js calls watchApp(activity)
+// in the listener of the first activitycreate; activities created later (the one closed and
+// reopened by the last of the basic steps, the one this step opens with a URL at the end) are
+// subscribed by watchApp itself in activitycreate.
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -29,29 +31,42 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---- Record the received events in order, wait for the next one of a kind ----
 
-/** @type {{ type: string, event: Event }[]} */
+/**
+ * page: the activity for events on an activity, null for events on application.
+ * pages: how many entries application.activities had at the moment of dispatch
+ * @typedef {{ type: string, event: Event, page: Activity | null, pages: number }} Entry
+ */
+
+/** @type {Entry[]} */
 const record = [];
-/** @type {{ type: string, resolve: (e: Event | null) => void, timer: ReturnType<typeof setTimeout> }[]} */
+/** @type {{ type: string, test: (e: Entry) => boolean, resolve: (e: Event | null) => void, timer: ReturnType<typeof setTimeout> }[]} */
 const waiters = [];
 
-/** @param {string} type @param {Event} event */
-function push(type, event) {
-  record.push({ type, event });
+/** @param {string} type @param {Event} event @param {Activity | null} page */
+function push(type, event, page) {
+  const entry = { type, event, page, pages: application.activities.length };
+  record.push(entry);
   for (const w of waiters.slice()) {
-    if (w.type !== type) continue;
+    if (w.type !== type || !w.test(entry)) continue;
     waiters.splice(waiters.indexOf(w), 1);
     clearTimeout(w.timer);
     w.resolve(event);
   }
 }
 
-// The next event of this type from now on; null on timeout. Must be called before triggering it
-/** @param {string} type @param {number} ms @returns {Promise<Event | null>} */
-function next(type, ms) {
+// The next event of this type (matching test) from now on; null on timeout. Must be called before
+// triggering it
+/**
+ * @param {string} type @param {number} ms
+ * @param {(e: Entry) => boolean} [test]
+ * @returns {Promise<Event | null>}
+ */
+function next(type, ms, test) {
   return new Promise((resolve) => {
-    /** @type {{ type: string, resolve: (e: Event | null) => void, timer: ReturnType<typeof setTimeout> }} */
+    /** @type {{ type: string, test: (e: Entry) => boolean, resolve: (e: Event | null) => void, timer: ReturnType<typeof setTimeout> }} */
     const w = {
       type,
+      test: test ?? (() => true),
       resolve,
       timer: setTimeout(() => {
         waiters.splice(waiters.indexOf(w), 1);
@@ -62,48 +77,90 @@ function next(type, ms) {
   });
 }
 
-// The event names received from entry index on (excluding backprogress: one gesture sends many)
-/** @param {number} index */
-const typesSince = (index) =>
-  record.slice(index).map((r) => r.type).filter((t) => t !== 'backprogress');
+// The event names an activity received from entry index on (excluding backprogress: one gesture
+// sends many)
+/** @param {number} index @param {Activity} page */
+const typesSince = (index, page) =>
+  record.slice(index).filter((r) => r.page === page).map((r) => r.type).filter((t) => t !== 'backprogress');
 
-// The four lifecycle events from entry index on
-/** @param {number} index */
-const lifecycleSince = (index) =>
-  typesSince(index).filter((t) => ['start', 'resume', 'pause', 'stop'].includes(t)).join(',');
+// The four lifecycle events of an activity from entry index on
+/** @param {number} index @param {Activity} page */
+const lifecycleSince = (index, page) =>
+  typesSince(index, page).filter((t) => ['start', 'resume', 'pause', 'stop'].includes(t)).join(',');
 
-/** @type {{ stateAtCreate: unknown, launchURLAtCreate: unknown } | null} */
-let watched = null;
+// Waits for the next type event on application and records onEvent's return value during the
+// dispatch
+/**
+ * @template T
+ * @param {string} type @param {number} ms @param {(e: Event) => T} onEvent
+ * @returns {Promise<T | null>}
+ */
+function nextApplicationEvent(type, ms, onEvent) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      application.removeEventListener(type, listener);
+      resolve(null);
+    }, ms);
+    /** @param {Event} e */
+    function listener(e) {
+      clearTimeout(timer);
+      application.removeEventListener(type, listener);
+      resolve(onEvent(e));
+    }
+    application.addEventListener(type, listener);
+  });
+}
 
-// Called at launch: records the values read at the moment of onCreate and subscribes to every
-// event of this group
-export function watchApp() {
-  const activity = application.activity;
-  watched = {
-    stateAtCreate: activity.lifecycleState,
-    launchURLAtCreate: activity.launchURL,
-  };
-  for (const type of ['start', 'resume', 'pause', 'stop', 'back', 'backstart', 'backprogress',
-                      'backcancel', 'configurationchange', 'openurl']) {
+// ---- The moment each activity is created ----
+
+const pageEvents = ['start', 'resume', 'pause', 'stop', 'back', 'backstart', 'backprogress', 'backcancel',
+                    'configurationchange'];
+
+/** @type {{ activity: Activity, stateAtCreate: string }[]} */
+const created = [];
+
+/** @param {Activity} activity */
+function watchActivity(activity) {
+  if (created.some((c) => c.activity === activity)) return;
+  created.push({ activity, stateAtCreate: activity.lifecycleState });
+  for (const type of pageEvents) {
     activity.addEventListener(type, (e) => {
       if (type !== 'backprogress') {
-        console.log('  activity 收到 ' + type + '，此刻 lifecycleState = ' + activity.lifecycleState);
+        console.log('  页面 ' + created.findIndex((c) => c.activity === activity) + ' 收到 ' + type +
+                    '，此刻 lifecycleState = ' + activity.lifecycleState);
       }
-      push(type, e);
+      push(type, e, activity);
     });
   }
+}
+
+/** @param {Event} e */
+function recordOpenURL(e) {
+  console.log('  application 收到 openurl，url = ' + /** @type {any} */ (e).url);
+  push('openurl', e, null);
+}
+
+// Called in the listener of the first activitycreate: records the values read at this moment and
+// subscribes to every event of this group
+/** @param {Activity} activity */
+export function watchApp(activity) {
+  watchActivity(activity);
+  application.addEventListener('activitycreate', (e) => watchActivity(/** @type {ActivityEvent} */ (e).activity));
   application.addEventListener('trimmemory', (e) => {
-    console.log('  application 收到 trimmemory，level = ' + /** @type {any} */ (e).level);
-    push('trimmemory', e);
+    console.log('  application 收到 trimmemory，level = ' + /** @type {any} */ (e).level +
+                '，此刻有 ' + application.activities.length + ' 个页面');
+    push('trimmemory', e, null);
   });
+  application.addEventListener('openurl', recordOpenURL);
 }
 
 /** @param {import("../main.js").StepContext} ctx */
 export async function stepApp(ctx) {
   const { assert } = ctx;
   console.log('  --- App 层 ---');
-  const activity = application.activity;
-  if (watched === null) throw new Error('watchApp() was not called at startup');
+  if (created.length === 0) throw new Error('watchApp() was not called in the first activitycreate');
+  const activity = ctx.activity;
+  if (activity === undefined) throw new Error('no activity');
 
   // ===== Package info =====
   assert('packageName 是壳的包名', application.packageName, 'com.test.test');
@@ -117,11 +174,19 @@ export async function stepApp(ctx) {
          thrown(() => { /** @type {any} */ (application).versionCode = 2; }), 'TypeError');
   assert('没有 canOpenURL（明确不做）', typeof (/** @type {any} */ (application).canOpenURL), 'undefined');
 
-  // ===== Lifecycle at launch =====
-  assert('onCreate 那一刻 lifecycleState 是 initialized', watched.stateAtCreate, 'initialized');
-  if (!record.some((r) => r.type === 'resume')) await next('resume', 10000);
-  assert('启动时依次来了 start、resume', lifecycleSince(0), 'start,resume');
-  const startEvent = record.find((r) => r.type === 'start')?.event ?? null;
+  // ===== The activity lifecycle: each activity subscribes in activitycreate =====
+  const first = created[0];
+  assert('第一个页面：activitycreate 那一刻 lifecycleState 是 created', first.stateAtCreate, 'created');
+  // The last of the basic steps closed it with back
+  assert('第一个页面：启动、被关掉，依次来了 start、resume、pause、stop', lifecycleSince(0, first.activity),
+         'start,resume,pause,stop');
+  assert('第一个页面关掉之后 lifecycleState 是 destroyed', first.activity.lifecycleState, 'destroyed');
+  assert('基础最后一步再打开的页面也在 activitycreate 里订上了', created.length >= 2, true);
+  const second = created[created.length - 1];
+  assert('它就是现在的页面', second.activity === activity, true);
+  assert('第二个页面：activitycreate 那一刻 lifecycleState 是 created', second.stateAtCreate, 'created');
+  assert('第二个页面：activitycreate 里订的 start、resume 都来了', lifecycleSince(0, activity), 'start,resume');
+  const startEvent = record.find((r) => r.type === 'start' && r.page === activity)?.event ?? null;
   assert('start 是普通的 Event', startEvent?.constructor === Event, true);
   assert('start 不可取消', startEvent?.cancelable, false);
   assert('start 的 target 是页面', startEvent?.target === activity, true);
@@ -132,37 +197,36 @@ export async function stepApp(ctx) {
          thrown(() => activity.addEventListener('destroy', () => {})), '没抛');
   assert('订阅 create 不抛，当自定义事件（明确不做）',
          thrown(() => activity.addEventListener('create', () => {})), '没抛');
-
-  // ===== The launch URL =====
-  assert('从桌面那样启动，onCreate 时 launchURL 是 null', watched.launchURLAtCreate, null);
-  assert('launchURL 写了抛 TypeError',
-         thrown(() => { /** @type {any} */ (activity).launchURL = 'x'; }), 'TypeError');
+  assert('页面上没有 launchURL 了（冷启动带的地址也走 openurl）', 'launchURL' in activity, false);
 
   // ===== Configuration =====
   const config = activity.configuration;
   assert('configuration 是 Configuration', config instanceof Configuration, true);
   if (!(config instanceof Configuration)) return;
   console.log('  实测：' + JSON.stringify({
-    orientation: config.orientation, screenWidthDp: config.screenWidthDp,
-    screenHeightDp: config.screenHeightDp, smallestScreenWidthDp: config.smallestScreenWidthDp,
-    densityDpi: config.densityDpi, fontScale: config.fontScale,
+    orientation: config.orientation, screenWidth: config.screenWidth,
+    screenHeight: config.screenHeight, smallestScreenWidth: config.smallestScreenWidth,
+    density: config.density, fontScale: config.fontScale,
     isNightModeActive: config.isNightModeActive, locales: config.locales,
     layoutDirection: config.layoutDirection,
   }));
   /** @param {unknown} n */
   const positiveInt = (n) => typeof n === 'number' && Number.isInteger(n) && n > 0;
   assert('竖着拿，orientation 是 portrait', config.orientation, 'portrait');
-  assert('screenWidthDp 是正整数', positiveInt(config.screenWidthDp), true);
-  assert('screenHeightDp 是正整数', positiveInt(config.screenHeightDp), true);
-  assert('竖屏时高比宽大', config.screenHeightDp > config.screenWidthDp, true);
-  assert('竖屏时 smallestScreenWidthDp 就是宽', config.smallestScreenWidthDp, config.screenWidthDp);
-  assert('densityDpi 是正整数', positiveInt(config.densityDpi), true);
+  assert('screenWidth 是正整数（dp）', positiveInt(config.screenWidth), true);
+  assert('screenHeight 是正整数（dp）', positiveInt(config.screenHeight), true);
+  assert('竖屏时高比宽大', config.screenHeight > config.screenWidth, true);
+  assert('竖屏时 smallestScreenWidth 就是宽', config.smallestScreenWidth, config.screenWidth);
+  assert('density 是正数（1 dp 是几个像素）', typeof config.density === 'number' && config.density > 0, true);
+  assert('density 乘 160 是整数（每英寸的点数）', Number.isInteger(config.density * 160), true);
   assert('fontScale 是正数', typeof config.fontScale === 'number' && config.fontScale > 0, true);
   assert('isNightModeActive 是布尔', typeof config.isNightModeActive, 'boolean');
   assert('locales 是非空的数组', Array.isArray(config.locales) && config.locales.length > 0, true);
   assert('locales 里都是字符串', config.locales.every((l) => typeof l === 'string' && l.length > 0), true);
   assert('locales 冻结着', Object.isFrozen(config.locales), true);
   assert('layoutDirection 是 ltr', config.layoutDirection, 'ltr');
+  assert('没有带 Dp 后缀的旧名字', ['screenWidthDp', 'screenHeightDp', 'smallestScreenWidthDp', 'densityDpi']
+    .some((n) => n in config), false);
   assert('每次读是一份新的快照', activity.configuration !== config, true);
   assert('Configuration 的字段写了抛 TypeError',
          thrown(() => { /** @type {any} */ (config).fontScale = 2; }), 'TypeError');
@@ -189,18 +253,28 @@ export async function stepApp(ctx) {
   assert('BackEvent 的 touchY 照 Web IDL 转成数', be.touchY, 20);
   assert('BackEvent 的 swipeEdge', be.swipeEdge, 'right');
   const beDefault = new BackEvent('backstart');
-  assert('BackEvent 不带 init 时的默认值',
-         [beDefault.progress, beDefault.touchX, beDefault.touchY, beDefault.swipeEdge].join(','), '0,0,0,none');
+  assert('BackEvent 不带 init 时：progress 0，touchX、touchY 是 null，swipeEdge 是 none',
+         JSON.stringify([beDefault.progress, beDefault.touchX, beDefault.touchY, beDefault.swipeEdge]),
+         '[0,null,null,"none"]');
+  assert('BackEvent 的 touchX 可以给 null',
+         new BackEvent('backstart', { touchX: null, touchY: null }).touchX, null);
   assert('BackEvent 的字段写了抛 TypeError',
          thrown(() => { /** @type {any} */ (be).progress = 1; }), 'TypeError');
   assert('BackEvent 的 progress 不是数抛 TypeError',
          thrown(() => new BackEvent('backprogress', { progress: /** @type {any} */ ('abc') })), 'TypeError');
+  assert('BackEvent 的 touchX 不是数抛 TypeError',
+         thrown(() => new BackEvent('backprogress', { touchX: /** @type {any} */ ('abc') })), 'TypeError');
   const te = new TrimMemoryEvent('trimmemory', { level: 'runningLow' });
   assert('TrimMemoryEvent 继承 Event', te instanceof Event, true);
   assert('TrimMemoryEvent 的 level', te.level, 'runningLow');
-  const oe = new OpenURLEvent('openurl', { url: 'nacre-test://a' });
+  const oe = new OpenURLEvent('openurl', { url: 'nacre-test://a', activity });
   assert('OpenURLEvent 继承 Event', oe instanceof Event, true);
   assert('OpenURLEvent 的 url', oe.url, 'nacre-test://a');
+  assert('OpenURLEvent 的 activity', oe.activity === activity, true);
+  assert('OpenURLEvent 不带 activity 抛 TypeError',
+         thrown(() => new OpenURLEvent('openurl', /** @type {any} */ ({ url: 'nacre-test://a' }))), 'TypeError');
+  assert('OpenURLEvent 的 activity 不是页面抛 TypeError',
+         thrown(() => new OpenURLEvent('openurl', /** @type {any} */ ({ url: 'x', activity: {} }))), 'TypeError');
 
   // ===== openURL: error cases =====
   assert('openURL() 不带参数抛 TypeError', thrown(() => /** @type {any} */ (application).openURL()), 'TypeError');
@@ -219,13 +293,16 @@ export async function stepApp(ctx) {
   assert('back 是普通的 Event', e?.constructor === Event, true);
   assert('back 不可取消', e?.cancelable, false);
   assert('back 的 target 是页面', e?.target === activity, true);
-  assert('按返回键没有离开 App', lifecycleSince(index), '');
+  assert('按返回键没有离开 App', lifecycleSince(index, activity), '');
   // Measured (Pixel 6, Android 17): the key also goes through predictive back, first a backstart
   // with no edge and progress 0, then back. No backprogress in between
-  assert('按返回键的顺序是 backstart、back', typesSince(index).join(','), 'backstart,back');
-  const keyStart = /** @type {BackEvent | undefined} */ (record.slice(index).find((r) => r.type === 'backstart')?.event);
+  assert('按返回键的顺序是 backstart、back', typesSince(index, activity).join(','), 'backstart,back');
+  const keyStart = /** @type {BackEvent | undefined} */ (
+    record.slice(index).find((r) => r.type === 'backstart')?.event);
   assert('按返回键的 backstart 没有边，swipeEdge 是 none', keyStart?.swipeEdge, 'none');
   assert('按返回键的 backstart 的 progress 是 0', keyStart?.progress, 0);
+  assert('按返回键的 backstart 没有手指，touchX、touchY 是 null',
+         JSON.stringify([keyStart?.touchX, keyStart?.touchY]), '[null,null]');
   assert('按返回键没有 backprogress',
          record.slice(index).some((r) => r.type === 'backprogress'), false);
 
@@ -238,13 +315,20 @@ export async function stepApp(ctx) {
   assert('从边缘滑，来了 backstart', e !== null, true);
   if (e !== null) {
     const b = /** @type {BackEvent} */ (e);
+    console.log('  实测：backstart 的 touchX = ' + b.touchX + '，touchY = ' + b.touchY + '（dp），屏幕 ' +
+                config.screenWidth + '×' + config.screenHeight + ' dp');
     assert('backstart 是 BackEvent', b.constructor === BackEvent, true);
     assert('backstart 不可取消', b.cancelable, false);
     assert('backstart 的 target 是页面', b.target === activity, true);
     assert('从左边缘滑，swipeEdge 是 left', b.swipeEdge, 'left');
     assert('backstart 的 progress 在 0 到 1 之间', b.progress >= 0 && b.progress <= 1, true);
-    assert('backstart 的 touchX、touchY 是数',
-           typeof b.touchX === 'number' && typeof b.touchY === 'number', true);
+    assert('backstart 的 touchX 是 dp：在屏幕的宽度里',
+           typeof b.touchX === 'number' && b.touchX >= 0 && b.touchX <= config.screenWidth, true);
+    // The finger is at half the screen height (pixels). Given in pixels it would be larger than the
+    // screen's height in dp
+    assert('backstart 的 touchY 是 dp：在屏幕高度的 30% 到 70% 之间',
+           typeof b.touchY === 'number' && b.touchY > config.screenHeight * 0.3 &&
+           b.touchY < config.screenHeight * 0.7, true);
   }
   e = await pending;
   assert('滑过去松手，来了 back', e !== null, true);
@@ -255,9 +339,14 @@ export async function stepApp(ctx) {
          progresses.every((p) => p.constructor === BackEvent && p.cancelable === false), true);
   assert('backprogress 的 progress 都在 0 到 1 之间',
          progresses.every((p) => p.progress >= 0 && p.progress <= 1), true);
+  assert('backprogress 的 touchX、touchY 都是 dp（在屏幕里）',
+         progresses.every((p) => typeof p.touchX === 'number' && typeof p.touchY === 'number' &&
+                                 p.touchX <= config.screenWidth && p.touchY <= config.screenHeight), true);
+  const last = progresses[progresses.length - 1];
   console.log('  实测：backprogress ' + progresses.length + ' 个，progress 从 ' +
-              (progresses[0]?.progress ?? '-') + ' 到 ' + (progresses[progresses.length - 1]?.progress ?? '-'));
-  assert('滑过去松手的顺序是 backstart、back', typesSince(index).join(','), 'backstart,back');
+              (progresses[0]?.progress ?? '-') + ' 到 ' + (last?.progress ?? '-') +
+              '，最后一个的 touchX = ' + (last?.touchX ?? '-'));
+  assert('滑过去松手的顺序是 backstart、back', typesSince(index, activity).join(','), 'backstart,back');
 
   // ===== Back: swipe out, swipe back, release =====
   index = record.length;
@@ -269,10 +358,13 @@ export async function stepApp(ctx) {
   assert('backcancel 不可取消', e?.cancelable, false);
   await sleep(500);
   assert('滑回边缘松手的顺序是 backstart、backcancel，没有 back',
-         typesSince(index).join(','), 'backstart,backcancel');
+         typesSince(index, activity).join(','), 'backstart,backcancel');
 
-  // ===== Opened by a link while running =====
+  // ===== Opened by a link while running: openurl on application, carrying which activity =====
+  let openURLOnActivity = 0;
+  activity.addEventListener('openurl', () => { openURLOnActivity++; });
   const url = 'nacre-test://hello/path?x=1&y=2';
+  index = record.length;
   pending = next('openurl', 10000);
   console.log('[acceptance] open ' + url);
   e = await pending;
@@ -282,9 +374,12 @@ export async function stepApp(ctx) {
     assert('openurl 是 OpenURLEvent', o.constructor === OpenURLEvent, true);
     assert('openurl 的 url 原样', o.url, url);
     assert('openurl 不可取消', o.cancelable, false);
-    assert('openurl 的 target 是页面', o.target === activity, true);
+    assert('openurl 的 target 是 application', o.target === application, true);
+    assert('openurl 的 activity 是收到链接的页面', o.activity === activity, true);
   }
-  assert('运行中被打开之后 launchURL 还是启动时的', activity.launchURL, null);
+  await sleep(500);
+  assert('openurl 只来了一个', record.slice(index).filter((r) => r.type === 'openurl').length, 1);
+  assert('页面上订的 openurl 收不到（当自定义事件）', openURLOnActivity, 0);
 
   // ===== Configuration change: switch to dark mode and back =====
   const nightBefore = config.isNightModeActive;
@@ -320,29 +415,81 @@ export async function stepApp(ctx) {
   // ===== openURL opens a browser: leave the App, then return =====
   activity.handlesBack = false;
   index = record.length;
-  let stopped = next('stop', 15000);
+  const stopped = next('stop', 15000);
   const trimmed = next('trimmemory', 15000);
   const opened = await application.openURL('https://example.com');
   assert('openURL 打开网址兑现为 true', opened, true);
   e = await stopped;
   assert('浏览器盖住 App，来了 stop', e !== null, true);
-  assert('离开时依次来了 pause、stop', lifecycleSince(index), 'pause,stop');
+  assert('离开时依次来了 pause、stop', lifecycleSince(index, activity), 'pause,stop');
   assert('stop 之后 lifecycleState 是 created', activity.lifecycleState, 'created');
   e = await trimmed;
   assert('界面全看不见了，来了 trimmemory', e !== null, true);
   assert('这时的 level 是 uiHidden', /** @type {TrimMemoryEvent | null} */ (e)?.level, 'uiHidden');
   index = record.length;
-  let resumed = next('resume', 15000);
+  const resumed = next('resume', 15000);
   console.log('[acceptance] relaunch');
   e = await resumed;
   assert('切回 App，来了 resume', e !== null, true);
-  assert('切回时依次来了 start、resume', lifecycleSince(index), 'start,resume');
+  assert('切回时依次来了 start、resume', lifecycleSince(index, activity), 'start,resume');
   assert('切回之后 lifecycleState 是 resumed', activity.lifecycleState, 'resumed');
-  assert('切回来不带网址，不发 openurl', typesSince(index).includes('openurl'), false);
+  assert('切回来不带网址，不发 openurl', record.slice(index).some((r) => r.type === 'openurl'), false);
 
-  // Pressing the back key without handling back is not included: only for a task launched from the
-  // home screen does the system "move it to the background without finishing it"; the acceptance
-  // App is launched by adb, so pressing back finishes the activity and the runtime shuts down with
-  // it, and nothing after that could be reported (measured).
-  // The behavior when launched from the home screen has to be verified by hand
+  // ===== All activities closed: memory warnings still arrive, package info can still be read =====
+  // Below we check that "an openurl subscribed only in the activitycreate listener is received", so
+  // first make sure application has no openurl listener
+  application.removeEventListener('openurl', recordOpenURL);
+  const destroyed = nextApplicationEvent('activitydestroy', 15000, (ev) => ev);
+  console.log('[acceptance] key back');
+  assert('不接返回时按返回键，页面结束了（来了 activitydestroy）', (await destroyed) !== null, true);
+  assert('结束的页面 lifecycleState 是 destroyed', activity.lifecycleState, 'destroyed');
+  assert('这时一个页面都没有', application.activities.length, 0);
+  pending = next('trimmemory', 15000, (r) => /** @type {TrimMemoryEvent} */ (r.event).level === 'complete');
+  console.log('[acceptance] trim-memory COMPLETE');
+  e = await pending;
+  assert('没有页面时发 COMPLETE，application 上照样来了 trimmemory', e !== null, true);
+  const trimEntry = record.find((r) => r.event === e);
+  assert('派发那一刻一个页面都没有', trimEntry?.pages, 0);
+  assert('没有页面时 packageName 照样读得到', application.packageName, 'com.test.test');
+  assert('没有页面时 openURL 不带参数照样抛 TypeError',
+         thrown(() => /** @type {any} */ (application).openURL()), 'TypeError');
+
+  // ===== Opened with a URL: openurl comes after the new activity is created, and the one
+  // subscribed in the activitycreate listener receives it =====
+  const coldURL = 'nacre-test://cold/start?from=link';
+  /** @type {Promise<{ page: Activity, event: OpenURLEvent, count: () => number, beforeOpen: string } | null>} */
+  const cold = new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), 15000);
+    application.addEventListener('activitycreate', (ce) => {
+      const page = /** @type {ActivityEvent} */ (ce).activity;
+      const at = record.length;
+      let count = 0;
+      application.addEventListener('openurl', (oev) => {
+        count++;
+        if (count !== 1) return;
+        clearTimeout(timer);
+        resolve({
+          page,
+          event: /** @type {OpenURLEvent} */ (oev),
+          count: () => count,
+          // Which events this activity received before openurl
+          beforeOpen: typesSince(at, page).join(','),
+        });
+      });
+    }, { once: true });
+  });
+  console.log('[acceptance] open ' + coldURL);
+  const c = await cold;
+  assert('带着网址打开，新页面建好之后来了 openurl（activitycreate 里订的收得到）', c !== null, true);
+  if (c === null) return;
+  console.log('  实测：openurl 之前新页面收到了「' + c.beforeOpen + '」');
+  assert('新页面的 openurl 是 OpenURLEvent', c.event.constructor === OpenURLEvent, true);
+  assert('新页面的 openurl 的 url 原样', c.event.url, coldURL);
+  assert('新页面的 openurl 的 activity 是新页面', c.event.activity === c.page, true);
+  assert('新页面的 openurl 的 target 是 application', c.event.target === application, true);
+  assert('新页面的 openurl 不可取消', c.event.cancelable, false);
+  ctx.activity = c.page;
+  await sleep(1000);
+  assert('新页面的 openurl 只来了一个', c.count(), 1);
+  assert('新页面照样来了 start、resume', lifecycleSince(0, c.page), 'start,resume');
 }

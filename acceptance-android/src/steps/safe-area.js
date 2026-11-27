@@ -8,8 +8,7 @@
 //
 // Window insets are still in pixels for now (switching them to dp belongs to the appearance
 // group's second step), while the padding used to place the text is dp; the App layer's
-// configuration.densityDpi converts between them (to be updated here when the App layer switches
-// to density in its second step).
+// configuration.density converts between them.
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -96,8 +95,8 @@ export async function stepSafeArea(ctx) {
   assert('new WindowInsets() 抛 TypeError', thrown(() => new /** @type {any} */ (WindowInsets)()), 'TypeError');
 
   // ===== Laid out by the safe area, and tappable =====
-  // Pixels to dp: 1 dp is densityDpi / 160 pixels
-  const density = /** @type {any} */ (activity).configuration.densityDpi / 160;
+  // Pixels to dp: 1 dp is density pixels
+  const density = activity.configuration.density;
   const screen = new LinearLayout();
   screen.paddingStart = bars.left / density;
   screen.paddingTop = bars.top / density;

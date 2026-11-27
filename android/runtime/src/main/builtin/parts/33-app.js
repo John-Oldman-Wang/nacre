@@ -1,6 +1,5 @@
-// App layer: application's package info, openURL(), trimmemory; the lifecycle, back,
-// configuration and being opened by a link of activity (the App's only activity). The native side
-// is AppDomain.kt.
+// App layer: application's package info, openURL(), trimmemory, openurl; an activity's lifecycle,
+// back and configuration. The native side is AppDomain.kt.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
@@ -8,36 +7,51 @@
 //
 // Members are added to the existing Application (21-application.js) and Activity (10-view.js),
 // without changing those two files.
+//
+// The runtime lives and dies with the app, while activities come and go and there may be none, so
+// app-wide things do not go through an activity: here application is bound to this process's
+// Application object (native's construct hands back the app itself), and package info, openURL()
+// and trimmemory all go through it directly. Being opened by a link is received by some activity;
+// native dispatches it on that activity (internal name @openurl), and here it is turned into
+// openurl on application, carrying activity.
 (function (ctx) {
   'use strict';
 
   const {
+    Activity,
     Application,
     Event,
     application,
     define,
     defineEventClass,
+    describeValue,
+    eventClasses,
+    kHandle,
     kSubscribe,
+    native,
     nativeCallAsync,
-    nativeClassCallValue,
     nativeGet,
     nativeSet,
     subscribeNative,
     toText,
   } = ctx;
 
-  // The activity class defined in 10-view.js. App code has not run yet, so the global is still it
-  const Activity = globalThis.Activity;
+  // ---- Bind application to the app itself ----
+
+  const handle = native.construct('Application', [], [], application);
+  if (!handle) throw new Error('internal: cannot bind application to the Android Application');
+  Object.defineProperty(application, kHandle, { value: handle });
 
   // ---- Event classes ----
 
-  // The predictive back gesture: start and progress. progress is 0 to 1; touchX and touchY are the
-  // finger's position in the window, in pixels; swipeEdge is which edge it slid in from ('left',
-  // 'right', or 'none' when there is no edge, such as pressing the back key)
+  // The predictive back gesture: start and progress. progress is 0 to 1; touchX and touchY are
+  // the finger's position in the window, in dp, and null when there is no finger, such as
+  // pressing the back key; swipeEdge is which edge it slid in from ('left', 'right', or 'none'
+  // when there is no edge)
   const BackEvent = defineEventClass('BackEvent', Event, {
     progress: ['number', 0],
-    touchX: ['number', 0],
-    touchY: ['number', 0],
+    touchX: ['number?', null],
+    touchY: ['number?', null],
     swipeEdge: ['string', 'none'],
   });
 
@@ -47,16 +61,35 @@
     level: ['string', ''],
   });
 
-  // Opened by a link while running. url is the address the intent carries, as is
+  // Opened by a link. url is the address the intent carries, as is; activity is the activity that
+  // received it, required
   const OpenURLEvent = defineEventClass('OpenURLEvent', Event, {
     url: ['string', ''],
+    activity: ['any', null],
+  }, {
+    check(o) {
+      if (!(o.activity instanceof Activity)) {
+        throw new TypeError("Failed to construct 'OpenURLEvent': init.activity must be an Activity, got " +
+                            describeValue(o.activity));
+      }
+    },
   });
+
+  // The event class used for @openurl that native dispatches on an activity: carries only url, not
+  // attached to the global object
+  class OpenURLNotice extends Event {
+    constructor(type, init) {
+      super(type, init);
+      this.url = init.url;
+    }
+  }
+  eventClasses.set('@OpenURLNotice', OpenURLNotice);
 
   // ---- Configuration: a configuration snapshot from the system ----
 
   const kToken = Symbol('configuration');
-  const configurationFields = ['orientation', 'screenWidthDp', 'screenHeightDp', 'smallestScreenWidthDp',
-                               'densityDpi', 'fontScale', 'isNightModeActive', 'locales', 'layoutDirection'];
+  const configurationFields = ['orientation', 'screenWidth', 'screenHeight', 'smallestScreenWidth',
+                               'density', 'fontScale', 'isNightModeActive', 'locales', 'layoutDirection'];
 
   class Configuration {
     #values;
@@ -86,9 +119,10 @@
 
   // ---- Members on activities ----
 
-  // Events native actually dispatches. Other names (create, destroy…) are JS's own custom events
+  // Events native actually dispatches. Other names (create, destroy, openurl…) are JS's own
+  // custom events
   const appActivityEvents = new Set(['start', 'resume', 'pause', 'stop', 'back', 'backstart',
-                                     'backprogress', 'backcancel', 'configurationchange', 'openurl']);
+                                     'backprogress', 'backcancel', 'configurationchange', '@openurl']);
   const baseSubscribe = Activity.prototype[kSubscribe];
   Activity.prototype[kSubscribe] = function (type, on) {
     if (appActivityEvents.has(type)) subscribeNative(this, type, on);
@@ -103,14 +137,8 @@
       get() { return nativeGet(this, 'lifecycleState'); },
       enumerable: true, configurable: true,
     },
-    // The URL carried by the intent that launched this activity, null if none. Does not change when
-    // the App is opened again while running (that is the openurl event)
-    launchURL: {
-      get() { return nativeGet(this, 'launchURL'); },
-      enumerable: true, configurable: true,
-    },
-    // A snapshot of screen orientation, size, font scale, dark mode, locale…; each read is a new
-    // snapshot. Changes come with configurationchange
+    // A snapshot of screen orientation, size (dp), density, font scale, dark mode, locale…; each
+    // read is a new snapshot. Changes come with configurationchange
     configuration: {
       get() { return makeConfiguration(nativeGet(this, 'configuration')); },
       enumerable: true, configurable: true,
@@ -129,7 +157,7 @@
 
   let packageInfo = null;
   function info() {
-    if (packageInfo === null) packageInfo = nativeClassCallValue('@application', 'packageInfo', []);
+    if (packageInfo === null) packageInfo = nativeGet(application, 'packageInfo');
     return packageInfo;
   }
 
@@ -141,29 +169,40 @@
   });
 
   // Hand a URL to the system to open (ACTION_VIEW). Resolves to true if opened; resolves to false
-  // if no app can handle it, without rejecting
+  // if no app can handle it, without rejecting. Opened with the app's context, so it can be called
+  // even with no activity
   define(Application.prototype, 'openURL', function openURL(url) {
     if (arguments.length < 1) {
       throw new TypeError("Failed to execute 'openURL' on 'Application': 1 argument required, but only 0 present.");
     }
-    return nativeCallAsync(this.activity, 'openURL', [toText(url)]);
+    return nativeCallAsync(this, 'openURL', [toText(url)]);
   });
 
-  // Memory warnings concern the whole App, so they live on application. application has no native
-  // object; native dispatches them on the activity (internal name @trimmemory), and they are
-  // forwarded here
-  const forwardTrimMemory = (e) => {
-    application.dispatchEvent(new TrimMemoryEvent('trimmemory', { level: e.level }));
+  // openurl: while someone subscribes on application, every activity (existing and future)
+  // subscribes to @openurl and forwards it
+  let watchingOpenURL = false;
+  const forwardOpenURL = (e) => {
+    application.dispatchEvent(new OpenURLEvent('openurl', { url: e.url, activity: e.target }));
   };
+  function watchOpenURL(activity, on) {
+    if (on) activity.addEventListener('@openurl', forwardOpenURL);
+    else activity.removeEventListener('@openurl', forwardOpenURL);
+  }
+  // 21-application.js registers the activity in activities before dispatching, and this listener
+  // runs before the app's
+  application.addEventListener('activitycreate', (e) => {
+    if (watchingOpenURL) watchOpenURL(e.activity, true);
+  });
+
+  const baseAppSubscribe = Application.prototype[kSubscribe];
   Application.prototype[kSubscribe] = function (type, on) {
-    if (type !== 'trimmemory') return;
-    const activity = this.activity;
-    if (on) {
-      activity.addEventListener('@trimmemory', forwardTrimMemory);
-      subscribeNative(activity, '@trimmemory', true);
-    } else {
-      subscribeNative(activity, '@trimmemory', false);
-      activity.removeEventListener('@trimmemory', forwardTrimMemory);
+    if (type === 'trimmemory') {
+      subscribeNative(this, type, on);
+    } else if (type === 'openurl') {
+      watchingOpenURL = on;
+      for (const activity of this.activities) watchOpenURL(activity, on);
+    } else if (typeof baseAppSubscribe === 'function') {
+      baseAppSubscribe.call(this, type, on);
     }
   };
 
