@@ -34,6 +34,16 @@ internal object Gravities {
     private val clip = linkedMapOf("clipHorizontal" to Gravity.CLIP_HORIZONTAL, "clipVertical" to Gravity.CLIP_VERTICAL)
     private val all = horizontal + vertical + clip
 
+    // The name tables are handed to JS (JS catches misspelled names on the spot there, see
+    // 32-text.js), checked per direction for "at most one per direction". Table names must be unique
+    // across all domains, so only one domain can register them: currently TextDomain (the layout
+    // group takes them directly when it needs them, without registering them again)
+    val enums: Map<String, EnumTable<*>> = mapOf(
+        "gravityHorizontal" to EnumTable(*horizontal.toList().toTypedArray()),
+        "gravityVertical" to EnumTable(*vertical.toList().toTypedArray()),
+        "gravityClip" to EnumTable(*clip.toList().toTypedArray()),
+    )
+
     // Array of names -> value. Not an array, or a name that is not a string, throws NacreTypeError
     // (JS has already converted it; getting here means it was called wrongly); a misspelled name or
     // two for the same direction throws Problem

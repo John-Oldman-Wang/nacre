@@ -6,10 +6,10 @@
 // padding, orientation) has JS as its source of truth, can be written and read while free, and is
 // set on the native side only when attached; lengths are dp.
 //
-// On the pixel side the basics have no members that can read anything, so this borrows two
-// members not yet moved to the new rules (transition period): the layout group's measuredHeight /
-// measuredWidth (usable on attached views; to be updated when the layout group switches to
-// frame). The density comes from the App layer's configuration.density (how many pixels 1 dp is).
+// On the pixel side the basics have no members that can read anything, so this borrows the layout
+// group's frame (the laid-out position and size in dp: native pixels divided by the activity's
+// density, with the expected values computed the same way). The density comes from the App layer's
+// configuration.density (how many pixels 1 dp is).
 //
 // The last part changes the phone's display density: it logs "[acceptance] density 560", which
 // android/scripts/run-device.sh applies with adb shell wm density, and "density restore" restores
@@ -106,10 +106,10 @@ async function waitForDensity(activity, dpi, ms) {
   return false;
 }
 
-/** An old layout group member: the pixels native laid out, read while attached @param {View} v */
-const measuredHeight = (v) => /** @type {any} */ (v).measuredHeight;
+/** The layout group's frame: the laid-out height in dp; null if not laid out yet @param {View} v */
+const frameHeight = (v) => { const f = /** @type {any} */ (v).frame; return f === null ? null : f.height; };
 /** @param {View} v */
-const measuredWidth = (v) => /** @type {any} */ (v).measuredWidth;
+const frameWidth = (v) => { const f = /** @type {any} */ (v).frame; return f === null ? null : f.width; };
 
 /** @param {import("../main.js").StepContext} ctx */
 export async function stepTree(ctx) {
@@ -331,15 +331,15 @@ export async function stepTree(ctx) {
   away.paddingTop = 10;
   screen.addView(away);
   await sleep(300);
-  assert('挂上之后内边距按密度换成像素', measuredHeight(pad), px(10, density) + px(20.5, density));
+  assert('挂上之后内边距按密度换成像素', frameHeight(pad), (px(10, density) + px(20.5, density)) / density);
   pad.paddingTop = 30;
   await sleep(300);
-  assert('挂着时写的内边距当场设到原生', measuredHeight(pad), px(30, density) + px(20.5, density));
+  assert('挂着时写的内边距当场设到原生', frameHeight(pad), (px(30, density) + px(20.5, density)) / density);
   const tiny = new LinearLayout();
   tiny.paddingTop = 0.1;
   screen.addView(tiny);
   await sleep(300);
-  assert('不是 0 的内边距至少 1 像素', measuredHeight(tiny), 1);
+  assert('不是 0 的内边距至少 1 像素', frameHeight(tiny), 1 / density);
   screen.removeView(away);
 
   // A TextView is created with the system theme: its default padding should be 0 (if not, the
@@ -357,7 +357,7 @@ export async function stepTree(ctx) {
   screen.addView(row);
   await sleep(300);
   assert('TextView 主题给的内边距是 0（宽高和四边写了 0 的一样）',
-         measuredWidth(themed) + 'x' + measuredHeight(themed), measuredWidth(zeroed) + 'x' + measuredHeight(zeroed));
+         frameWidth(themed) + 'x' + frameHeight(themed), frameWidth(zeroed) + 'x' + frameHeight(zeroed));
 
   // ===== Density change: dp state in attached views is reset for the new density =====
   const targetDpi = startDpi === 560 ? 480 : 560;
@@ -365,13 +365,13 @@ export async function stepTree(ctx) {
   assert('手机的显示密度改过来了', await waitForDensity(activity, targetDpi, 10000), true);
   await sleep(500);
   const density2 = densityOf(activity);
-  assert('密度变了，挂着的内边距按新密度重设', measuredHeight(pad), px(30, density2) + px(20.5, density2));
+  assert('密度变了，挂着的内边距按新密度重设', frameHeight(pad), (px(30, density2) + px(20.5, density2)) / density2);
   assert('JS 里的值不变（还是 dp）', pad.paddingTop, 30);
   screen.addView(away);
   await sleep(300);
-  assert('拿下来时密度变了，放回去之后按新密度设', measuredHeight(away), px(10, density2));
+  assert('拿下来时密度变了，放回去之后按新密度设', frameHeight(away), px(10, density2) / density2);
   console.log('[acceptance] density restore');
   assert('手机的显示密度还原了', await waitForDensity(activity, startDpi, 10000), true);
   await sleep(500);
-  assert('密度还原之后内边距也跟着回来', measuredHeight(pad), px(30, density) + px(20.5, density));
+  assert('密度还原之后内边距也跟着回来', frameHeight(pad), (px(30, density) + px(20.5, density)) / density);
 }

@@ -140,6 +140,9 @@
   //            call (the four paddings) read the others from the view
   //   units    'dp': set again when the density changes; 'sp': set again when the density or the
   //            system font scale changes; omitted: never set again
+  //   placement true: read by the parent (the layout group's view.layout). Not set together with
+  //            the other states on attach; place sets it after the native parent has arranged it,
+  //            even if never written (using initial); see place
   const ownStates = new Map();    // prototype -> what this prototype registered itself
   const statesCache = new Map();  // prototype -> including inherited ones, sorted
   let serial = 0;
@@ -165,6 +168,7 @@
       convert: spec.convert,
       apply: spec.apply,
       units: spec.units,
+      placement: spec.placement === true,
       serial: serial++,
     };
     const proto = Cls.prototype;
@@ -209,6 +213,24 @@
       if (filter !== undefined && !filter(entry)) continue;
       try {
         entry.apply(st.standIn, st.values.get(entry.name), page, view);
+      } catch (err) {
+        warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
+      }
+    }
+  }
+
+  // States read by the parent (placement): after a child is put into a parent and native has
+  // arranged it too, set them on native according to the parent's type. Set even if never written
+  // (using the initial value): when native changes parents it converts the old parent's parameters,
+  // which are not the new parent's defaults. An activity's contentView has no parent; each group's
+  // apply skips it itself
+  const notPlacement = (entry) => !entry.placement;
+  function place(view, page) {
+    const st = view[kView];
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (!entry.placement) continue;
+      try {
+        entry.apply(st.standIn, st.values.has(entry.name) ? st.values.get(entry.name) : entry.initial, page, view);
       } catch (err) {
         warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
       }
@@ -296,8 +318,11 @@
     if (reused) listen(view, false);
     else createStandIn(view, st, activity);
     for (const child of st.children) build(child, activity, page);
-    applyStates(view, st, page, undefined);
-    if (view instanceof ViewGroup && (reused || st.children.length > 0)) syncChildren(view, st);
+    applyStates(view, st, page, notPlacement);
+    if (view instanceof ViewGroup && (reused || st.children.length > 0)) {
+      syncChildren(view, st);
+      for (const child of st.children) place(child, page);
+    }
     listen(view, true);
   }
 
@@ -543,8 +568,10 @@
       cst.parent = this;
       const activity = st.activity;
       if (activity !== null) {
-        build(child, activity, pageOf(activity));
+        const page = pageOf(activity);
+        build(child, activity, page);
         syncChildren(this, st);
+        place(child, page);
         markAttached(child, activity);
       } else if (wasAttached) {
         // Moving from an attached place to under a free parent: take it out on the native side

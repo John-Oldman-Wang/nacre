@@ -48,9 +48,9 @@ import { stepSafeArea, watchSafeArea } from './steps/safe-area.js';
 import { stepTree } from './steps/tree.js';
 import { stepActivityLifecycle } from './steps/activity-lifecycle.js';
 import { stepWebSocket } from './steps/websocket.js';
+import { stepLayout } from './steps/layout.js';
 // Not run until they are rewritten in the second step:
 // import { stepAppearance } from './steps/appearance.js';
-// import { stepLayout } from './steps/layout.js';
 // import { stepScroll } from './steps/scroll.js';
 // import { stepAnimation } from './steps/animation.js';
 // import { stepText } from './steps/text.js';
@@ -153,9 +153,9 @@ const sliceDone = (async () => {
   await runAsync('stepTree', () => stepTree(ctx));
   // Press back to close the activity and open it again; after that ctx.activity is the new activity
   await runAsync('stepActivityLifecycle', () => stepActivityLifecycle(ctx));
+  await runAsync('stepLayout', () => stepLayout(ctx));
   // Not run until they are rewritten in the second step:
   // await runAsync('stepAppearance', () => stepAppearance(ctx));
-  // await runAsync('stepLayout', () => stepLayout(ctx));
   // await runAsync('stepScroll', () => stepScroll(ctx));
   // await runAsync('stepAnimation', () => stepAnimation(ctx));
   // await runAsync('stepText', () => stepText(ctx));
