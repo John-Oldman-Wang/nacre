@@ -311,6 +311,29 @@ export function stepFetch(ctx) {
                return bytesOf(await (await sent.blob()).arrayBuffer());
              }), '0,255,16,128');
 
+      // --- String parts of a Blob are encoded as UTF-8, content as is, a leading U+FEFF is kept
+      // too ---
+      // CSV exported for Excel is often written new Blob(['﻿' + csv]); without those three bytes
+      // Chinese text is garbled.
+      // Compare bytes only: text() decodes UTF-8 per the Web and strips a leading BOM
+      assert('Blob：字符串开头的 U+FEFF 留着',
+             await outcome(async () => bytesOf(await new Blob(['﻿abc']).arrayBuffer())), '239,187,191,97,98,99');
+      assert('Blob：开头的 U+FEFF 算 3 个字节', new Blob(['﻿abc']).size, 6);
+      assert('Blob：单独一段 U+FEFF 也留着',
+             await outcome(async () => bytesOf(await new Blob(['﻿', 'abc']).arrayBuffer())), '239,187,191,97,98,99');
+      assert('Blob：落单的代理项编码成 U+FFFD',
+             await outcome(async () => bytesOf(await new Blob(['a\uD800b']).arrayBuffer())), '97,239,191,189,98');
+      assert('Blob：别的值照 String() 转',
+             await outcome(() => new Blob(/** @type {any} */ ([1, true, null, undefined, {}])).text()),
+             '1truenullundefined[object Object]');
+      assert('Blob：Symbol 转不成字符串，抛 TypeError',
+             await outcome(async () => new Blob(/** @type {any} */ ([Symbol('x')]))), 'rejected: TypeError');
+      assert('Request：字符串 body 开头的 U+FEFF 留着',
+             await outcome(async () => bytesOf(await new Request(url, { method: 'POST', body: '﻿abc' }).arrayBuffer())),
+             '239,187,191,97,98,99');
+      assert('Response：字符串 body 开头的 U+FEFF 留着',
+             await outcome(async () => bytesOf(await new Response('﻿abc').arrayBuffer())), '239,187,191,97,98,99');
+
       // --- Empty string: there is a body, it just has length 0 ---
       const emptyText = new Response('');
       assert('空串：text()', await outcome(() => emptyText.text()), '');

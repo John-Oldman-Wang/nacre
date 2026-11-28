@@ -29,14 +29,18 @@
       const list = parts === undefined || parts === null ? [] : Array.from(parts);
       const o = options === undefined || options === null ? {} : options;
       const type = has(o, 'type') ? String(o.type) : '';
-      // Strings go through JSON, the bytes of ArrayBuffer / TypedArray are passed separately by
-      // index; nested Blobs aren't supported in the first version (their bytes would have to be
-      // taken out first)
+      // Native only accepts bytes. String parts are encoded to UTF-8 here (that is how the Blob
+      // standard defines string parts), rather than handing strings to native to parse: some system
+      // parsers strip a leading U+FEFF, so new Blob(['﻿' + csv]) exported for Excel would lose its
+      // BOM. Values that are not bytes are first converted to strings per Web IDL (a Symbol throws
+      // TypeError), and lone surrogates are encoded as U+FFFD, same as TextEncoder. Nested Blobs
+      // are not supported in the first version (their bytes would have to be fetched first)
       const prepared = list.map((item) => {
         if (item instanceof Blob) {
           throw new TypeError('Blob parts cannot be Blobs yet');
         }
-        return item;
+        if (item instanceof ArrayBuffer || ArrayBuffer.isView(item)) return item;
+        return native.utf8Encode(`${item}`);
       });
       // Hand this to native to bind, same as constructNative. Native must not create a separate
       // wrapper with only the handle's number copied here - nobody would hold that wrapper, and
