@@ -14,7 +14,9 @@
 (function (ctx) {
   'use strict';
 
-  const { Activity, Event, EventTarget, native, pageOf, releaseActivity } = ctx;
+  const {
+    Activity, ErrorEvent, Event, EventTarget, PromiseRejectionEvent, native, pageOf, releaseActivity,
+  } = ctx;
 
   const kToken = Symbol('application');
 
@@ -66,8 +68,17 @@
       activities = Object.freeze(activities.filter((a) => a !== activity));
       return true;
     }
-    // error, unhandledrejection: not yet dispatched to application on Android, so log the default
-    // line as before
+    // Uncaught exceptions and unhandled rejections: the engine hands them over synchronously on the
+    // JS thread, and they are dispatched, as on the Web, as cancelable ErrorEvent /
+    // PromiseRejectionEvent. If preventDefault() is called the engine does not print its default
+    // log line. Same as the iOS file of the same name
+    if (type === 'error') {
+      return application.dispatchEvent(new ErrorEvent(type, Object.assign({ cancelable: true }, payload)));
+    }
+    if (type === 'unhandledrejection') {
+      return application.dispatchEvent(
+        new PromiseRejectionEvent(type, Object.assign({ cancelable: true }, payload)));
+    }
     return true;
   });
 

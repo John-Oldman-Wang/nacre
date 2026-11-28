@@ -54,6 +54,7 @@ import { stepScroll } from './steps/scroll.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
+import { stepErrorEvents } from './steps/error-events.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -186,9 +187,12 @@ const tick = () => {
   console.log('[acceptance] done ' + JSON.stringify(assertStats()));
 };
 // The App layer leaves the App (opens a browser) and at the end also closes the activity and opens
-// a new one with a URL, so it runs after the tap and network steps have finished
+// a new one with a URL, so it runs after the tap and network steps have finished.
+// The global error outlet step deliberately throws a few uncaught exceptions, so it comes last and
+// does not mix with other steps
 Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepApp', () => stepApp(ctx));
+  await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
 }).then(() => { setTimeout(tick, 1000); });
 
 topLevelFinished = true;
