@@ -74,6 +74,11 @@
     const n = Math.round(Math.abs(dp) * page.density);
     return Math.sign(dp) * (dp !== 0 && n === 0 ? 1 : n);
   }
+  // Use this for lengths Java takes as a float: no rounding, so animating translationX and the like
+  // frame by frame does not stutter. Those Java takes as an int use px above
+  function pxFloat(page, dp) {
+    return dp * page.density;
+  }
   function dp(page, pixels) {
     return pixels / page.density;
   }
@@ -140,6 +145,10 @@
   //            call (the four paddings) read the others from the view
   //   units    'dp': set again when the density changes; 'sp': set again when the density or the
   //            system font scale changes; omitted: never set again
+  //   release  (view, value) => when the view leaves the activity (detached, or the activity is
+  //            destroyed), frees what this entry additionally holds on the native side (appearance
+  //            group: the native object the background Drawable created on this activity). Omitted:
+  //            nothing to free
   //   applyInitial  true: set on native using initial even if never written (on attach and on
   //            configuration changes). For native defaults that do not follow configuration
   //            changes: the font size the TextView theme gives is pixels rounded with the density
@@ -173,6 +182,7 @@
       convert: spec.convert,
       apply: spec.apply,
       units: spec.units,
+      release: spec.release,
       applyInitial: spec.applyInitial === true,
       placement: spec.placement === true,
       serial: serial++,
@@ -222,6 +232,20 @@
         entry.apply(st.standIn, written ? st.values.get(entry.name) : entry.initial, page, view);
       } catch (err) {
         warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
+      }
+    }
+  }
+
+  // The view leaves the activity: for written states registered with release, free what they
+  // additionally hold on the native side
+  function releaseStates(view) {
+    const st = view[kView];
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (entry.release === undefined || !st.values.has(entry.name)) continue;
+      try {
+        entry.release(view, st.values.get(entry.name));
+      } catch (err) {
+        warnSkipped('could not release ' + entry.name + ' of ' + view.constructor.name, err);
       }
     }
   }
@@ -338,7 +362,10 @@
   }
 
   function markDetached(view) {
-    walk(view, (v) => { v[kView].activity = null; });
+    walk(view, (v) => {
+      v[kView].activity = null;
+      releaseStates(v);
+    });
   }
 
   // Take a view out of where it is now (a parent, or an activity's content). Only touches the
@@ -393,6 +420,7 @@
           st.standIn = null;
         }
         st.activity = null;
+        releaseStates(v);
       });
     }
     activity.removeEventListener('@metricschange', onMetricsChange);
@@ -649,6 +677,7 @@
     dp,
     pageOf,
     px,
+    pxFloat,
     releaseActivity,
     requireAttached,
   });

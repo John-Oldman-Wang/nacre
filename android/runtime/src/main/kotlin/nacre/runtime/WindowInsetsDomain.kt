@@ -1,5 +1,6 @@
 // Safe area: activity.windowInsets and windowinsetschange. The JS side is in
-// builtin/parts/09-insets.js and Activity in 10-view.js.
+// builtin/parts/09-insets.js and Activity in 10-view.js. Units are dp (converted from pixels by
+// the activity's density, may be fractional).
 package nacre.runtime
 
 import android.app.Activity
@@ -12,7 +13,7 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
 
     override fun read(target: Any, name: String): String? =
         if (target is Activity && name == "windowInsets") {
-            target.window.decorView.rootWindowInsets?.let(::insetsJson) ?: "null"
+            target.window.decorView.rootWindowInsets?.let { insetsJson(it, densityOf(target)) } ?: "null"
         } else null
 
     override fun subscribe(target: Any, type: String, on: Boolean): Boolean {
@@ -41,9 +42,15 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
     // weak references; the entry goes away with the activity
     private val lastInsets = WeakHashMap<Activity, WindowInsets>()
 
-    // Each kind of inset is named after WindowInsets.Type; each is [left, top, right, bottom], in
-    // pixels
-    private fun insetsJson(insets: WindowInsets): String {
+    // The activity's density (how many pixels 1 dp is). Converting a Float straight to Double
+    // brings a tail, so it is converted the way it is written; it is the same number as the
+    // @metrics ViewDomain hands to JS, so it matches when JS converts dp back to pixels
+    private fun densityOf(activity: Activity): Double =
+        activity.resources.displayMetrics.density.toString().toDouble()
+
+    // Each inset type uses the WindowInsets.Type name, and each is [left, top, right, bottom], in
+    // dp
+    private fun insetsJson(insets: WindowInsets, density: Double): String {
         val types = linkedMapOf(
             "systemBars" to WindowInsets.Type.systemBars(),
             "statusBars" to WindowInsets.Type.statusBars(),
@@ -55,7 +62,7 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
         )
         return types.entries.joinToString(",", "{", "}") { (name, type) ->
             val i = insets.getInsets(type)
-            "\"$name\":[${i.left},${i.top},${i.right},${i.bottom}]"
+            "\"$name\":[${i.left / density},${i.top / density},${i.right / density},${i.bottom / density}]"
         }
     }
 }

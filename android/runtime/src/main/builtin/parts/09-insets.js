@@ -7,7 +7,7 @@
 // They are a snapshot from the system, not wrappers of native objects: fields are read-only, and
 // writing throws TypeError (that is what assigning to a getter-only property does in strict mode);
 // JS cannot new them. Names follow Android's android.graphics.Insets and WindowInsets.Type; units
-// are pixels.
+// are dp (may be fractional; native has already converted with the activity's density).
 (function (ctx) {
   'use strict';
 

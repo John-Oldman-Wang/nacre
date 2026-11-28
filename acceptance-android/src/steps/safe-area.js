@@ -6,9 +6,8 @@
 // dispatch after attaching triggers one windowinsetschange. So the subscription must happen in
 // activitycreate (watchSafeArea), and the assertions below wait for it.
 //
-// Window insets are still in pixels for now (switching them to dp belongs to the appearance
-// group's second step), while the padding used to place the text is dp; the App layer's
-// configuration.density converts between them.
+// Window insets are in dp (may be fractional), like padding, so insetting by them needs no
+// conversion.
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -74,11 +73,14 @@ export async function stepSafeArea(ctx) {
   assert('systemBars 的底边是状态栏和导航条里大的那个',
          bars.bottom, Math.max(insets.statusBars.bottom, insets.navigationBars.bottom));
   assert('键盘没弹出，ime 的底边是 0', insets.ime.bottom, 0);
+  // The status bar is usually 24–50 dp; if it were still handed over in pixels, it would be 128 on
+  // this phone
+  assert('边衬的单位是 dp：状态栏的高在 10 到 80 之间', insets.statusBars.top > 10 && insets.statusBars.top < 80, true);
   for (const name of ['systemBars', 'statusBars', 'navigationBars', 'displayCutout', 'ime',
                       'systemGestures', 'tappableElement']) {
     const v = /** @type {any} */ (insets)[name];
-    assert(name + ' 四边都是不小于 0 的整数',
-           v instanceof Insets && [v.left, v.top, v.right, v.bottom].every((n) => Number.isInteger(n) && n >= 0),
+    assert(name + ' 四边都是不小于 0 的有限数',
+           v instanceof Insets && [v.left, v.top, v.right, v.bottom].every((n) => Number.isFinite(n) && n >= 0),
            true);
   }
   console.log('  实测：systemBars = ' + [bars.left, bars.top, bars.right, bars.bottom].join(',') +
@@ -95,13 +97,12 @@ export async function stepSafeArea(ctx) {
   assert('new WindowInsets() 抛 TypeError', thrown(() => new /** @type {any} */ (WindowInsets)()), 'TypeError');
 
   // ===== Laid out by the safe area, and tappable =====
-  // Pixels to dp: 1 dp is density pixels
-  const density = activity.configuration.density;
+  // Insets and padding are both dp, so use them directly
   const screen = new LinearLayout();
-  screen.paddingStart = bars.left / density;
-  screen.paddingTop = bars.top / density;
-  screen.paddingEnd = bars.right / density;
-  screen.paddingBottom = bars.bottom / density;
+  screen.paddingStart = bars.left;
+  screen.paddingTop = bars.top;
+  screen.paddingEnd = bars.right;
+  screen.paddingBottom = bars.bottom;
   const target = new TextView();
   target.text = '安全区里的字';
   screen.addView(target);
