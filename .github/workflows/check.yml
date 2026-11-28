@@ -38,6 +38,10 @@ jobs:
           npm ci
           npm run check
           npm test
+      # Uses the type definitions bundled with the TypeScript installed in acceptance/ by the
+      # previous step, so it must come after it
+      - name: Android global names do not collide with reserved names
+        run: node android/scripts/check-globals.mjs
       - name: 'Example: type check'
         working-directory: examples/hello
         run: |

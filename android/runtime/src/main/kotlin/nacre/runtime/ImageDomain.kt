@@ -138,7 +138,7 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
             when {
                 blob != null -> ImageDecoder.createSource(ByteBuffer.wrap(blob.data))
                 path != null -> ImageDecoder.createSource(host.app.assets, "$PROJECT_ASSETS/$path")
-                else -> throw NacreTypeError("ImageDecoder: expected a Blob or a path")
+                else -> throw NacreTypeError("AImageDecoder: expected a Blob or a path")
             }
         }
         // A place: Resources is not used (no activity is borrowed); the density is that of the
@@ -384,7 +384,7 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
     // ---- Class-level methods ----
 
     override fun classCall(className: String, name: String, args: List<*>, objects: List<Any?>): String? =
-        if (className == "ImageDecoder" && name == "isMimeTypeSupported") {
+        if (className == "AImageDecoder" && name == "isMimeTypeSupported") {
             val mime = args.getOrNull(0) as? String ?: throw NacreTypeError("isMimeTypeSupported: expected a string")
             ImageDecoder.isMimeTypeSupported(mime).toString()
         } else {

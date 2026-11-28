@@ -1,4 +1,4 @@
-// Images: ImageDecoder (reads the header, decodes to a Bitmap or Drawable), Bitmap,
+// Images: AImageDecoder (reads the header, decodes to a Bitmap or Drawable), Bitmap,
 // BitmapDrawable, AnimatedImageDrawable (animated images), ImageView. The native side is
 // ImageDomain.kt and AnimatedImagePlace.kt.
 //
@@ -9,7 +9,7 @@
 // Following the general rules for binding classes:
 //
 // - Decoding always happens in the background and returns a Promise (Java's decoding is
-//   synchronous, and decoding a large image on the main thread stalls it). The source is given
+//   synchronous, and decoding a large image on the main thread stalls). The source is given
 //   directly: a Blob, an ArrayBuffer, a typed array, or a path in the project's assets/. Java's
 //   decoding callback (OnHeaderDecodedListener) is replaced by settings in the second argument.
 //   Arguments are checked in JS on the spot; both the errors found that way and exceptions Java
@@ -130,7 +130,10 @@
   // Things only the runtime itself can create: the constructor recognizes this token
   const kFactory = Symbol('image');
 
-  // ---- ImageDecoder ----
+  // ---- AImageDecoder ----
+  //
+  // Java's ImageDecoder. WebCodecs also has an ImageDecoder, so the names clash, and by the naming
+  // rule it gets an A prefix
 
   // Where the image comes from: a path (in the project's assets/), a Blob, an ArrayBuffer, a typed
   // array (copied into a Blob). Each decode creates a source on the native side (Java's
@@ -202,16 +205,16 @@
     return out;
   }
 
-  class ImageDecoder {
+  class AImageDecoder {
     constructor() {
-      throw new TypeError('Illegal constructor: ImageDecoder cannot be constructed; ' +
-                          'use ImageDecoder.decodeBitmap() or ImageDecoder.decodeDrawable()');
+      throw new TypeError('Illegal constructor: AImageDecoder cannot be constructed; ' +
+                          'use AImageDecoder.decodeBitmap() or AImageDecoder.decodeDrawable()');
     }
 
     // Reads only the start of the image: width and height (px), type, whether it is animated. Does
     // not decode pixels
     static decodeHeader(input) {
-      const where = "Failed to execute 'decodeHeader' on 'ImageDecoder'";
+      const where = "Failed to execute 'decodeHeader' on 'AImageDecoder'";
       return promised(() => {
         requireArgs(arguments, 1, where);
         return nativeCallAsync(sourceOf(input, where), 'decodeHeader', []).then((raw) => new ImageInfo(kFactory, raw));
@@ -220,7 +223,7 @@
 
     // Decodes to one Bitmap (the first frame for an animated image)
     static decodeBitmap(input, options) {
-      const where = "Failed to execute 'decodeBitmap' on 'ImageDecoder'";
+      const where = "Failed to execute 'decodeBitmap' on 'AImageDecoder'";
       return promised(() => {
         requireArgs(arguments, 1, where);
         const settings = settingsOf(options, where, false);
@@ -231,7 +234,7 @@
     // Decodes to a Drawable: an AnimatedImageDrawable for an animated image, otherwise a
     // BitmapDrawable holding the decoded image
     static decodeDrawable(input, options) {
-      const where = "Failed to execute 'decodeDrawable' on 'ImageDecoder'";
+      const where = "Failed to execute 'decodeDrawable' on 'AImageDecoder'";
       return promised(() => {
         requireArgs(arguments, 1, where);
         const settings = settingsOf(options, where, true);
@@ -246,11 +249,11 @@
     }
 
     static isMimeTypeSupported(mimeType) {
-      requireArgs(arguments, 1, "Failed to execute 'isMimeTypeSupported' on 'ImageDecoder'");
-      return nativeClassCallValue('ImageDecoder', 'isMimeTypeSupported', [toText(mimeType)]);
+      requireArgs(arguments, 1, "Failed to execute 'isMimeTypeSupported' on 'AImageDecoder'");
+      return nativeClassCallValue('AImageDecoder', 'isMimeTypeSupported', [toText(mimeType)]);
     }
   }
-  define(globalThis, 'ImageDecoder', ImageDecoder);
+  define(globalThis, 'AImageDecoder', AImageDecoder);
 
   // The result of decodeHeader: a snapshot with read-only fields
   class ImageInfo {
@@ -260,7 +263,7 @@
 
     constructor(token, raw) {
       if (token !== kFactory) {
-        throw new TypeError('Illegal constructor: ImageDecoder.ImageInfo is created by ImageDecoder.decodeHeader()');
+        throw new TypeError('Illegal constructor: AImageDecoder.ImageInfo is created by AImageDecoder.decodeHeader()');
       }
       this.#size = Object.freeze({ width: raw.width, height: raw.height });
       this.#mimeType = raw.mimeType;
@@ -272,7 +275,7 @@
     get mimeType() { return this.#mimeType; }
     get isAnimated() { return this.#isAnimated; }
   }
-  define(ImageDecoder, 'ImageInfo', ImageInfo);
+  define(AImageDecoder, 'ImageInfo', ImageInfo);
 
   // ---- Bitmap: a value object ----
 
@@ -323,7 +326,7 @@
 
   class Bitmap {
     constructor() {
-      throw new TypeError('Illegal constructor: Bitmap is created by ImageDecoder.decodeBitmap(), ' +
+      throw new TypeError('Illegal constructor: Bitmap is created by AImageDecoder.decodeBitmap(), ' +
                           'Bitmap.createScaledBitmap() or Bitmap.createBitmap()');
     }
 
@@ -461,7 +464,7 @@
 
   class AnimatedImageDrawable extends Drawable {
     constructor() {
-      throw new TypeError('Illegal constructor: AnimatedImageDrawable is created by ImageDecoder.decodeDrawable()');
+      throw new TypeError('Illegal constructor: AnimatedImageDrawable is created by AImageDecoder.decodeDrawable()');
     }
 
     // How many more times to repeat after playing once; 'infinite' plays forever. The default is
