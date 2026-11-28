@@ -16,10 +16,8 @@
 // activity and opens it again; the new activity also comes from activitycreate, and main.js does
 // not run again.
 //
-// Transition period (the first step of redesigning the Android API): the 7 groups appearance,
-// layout, scrolling, animation, text, App layer and images still use the old style and cannot run
-// until they are rewritten under the new rules in the second step, so they are commented out
-// below; each group re-enables its own lines once it is rewritten.
+// The view groups (appearance, layout, text, images, touch and gestures, scrolling, animation) and
+// the App layer follow the general rules for binding classes and run after the activity steps.
 //
 // The output format is the same as on iOS: one line per assertion ("  ✓ name = value", "  ✗ name =
 // …"), and after everything has run one line "[acceptance] done {…}".
