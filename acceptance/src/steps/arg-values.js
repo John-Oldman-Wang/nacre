@@ -6,7 +6,8 @@
 //   - A lone surrogate (the half left over when an emoji is cut in the middle). The system's parser
 //     fails on the whole text when it meets one, and native receives none of that call's arguments
 // Each channel is checked once: writing a property, method arguments, strings in options,
-// constructor arguments, class methods, async methods, object keys. Plus a few number edge cases.
+// constructor arguments, class methods, async methods, object keys. Plus a few number edge cases,
+// and toJSON being called following the steps of JSON.stringify.
 
 /** Writes a string as code units, to make invisible characters clear in the log.
  *  @param {unknown} text */
@@ -173,5 +174,58 @@ export async function stepArgValues(ctx) {
     try { button.setTitle('t', { forState: ['normal'], extra: undefined }); }
     catch (err) { thrown = err instanceof Error ? err.name : String(err); }
     assert('options 里值是 undefined 的成员视为没带', thrown, '没抛');
+  });
+
+  await group('toJSON', () => {
+    // A value written to userInfo goes through the serializer as is, and what is read back is what
+    // native stored. The serializer follows JSON.stringify: if an object or BigInt has toJSON, its
+    // return value is used; it is called with the key (an empty string at the top level, the index
+    // inside an array), and only once; members for which it returns undefined are left out. The
+    // expected values are the results of JSON.stringify in node
+    const session = ctx.scene.session;
+    const saved = session.userInfo;
+    /** Sorts the keys before writing JSON: a native dictionary does not guarantee key order
+     *  @param {unknown} value */
+    const sortedJSON = (value) => JSON.stringify(value, (_, v) => (
+      v !== null && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
+        : v));
+    /** Writes into userInfo and reads back; records the error name if it throws
+     *  @param {any} value */
+    const roundTrip = (value) => {
+      try {
+        session.userInfo = value;
+        return sortedJSON(session.userInfo);
+      } catch (err) {
+        return '抛了 ' + (err instanceof Error ? err.name : String(err));
+      }
+    };
+    const bigIntProto = /** @type {any} */ (BigInt.prototype);
+    try {
+      assert('toJSON 返回 this：只调一次，按对象本身写',
+             roundTrip({ v: { x: 1, toJSON() { return this; } } }), '{"v":{"x":1}}');
+      assert('toJSON 返回 undefined：这个成员不带',
+             roundTrip({ a: { toJSON() { return undefined; } }, b: 1 }), '{"b":1}');
+      assert('toJSON 收到对象成员的键名',
+             roundTrip({ k: { toJSON(/** @type {unknown} */ key) { return 'key=' + key; } } }), '{"k":"key=k"}');
+      assert('toJSON 在数组里收到下标的字符串',
+             roundTrip({ list: [{ toJSON(/** @type {unknown} */ key) { return typeof key + ':' + key; } }] }),
+             '{"list":["string:0"]}');
+      assert('toJSON 在顶层收到空串',
+             roundTrip({ toJSON(/** @type {unknown} */ key) { return { top: typeof key + ':' + key }; } }),
+             '{"top":"string:"}');
+      assert('toJSON 返回的对象不再调它自己的 toJSON',
+             roundTrip({ d: { toJSON() { return new Date(0); } } }), '{"d":{}}');
+      assert('Date 照旧用它的 toJSON 写成字符串（对照）',
+             roundTrip({ when: new Date(0) }), '{"when":"1970-01-01T00:00:00.000Z"}');
+      bigIntProto.toJSON = function () { return this.toString(); };
+      assert('BigInt 有 toJSON 时用它的返回值',
+             roundTrip({ n: BigInt(10) }), '{"n":"10"}');
+      delete bigIntProto.toJSON;
+      assert('写不出来的值抛 TypeError，不再被吞：没有 toJSON 的 BigInt', roundTrip({ n: BigInt(10) }), '抛了 TypeError');
+    } finally {
+      delete bigIntProto.toJSON;
+      session.userInfo = saved;
+    }
   });
 }

@@ -75,16 +75,17 @@ std::string SafeToString(v8::Isolate* isolate, v8::Local<v8::Value> value) {
   return std::string(*utf8, utf8.length());
 }
 
-// ---- Arguments from JS to native: the engine reads the values directly and packs them into a byte
-// sequence ----
+// ---- Arguments from JS to native: the engine reads the values directly and packs them into
+// a byte sequence ----
 //
-// Arguments are not passed as JSON.stringify text in JS parsed back by the system parser. That path
-// has two silent problems: the system parser strips one U+FEFF from the start of every string, and
-// a lone surrogate makes the whole parse fail, so none of the call's arguments arrive.
+// Arguments are not passed as JSON.stringify text in JS parsed back by the system parser. That
+// path has two silent problems: the system parser strips one U+FEFF from the start of every
+// string, and a lone surrogate makes the whole parse fail, so none of the call's arguments
+// arrive.
 //
-// JS hands the values over as they are; this walks them and writes the format below, and the host
-// builds its own objects from it (DecodeJSON in NacreConvert.mm recognizes the leading byte).
-// Strings are copied as UTF-16 code units, with no encoding conversion.
+// JS hands the values over as they are; this walks them and writes the format below, and the
+// host builds its own objects from it (DecodeJSON in NacreConvert.mm recognizes the leading
+// byte). Strings are copied as UTF-16 code units, with no encoding conversion.
 //
 //   A leading byte 0x01 (JSON text never starts with it; the host tells them apart by it)
 //   z                      null
@@ -96,9 +97,11 @@ std::string SafeToString(v8::Isolate* isolate, v8::Local<v8::Value> value) {
 //
 // Values are handled the way JSON.stringify handles them, so behavior elsewhere does not change:
 // undefined, functions and Symbols are null in an array and omitted from an object; NaN and
-// infinities are null; -0 is 0; an object with a toJSON method is replaced by its return value. Two
-// things cannot be written and throw TypeError, as with JSON.stringify: BigInt, and nesting too
-// deep (most likely a cycle).
+// infinities are null; -0 is 0. When an object or BigInt has a toJSON method its return value is
+// used, as in JSON.stringify: it is called with the key (an empty string at the top level, the
+// index as a string in an array), at most once per value, and members whose toJSON returns
+// undefined are omitted. Two things cannot be written and throw TypeError: BigInt, and nesting
+// too deep (most likely a cycle).
 namespace {
 
 const char kPackedMagic = '\x01';
@@ -125,6 +128,26 @@ void PackUnits(v8::Isolate* isolate, v8::Local<v8::String> text, std::string* ou
 // array
 bool PackSkips(v8::Local<v8::Value> value) {
   return value->IsUndefined() || value->IsFunction() || value->IsSymbol();
+}
+
+// The first step of JSON.stringify serializing a value (SerializeJSONProperty): when the value
+// is an object or BigInt with a toJSON method on itself or its prototype, replace it with the
+// return value. It is called with the key: an empty string at the top level, the index as a
+// string in an array, the member name in an object. Called only once; the return value's own
+// toJSON is not consulted.
+// Returns false when JS itself threw; the exception is pending in the engine
+bool ApplyToJSON(v8::Isolate* isolate, v8::Local<v8::Context> ctx, v8::Local<v8::String> key,
+                 v8::Local<v8::Value>* value) {
+  if (!(*value)->IsObject() && !(*value)->IsBigInt()) return true;
+  v8::Local<v8::Object> holder;
+  if (!(*value)->ToObject(ctx).ToLocal(&holder)) return false;
+  v8::Local<v8::Value> to_json;
+  v8::Local<v8::String> name =
+      v8::String::NewFromUtf8Literal(isolate, "toJSON", v8::NewStringType::kInternalized);
+  if (!holder->Get(ctx, name).ToLocal(&to_json)) return false;
+  if (!to_json->IsFunction()) return true;
+  v8::Local<v8::Value> argv[] = {key};
+  return to_json.As<v8::Function>()->Call(ctx, *value, 1, argv).ToLocal(value);
 }
 
 // Returns false when it cannot be written; error holds the reason
@@ -180,19 +203,6 @@ bool PackInto(v8::Isolate* isolate, v8::Local<v8::Context> ctx, v8::Local<v8::Va
     }
     return PackInto(isolate, ctx, inner, out, depth + 1, error);
   }
-  // toJSON: this is how URL, Date and the like become strings
-  {
-    v8::Local<v8::Value> to_json;
-    v8::Local<v8::String> name =
-        v8::String::NewFromUtf8Literal(isolate, "toJSON", v8::NewStringType::kInternalized);
-    if (object->Get(ctx, name).ToLocal(&to_json) && to_json->IsFunction()) {
-      v8::Local<v8::Value> replaced;
-      if (!to_json.As<v8::Function>()->Call(ctx, object, 0, nullptr).ToLocal(&replaced)) {
-        return false;   // toJSON itself threw; the exception is already pending in the engine
-      }
-      return PackInto(isolate, ctx, replaced, out, depth + 1, error);
-    }
-  }
   if (value->IsArray()) {
     v8::Local<v8::Array> array = value.As<v8::Array>();
     const uint32_t count = array->Length();
@@ -202,6 +212,9 @@ bool PackInto(v8::Isolate* isolate, v8::Local<v8::Context> ctx, v8::Local<v8::Va
       v8::HandleScope item_scope(isolate);
       v8::Local<v8::Value> item;
       if (!array->Get(ctx, i).ToLocal(&item)) return false;
+      v8::Local<v8::String> index;
+      if (!v8::Integer::NewFromUnsigned(isolate, i)->ToString(ctx).ToLocal(&index)) return false;
+      if (!ApplyToJSON(isolate, ctx, index, &item)) return false;
       if (!PackInto(isolate, ctx, item, out, depth + 1, error)) return false;
     }
     return true;
@@ -218,9 +231,11 @@ bool PackInto(v8::Isolate* isolate, v8::Local<v8::Context> ctx, v8::Local<v8::Va
     v8::Local<v8::Value> key, item;
     if (!keys->Get(ctx, i).ToLocal(&key)) return false;
     if (!object->Get(ctx, key).ToLocal(&item)) return false;
-    if (PackSkips(item)) continue;
     v8::Local<v8::String> key_text;
     if (!key->ToString(ctx).ToLocal(&key_text)) return false;
+    // Call toJSON first, then decide whether to skip: members whose toJSON returns undefined are omitted
+    if (!ApplyToJSON(isolate, ctx, key_text, &item)) return false;
+    if (PackSkips(item)) continue;
     PackUnits(isolate, key_text, out);
     if (!PackInto(isolate, ctx, item, out, depth + 1, error)) return false;
     written++;
@@ -233,17 +248,25 @@ bool PackInto(v8::Isolate* isolate, v8::Local<v8::Context> ctx, v8::Local<v8::Va
 // false; the caller just returns
 bool PackArg(v8::Isolate* isolate, v8::Local<v8::Value> value, std::string* out) {
   v8::Local<v8::Context> ctx = isolate->GetCurrentContext();
-  v8::TryCatch try_catch(isolate);
   out->clear();
   out->push_back(kPackedMagic);
-  std::string error;
-  if (PackInto(isolate, ctx, value, out, 0, &error)) return true;
-  if (try_catch.HasCaught()) {
-    try_catch.ReThrow();   // JS itself threw while reading a property or in toJSON; rethrow it as is
-  } else {
-    isolate->ThrowException(v8::Exception::TypeError(
-        v8::String::NewFromUtf8(isolate, error.c_str()).ToLocalChecked()));
+  std::string error = "Cannot pass this value to native code";
+  {
+    v8::TryCatch try_catch(isolate);
+    if (ApplyToJSON(isolate, ctx, v8::String::Empty(isolate), &value) &&
+        PackInto(isolate, ctx, value, out, 0, &error)) {
+      return true;
+    }
+    if (try_catch.HasCaught()) {
+      try_catch.ReThrow();   // JS itself threw while reading a property or in toJSON; rethrow it as is
+      return false;
+    }
   }
+  // What the packer itself cannot write (BigInt, nesting too deep). Throw only after the TryCatch
+  // above goes out of scope: thrown inside it, it would be caught and cleared along with it on
+  // scope exit, and JS would receive nothing
+  isolate->ThrowException(v8::Exception::TypeError(
+      v8::String::NewFromUtf8(isolate, error.c_str()).ToLocalChecked()));
   return false;
 }
 
