@@ -338,7 +338,7 @@ struct PackedReader {
 //     constructors, class methods and async methods are all this form. Strings come through
 //     unchanged, with no encoding conversion
 //   - JSON text: the few places where a built-in script JSON.stringify's something itself and
-//     passes it as a string (fetch's options, Blob's parts) still use this form
+//     passes it as a string (for example fetch's options) still use this form
 id DecodeJSON(const std::string& json) {
   if (!json.empty() && json[0] == '\x01') {
     PackedReader reader{json.data() + 1, json.data() + json.size()};
