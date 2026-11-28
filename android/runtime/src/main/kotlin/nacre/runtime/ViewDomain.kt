@@ -2,11 +2,14 @@
 // operations on the view tree on the native side. The JS side is in builtin/parts/10-view.js and
 // 21-application.js.
 //
-// The tree is kept in JS: when a view is attached to an activity, JS builds the native objects
-// from its own tree, sets the state and arranges the subviews. Members here starting with @ are
-// only for 10-view.js, not API: @setChildren (makes the native subviews exactly this list),
-// @detach (removes it from its native parent), @setContent (the activity's content), @padding
-// (padding, pixels), @metrics / @metricschange (the activity's density and system font size).
+// The tree is kept in JS: when a view is attached to an activity,
+// JS builds the native objects from its own tree, sets the state and arranges the subviews. Members
+// here starting with @ are only for 10-view.js, not API: @setChildren (makes the native subviews
+// exactly this list), @detach (removes it from its native parent),
+// @setContent (the activity's content), @padding (padding, pixels), @metrics / @metricschange (the
+//   activity's density and system font size),
+// @whenLaidOut / @laidout (state that can only be set after layout: wait until this view's next
+//   layout pass finishes).
 package nacre.runtime
 
 import android.app.Activity
@@ -82,6 +85,7 @@ internal class ViewDomain(host: DomainHost) : Domain(host) {
                 it as? View ?: throw NacreTypeError("@setChildren: every child must be a View")
             })
             target is View && name == "@detach" -> (target.parent as? ViewGroup)?.removeView(target)
+            target is View && name == "@whenLaidOut" -> return whenLaidOut(target, args.getOrNull(0) == true).toString()
             target is View && name == "@padding" -> {
                 // JS has already converted dp to integer pixels: start, top, end, bottom
                 val px = args.map { (it as? Double)?.toInt() }
@@ -117,6 +121,34 @@ internal class ViewDomain(host: DomainHost) : Domain(host) {
         if (view.parent === content && content.childCount == 1) return
         (view.parent as? ViewGroup)?.removeView(view)
         activity.setContentView(view)
+    }
+
+    // ---- State that can only be set after layout (afterLayout in 10-view.js) ----
+    //
+    // If it has been laid out and is not waiting for layout, returns true (JS sets it on the spot).
+    // Otherwise @laidout is dispatched synchronously when its next layout pass finishes (sent only
+    // once: still inside that layout pass, before drawing, so what JS sets makes this frame), and
+    // returns false. force: does not check, waits for the next pass directly, and requests a layout
+    // so that there is always a next pass (used on attach and when the density changes: a view put
+    // back into the same activity at the same size may not be laid out again by the system)
+    private val layoutWaits = WeakHashMap<View, View.OnLayoutChangeListener>()
+
+    private fun whenLaidOut(view: View, force: Boolean): Boolean {
+        if (!force && view.isLaidOut && !view.isLayoutRequested) return true
+        if (!layoutWaits.containsKey(view)) {
+            val listener = object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(v: View, left: Int, top: Int, right: Int, bottom: Int,
+                                            oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int) {
+                    v.removeOnLayoutChangeListener(this)
+                    layoutWaits.remove(v)
+                    host.emitter.plainNow(v, LAID_OUT_EVENT)
+                }
+            }
+            layoutWaits[view] = listener
+            view.addOnLayoutChangeListener(listener)
+        }
+        if (force) view.requestLayout()
+        return false
     }
 
     private fun metricsJson(activity: Activity): String = JSONObject()
@@ -192,5 +224,6 @@ internal class ViewDomain(host: DomainHost) : Domain(host) {
 
     companion object {
         private const val METRICS_EVENT = "@metricschange"
+        private const val LAID_OUT_EVENT = "@laidout"
     }
 }

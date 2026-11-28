@@ -52,9 +52,8 @@ import { stepLayout } from './steps/layout.js';
 import { stepAppearance } from './steps/appearance.js';
 import { stepText } from './steps/text.js';
 import { stepTouch } from './steps/touch.js';
-// Not run until they are rewritten in the second step:
-// import { stepScroll } from './steps/scroll.js';
-// import { stepAnimation } from './steps/animation.js';
+import { stepScroll } from './steps/scroll.js';
+import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
 
@@ -159,9 +158,10 @@ const sliceDone = (async () => {
   await runAsync('stepText', () => stepText(ctx));
   await runAsync('stepTouch', () => stepTouch(ctx));
   await runAsync('stepImage', () => stepImage(ctx));
-  // Not run until they are rewritten in the second step:
-  // await runAsync('stepScroll', () => stepScroll(ctx));
-  // await runAsync('stepAnimation', () => stepAnimation(ctx));
+  // The scrolling and animation steps both change phone settings (display density, animation
+  // duration scale), restored when the script exits
+  await runAsync('stepScroll', () => stepScroll(ctx));
+  await runAsync('stepAnimation', () => stepAnimation(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between

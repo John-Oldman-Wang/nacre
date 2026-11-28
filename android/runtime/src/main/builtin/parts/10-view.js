@@ -114,6 +114,7 @@
       activity: null,       // which activity it is attached to; null when free or detached
       standIn: null,        // stand-in: created on attach, kept when detached
       values: new Map(),    // states that have been written
+      layoutPending: false, // attached, waiting for native layout (afterLayout states not set yet)
     };
   }
 
@@ -162,6 +163,13 @@
   //            the activity is destroyed), read the native value back into JS and record it only if
   //            it differs from what JS reads (a recorded value counts as written and is set on
   //            native on the next attach). While free, read the JS value
+  //   afterLayout  true: can only be set after layout (the scroll group's scrollX / scrollY: before
+  //            layout ScrollView clamps them to 0, measured). On attach and when set again on
+  //            configuration changes, not set together with the other states; waits until this
+  //            native view next finishes layout (OnLayoutChangeListener, dispatching @laidout
+  //            synchronously) and then sets it; a write while attached also waits if native says it
+  //            is still waiting for layout (content was just replaced). While waiting, both reads
+  //            and read-backs give the JS value
   const ownStates = new Map();    // prototype -> what this prototype registered itself
   const statesCache = new Map();  // prototype -> including inherited ones, sorted
   let serial = 0;
@@ -191,6 +199,7 @@
       applyInitial: spec.applyInitial === true,
       placement: spec.placement === true,
       read: spec.read,
+      afterLayout: spec.afterLayout === true,
       serial: serial++,
     };
     const proto = Cls.prototype;
@@ -200,6 +209,7 @@
     Object.defineProperty(proto, name, {
       get() {
         const st = stateOf(this, name);
+        if (entry.afterLayout && st.layoutPending) return st.values.has(name) ? st.values.get(name) : entry.initial;
         if (entry.read !== undefined && st.activity !== null) return entry.read(st.standIn, pageOf(st.activity), this);
         return st.values.has(name) ? st.values.get(name) : entry.initial;
       },
@@ -213,6 +223,7 @@
         const old = st.values.get(name);
         st.values.set(name, value);
         if (st.activity === null) return;
+        if (entry.afterLayout && !laidOut(this, st, false)) return;
         try {
           entry.apply(st.standIn, value, pageOf(st.activity), this);
         } catch (err) {
@@ -231,26 +242,86 @@
   // rejects one (something JS did not catch), log a warning and skip it, so attaching does not fail
   // halfway
   function applyStates(view, st, page, filter) {
+    let waiting = false;
     for (const entry of statesOf(Object.getPrototypeOf(view))) {
       const written = st.values.has(entry.name);
       if (!written && !entry.applyInitial) continue;
       if (filter !== undefined && !filter(entry)) continue;
+      // Those that can only be set after layout: not in this pass; wait until native next finishes
+      // layout (afterLaidOut)
+      if (entry.afterLayout) {
+        waiting = true;
+        continue;
+      }
       try {
         entry.apply(st.standIn, written ? st.values.get(entry.name) : entry.initial, page, view);
       } catch (err) {
         warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
       }
     }
+    if (waiting) laidOut(view, st, true);
   }
 
-  // The view is about to leave the activity (still attached, stand-in still there): for states the
-  // system also changes (those registered with read), read native's current value back into JS
-  function captureStates(view) {
+  // ---- States that can only be set after layout (afterLayout) ----
+  //
+  // Returns true if this native view has been laid out and is not waiting for layout (it can be
+  // set on the spot). Otherwise asks native to dispatch @laidout synchronously the next time it
+  // finishes layout (once only), returns false, and records that it is waiting. force: do not ask,
+  // just wait for the next one (on attach and when the density changes: whether the native view
+  // has been laid out at that point does not count), and request a layout to make sure there is a
+  // next one
+  const waitingViews = new WeakSet();  // views that have had an @laidout listener installed
+
+  function laidOut(view, st, force) {
+    if (st.layoutPending) return false;
+    let ready;
+    try {
+      ready = nativeCall(st.standIn, '@whenLaidOut', [force]);
+    } catch (err) {
+      warnSkipped('could not wait for the layout of ' + view.constructor.name, err);
+      return true;
+    }
+    if (ready === true) return true;
+    st.layoutPending = true;
+    if (!waitingViews.has(view)) {
+      waitingViews.add(view);
+      view.addEventListener('@laidout', afterLaidOut);
+    }
+    return false;
+  }
+
+  // Native finished layout (still within this layout pass, before drawing): set the written states
+  // that can only be set after layout
+  function afterLaidOut(e) {
+    const view = e.target;
+    const st = view[kView];
+    if (!st.layoutPending) return;
+    st.layoutPending = false;
+    if (st.activity === null) return;
+    const page = pageOf(st.activity);
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (!entry.afterLayout || !st.values.has(entry.name)) continue;
+      try {
+        entry.apply(st.standIn, st.values.get(entry.name), page, view);
+      } catch (err) {
+        warnSkipped('could not apply ' + String(entry.name) + ' to ' + view.constructor.name, err);
+      }
+    }
+  }
+
+  // The view is about to leave the activity (still attached, stand-in still there): for states
+  // the system also changes (those registered with read), read native's current value back into
+  // JS. If filter is given, only the ones it picks (when the density changes, only those related
+  // to lengths)
+  function captureStates(view, filter) {
     const st = view[kView];
     if (st.activity === null || st.standIn === null) return;
     const page = pageOf(st.activity);
     for (const entry of statesOf(Object.getPrototypeOf(view))) {
       if (entry.read === undefined) continue;
+      if (filter !== undefined && !filter(entry)) continue;
+      // Still waiting for layout: native has not set it yet, so the JS value is the right one
+      if (entry.afterLayout && st.layoutPending) continue;
       try {
         const value = entry.read(st.standIn, page, view);
         const current = st.values.has(entry.name) ? st.values.get(entry.name) : entry.initial;
@@ -375,7 +446,7 @@
     else createStandIn(view, st, activity);
     for (const child of st.children) build(child, activity, page);
     applyStates(view, st, page, notPlacement);
-    if (view instanceof ViewGroup && (reused || st.children.length > 0)) {
+    if (view[kContainer] === true && (reused || st.children.length > 0)) {
       syncChildren(view, st);
       for (const child of st.children) place(child, page);
     }
@@ -390,6 +461,7 @@
     walk(view, (v) => {
       captureStates(v);
       v[kView].activity = null;
+      v[kView].layoutPending = false;
       releaseStates(v);
     });
   }
@@ -417,11 +489,15 @@
     const metrics = nativeGet(activity, '@metrics');
     const densityChanged = metrics.density !== page.density;
     const fontScaleChanged = metrics.fontScale !== page.fontScale;
+    const affected = (entry) => (entry.units === 'dp' ? densityChanged
+      : entry.units === 'sp' ? densityChanged || fontScaleChanged : false);
+    // States the system also changes (scroll position, translation changed by animation) are
+    // first read back into JS with the old density; otherwise the resets below would set back the
+    // old JS values
+    if (page.contentView !== null) walk(page.contentView, (v) => captureStates(v, affected));
     page.density = metrics.density;
     page.fontScale = metrics.fontScale;
     if (page.contentView === null || (!densityChanged && !fontScaleChanged)) return;
-    const affected = (entry) => (entry.units === 'dp' ? densityChanged
-      : entry.units === 'sp' ? densityChanged || fontScaleChanged : false);
     walk(page.contentView, (v) => applyStates(v, v[kView], page, affected));
   }
 
@@ -447,11 +523,56 @@
           st.standIn = null;
         }
         st.activity = null;
+        st.layoutPending = false;
         releaseStates(v);
       });
     }
     activity.removeEventListener('@metricschange', onMetricsChange);
     pages.delete(activity);
+  }
+
+  // ---- Containers ----
+  //
+  // Views with children (kContainer is true on the prototype): ViewGroup, and the scroll views that
+  // hold a single content view (not a ViewGroup in JS and without addView; see 36-scroll.js: a
+  // container's limits are expressed through the shape of its API). On attach, native children are
+  // arranged per the JS tree. The two below are the tree operations themselves (arguments already
+  // checked); ViewGroup's addView / removeView and the scroll views' contentView both use them
+  const kContainer = Symbol('container');
+
+  // Put child into parent at position index. If child was elsewhere (under another parent, an
+  // activity's content), it is moved over; when parent is attached, child's subtree is attached on
+  // the spot to the same activity
+  function adoptChild(parent, child, index) {
+    const st = parent[kView];
+    const cst = child[kView];
+    const wasAttached = cst.activity !== null;
+    unlink(child, cst);
+    st.children.splice(index, 0, child);
+    st.snapshot = null;
+    cst.parent = parent;
+    const activity = st.activity;
+    if (activity !== null) {
+      const page = pageOf(activity);
+      build(child, activity, page);
+      syncChildren(parent, st);
+      place(child, page);
+      markAttached(child, activity);
+    } else if (wasAttached) {
+      // Moving from an attached place to under a free parent: take it out on the native side
+      detachNative(child, cst);
+      markDetached(child);
+    }
+  }
+
+  // Take the child view child out of parent
+  function dropChild(parent, child) {
+    const cst = child[kView];
+    unlink(child, cst);
+    if (cst.activity !== null) {
+      detachNative(child, cst);
+      markDetached(child);
+    }
   }
 
   // ---- A few more helpers for the groups ----
@@ -557,7 +678,8 @@
     // Which activity's tree it is attached to; null when free or detached
     get activity() { return stateOf(this, 'activity').activity; }
 
-    // The parent view in JS. An activity's contentView has null as parent
+    // The parent view in JS: a ViewGroup, or a scroll view (this view is its contentView). An
+    // activity's contentView has null as parent
     get parent() { return stateOf(this, 'parent').parent; }
 
     [kSubscribe](type, on) {
@@ -623,23 +745,7 @@
         throw new RangeError("Failed to execute 'addView' on 'ViewGroup': index " + at +
                              ' is out of range [0, ' + max + ']');
       }
-      const wasAttached = cst.activity !== null;
-      unlink(child, cst);
-      st.children.splice(at, 0, child);
-      st.snapshot = null;
-      cst.parent = this;
-      const activity = st.activity;
-      if (activity !== null) {
-        const page = pageOf(activity);
-        build(child, activity, page);
-        syncChildren(this, st);
-        place(child, page);
-        markAttached(child, activity);
-      } else if (wasAttached) {
-        // Moving from an attached place to under a free parent: take it out on the native side
-        detachNative(child, cst);
-        markDetached(child);
-      }
+      adoptChild(this, child, at);
     }
 
     // Remove a child. Throws NotFoundError if it is not a child of this view
@@ -653,11 +759,7 @@
         throw new ctx.DOMException(
           "Failed to execute 'removeView' on 'ViewGroup': the view is not a child of this view", 'NotFoundError');
       }
-      unlink(child, cst);
-      if (cst.activity !== null) {
-        detachNative(child, cst);
-        markDetached(child);
-      }
+      dropChild(this, child);
     }
 
     // Remove all
@@ -674,6 +776,7 @@
     }
   }
   defineNativeClass('ViewGroup', ViewGroup);
+  Object.defineProperty(ViewGroup.prototype, kContainer, { value: true });
 
   class LinearLayout extends ViewGroup {}
   defineNativeClass('LinearLayout', LinearLayout);
@@ -699,9 +802,12 @@
 
   Object.assign(ctx, {
     Activity,
+    adoptChild,
     attachedNative,
     defineViewState,
     dp,
+    dropChild,
+    kContainer,
     pageOf,
     px,
     pxFloat,

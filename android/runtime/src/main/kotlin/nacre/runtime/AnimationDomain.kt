@@ -1,17 +1,24 @@
 // The animation group: interpolators (the BaseInterpolator family), Animator / ValueAnimator /
-// ObjectAnimator, the ViewPropertyAnimator of view.animate(); the frame clock behind
-// requestAnimationFrame (Choreographer); the system's animation duration scale. The JS side is in
-// builtin/parts/37-animation.js.
+// ObjectAnimator, view.animate(); the frame clock behind requestAnimationFrame (Choreographer); the
+// system's animation duration scale. The JS side is in builtin/parts/37-animation.js.
 //
-// Durations and times are in milliseconds. Animation notifications are turned into events
-// following AnimatorListener, dispatched on the next turn, not cancelable: start, end, cancel,
-// repeat, pause and resume are always sent (they are rare, and JS relies on end to let go of the
-// wrapper of a running animator); update comes once per frame and is only installed when someone
-// subscribes.
+// Durations and times are in milliseconds. Lengths have already been converted to pixels by JS
+// using the activity's density. Animator notifications are turned into events following
+// AnimatorListener, dispatched on the next turn, not cancelable: start, end, cancel, repeat, pause
+// and resume are always sent (they are rare, and JS relies on end to let go of the wrapper of a
+// running animator); update comes once per frame and is only installed when someone subscribes.
+//
+// The view properties that animations change (alpha, translationX...) are read here: they are state
+// the system also changes, so while attached JS reads native. The value read is the float as is
+// (0.3f reads as 0.30000001192092896); JS compares it with its own stored value before deciding
+// which to use.
 package nacre.runtime
 
 import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ArgbEvaluator
 import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
 import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.database.ContentObserver
@@ -19,9 +26,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Property
 import android.view.Choreographer
 import android.view.View
-import android.view.ViewPropertyAnimator
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.AnticipateInterpolator
@@ -34,7 +41,6 @@ import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import java.util.Collections
-import java.util.IdentityHashMap
 import java.util.WeakHashMap
 
 // The frame clock behind requestAnimationFrame. On the JS side it is an internal class not exposed
@@ -47,7 +53,8 @@ internal class FrameClock
 internal class AnimationDomain(host: DomainHost) : Domain(host) {
 
     override val classes: Map<Class<*>, String> = mapOf(
-        // View is created by ViewDomain; it is registered here so that view.animate() asks this group
+        // View is created by ViewDomain; it is registered here so that view.animate() and reads of
+        // animated properties ask this group
         View::class.java to "View",
         BaseInterpolator::class.java to "BaseInterpolator",
         LinearInterpolator::class.java to "LinearInterpolator",
@@ -63,18 +70,17 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
         Animator::class.java to "Animator",
         ValueAnimator::class.java to "ValueAnimator",
         ObjectAnimator::class.java to "ObjectAnimator",
-        ViewPropertyAnimator::class.java to "ViewPropertyAnimator",
         FrameClock::class.java to "NacreFrameClock",
     )
 
     // ---- Enums ----
 
     private val repeatModes = EnumTable("restart" to ValueAnimator.RESTART, "reverse" to ValueAnimator.REVERSE)
-    // repeatCount is a count or this sentinel
-    private val repeatCounts = EnumTable("infinite" to ValueAnimator.INFINITE)
 
-    // ---- Value conversion (JS has already converted types per Web IDL; this side only validates)
-    // ----
+    override val enums: Map<String, EnumTable<*>> = mapOf("repeatMode" to repeatModes)
+
+    // ---- Value conversion (JS has already converted per Web IDL and checked ranges; this side
+    // only checks types) ----
 
     private fun float(v: Any?, what: String): Float =
         (v as? Double)?.toFloat() ?: throw NacreTypeError("$what must be a number")
@@ -88,12 +94,6 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
     private fun bool(v: Any?, what: String): Boolean =
         v as? Boolean ?: throw NacreTypeError("$what must be a boolean")
 
-    private fun color(v: Any?, what: String): Int {
-        val d = v as? Double ?: throw NacreTypeError("$what must be a color")
-        if (d < 0 || d > 0xFFFFFFFFL.toDouble() || d != Math.floor(d)) throw NacreTypeError("$what must be a color")
-        return d.toLong().toInt()
-    }
-
     private fun list(v: Any?, what: String): List<*> {
         val l = v as? List<*> ?: throw NacreTypeError("$what must be an array")
         if (l.isEmpty()) throw NacreTypeError("$what needs at least one value")
@@ -102,81 +102,56 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
 
     private fun floats(v: Any?, what: String): FloatArray = list(v, what).let { l -> FloatArray(l.size) { float(l[it], what) } }
     private fun ints(v: Any?, what: String): IntArray = list(v, what).let { l -> IntArray(l.size) { int(l[it], what) } }
-    private fun colors(v: Any?, what: String): IntArray = list(v, what).let { l -> IntArray(l.size) { color(l[it], what) } }
 
-    private fun interpolatorArg(objects: List<Any?>, i: Int, where: String): TimeInterpolator? {
-        val o = objects.getOrNull(i) ?: return null
+    // Colors: unsigned ARGB integers (parsed by JS)
+    private fun colors(v: Any?, what: String): IntArray = list(v, what).let { l ->
+        IntArray(l.size) {
+            val d = l[it] as? Double ?: throw NacreTypeError("$what must be colors")
+            if (d < 0 || d > 0xFFFFFFFFL.toDouble() || d != Math.floor(d)) throw NacreTypeError("$what must be colors")
+            d.toLong().toInt()
+        }
+    }
+
+    // null is Android's default curve (accelerate, then decelerate). Java's setInterpolator(null)
+    // is linear; that is not copied here
+    private fun interpolatorArg(objects: List<Any?>, i: Int, where: String): TimeInterpolator {
+        val o = objects.getOrNull(i) ?: return AccelerateDecelerateInterpolator()
         return o as? TimeInterpolator ?: throw NacreTypeError("$where: argument ${i + 1} must be an interpolator")
     }
 
-    // Java floats in their shortest form (0.3f is written as 0.3)
-    private fun num(f: Float): String = if (f.isFinite()) f.toString() else "null"
-
-    private fun quote(s: String): String = "\"$s\""
+    // Writes the float as a double as is (0.3f is written as 0.30000001192092896); JS compares as
+    // float
+    private fun exact(f: Float): String = if (f.isFinite()) f.toDouble().toString() else "null"
 
     // ---- Color animations ----
     //
-    // The values of ofArgb are Integers and cannot be told apart from ofInt, so we record which ones
-    // are color animations; animatedValue is handed to JS wrapped as {"argb": n}, and JS writes it as
-    // a CSS color string. After setFloatValues / setIntValues it no longer is one
+    // The values of a color animation are Integers and cannot be told apart from integer
+    // animations, so we record which ones are color animations; animatedValue is handed to JS
+    // wrapped as {"argb": n}, and JS writes it as a CSS color string
     private val argbAnimators: MutableSet<ValueAnimator> = Collections.newSetFromMap(WeakHashMap())
 
     // ---- Constructing objects ----
 
     override fun construct(className: String, args: List<*>, objects: List<Any?>): Any? = when (className) {
         "LinearInterpolator" -> LinearInterpolator()
-        "AccelerateInterpolator" ->
-            if (args.isEmpty()) AccelerateInterpolator() else AccelerateInterpolator(float(args[0], "factor"))
-        "DecelerateInterpolator" ->
-            if (args.isEmpty()) DecelerateInterpolator() else DecelerateInterpolator(float(args[0], "factor"))
+        "AccelerateInterpolator" -> AccelerateInterpolator(float(args.getOrNull(0), "factor"))
+        "DecelerateInterpolator" -> DecelerateInterpolator(float(args.getOrNull(0), "factor"))
         "AccelerateDecelerateInterpolator" -> AccelerateDecelerateInterpolator()
-        "AnticipateInterpolator" ->
-            if (args.isEmpty()) AnticipateInterpolator() else AnticipateInterpolator(float(args[0], "tension"))
-        "OvershootInterpolator" ->
-            if (args.isEmpty()) OvershootInterpolator() else OvershootInterpolator(float(args[0], "tension"))
-        "AnticipateOvershootInterpolator" -> when (args.size) {
-            0 -> AnticipateOvershootInterpolator()
-            1 -> AnticipateOvershootInterpolator(float(args[0], "tension"))
-            else -> AnticipateOvershootInterpolator(float(args[0], "tension"), float(args[1], "extraTension"))
-        }
+        "AnticipateInterpolator" -> AnticipateInterpolator(float(args.getOrNull(0), "tension"))
+        "OvershootInterpolator" -> OvershootInterpolator(float(args.getOrNull(0), "tension"))
+        "AnticipateOvershootInterpolator" ->
+            AnticipateOvershootInterpolator(float(args.getOrNull(0), "tension"), float(args.getOrNull(1), "extraTension"))
         "BounceInterpolator" -> BounceInterpolator()
         "CycleInterpolator" -> CycleInterpolator(float(args.getOrNull(0), "cycles"))
-        "PathInterpolator" -> when (args.size) {
-            2 -> PathInterpolator(float(args[0], "controlX"), float(args[1], "controlY"))
-            4 -> PathInterpolator(float(args[0], "controlX1"), float(args[1], "controlY1"),
-                                  float(args[2], "controlX2"), float(args[3], "controlY2"))
-            else -> throw NacreTypeError("PathInterpolator expects 2 or 4 numbers")
-        }
-        // The first argument is the factory kind: empty (new ValueAnimator()), ofFloat / ofInt /
-        // ofArgb
-        "ValueAnimator" -> watched(valueAnimator(args))
-        "ObjectAnimator" -> watched(objectAnimator(args, objects))
-        // Animator and BaseInterpolator are abstract classes; ViewPropertyAnimator and the frame
-        // clock are created by the system and the runtime
+        "PathInterpolator" -> PathInterpolator(float(args.getOrNull(0), "x1"), float(args.getOrNull(1), "y1"),
+                                               float(args.getOrNull(2), "x2"), float(args.getOrNull(3), "y2"))
+        // Empty; JS then sets values and the rest (an ObjectAnimator's target and values are handed
+        // over when playback starts)
+        "ValueAnimator" -> watched(ValueAnimator())
+        "ObjectAnimator" -> watched(ObjectAnimator())
+        // Animator and BaseInterpolator are abstract classes; the frame clock is created by the
+        // runtime
         else -> throw NacreTypeError("Illegal constructor: $className cannot be constructed")
-    }
-
-    private fun valueAnimator(args: List<*>): ValueAnimator = when (args.getOrNull(0)) {
-        null -> ValueAnimator()
-        "ofFloat" -> ValueAnimator.ofFloat(*floats(args.getOrNull(1), "ofFloat"))
-        "ofInt" -> ValueAnimator.ofInt(*ints(args.getOrNull(1), "ofInt"))
-        "ofArgb" -> ValueAnimator.ofArgb(*colors(args.getOrNull(1), "ofArgb")).also { argbAnimators.add(it) }
-        else -> throw NacreTypeError("unknown ValueAnimator factory")
-    }
-
-    // ObjectAnimator.ofXxx(target, propertyName, ...values): args is [factory kind, target, property
-    // name, values]; the target is in objects[1]
-    private fun objectAnimator(args: List<*>, objects: List<Any?>): ObjectAnimator {
-        val kind = args.getOrNull(0) ?: return ObjectAnimator()
-        val target = objects.getOrNull(1) ?: throw NacreTypeError("$kind: argument 1 must be a native object")
-        val property = args.getOrNull(2) as? String ?: throw NacreTypeError("$kind: propertyName must be a string")
-        return when (kind) {
-            "ofFloat" -> ObjectAnimator.ofFloat(target, property, *floats(args.getOrNull(3), "ofFloat"))
-            "ofInt" -> ObjectAnimator.ofInt(target, property, *ints(args.getOrNull(3), "ofInt"))
-            "ofArgb" -> ObjectAnimator.ofArgb(target, property, *colors(args.getOrNull(3), "ofArgb"))
-                .also { argbAnimators.add(it) }
-            else -> throw NacreTypeError("unknown ObjectAnimator factory")
-        }
     }
 
     // An animator created by JS gets its listener as soon as it is created: start, end and the
@@ -198,30 +173,18 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
     // ---- Reading properties ----
 
     override fun read(target: Any, name: String): String? = when (target) {
-        is ObjectAnimator -> readObjectAnimator(target, name) ?: readValueAnimator(target, name)
-        is ValueAnimator -> readValueAnimator(target, name)
-        is ViewPropertyAnimator -> when (name) {
-            "duration" -> target.duration.toString()
-            "startDelay" -> target.startDelay.toString()
-            else -> null
-        }
+        is ValueAnimator -> readAnimator(target, name)
+        is View -> readView(target, name)
         else -> null
     }
 
-    private fun readValueAnimator(a: ValueAnimator, name: String): String? = when (name) {
-        "duration" -> a.duration.toString()
-        "startDelay" -> a.startDelay.toString()
-        "repeatCount" -> repeatCounts.name(a.repeatCount)?.let(::quote) ?: a.repeatCount.toString()
-        "repeatMode" -> repeatModes.name(a.repeatMode)?.let(::quote)
-            ?: throw IllegalStateException("unknown repeatMode ${a.repeatMode}")
-        "totalDuration" -> if (a.totalDuration == Animator.DURATION_INFINITE) quote("infinite") else a.totalDuration.toString()
+    private fun readAnimator(a: ValueAnimator, name: String): String? = when (name) {
         "animatedValue" -> when (val v = a.animatedValue) {
-            null -> "null"
-            is Float -> num(v)
+            is Float -> exact(v)
             is Int -> if (a in argbAnimators) "{\"argb\":${v.toLong() and 0xFFFFFFFFL}}" else v.toString()
             else -> "null"
         }
-        "animatedFraction" -> num(a.animatedFraction)
+        "animatedFraction" -> exact(a.animatedFraction)
         "currentPlayTime" -> a.currentPlayTime.toString()
         "isRunning" -> a.isRunning.toString()
         "isStarted" -> a.isStarted.toString()
@@ -229,32 +192,22 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
         else -> null
     }
 
-    private fun readObjectAnimator(a: ObjectAnimator, name: String): String? = when (name) {
-        "propertyName" -> a.propertyName?.let { org.json.JSONObject.quote(it) } ?: "null"
-        else -> null
-    }
+    // Properties changed by animations (pixels, degrees, 0-1), float as is. The appearance group
+    // (AppearanceDomain) only sets them, it does not read
+    private fun readView(v: View, name: String): String? = viewProperties[name]?.let { exact(it.get(v)) }
 
     // ---- Writing properties ----
 
     override fun write(target: Any, name: String, value: Any?): Boolean {
-        when {
-            target is ValueAnimator -> when (name) {
-                // Negative values: Java throws IllegalArgumentException
-                "duration" -> target.duration = long(value, name)
-                "startDelay" -> target.startDelay = long(value, name)
-                "repeatCount" -> target.repeatCount =
-                    if (value is String) repeatCounts.forProperty(name, value) else int(value, name)
-                "repeatMode" -> target.repeatMode = repeatModes.forProperty(name, value)
-                "currentPlayTime" -> target.currentPlayTime = long(value, name)
-                "propertyName" -> (target as? ObjectAnimator ?: return false).setPropertyName(
-                    value as? String ?: throw NacreTypeError("$name must be a string"))
-                else -> return false
-            }
-            target is ViewPropertyAnimator -> when (name) {
-                "duration" -> target.duration = long(value, name)
-                "startDelay" -> target.startDelay = long(value, name)
-                else -> return false
-            }
+        val a = target as? ValueAnimator ?: return false
+        when (name) {
+            "duration" -> a.duration = long(value, name)
+            "startDelay" -> a.startDelay = long(value, name)
+            // -1 is infinite (Infinity on the JS side)
+            "repeatCount" -> a.repeatCount = int(value, name).let { if (it < 0) ValueAnimator.INFINITE else it }
+            "repeatMode" -> a.repeatMode = repeatModes.forProperty(name, value)
+            "currentPlayTime" -> a.currentPlayTime = long(value, name)
+            "autoCancel" -> (a as? ObjectAnimator ?: return false).setAutoCancel(bool(value, name))
             else -> return false
         }
         return true
@@ -262,19 +215,11 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
 
     // ---- Methods ----
 
-    // The "set to a value" and "add an amount" methods on ViewPropertyAnimator; each takes a single
-    // float
-    private val vpaMethods = setOf(
-        "alpha", "alphaBy", "translationX", "translationXBy", "translationY", "translationYBy",
-        "translationZ", "translationZBy", "x", "xBy", "y", "yBy", "z", "zBy",
-        "scaleX", "scaleXBy", "scaleY", "scaleYBy", "rotation", "rotationBy",
-        "rotationX", "rotationXBy", "rotationY", "rotationYBy")
-
     override fun call(target: Any, name: String, args: List<*>, objects: List<Any?>): String? {
         when (target) {
             is TimeInterpolator -> {
                 if (name != "getInterpolation") return null
-                return num(target.getInterpolation(float(args.getOrNull(0), name)))
+                return exact(target.getInterpolation(float(args.getOrNull(0), name)))
             }
             is ValueAnimator -> when (name) {
                 "start" -> target.start()
@@ -283,28 +228,9 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
                 "pause" -> target.pause()
                 "resume" -> target.resume()
                 "reverse" -> target.reverse()
-                "setCurrentFraction" -> target.setCurrentFraction(float(args.getOrNull(0), name))
-                "setFloatValues" -> {
-                    target.setFloatValues(*floats(args.getOrNull(0), name))
-                    argbAnimators.remove(target)
-                }
-                "setIntValues" -> {
-                    target.setIntValues(*ints(args.getOrNull(0), name))
-                    argbAnimators.remove(target)
-                }
-                // For null, Java substitutes LinearInterpolator
                 "setInterpolator" -> target.interpolator = interpolatorArg(objects, 0, name)
-                "setAutoCancel" -> (target as? ObjectAnimator ?: return null).setAutoCancel(bool(args.getOrNull(0), name))
-                "setTarget" -> (target as? ObjectAnimator ?: return null).target =
-                    objects.getOrNull(0) ?: throw NacreTypeError("$name: argument 1 must be a native object")
-                else -> return null
-            }
-            is ViewPropertyAnimator -> when (name) {
-                in vpaMethods -> vpaCall(target, name, float(args.getOrNull(0), name))
-                "setInterpolator" -> target.interpolator = interpolatorArg(objects, 0, name)
-                "withLayer" -> target.withLayer()
-                "start" -> target.start()
-                "cancel" -> target.cancel()
+                "@values" -> setValues(target, args)
+                "@configure" -> configure(target as? ObjectAnimator ?: return null, args, objects)
                 else -> return null
             }
             is FrameClock -> when (name) {
@@ -316,49 +242,119 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
         return "null"
     }
 
-    private fun vpaCall(a: ViewPropertyAnimator, name: String, v: Float) {
-        when (name) {
-            "alpha" -> a.alpha(v)
-            "alphaBy" -> a.alphaBy(v)
-            "translationX" -> a.translationX(v)
-            "translationXBy" -> a.translationXBy(v)
-            "translationY" -> a.translationY(v)
-            "translationYBy" -> a.translationYBy(v)
-            "translationZ" -> a.translationZ(v)
-            "translationZBy" -> a.translationZBy(v)
-            "x" -> a.x(v)
-            "xBy" -> a.xBy(v)
-            "y" -> a.y(v)
-            "yBy" -> a.yBy(v)
-            "z" -> a.z(v)
-            "zBy" -> a.zBy(v)
-            "scaleX" -> a.scaleX(v)
-            "scaleXBy" -> a.scaleXBy(v)
-            "scaleY" -> a.scaleY(v)
-            "scaleYBy" -> a.scaleYBy(v)
-            "rotation" -> a.rotation(v)
-            "rotationBy" -> a.rotationBy(v)
-            "rotationX" -> a.rotationX(v)
-            "rotationXBy" -> a.rotationXBy(v)
-            "rotationY" -> a.rotationY(v)
-            "rotationYBy" -> a.rotationYBy(v)
+    // values: a new PropertyValuesHolder each time (modifying the old one leaves old keyframes
+    // behind when switching from integers to decimals)
+    private fun setValues(a: ValueAnimator, args: List<*>) {
+        when (args.getOrNull(0)) {
+            "float" -> {
+                a.setValues(PropertyValuesHolder.ofFloat("", *floats(args.getOrNull(1), "values")))
+                argbAnimators.remove(a)
+            }
+            "argb" -> {
+                a.setValues(PropertyValuesHolder.ofInt("", *colors(args.getOrNull(1), "values")))
+                a.setEvaluator(ArgbEvaluator())
+                argbAnimators.add(a)
+            }
+            else -> throw NacreTypeError("@values: unknown kind")
         }
     }
 
-    override fun callObject(target: Any, name: String, args: List<*>, objects: List<Any?>): Any? = when {
-        // The same view returns the same one every time (View caches it itself)
-        target is View && name == "animate" -> target.animate()
-        target is ValueAnimator && name == "getInterpolator" -> target.interpolator
-        target is ObjectAnimator && name == "getTarget" -> target.target
-        target is ViewPropertyAnimator && name == "getInterpolator" -> target.interpolator
-        else -> NOT_MINE
+    // Before an ObjectAnimator starts playing: the target (a view), the property name (Java's
+    // property name, setXxx found by reflection), integer or decimal, the values (pixels)
+    private fun configure(a: ObjectAnimator, args: List<*>, objects: List<Any?>) {
+        val view = objects.getOrNull(0) as? View ?: throw NacreTypeError("@configure: target must be a View")
+        val property = args.getOrNull(1) as? String ?: throw NacreTypeError("@configure: propertyName must be a string")
+        a.setValues(when (args.getOrNull(2)) {
+            "int" -> PropertyValuesHolder.ofInt(property, *ints(args.getOrNull(3), "values"))
+            else -> PropertyValuesHolder.ofFloat(property, *floats(args.getOrNull(3), "values"))
+        })
+        a.target = view
+    }
+
+    // ---- view.animate() ----
+    //
+    // Each animate call gets one ValueAnimator (0 -> 1) that interpolates the properties from start
+    // to end on every frame by progress (the start values are read when it really starts, after the
+    // delay). On the same view and property, the one that starts later takes over from the earlier
+    // one: the earlier animation no longer drives that property; an animation whose properties have
+    // all been taken over is canceled and resolves false. Same rule as ViewPropertyAnimator, except
+    // that each call has its own result
+    private val viewProperties: Map<String, Property<View, Float>> = mapOf(
+        "alpha" to View.ALPHA,
+        "translationX" to View.TRANSLATION_X,
+        "translationY" to View.TRANSLATION_Y,
+        "translationZ" to View.TRANSLATION_Z,
+        "scaleX" to View.SCALE_X,
+        "scaleY" to View.SCALE_Y,
+        "rotation" to View.ROTATION,
+        "rotationX" to View.ROTATION_X,
+        "rotationY" to View.ROTATION_Y,
+        "elevation" to object : Property<View, Float>(Float::class.java, "elevation") {
+            override fun get(v: View) = v.elevation
+            override fun set(v: View, value: Float) { v.elevation = value }
+        },
+    )
+
+    private inner class ViewAnimation(val id: Int, val view: View, val ends: MutableMap<String, Float>, val callId: Int) {
+        val animator: ValueAnimator = ValueAnimator.ofFloat(0f, 1f)
+        val starts = HashMap<String, Float>()
+        var cancelled = false
+
+        fun start(duration: Long, delay: Long, interpolator: TimeInterpolator) {
+            animator.duration = duration
+            animator.startDelay = delay
+            animator.interpolator = interpolator
+            animator.addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationStart(animation: Animator) {
+                    for ((name, _) in ends) starts[name] = viewProperties.getValue(name).get(view)
+                }
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) = finish(this@ViewAnimation, !cancelled)
+            })
+            animator.addUpdateListener {
+                val f = it.animatedValue as Float
+                for ((name, end) in ends) {
+                    val start = starts[name] ?: continue
+                    viewProperties.getValue(name).set(view, start + (end - start) * f)
+                }
+            }
+            animator.start()
+        }
+    }
+
+    private val viewAnimations = HashMap<Int, ViewAnimation>()
+    private val owners = WeakHashMap<View, HashMap<String, ViewAnimation>>()
+
+    override fun callAsync(target: Any, name: String, args: List<*>, objects: List<Any?>, callId: Int): Boolean {
+        if (target !is View || name != "@animate") return false
+        val id = int(args.getOrNull(0), "id")
+        val names = list(args.getOrNull(1), "names").map { it as? String ?: throw NacreTypeError("names must be strings") }
+        val values = floats(args.getOrNull(2), "values")
+        val ends = LinkedHashMap<String, Float>()
+        for ((i, n) in names.withIndex()) {
+            if (n !in viewProperties) throw NacreTypeError("$n cannot be animated")
+            ends[n] = values[i]
+        }
+        val a = ViewAnimation(id, target, ends, callId)
+        // Take over the same properties from earlier animations
+        val mine = owners.getOrPut(target) { HashMap() }
+        for (n in ends.keys) {
+            val old = mine.put(n, a) ?: continue
+            old.ends.remove(n)
+            if (old.ends.isEmpty()) old.animator.cancel()
+        }
+        viewAnimations[id] = a
+        a.start(long(args.getOrNull(3), "duration"), long(args.getOrNull(4), "delay"), interpolatorArg(objects, 5, name))
+        return true
+    }
+
+    private fun finish(a: ViewAnimation, completed: Boolean) {
+        if (viewAnimations.remove(a.id) == null) return
+        owners[a.view]?.let { mine -> mine.entries.removeAll { it.value === a } }
+        host.settle.json(a.callId, completed.toString())
     }
 
     // ---- Events ----
-
-    // ViewPropertyAnimator has only one listener slot (setListener); it is installed when someone
-    // subscribes to start / end / cancel
-    private val vpaSubscriptions = IdentityHashMap<ViewPropertyAnimator, MutableSet<String>>()
 
     override fun subscribe(target: Any, type: String, on: Boolean): Boolean {
         when (target) {
@@ -366,24 +362,6 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
                 // The others are always sent; no subscription needed
                 if (type != "update") return type in ANIMATOR_EVENTS
                 if (on) target.addUpdateListener(updateListener) else target.removeUpdateListener(updateListener)
-                return true
-            }
-            is ViewPropertyAnimator -> {
-                if (type == "update") {
-                    target.setUpdateListener(if (on) ValueAnimator.AnimatorUpdateListener {
-                        host.emitter.plain(target, "update")
-                    } else null)
-                    return true
-                }
-                if (type !in VPA_EVENTS) return false
-                val set = vpaSubscriptions.getOrPut(target) { HashSet() }
-                if (on) set.add(type) else set.remove(type)
-                if (set.isEmpty()) {
-                    vpaSubscriptions.remove(target)
-                    target.setListener(null)
-                } else if (on && set.size == 1) {
-                    target.setListener(vpaListener(target))
-                }
                 return true
             }
             is FrameClock -> when (type) {
@@ -400,15 +378,6 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
     }
 
     private val updateListener = ValueAnimator.AnimatorUpdateListener { host.emitter.plain(it, "update") }
-
-    // The callback receives the ViewPropertyAnimator's internal Animator; the events are
-    // dispatched on the ViewPropertyAnimator
-    private fun vpaListener(owner: ViewPropertyAnimator) = object : Animator.AnimatorListener {
-        override fun onAnimationStart(animation: Animator) = host.emitter.plain(owner, "start")
-        override fun onAnimationEnd(animation: Animator) = host.emitter.plain(owner, "end")
-        override fun onAnimationCancel(animation: Animator) = host.emitter.plain(owner, "cancel")
-        override fun onAnimationRepeat(animation: Animator) {}
-    }
 
     // ---- Frame clock ----
 
@@ -485,8 +454,15 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
             // The same clock as the frame times Choreographer gives; JS uses it to convert to the
             // performance.now() origin
             "now" -> (System.nanoTime() / 1e6).toString()
-            "durationScale" -> num(durationScale())
-            "areAnimatorsEnabled" -> ValueAnimator.areAnimatorsEnabled().toString()
+            // The way the float is written (0.5f is 0.5), without the tail from converting float to
+            // double
+            "durationScale" -> durationScale().toString().toDouble().toString().let { if (it.endsWith(".0")) it.dropLast(2) else it }
+            // Canceled when view.animate() is aborted by its signal or the view leaves the
+            // activity. Ones that already ended are left alone
+            "cancelViewAnimation" -> {
+                viewAnimations[int(args.getOrNull(0), "id")]?.animator?.cancel()
+                "null"
+            }
             else -> null
         }
     }
@@ -494,10 +470,10 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
     override fun close() {
         Choreographer.getInstance().removeFrameCallback(frameCallback)
         watchDurationScale(false)
+        for (a in viewAnimations.values.toList()) a.animator.cancel()
     }
 
     companion object {
         private val ANIMATOR_EVENTS = setOf("start", "end", "cancel", "repeat", "pause", "resume")
-        private val VPA_EVENTS = setOf("start", "end", "cancel")
     }
 }

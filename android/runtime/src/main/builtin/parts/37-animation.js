@@ -1,28 +1,32 @@
 // Animation: interpolators (the BaseInterpolator family), Animator / ValueAnimator /
-// ObjectAnimator, the ViewPropertyAnimator of view.animate(); the global requestAnimationFrame /
-// cancelAnimationFrame; the system's animation duration scale (ValueAnimator.durationScale and the
-// animatordurationscalechange event on application).
+// ObjectAnimator, view.animate(); the global requestAnimationFrame / cancelAnimationFrame; the
+// system animation duration scale (application.animatorDurationScale and the
+// animatordurationscalechange event).
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
 // with the shared ctx.
 //
-// Rules:
-// - The shape follows Java: chained view.animate().alpha(0).setDuration(300); arguments are
-//   positional.
-// - Notifications are events, not callbacks and not Promises: an animator is reused
-//   (view.animate() returns the same one every time), so ending is something that happens many
-//   times. Event names follow AnimatorListener: start, end, cancel, repeat, pause, resume, update;
-//   when canceled, cancel comes first, then end (the Web's finish is not sent on cancel; the
-//   meaning differs, so it is not borrowed). Events carry no data; read the value from
-//   animatedValue. withStartAction / withEndAction / setListener are not bound.
-// - Java setters that return this (setDuration…) are offered both as properties and as chainable
-//   methods; those that return void are properties only.
-// - Interpolators are native classes with constructor arguments as in Java; a JS function cannot
-//   be an interpolator (JS does not implement Java classes).
-// - requestAnimationFrame follows the Web: the callback gets this frame's time (milliseconds, same
-//   origin as performance.now()). Like the tick of CADisplayLink on iOS, it is an ordinary event,
-//   dispatched on the next turn.
+// Following the general rules for binding classes:
+//
+// - Interpolators are native classes, independent of activities, and create their native object at
+//   new. Optional parameters are options (new AccelerateInterpolator({ factor })); they cannot be
+//   changed once created and have no readable members (same as Java).
+// - ValueAnimator / ObjectAnimator are also independent of activities and create their native
+//   object at new. They are created with options; settings (values, duration, startDelay,
+//   interpolator, repeatCount, repeatMode…) are states that read back what was written;
+//   animatedValue, animatedFraction, currentPlayTime, isRunning, isStarted, isPaused read native.
+//   They are reused, so ending is an event (as in AnimatorListener: start, end, cancel, repeat,
+//   pause, resume, update; when canceled, cancel comes first, then end).
+// - ObjectAnimator only accepts properties registered by the runtime (it needs the unit to convert
+//   dp), and its target is a view; the target must be attached at start() (an action).
+// - view.animate(to, options) returns Promise<boolean>: resolves true when it completes, false when
+//   interrupted. There is no ViewPropertyAnimator class.
+// - View properties changed by animations are states the system also changes (registered with read,
+//   see 30-appearance.js and 36-scroll.js): read native while attached. When an animation ends, the
+//   JS value is brought in line: the end value if it completed, native's value at that moment if
+//   interrupted. When a view leaves the activity, all its animations are canceled.
+// - Lengths are dp, durations milliseconds, angles degrees; an infinite count is Infinity.
 //
 // The native side is AnimationDomain.kt in android/runtime.
 (function (ctx) {
@@ -31,32 +35,39 @@
   const {
     EventTarget,
     Event,
-    colorArgument,
-    colorText,
+    IGNORE,
+    attachedNative,
     constructNative,
     define,
     defineNativeClass,
+    defineViewState,
     describeValue,
+    enumArgument,
+    enumProperty,
     kHandle,
     kSubscribe,
+    kView,
     native,
     nativeCall,
-    nativeCallObject,
+    nativeCallAsync,
     nativeClassCallValue,
     nativeClassNames,
     nativeClassObject,
     nativeGet,
     nativeSet,
-    own,
-    requireInstance,
+    nearestNative,
+    notAttached,
+    pageOf,
+    parseColor,
+    colorText,
+    px,
+    pxFloat,
     subscribeNative,
-    toInteger,
-    toNumber,
     toText,
   } = ctx;
   const { View } = globalThis;
 
-  // ---- Helpers ----
+  // ---- Argument conversion (per Web IDL) ----
 
   function requireArgs(args, count, what) {
     if (args.length < count) {
@@ -64,50 +75,48 @@
                           (count > 1 ? 's' : '') + ' required, but only ' + args.length + ' present.');
     }
   }
-  function addAccessors(proto, accessors) {
-    for (const [name, [get, set]] of Object.entries(accessors)) {
-      Object.defineProperty(proto, name, { get, set, enumerable: false, configurable: true });
+  function toNumber(v, what) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new TypeError(what + ': expected a finite number, got ' + describeValue(v));
+    return n;
+  }
+  function nonNegative(v, what) {
+    const n = toNumber(v, what);
+    if (n < 0) throw new RangeError(what + ': expected a number not less than 0, got ' + n);
+    return n;
+  }
+  function unit(v, what) {
+    const n = toNumber(v, what);
+    if (n < 0 || n > 1) throw new RangeError(what + ': expected a number between 0 and 1, got ' + n);
+    return n;
+  }
+  const isObject = (v) => v !== null && (typeof v === 'object' || typeof v === 'function');
+  // options: undefined and null are empty; anything else that is not an object throws TypeError
+  function dictionary(v, where) {
+    if (v == null) return {};
+    if (!isObject(v)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+    return v;
+  }
+  function required(dict, key, where) {
+    const v = dict[key];
+    if (v === undefined) throw new TypeError(where + ': required member ' + key + ' is undefined.');
+    return v;
+  }
+  function toSequence(v, what) {
+    if (v === null || typeof v !== 'object' || typeof v[Symbol.iterator] !== 'function') {
+      throw new TypeError(what + ': expected an array, got ' + describeValue(v));
     }
+    return Array.from(v);
   }
-  // Names can be Symbols (kSubscribe), so use Reflect.ownKeys, not Object.entries
-  function addMethods(proto, methods) {
-    for (const name of Reflect.ownKeys(methods)) {
-      Object.defineProperty(proto, name, {
-        value: methods[name], writable: true, enumerable: false, configurable: true,
-      });
-    }
-  }
-  // The native class nearest to cls on the prototype chain
-  function nearestNative(cls) {
-    let c = cls;
-    while (typeof c === 'function' && !nativeClassNames.has(c)) c = Object.getPrototypeOf(c);
-    return c;
-  }
-  const integerProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, toInteger(v, name)); },
-  ];
-  const readOnly = (name) => [function () { return nativeGet(this, name); }, undefined];
-  // A list of numbers (the values of ofFloat…): at least one, each converted per Web IDL
-  function numbers(values, where) {
-    if (values.length < 1) throw new TypeError(where + ': at least one value is required');
-    return values.map((v) => toNumber(v, where));
-  }
-  function integers(values, where) {
-    if (values.length < 1) throw new TypeError(where + ': at least one value is required');
-    return values.map((v) => toInteger(v, where));
-  }
-  function colors(values, where) {
-    if (values.length < 1) throw new TypeError(where + ': at least one value is required');
-    return values.map((v) => colorArgument(where, v));
-  }
-  // A native object (an ObjectAnimator's target can be any native object)
-  function requireNativeObject(v, where) {
-    if (v == null || v[kHandle] === undefined) {
-      throw new TypeError(where + ': expected a native object, got ' + describeValue(v));
+  // The native class nearest to v's class on the prototype chain is a subclass of Cls, and a native
+  // object was actually created
+  function requireNativeInstance(v, Cls, what) {
+    if (!(v instanceof Cls) || v[kHandle] === undefined) {
+      throw new TypeError(what + ': expected a ' + nativeClassNames.get(Cls) + ', got ' + describeValue(v));
     }
     return v;
   }
+  const isView = (v) => v instanceof View && v[kView] !== undefined;
 
   // ---- Interpolators ----
 
@@ -127,16 +136,16 @@
   }
   defineNativeClass('BaseInterpolator', BaseInterpolator);
 
-  // Constructor arguments are all optional numbers (at most max of them), following Java's
-  // constructors
-  function defineInterpolator(name, max, required = 0) {
+  // Optional parameters are options: keys are [name, default], passed to the native constructor in
+  // this order
+  function defineInterpolator(name, keys) {
     const cls = {
       [name]: class extends BaseInterpolator {
-        constructor(...args) {
+        constructor(options) {
           super();
           const where = "Failed to construct '" + name + "'";
-          if (args.length < required) requireArgs(args, required, name);
-          const values = args.slice(0, max).map((v) => toNumber(v, where));
+          const o = dictionary(options, where);
+          const values = keys.map(([key, initial]) => (o[key] === undefined ? initial : toNumber(o[key], where)));
           constructNative(this, new.target, name, values);
         }
       },
@@ -144,35 +153,106 @@
     defineNativeClass(name, cls);
     return cls;
   }
-  defineInterpolator('LinearInterpolator', 0);
+  defineInterpolator('LinearInterpolator', []);
   // factor: larger is steeper, default 1 (t²)
-  defineInterpolator('AccelerateInterpolator', 1);
-  defineInterpolator('DecelerateInterpolator', 1);
-  defineInterpolator('AccelerateDecelerateInterpolator', 0);
+  defineInterpolator('AccelerateInterpolator', [['factor', 1]]);
+  defineInterpolator('DecelerateInterpolator', [['factor', 1]]);
+  defineInterpolator('AccelerateDecelerateInterpolator', []);
   // tension: how far it goes back (past the end), default 2
-  defineInterpolator('AnticipateInterpolator', 1);
-  defineInterpolator('OvershootInterpolator', 1);
-  // tension, extraTension (default 1.5)
-  defineInterpolator('AnticipateOvershootInterpolator', 2);
-  defineInterpolator('BounceInterpolator', 0);
-  // cycles: how many times back and forth; required
-  defineInterpolator('CycleInterpolator', 1, 1);
+  defineInterpolator('AnticipateInterpolator', [['tension', 2]]);
+  defineInterpolator('OvershootInterpolator', [['tension', 2]]);
+  // extraTension: default 1.5
+  defineInterpolator('AnticipateOvershootInterpolator', [['tension', 2], ['extraTension', 1.5]]);
+  defineInterpolator('BounceInterpolator', []);
 
-  // Bezier curves: (controlX, controlY) is quadratic, (x1, y1, x2, y2) is cubic (CSS's
-  // cubic-bezier). Java throws IllegalArgumentException when the curve loops back
-  class PathInterpolator extends BaseInterpolator {
-    constructor(...args) {
+  // How many cycles, required (a single parameter, so no options)
+  class CycleInterpolator extends BaseInterpolator {
+    constructor(cycles) {
       super();
-      if (args.length !== 2 && args.length !== 4) {
-        throw new TypeError("Failed to construct 'PathInterpolator': expected 2 or 4 numbers, got " + args.length);
-      }
+      const where = "Failed to construct 'CycleInterpolator'";
+      if (arguments.length < 1) throw new TypeError(where + ': 1 argument required, but only 0 present.');
+      constructNative(this, new.target, 'CycleInterpolator', [toNumber(cycles, where)]);
+    }
+  }
+  defineNativeClass('CycleInterpolator', CycleInterpolator);
+
+  // A cubic Bézier curve, same as CSS cubic-bezier: x must be within 0–1 (otherwise the curve may
+  // loop back, and Java throws), y is unrestricted
+  class PathInterpolator extends BaseInterpolator {
+    constructor(options) {
+      super();
       const where = "Failed to construct 'PathInterpolator'";
-      constructNative(this, new.target, 'PathInterpolator', args.map((v) => toNumber(v, where)));
+      if (arguments.length < 1) throw new TypeError(where + ': 1 argument required, but only 0 present.');
+      if (!isObject(options)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+      const x1 = unit(required(options, 'x1', where), where + ': x1');
+      const y1 = toNumber(required(options, 'y1', where), where + ': y1');
+      const x2 = unit(required(options, 'x2', where), where + ': x2');
+      const y2 = toNumber(required(options, 'y2', where), where + ': y2');
+      constructNative(this, new.target, 'PathInterpolator', [x1, y1, x2, y2]);
     }
   }
   defineNativeClass('PathInterpolator', PathInterpolator);
 
-  const interpolatorOrNull = (v, where) => (v == null ? null : requireInstance(v, BaseInterpolator, where));
+  const interpolatorOrNull = (v, what) => (v == null ? null : requireNativeInstance(v, BaseInterpolator, what));
+
+  // ---- Properties ObjectAnimator accepts: name → unit, how to check the value ----
+  //
+  // The name is the name of the state on the view, which is also the Java property name (native
+  // finds setXxx by reflection). dp values are converted to pixels at start() with the density of
+  // the target's activity; scrollX / scrollY take integers in Java
+  const animatable = new Map([
+    ['alpha', { units: null, convert: unit, int: false }],
+    ['translationX', { units: 'dp', convert: toNumber, int: false }],
+    ['translationY', { units: 'dp', convert: toNumber, int: false }],
+    ['translationZ', { units: 'dp', convert: toNumber, int: false }],
+    ['scaleX', { units: null, convert: toNumber, int: false }],
+    ['scaleY', { units: null, convert: toNumber, int: false }],
+    ['rotation', { units: null, convert: toNumber, int: false }],
+    ['rotationX', { units: null, convert: toNumber, int: false }],
+    ['rotationY', { units: null, convert: toNumber, int: false }],
+    ['elevation', { units: 'dp', convert: toNumber, int: false }],
+    ['scrollX', { units: 'dp', convert: toNumber, int: true }],
+    ['scrollY', { units: 'dp', convert: toNumber, int: true }],
+  ]);
+  const animatableNames = [...animatable.keys()];
+  function propertyMessage(what, name) {
+    return what + ' has no value ' + JSON.stringify(name) + '; expected one of: ' + animatableNames.join(' / ');
+  }
+
+  // The setter of that state on the view (not the one a subclass may override)
+  function writeViewState(view, name, value) {
+    Object.getOwnPropertyDescriptor(View.prototype, name).set.call(view, value);
+  }
+  function readViewState(view, name) {
+    return Object.getOwnPropertyDescriptor(View.prototype, name).get.call(view);
+  }
+
+  // ---- When a view leaves the activity, all its animations are canceled ----
+  //
+  // A private view state (its name is a Symbol) hooks into 10-view.js's release, which is called
+  // when the view is detached or the activity destroyed. It is only written on views that have had
+  // an animation (only written states get release)
+  const kAnimated = Symbol('animated');
+  const viewAnimations = new WeakMap();  // view -> Set(functions that cancel its animations)
+  defineViewState(View, kAnimated, {
+    order: 10000,
+    initial: false,
+    convert: (v) => v,
+    apply: () => {},
+    release: (view) => {
+      const set = viewAnimations.get(view);
+      if (set === undefined) return;
+      for (const cancel of [...set]) cancel();
+    },
+  });
+  const animatedState = Object.getOwnPropertyDescriptor(View.prototype, kAnimated);
+  function track(view, cancel) {
+    if (animatedState.get.call(view) !== true) animatedState.set.call(view, true);
+    let set = viewAnimations.get(view);
+    if (set === undefined) viewAnimations.set(view, (set = new Set()));
+    set.add(cancel);
+    return () => set.delete(cancel);
+  }
 
   // ---- Animator / ValueAnimator / ObjectAnimator ----
 
@@ -180,19 +260,15 @@
   // until end. Otherwise an animator JS keeps no variable for could have its wrapper collected
   // mid-run, taking its listeners with it
   const running = new Set();
-  const release = (e) => { running.delete(e.target); };
+  const releaseRunning = (e) => { running.delete(e.target); };
   function hold(animator) {
     running.add(animator);
-    animator.addEventListener('end', release);
+    animator.addEventListener('end', releaseRunning);
   }
 
   // Only update needs to be reported to native (once per frame, installed only when someone
   // subscribes); native always dispatches the others
-  const animatorSubscribe = {
-    [kSubscribe](type, on) {
-      if (type === 'update') subscribeNative(this, type, on);
-    },
-  };
+  const kState = Symbol('animator');
 
   class Animator extends EventTarget {
     constructor() {
@@ -203,231 +279,362 @@
       }
     }
 
-    start() { hold(this); nativeCall(this, 'start', []); }
+    start() { this[kPrepare]('start'); hold(this); nativeCall(this, 'start', []); }
     // Stop at the current value; dispatch cancel, then end
     cancel() { nativeCall(this, 'cancel', []); }
     // Jump to the end; dispatch end
-    end() { hold(this); nativeCall(this, 'end', []); }
+    end() { this[kPrepare]('end'); hold(this); nativeCall(this, 'end', []); }
     pause() { nativeCall(this, 'pause', []); }
     resume() { nativeCall(this, 'resume', []); }
 
-    // Returns itself (Java's setDuration returns this), so calls can be chained
-    setDuration(duration) {
-      requireArgs(arguments, 1, 'setDuration');
-      this.duration = duration;
-      return this;
+    [kSubscribe](type, on) {
+      if (type === 'update') subscribeNative(this, type, on);
     }
   }
-  addAccessors(Animator.prototype, {
-    // Milliseconds. Java throws IllegalArgumentException for negative values
-    duration: integerProp('duration'),
-    startDelay: integerProp('startDelay'),
-    // Writing null makes Java use LinearInterpolator. The animator holds it
-    interpolator: [
-      function () { return own(this, 'interpolator', nativeCallObject(this, 'getInterpolator', [])); },
-      function (v) {
-        const i = interpolatorOrNull(v, 'interpolator');
-        nativeCall(this, 'setInterpolator', [i]);
-        own(this, 'interpolator', i);
-      },
-    ],
-    // Total duration including delay and repeats, milliseconds; 'infinite' for infinite repeats
-    totalDuration: readOnly('totalDuration'),
-    isRunning: readOnly('isRunning'),
-    isStarted: readOnly('isStarted'),
-    isPaused: readOnly('isPaused'),
-  });
-  addMethods(Animator.prototype, animatorSubscribe);
   defineNativeClass('Animator', Animator);
+  // What a subclass does before playing (ObjectAnimator: check the target is attached, hand the
+  // target and values to native)
+  const kPrepare = Symbol('prepare');
+  Animator.prototype[kPrepare] = function () {};
 
-  const kFactory = Symbol('factory');
+  // Setting-type states: stored in JS and read back as written, set on native on the spot
+  // when written
+  //   convert (v, what, animator, inConstructor) => the value to store; a misspelled name in a
+  //           property position returns IGNORE
+  //   apply   (animator, value) => sets it on native
+  function defineAnimatorState(Cls, name, spec) {
+    Object.defineProperty(Cls.prototype, name, {
+      get() {
+        const st = this == null ? undefined : this[kState];
+        if (st === undefined) throw new TypeError(name + ': Illegal invocation');
+        return st.has(name) ? st.get(name) : spec.initial;
+      },
+      set(v) {
+        const st = this == null ? undefined : this[kState];
+        if (st === undefined) throw new TypeError(name + ': Illegal invocation');
+        const value = spec.convert(v, name, this, false);
+        if (value === IGNORE) return;
+        spec.apply(this, value);
+        st.set(name, value);
+      },
+      enumerable: false,
+      configurable: true,
+    });
+    return spec;
+  }
+
+  // values: a list of numbers, or a list of CSS color strings (a color animation); at least one.
+  // Reads back frozen
+  function convertValues(v, what, animator, inConstructor) {
+    const list = toSequence(v, what);
+    if (list.length < 1) throw new RangeError(what + ': at least 1 value is required, got 0');
+    const strings = list.filter((item) => typeof item === 'string').length;
+    if (strings > 0 && strings < list.length) {
+      throw new TypeError(what + ': values must be all numbers or all colors');
+    }
+    if (strings === 0) return Object.freeze(list.map((item) => toNumber(item, what)));
+    for (const text of list) {
+      if (parseColor(text) !== null) continue;
+      const message = what + ': ' + JSON.stringify(text) + ' is not a valid color';
+      if (inConstructor) throw new TypeError(message);
+      console.warn('[Nacre] ' + message + ', ignored');
+      return IGNORE;
+    }
+    return Object.freeze(list.slice());
+  }
+  const isColors = (values) => typeof values[0] === 'string';
+
+  const animatorStates = {
+    values: {
+      initial: null,
+      convert: convertValues,
+      apply: (a, value) => {
+        if (a[kIsObjectAnimator]) return;  // ObjectAnimator passes values at start(), using the activity's density
+        if (isColors(value)) nativeCall(a, '@values', ['argb', value.map((c) => parseColor(c))]);
+        else nativeCall(a, '@values', ['float', value]);
+      },
+    },
+    duration: {
+      initial: 300,
+      convert: nonNegative,
+      apply: (a, value) => nativeSet(a, 'duration', Math.round(value)),
+    },
+    startDelay: {
+      initial: 0,
+      convert: nonNegative,
+      apply: (a, value) => nativeSet(a, 'startDelay', Math.round(value)),
+    },
+    // null is Android's default curve (accelerate, then decelerate)
+    interpolator: {
+      initial: null,
+      convert: (v, what) => interpolatorOrNull(v, what),
+      apply: (a, value) => nativeCall(a, 'setInterpolator', [value]),
+    },
+    // A count (truncated toward zero), or Infinity
+    repeatCount: {
+      initial: 0,
+      convert: (v, what) => {
+        const n = Number(v);
+        if (Number.isNaN(n) || n === -Infinity) throw new TypeError(what + ': expected a number, got ' + describeValue(v));
+        const count = n === Infinity ? n : Math.trunc(n);
+        if (count < 0) throw new RangeError(what + ': expected a number not less than 0, got ' + n);
+        return count;
+      },
+      apply: (a, value) => nativeSet(a, 'repeatCount', value === Infinity ? -1 : value),
+    },
+    repeatMode: {
+      initial: 'restart',
+      convert: (v, what, a, inConstructor) =>
+        (inConstructor ? enumArgument('repeatMode', v, what) : enumProperty('repeatMode', v, what)),
+      apply: (a, value) => nativeSet(a, 'repeatMode', value),
+    },
+  };
+
+  const kIsObjectAnimator = Symbol('objectAnimator');
 
   class ValueAnimator extends Animator {
-    // new ValueAnimator() is empty; give it values with setFloatValues / setIntValues. The usual
-    // way is the factories such as ofFloat
-    constructor(token, kind, values) {
+    // options: { values (required), duration, startDelay, interpolator, repeatCount, repeatMode }
+    constructor(options) {
       super();
-      constructNative(this, new.target, 'ValueAnimator', token === kFactory ? [kind, values] : []);
+      const name = nativeClassNames.get(nearestNative(new.target));
+      const where = "Failed to construct '" + name + "'";
+      if (arguments.length < 1) throw new TypeError(where + ': 1 argument required, but only 0 present.');
+      if (!isObject(options)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+      // Check everything first, then create the native object and set it up
+      const pending = [];
+      for (const [key, spec] of Object.entries(animatorStates)) {
+        const v = key === 'values' ? required(options, 'values', where) : options[key];
+        if (v === undefined) continue;
+        pending.push([key, spec.convert(v, where + ': ' + key, this, true)]);
+      }
+      Object.defineProperty(this, kState, { value: new Map() });
+      constructNative(this, new.target, name, []);
+      for (const [key, value] of pending) {
+        animatorStates[key].apply(this, value);
+        this[kState].set(key, value);
+      }
     }
-
-    static ofFloat(...values) {
-      return new ValueAnimator(kFactory, 'ofFloat', numbers(values, 'ofFloat'));
-    }
-    static ofInt(...values) {
-      return new ValueAnimator(kFactory, 'ofInt', integers(values, 'ofInt'));
-    }
-    // Color animation: the values are CSS color strings, and animatedValue reads back as one too
-    static ofArgb(...values) {
-      return new ValueAnimator(kFactory, 'ofArgb', colors(values, 'ofArgb'));
-    }
-
-    // The system's animator duration scale (developer options, "Remove animations" in
-    // accessibility). 0 means animations end as soon as they start
-    static get durationScale() { return nativeClassCallValue('@animation', 'durationScale', []); }
-    static areAnimatorsEnabled() { return nativeClassCallValue('@animation', 'areAnimatorsEnabled', []); }
 
     // Play backward to the start
-    reverse() { hold(this); nativeCall(this, 'reverse', []); }
+    reverse() { this[kPrepare]('reverse'); hold(this); nativeCall(this, 'reverse', []); }
 
-    // Jumps to a given fraction (0–1) without starting playback
-    setCurrentFraction(fraction) {
-      requireArgs(arguments, 1, 'setCurrentFraction');
-      nativeCall(this, 'setCurrentFraction', [toNumber(fraction, 'setCurrentFraction')]);
+    // The current value: a number; for a color animation, a CSS color string; null if not
+    // computed yet
+    get animatedValue() {
+      const v = nativeGet(this, 'animatedValue');
+      if (v !== null && typeof v === 'object') return colorText(v.argb);
+      return v;
     }
-    setFloatValues(...values) {
-      nativeCall(this, 'setFloatValues', [numbers(values, 'setFloatValues')]);
+    // Progress after interpolation
+    get animatedFraction() { return nativeGet(this, 'animatedFraction'); }
+    // Which millisecond it is at (excluding delay). Writing it jumps to that moment
+    get currentPlayTime() { return nativeGet(this, 'currentPlayTime'); }
+    set currentPlayTime(v) {
+      const ms = nonNegative(v, 'currentPlayTime');
+      this[kPrepare]('currentPlayTime');
+      nativeSet(this, 'currentPlayTime', Math.round(ms));
     }
-    setIntValues(...values) {
-      nativeCall(this, 'setIntValues', [integers(values, 'setIntValues')]);
-    }
+    get isRunning() { return nativeGet(this, 'isRunning'); }
+    get isStarted() { return nativeGet(this, 'isStarted'); }
+    get isPaused() { return nativeGet(this, 'isPaused'); }
   }
-  addAccessors(ValueAnimator.prototype, {
-    // A count, or 'infinite'
-    repeatCount: [
-      function () { return nativeGet(this, 'repeatCount'); },
-      function (v) { nativeSet(this, 'repeatCount', typeof v === 'string' ? v : toInteger(v, 'repeatCount')); },
-    ],
-    repeatMode: [
-      function () { return nativeGet(this, 'repeatMode'); },
-      function (v) { nativeSet(this, 'repeatMode', toText(v)); },
-    ],
-    // The current value: a number; for a color animation, a CSS color string
-    animatedValue: [
-      function () {
-        const v = nativeGet(this, 'animatedValue');
-        return v !== null && typeof v === 'object' ? colorText(v.argb) : v;
-      },
-      undefined,
-    ],
-    animatedFraction: readOnly('animatedFraction'),
-    // Which millisecond playback is at. Writing it jumps there
-    currentPlayTime: integerProp('currentPlayTime'),
-  });
+  for (const [key, spec] of Object.entries(animatorStates)) defineAnimatorState(ValueAnimator, key, spec);
   defineNativeClass('ValueAnimator', ValueAnimator);
 
-  // Changes a property of any native object by name (Java uses reflection to find setXxx). Java
-  // holds the target weakly, so no ownership edge is recorded. When the property name does not
-  // exist Java only logs, it does not throw
+  // Changes one property of one view. The target is held weakly (on the Java side too), and must be
+  // attached when playback starts
   class ObjectAnimator extends ValueAnimator {
-    constructor(token, kind, target, propertyName, values) {
-      super();
-      const args = token === kFactory ? [kind, target, propertyName, values] : [];
-      constructNative(this, new.target, 'ObjectAnimator', args);
-    }
-
-    static ofFloat(target, propertyName, ...values) {
-      requireArgs(arguments, 3, 'ofFloat');
-      return new ObjectAnimator(kFactory, 'ofFloat', requireNativeObject(target, 'ofFloat'),
-                                toText(propertyName), numbers(values, 'ofFloat'));
-    }
-    static ofInt(target, propertyName, ...values) {
-      requireArgs(arguments, 3, 'ofInt');
-      return new ObjectAnimator(kFactory, 'ofInt', requireNativeObject(target, 'ofInt'),
-                                toText(propertyName), integers(values, 'ofInt'));
-    }
-    static ofArgb(target, propertyName, ...values) {
-      requireArgs(arguments, 3, 'ofArgb');
-      return new ObjectAnimator(kFactory, 'ofArgb', requireNativeObject(target, 'ofArgb'),
-                                toText(propertyName), colors(values, 'ofArgb'));
-    }
-
-    // When another ObjectAnimator is running on the same target and property, cancel it at start.
-    // Java has only a setter
-    setAutoCancel(cancel) {
-      requireArgs(arguments, 1, 'setAutoCancel');
-      nativeCall(this, 'setAutoCancel', [Boolean(cancel)]);
+    // options: those of ValueAnimator, plus target (a view), propertyName (a registered property
+    // name), autoCancel; values only accepts numbers, in that property's unit (lengths in dp)
+    constructor(options) {
+      super(options);
+      const where = "Failed to construct 'ObjectAnimator'";
+      const target = required(options, 'target', where);
+      if (!isView(target)) throw new TypeError(where + ': target: expected a View, got ' + describeValue(target));
+      const propertyName = toText(required(options, 'propertyName', where));
+      if (!animatable.has(propertyName)) throw new TypeError(propertyMessage(where + ': propertyName', propertyName));
+      checkValues(this[kState].get('values'), propertyName, where + ': values');
+      this[kState].set('target', target);
+      this[kState].set('propertyName', propertyName);
+      if (options.autoCancel !== undefined) this.autoCancel = options.autoCancel;
+      // Whether it completes or is canceled, sync the JS value of that property on the target
+      this.addEventListener('end', syncTarget);
     }
   }
-  addAccessors(ObjectAnimator.prototype, {
-    target: [
-      function () { return nativeCallObject(this, 'getTarget', []); },
-      function (v) { nativeCall(this, 'setTarget', [requireNativeObject(v, 'target')]); },
-    ],
-    propertyName: [
-      function () { return nativeGet(this, 'propertyName'); },
-      function (v) { nativeSet(this, 'propertyName', toText(v)); },
-    ],
+  Object.defineProperty(ObjectAnimator.prototype, kIsObjectAnimator, { value: true });
+  // Values must fit the property's range (alpha is 0–1); colors are not accepted
+  function checkValues(values, propertyName, what) {
+    if (isColors(values)) throw new TypeError(what + ': ' + propertyName + ' takes numbers, not colors');
+    const { convert } = animatable.get(propertyName);
+    for (const v of values) convert(v, what);
+  }
+  defineAnimatorState(ObjectAnimator, 'target', {
+    initial: null,
+    convert: (v, what) => {
+      if (!isView(v)) throw new TypeError(what + ': expected a View, got ' + describeValue(v));
+      return v;
+    },
+    apply: () => {},  // handed to native when playing starts
   });
+  defineAnimatorState(ObjectAnimator, 'propertyName', {
+    initial: null,
+    convert: (v, what) => {
+      const name = toText(v);
+      if (animatable.has(name)) return name;
+      console.warn('[Nacre] ' + propertyMessage(what, name) + ', ignored');
+      return IGNORE;
+    },
+    apply: () => {},
+  });
+  // When another ObjectAnimator is running on the same target and property, cancel it at start
+  defineAnimatorState(ObjectAnimator, 'autoCancel', {
+    initial: false,
+    convert: (v) => Boolean(v),
+    apply: (a, value) => nativeSet(a, 'autoCancel', value),
+  });
+  // values only accepts numbers (replacing ValueAnimator's)
+  {
+    const base = Object.getOwnPropertyDescriptor(ValueAnimator.prototype, 'values');
+    Object.defineProperty(ObjectAnimator.prototype, 'values', {
+      get: base.get,
+      set(v) {
+        const values = convertValues(v, 'values', this, false);
+        if (values === IGNORE) return;
+        checkValues(values, this[kState].get('propertyName'), 'values');
+        this[kState].set('values', values);
+      },
+      enumerable: false,
+      configurable: true,
+    });
+  }
   defineNativeClass('ObjectAnimator', ObjectAnimator);
 
-  // ---- ViewPropertyAnimator: view.animate() ----
-
-  // Events native actually dispatches. start, end and cancel need native to install the one
-  // listener slot; update is installed separately
-  const vpaEvents = new Set(['start', 'end', 'cancel', 'update']);
-
-  class ViewPropertyAnimator extends EventTarget {
-    constructor() {
-      throw new TypeError('Illegal constructor: ViewPropertyAnimator is created by view.animate()');
-    }
-
-    // Setters that return themselves: both properties and chainable methods exist
-    setDuration(duration) {
-      requireArgs(arguments, 1, 'setDuration');
-      this.duration = duration;
-      return this;
-    }
-    setStartDelay(delay) {
-      requireArgs(arguments, 1, 'setStartDelay');
-      this.startDelay = delay;
-      return this;
-    }
-    setInterpolator(interpolator) {
-      requireArgs(arguments, 1, 'setInterpolator');
-      this.interpolator = interpolator;
-      return this;
-    }
-    // Enables a hardware layer on the view during the animation and disables it at the end
-    withLayer() {
-      nativeCall(this, 'withLayer', []);
-      return this;
-    }
-    // Starts by itself on the next frame even if this is not called
-    start() { nativeCall(this, 'start', []); }
-    // Stop at the current value; dispatch cancel, then end
-    cancel() { nativeCall(this, 'cancel', []); }
-
-    [kSubscribe](type, on) {
-      if (vpaEvents.has(type)) subscribeNative(this, type, on);
-    }
-  }
-  addAccessors(ViewPropertyAnimator.prototype, {
-    duration: integerProp('duration'),
-    startDelay: integerProp('startDelay'),
-    interpolator: [
-      function () { return own(this, 'interpolator', nativeCallObject(this, 'getInterpolator', [])); },
-      function (v) {
-        const i = interpolatorOrNull(v, 'interpolator');
-        nativeCall(this, 'setInterpolator', [i]);
-        own(this, 'interpolator', i);
+  // Before playing: the target must be attached (an action; throws InvalidStateError while free);
+  // the values are handed to native with the density of its activity
+  const configured = new WeakMap();  // animator -> { view, density, units, untrack }
+  ObjectAnimator.prototype[kPrepare] = function (what) {
+    const st = this[kState];
+    const view = st.get('target');
+    const standIn = attachedNative(view);
+    if (standIn === null) throw notAttached(what);
+    const name = st.get('propertyName');
+    const spec = animatable.get(name);
+    checkValues(st.get('values'), name, what);
+    const page = pageOf(view.activity);
+    const values = st.get('values').map((v) => (spec.units !== 'dp' ? v : spec.int ? px(page, v) : pxFloat(page, v)));
+    nativeCall(this, '@configure', [standIn, name, spec.int ? 'int' : 'float', values]);
+    const old = configured.get(this);
+    if (old !== undefined) old.untrack();
+    // When the target leaves the activity, cancel this run; unregister at end
+    const untrack = track(view, () => { nativeCall(this, 'cancel', []); });
+    configured.set(this, { view, page, spec, name, untrack });
+  };
+  // Convert the animatedValue that is read back to the property's unit
+  {
+    const base = Object.getOwnPropertyDescriptor(ValueAnimator.prototype, 'animatedValue');
+    Object.defineProperty(ObjectAnimator.prototype, 'animatedValue', {
+      get() {
+        const v = base.get.call(this);
+        const c = configured.get(this);
+        return c === undefined || typeof v !== 'number' || c.spec.units !== 'dp' ? v : v / c.page.density;
       },
-    ],
-  });
-  // Set to a value (alpha), add an amount (alphaBy): one number, returns itself
-  const vpaMethodNames = [
-    'alpha', 'translationX', 'translationY', 'translationZ', 'x', 'y', 'z',
-    'scaleX', 'scaleY', 'rotation', 'rotationX', 'rotationY',
-  ];
-  const vpaMethods = {};
-  for (const base of vpaMethodNames) {
-    for (const name of [base, base + 'By']) {
-      vpaMethods[name] = {
-        [name](value) {
-          requireArgs(arguments, 1, name);
-          nativeCall(this, name, [toNumber(value, name)]);
-          return this;
-        },
-      }[name];
-    }
+      enumerable: false,
+      configurable: true,
+    });
   }
-  addMethods(ViewPropertyAnimator.prototype, vpaMethods);
-  defineNativeClass('ViewPropertyAnimator', ViewPropertyAnimator);
 
-  addMethods(View.prototype, {
-    // The same view always gives the same one. The view holds it
-    animate() {
-      return own(this, 'animator', nativeCallObject(this, 'animate', []));
-    },
+  // A run ended (completed, canceled, or the target left the activity): sync the JS value of that
+  // property on the target. If native's value is one of values (matching as a float, in pixels),
+  // record that exact value; otherwise record native's value converted back
+  function syncTarget(e) {
+    const animator = e.target;
+    const c = configured.get(animator);
+    if (c === undefined) return;
+    c.untrack();
+    const view = c.view;
+    if (attachedNative(view) === null) return;  // already read back when it left the activity
+    const current = readViewState(view, c.name);
+    const page = pageOf(view.activity);
+    const toNative = (v) => (c.spec.units !== 'dp' ? v : c.spec.int ? px(page, v) : pxFloat(page, v));
+    const nativeOf = (v) => (c.spec.int ? toNative(v) : Math.fround(toNative(v)));
+    const exact = animator[kState].get('values').find((v) => nativeOf(v) === nativeOf(current));
+    writeViewState(view, c.name, exact !== undefined ? exact : current);
+  }
+
+  // ---- view.animate(to, options) ----
+  //
+  // to: the target values (alpha, translationX/Y/Z, scaleX/Y, rotation/X/Y; lengths in dp).
+  // options: duration (default 300), delay (default 0), interpolator (null is the default
+  // accelerate-then-decelerate), signal. On the same property a later animation takes over from an
+  // earlier one: an animation whose properties have all been taken over counts as interrupted
+  // (resolves false); one only partly taken over keeps running the rest
+  const viewAnimatable = ['alpha', 'translationX', 'translationY', 'translationZ', 'scaleX', 'scaleY',
+                          'rotation', 'rotationX', 'rotationY'];
+  const owners = new WeakMap();  // view -> Map(property name -> animation id)
+  let nextAnimation = 1;
+
+  function animateView(view, to, options) {
+    const where = "Failed to execute 'animate' on 'View'";
+    if (!isObject(to)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+    const props = [];
+    for (const name of viewAnimatable) {
+      const v = to[name];
+      if (v === undefined) continue;
+      props.push([name, animatable.get(name).convert(v, where + ': ' + name)]);
+    }
+    const o = dictionary(options, where);
+    const duration = o.duration === undefined ? 300 : nonNegative(o.duration, where + ': duration');
+    const delay = o.delay === undefined ? 0 : nonNegative(o.delay, where + ': delay');
+    const interpolator = interpolatorOrNull(o.interpolator, where + ': interpolator');
+    const signal = o.signal === undefined ? undefined : o.signal;
+    if (signal !== undefined && !(signal instanceof globalThis.AbortSignal)) {
+      throw new TypeError(where + ': signal: expected an AbortSignal, got ' + describeValue(signal));
+    }
+    const standIn = attachedNative(view);
+    if (standIn === null) throw notAttached('animate');
+    if (signal !== undefined && signal.aborted) return Promise.resolve(false);
+    if (props.length === 0) return Promise.resolve(true);
+
+    const id = nextAnimation++;
+    const page = pageOf(view.activity);
+    let mine = owners.get(view);
+    if (mine === undefined) owners.set(view, (mine = new Map()));
+    for (const [name] of props) mine.set(name, id);
+    const cancel = () => { nativeClassCallValue('@animation', 'cancelViewAnimation', [id]); };
+    const untrack = track(view, cancel);
+    if (signal !== undefined) signal.addEventListener('abort', cancel, { once: true });
+    const values = props.map(([name, v]) => (animatable.get(name).units === 'dp' ? pxFloat(page, v) : v));
+    const cleanup = () => {
+      untrack();
+      if (signal !== undefined) signal.removeEventListener('abort', cancel);
+    };
+    return nativeCallAsync(standIn, '@animate', [id, props.map(([name]) => name), values,
+                                                 Math.round(duration), Math.round(delay), interpolator])
+      .then((finished) => {
+        cleanup();
+        // Properties still owned by this run: sync to the end value if completed, to native's value
+        // at that moment if interrupted (which is what reads give while attached)
+        const attached = attachedNative(view) !== null;
+        for (const [name, target] of props) {
+          if (mine.get(name) !== id) continue;
+          mine.delete(name);
+          if (finished) writeViewState(view, name, target);
+          else if (attached) writeViewState(view, name, readViewState(view, name));
+        }
+        return finished;
+      }, (err) => {
+        cleanup();
+        for (const [name] of props) if (mine.get(name) === id) mine.delete(name);
+        throw err;
+      });
+  }
+  define(View.prototype, 'animate', function animate(to, options) {
+    try {
+      if (arguments.length < 1) requireArgs(arguments, 1, 'animate');
+      return animateView(this, to, options);
+    } catch (err) {
+      return Promise.reject(err);
+    }
   });
 
   // ---- requestAnimationFrame ----
@@ -494,18 +701,28 @@
     if (current !== null) current.delete(h);
   });
 
-  // ---- Duration scale changed: animatordurationscalechange on application ----
-
+  // ---- Duration scale: application.animatorDurationScale, animatordurationscalechange ----
+  //
+  // A system setting ("Animator duration scale" in developer options, "Remove animations" in
+  // accessibility). 0 means animations end as soon as they start. Read-only; each read asks native
+  const appProto = ctx.Application.prototype;
+  Object.defineProperty(appProto, 'animatorDurationScale', {
+    get() { return nativeClassCallValue('@animation', 'durationScale', []); },
+    enumerable: false,
+    configurable: true,
+  });
   clock.addEventListener('durationscalechange', () => {
     ctx.application.dispatchEvent(new Event('animatordurationscalechange'));
   });
   // Chained after application's existing subscription
-  const appProto = ctx.Application.prototype;
   const appSubscribe = appProto[kSubscribe];
-  addMethods(appProto, {
-    [kSubscribe](type, on) {
+  Object.defineProperty(appProto, kSubscribe, {
+    value(type, on) {
       if (type === 'animatordurationscalechange') subscribeNative(clock, 'durationscalechange', on);
       else appSubscribe.call(this, type, on);
     },
+    writable: true,
+    enumerable: false,
+    configurable: true,
   });
 })

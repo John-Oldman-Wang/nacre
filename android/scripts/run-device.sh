@@ -283,6 +283,9 @@ press_requests() {
 #   fontscale <factor>|restore  changes the system font size (font_scale in settings); restore
 #                               changes it back. Changes the phone's settings; restored when the
 #                               script exits
+#   animscale <factor>|restore  changes the animation duration scale (animator_duration_scale in
+#                               settings); restore changes it back. Changes the phone's settings;
+#                               restored when the script exits
 ACTED=0
 NIGHT_BEFORE=""
 restore_night() {
@@ -309,6 +312,17 @@ restore_fontscale() {
     "$ADB" shell settings put system font_scale "$FONTSCALE_BEFORE" >/dev/null 2>&1 || true
   fi
 }
+# The original animation duration scale: the value in settings if there is one, null if never set
+# (the entry is deleted when restoring)
+ANIMSCALE_BEFORE=""
+restore_animscale() {
+  [ -z "$ANIMSCALE_BEFORE" ] && return 0
+  if [ "$ANIMSCALE_BEFORE" = "null" ]; then
+    "$ADB" shell settings delete global animator_duration_scale >/dev/null 2>&1 || true
+  else
+    "$ADB" shell settings put global animator_duration_scale "$ANIMSCALE_BEFORE" >/dev/null 2>&1 || true
+  fi
+}
 # Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
 # but the system still recognizes it
 back_swipe() {
@@ -333,7 +347,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density|fontscale)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -374,11 +388,17 @@ action_requests() {
           [ -z "$FONTSCALE_BEFORE" ] && FONTSCALE_BEFORE="null"
         fi
         if [ "$arg" = "restore" ]; then restore_fontscale; else "$ADB" shell settings put system font_scale "$arg" >/dev/null; fi ;;
+      animscale)
+        if [ -z "$ANIMSCALE_BEFORE" ]; then
+          ANIMSCALE_BEFORE="$("$ADB" shell settings get global animator_duration_scale | tr -d '\r')"
+          [ -z "$ANIMSCALE_BEFORE" ] && ANIMSCALE_BEFORE="null"
+        fi
+        if [ "$arg" = "restore" ]; then restore_animscale; else "$ADB" shell settings put global animator_duration_scale "$arg" >/dev/null; fi ;;
     esac || echo "  (\"$line\" failed on the phone)"
     echo "  $(date +%T) did \"$line\""
   done
 }
-trap 'stop_log; restore_night; restore_density; restore_fontscale; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do

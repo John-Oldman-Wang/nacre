@@ -39,10 +39,12 @@
     enumProperty,
     kHandle,
     kOwner,
+    kView,
     native,
     nativeCall,
     nativeClassCallValue,
     nativeClassNames,
+    nativeGet,
     nativeSet,
     nearestNative,
     px,
@@ -765,26 +767,40 @@
     set: (standIn, d) => nativeCall(standIn, 'setForeground', [d]),
   });
 
-  // A numeric state on a view. dp values are converted to pixels on attach
-  function viewNumber(name, { initial, units, convert }) {
+  // Numeric states on views. dp values are converted to pixels on attach. animated: animations
+  // (view.animate() and ObjectAnimator in 37-animation.js) change it on the native side, so it is a
+  // state the system also changes: while attached, read native (giving the animation's intermediate
+  // value); when detached, read it back into JS. Native stores a float: if it matches the JS value
+  // as a float, give the JS value (0.3 does not read back as 0.30000001); otherwise convert
+  // native's value
+  function viewNumber(name, { initial, units, convert, animated }) {
     defineViewState(View, name, {
       order: 250,
       initial,
       units,
       convert,
       apply: (standIn, value, page) => nativeSet(standIn, name, units === 'dp' ? pxFloat(page, value) : value),
+      read: animated !== true ? undefined : (standIn, page, view) => {
+        const raw = nativeGet(standIn, name);
+        const values = view[kView].values;
+        const js = values.has(name) ? values.get(name) : initial;
+        if (Math.fround(units === 'dp' ? pxFloat(page, js) : js) === raw) return js;
+        return units === 'dp' ? raw / page.density : raw;
+      },
     });
   }
-  viewNumber('alpha', { initial: 1, convert: unit });
+  viewNumber('alpha', { initial: 1, convert: unit, animated: true });
   // Elevation (shadow), dp, may be negative
-  viewNumber('elevation', { initial: 0, units: 'dp', convert: toNumber });
+  viewNumber('elevation', { initial: 0, units: 'dp', convert: toNumber, animated: true });
   for (const name of ['translationX', 'translationY', 'translationZ']) {
-    viewNumber(name, { initial: 0, units: 'dp', convert: toNumber });
+    viewNumber(name, { initial: 0, units: 'dp', convert: toNumber, animated: true });
   }
-  viewNumber('scaleX', { initial: 1, convert: toNumber });
-  viewNumber('scaleY', { initial: 1, convert: toNumber });
+  viewNumber('scaleX', { initial: 1, convert: toNumber, animated: true });
+  viewNumber('scaleY', { initial: 1, convert: toNumber, animated: true });
   // Angle, degrees
-  for (const name of ['rotation', 'rotationX', 'rotationY']) viewNumber(name, { initial: 0, convert: toNumber });
+  for (const name of ['rotation', 'rotationX', 'rotationY']) {
+    viewNumber(name, { initial: 0, convert: toNumber, animated: true });
+  }
   // How far the camera is from the view when rotating around the X and Y axes, dp
   viewNumber('cameraDistance', { initial: 1280, units: 'dp', convert: nonNegative });
 
