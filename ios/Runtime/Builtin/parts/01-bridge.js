@@ -7,13 +7,11 @@
 (function (ctx) {
   'use strict';
 
-  const { define, kListeners, native } = ctx;
-
-  const kHandle = Symbol('nativeHandle');
+  const { define, kHandle, kListeners, native } = ctx;
 
   const nativeClasses = Object.create(null);
-  // Reverse lookup: class → native class name. Used at construction to tell whether the class being
-  // new'ed is one of the runtime's own
+  // Reverse lookup: class -> native class name. Construction uses it to tell whether the class
+  // being `new`ed is one of the runtime's own
   const nativeClassNames = new WeakMap();
 
   function defineNativeClass(name, cls) {
@@ -183,18 +181,9 @@
     return result;
   }
 
-  // When the parent changes, native automatically removes it from the old parent, and the mirror
-  // has to follow. Returns null when there's no native object: such a view isn't in any tree yet.
-  // Whether a member of an options object is "present". Following the Web IDL convention: a member
-  // whose value is undefined counts as absent, so { scale: undefined } equals {}.
-  //
-  // Can't write 'key' in o: that only checks whether the key exists, and undefined would be passed
-  // all the way to native as a valid value (through JSON it becomes null, and native gets NSNull).
-  // { atIndex: cond ? 0 : undefined }, written offhand in a conditional expression, is a very
-  // common pattern and shouldn't cause an error
-  function has(o, key) {
-    return o[key] !== undefined;
-  }
+  // When the parent changes, native automatically detaches the view from the old parent, and the
+  // mirror has to follow. Returns null when there is no native object: such a view isn't in any
+  // tree yet.
 
   // ---- Argument conversion: following Web IDL ----
   //
@@ -508,7 +497,7 @@
     if (failed) throw failure;
   }
 
-  // What this part provides
+  // What this part provides to the others
   Object.assign(ctx, {
     anchorOf,
     callWithBlock,
@@ -519,8 +508,6 @@
     disown,
     finalCheck,
     gestureViewOf,
-    has,
-    kHandle,
     nativeCall,
     nativeCallAsync,
     nativeCallObject,

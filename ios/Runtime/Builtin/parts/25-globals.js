@@ -1,29 +1,25 @@
-// Puts the runtime's public names on globalThis: the event classes and application.
+// Puts application on globalThis, then removes the native entry point from the global scope.
 //
-// This is one part of the built-in script: the whole file is one function expression; the runtime
-// compiles and runs the parts in file-name order and calls each function once with the shared ctx.
+// This is one part of the built-in script: the whole file is a single function expression. The
+// runtime compiles and runs the parts in file-name order, then calls each resulting function once
+// with the shared ctx.
 //
-// These lines are iOS's own (Event and EventTarget are in 00-core, together with the wrapper
-// mechanism; application is iOS's upper-layer object), while crypto is shared by both platforms, so
-// they live here rather than at the end of 25-crypto.js. The file name sorts after 25-crypto, so
-// they run right after it
+// It lives among iOS's own parts because application is an iOS upper-layer object. The file name
+// sorts after 25-crypto, so it runs right after that part. Event and EventTarget are installed by
+// core's 00-core.js itself
 (function (ctx) {
   'use strict';
 
   const {
     Application,
-    Event,
-    EventTarget,
     application,
     define,
   } = ctx;
 
-  define(globalThis, 'Event', Event);
-  define(globalThis, 'EventTarget', EventTarget);
   define(globalThis, 'Application', Application);
   define(globalThis, 'application', application);
 
-  // All built-in scripts have the native entry points by now (00-core put them in ctx); remove them
-  // from the global object so app code cannot reach them
+  // Every built-in script already has the native entry point (00-core put it into ctx), so remove
+  // it from the global scope where app code can't reach it
   delete globalThis.__nacre_native;
 })

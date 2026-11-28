@@ -45,6 +45,7 @@ android {
 // file name order.
 //
 val corePartsInUse = listOf(
+    "00-core.js",
     "05-dom-exception.js",
     "05-events.js",
     "06-websocket.js",

@@ -1,15 +1,14 @@
-// Put the runtime's public names on globalThis: Event, EventTarget and application.
+// Put application on globalThis, then remove the native entry points from the global object.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
-// with the shared ctx. Same as the iOS file of the same name.
+// with the shared ctx. Same as the iOS file of the same name; Event and EventTarget are attached by
+// core's 00-core.js itself.
 (function (ctx) {
   'use strict';
 
-  const { Application, Event, EventTarget, application, define } = ctx;
+  const { Application, application, define } = ctx;
 
-  define(globalThis, 'Event', Event);
-  define(globalThis, 'EventTarget', EventTarget);
   define(globalThis, 'Application', Application);
   define(globalThis, 'application', application);
 

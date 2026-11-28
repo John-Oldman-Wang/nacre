@@ -1,11 +1,16 @@
-// The runtime's foundation: internal Symbols, Event, EventTarget
+// The runtime's foundation: internal Symbols, Event, EventTarget, and a few small helpers used
+// everywhere
+//
+// Shared by both platforms and placed before all other built-in scripts: the platform's bridge and
+// the other parts all take what this puts on ctx.
 //
 // This is one part of the built-in script: the whole file is one function expression; the runtime
 // compiles and runs the parts in file-name order and calls each function once with the shared ctx.
 (function (ctx) {
   'use strict';
 
-  // The first part takes this and puts it on ctx
+  // The native entry point, put on the global object by the engine; the first part takes it and
+  // puts it on ctx, and the platform's 25-globals.js then removes it from the global object
   const native = globalThis.__nacre_native;
 
   // Internal state is stored under Symbols scoped inside the IIFE: accessible across classes, yet
@@ -17,13 +22,29 @@
   // Native classes override this to learn "the listeners for a type went from none to some / from
   // some to none". By default it does nothing - a pure JS EventTarget does not need to tell anyone.
   const kSubscribe = Symbol('subscribe');
-  // Rebuilds the ownership edges after the navigation stack changes; see UINavigationController
-  const kSyncStack = Symbol('syncStack');
-  // **Adding a listener does not change an object's lifetime.** Whether an object stays alive
-  // depends only on whether it can be reached from application (the ownership mirror, see ownership
-  // below). A global set of strong references, holding every object with a listener until all its
-  // listeners are removed, would mean buttons removed from the UI, or on a page that was popped,
-  // are never collected.
+  // The Symbol on wrapper objects that holds the native handle. The platform's bridge uses it to
+  // match wrappers with native objects; 28-web-globals.js uses it to recognize wrapper objects
+  // (structuredClone does not clone them).
+  //
+  // The handle is kept under a Symbol rather than in a V8 internal field: with an internal field,
+  // objects would have to be created bypassing the JS constructor, and the EventTarget listener
+  // table could not be initialized.
+  const kHandle = Symbol('nativeHandle');
+  // **Adding a listener does not change an object's lifetime.** Whether an object stays alive is
+  // managed by the platform's bridge (ownership), regardless of whether it has listeners. A global
+  // set of strong references, holding every object with a listener until all its listeners are
+  // removed, would mean buttons removed from the UI, or on a page that was popped, are never
+  // collected.
+
+  // Whether a member of an options object is "present". Following the Web IDL convention: a member
+  // whose value is undefined counts as absent, so { scale: undefined } equals {}.
+  //
+  // 'key' in o cannot be used - that only checks whether the key exists, and undefined would be
+  // passed all the way to native as a valid value. { atIndex: cond ? 0 : undefined }, written
+  // casually inside a conditional, is a very common pattern and should not cause an error
+  function has(o, key) {
+    return o[key] !== undefined;
+  }
 
   function define(obj, name, value) {
     // Consistent with ECMAScript built-ins: non-enumerable, writable, configurable
@@ -62,9 +83,9 @@
 
   // ---------- EventTarget ----------
 
-  // The "factory settings" of a wrapper object. The constructor path and the native side's wrapper
-  // factory share this code so the two do not drift apart - the factory does not go through the
-  // constructor (see setWrapperFactory).
+  // The "factory settings" of a wrapper object. The constructor path and the wrapper factory in the
+  // platform bridge share this code so the two do not drift apart - the factory does not go through
+  // the constructor when it builds wrappers.
   function initWrapper(obj) {
     Object.defineProperty(obj, kListeners, {
       value: new Map(), writable: false, enumerable: false, configurable: false,
@@ -153,10 +174,10 @@
             entry.callback.call(this, event);
           } catch (e) {
             // One listener throwing must neither stop the other listeners nor propagate to the
-            // dispatcher. After catching it, report it as an uncaught exception: the application
-            // error event, and if nobody calls preventDefault, the default log line. This is the
-            // same as a listener's exception going to window.onerror in a browser. If an error
-            // listener itself throws, the engine does not dispatch it again
+            // dispatcher. After catching it, hand it to the runtime, which reports it the same way
+            // as uncaught exceptions. This is the same as a listener's exception going to
+            // window.onerror in a browser. If an error listener itself throws, the engine does not
+            // dispatch it again
             native.reportError(e);
           }
           if (event[kStopImmediate]) break;
@@ -173,14 +194,11 @@
     Object.defineProperty(obj, name, { value, enumerable: true });
   }
 
-  // ErrorEvent and PromiseRejectionEvent are Web-standard event classes, in core's 05-events.js.
-  // The runtime dispatches them synchronously on the JS thread (21-application.js), so they are
-  // cancelable: calling preventDefault() stops the runtime from printing its default log line
+  // Event classes with fields (ErrorEvent, CustomEvent...) and the helper that defines event
+  // classes are in 05-events.js
 
-  // ---------- Native object wrappers ----------
-  // The handle id is kept under a Symbol held in the closure rather than in a V8 internal field.
-  // With an internal field, objects would have to be created bypassing the JS constructor, and the
-  // EventTarget listener table could not be initialized.
+  define(globalThis, 'Event', Event);
+  define(globalThis, 'EventTarget', EventTarget);
 
   // What this part provides
   Object.assign(ctx, {
@@ -188,10 +206,11 @@
     EventTarget,
     define,
     defineField,
+    has,
     initWrapper,
+    kHandle,
     kListeners,
     kSubscribe,
-    kSyncStack,
     native,
   });
 })

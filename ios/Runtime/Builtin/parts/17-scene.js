@@ -20,7 +20,6 @@
     initWrapper,
     kHandle,
     kSubscribe,
-    kSyncStack,
     nativeCall,
     nativeCallAsync,
     nativeCallObject,
@@ -56,6 +55,9 @@
     toTextOrNull,
     native,
   } = ctx;
+
+  // Rebuilds the ownership edges after the navigation stack changes; see UINavigationController
+  const kSyncStack = Symbol('syncStack');
 
   defineNativeClass('UISceneSession', class UISceneSession extends NSObject {
     constructor() { nativeOnly(new.target); }
