@@ -140,6 +140,11 @@
   //            call (the four paddings) read the others from the view
   //   units    'dp': set again when the density changes; 'sp': set again when the density or the
   //            system font scale changes; omitted: never set again
+  //   applyInitial  true: set on native using initial even if never written (on attach and on
+  //            configuration changes). For native defaults that do not follow configuration
+  //            changes: the font size the TextView theme gives is pixels rounded with the density
+  //            and system font scale at creation time, and does not follow later system font scale
+  //            changes (measured by the text group)
   //   placement true: read by the parent (the layout group's view.layout). Not set together with
   //            the other states on attach; place sets it after the native parent has arranged it,
   //            even if never written (using initial); see place
@@ -168,6 +173,7 @@
       convert: spec.convert,
       apply: spec.apply,
       units: spec.units,
+      applyInitial: spec.applyInitial === true,
       placement: spec.placement === true,
       serial: serial++,
     };
@@ -209,10 +215,11 @@
   // halfway
   function applyStates(view, st, page, filter) {
     for (const entry of statesOf(Object.getPrototypeOf(view))) {
-      if (!st.values.has(entry.name)) continue;
+      const written = st.values.has(entry.name);
+      if (!written && !entry.applyInitial) continue;
       if (filter !== undefined && !filter(entry)) continue;
       try {
-        entry.apply(st.standIn, st.values.get(entry.name), page, view);
+        entry.apply(st.standIn, written ? st.values.get(entry.name) : entry.initial, page, view);
       } catch (err) {
         warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
       }

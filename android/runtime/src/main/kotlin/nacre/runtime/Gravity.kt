@@ -35,9 +35,9 @@ internal object Gravities {
     private val all = horizontal + vertical + clip
 
     // The name tables are handed to JS (JS catches misspelled names on the spot there, see
-    // 32-text.js), checked per direction for "at most one per direction". Table names must be unique
-    // across all domains, so only one domain can register them: currently TextDomain (the layout
-    // group takes them directly when it needs them, without registering them again)
+    // 31-layout.js and 32-text.js), checked per direction for "at most one per direction". Table
+    // names must be unique across all domains, so only one domain can register them: LayoutDomain
+    // registers them and the text group takes them directly
     val enums: Map<String, EnumTable<*>> = mapOf(
         "gravityHorizontal" to EnumTable(*horizontal.toList().toTypedArray()),
         "gravityVertical" to EnumTable(*vertical.toList().toTypedArray()),

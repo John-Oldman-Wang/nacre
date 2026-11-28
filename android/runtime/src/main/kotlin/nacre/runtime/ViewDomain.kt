@@ -46,7 +46,10 @@ internal class ViewDomain(host: DomainHost) : Domain(host) {
         return when (className) {
             "View" -> View(context)
             "LinearLayout" -> LinearLayout(context)
-            "TextView" -> TextView(context)
+            // No system default style (defStyleAttr = 0). The theme's textAppearance still provides
+            // a font size and color: the color is a set of state-dependent colors (lighter when
+            // disabled), fixed to its normal one, so all defaults are constants
+            "TextView" -> TextView(context, null, 0).apply { setTextColor(currentTextColor) }
             // Activity is created by the system and ViewGroup is abstract; the JS side already
             // blocks these, this is a second guard
             else -> throw NacreTypeError("Illegal constructor: $className cannot be constructed")

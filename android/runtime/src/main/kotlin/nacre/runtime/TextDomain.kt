@@ -1,17 +1,17 @@
 // The text group: on TextView, font size, color, typeface, alignment, line count, ellipsis, line
-// height, letter spacing, selectability, measuring, font features and variable font axes,
-// baseline-based height, auto-sizing, underline and strikethrough (paintFlags), text shadow;
-// textAlignment on View; and Typeface. The JS side is in builtin/parts/32-text.js.
+// height, letter spacing, selectability, font features and variable font axes, baseline-based
+// height, auto-sizing, underline and strikethrough, text shadow, measuring; textAlignment on View;
+// and Typeface. The JS side is in builtin/parts/32-text.js.
 //
 // The TextView and View classes are also registered by ViewDomain; they are registered again here
 // (same JS class names) so that NativeBridge also asks this domain about their members.
 //
-// Rules for binding classes: integer constants → string enums, with the mapping between names and
-// values only here (EnumTable in Enums.kt): an invalid write in a property position throws
-// NacreWarning (JS logs a warning, the value is unchanged), an invalid method argument throws
-// NacreTypeError. Colors are parsed on the JS side from CSS syntax into unsigned ARGB numbers
-// (colorArgument / colorProperty in 30-appearance.js); this side only accepts numbers. JS has
-// already converted the types per Web IDL; this side only validates.
+// Following the general rules for binding classes: state is kept in JS, and when the view is
+// attached JS sets it here in registration order. JS has already checked types, ranges, enum names
+// and colors on the spot; this side only validates. Lengths are dp; those that follow fontScaling
+// (font size, line height, first and last baseline, auto-sizing) are converted with Java's own
+// units: fontScaling true is sp (including the non-linear scaling from Android 14), false is dp.
+// Names starting with @ are internal to 32-text.js, not API.
 package nacre.runtime
 
 import android.graphics.Paint
@@ -21,8 +21,7 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal class TextDomain(host: DomainHost) : Domain(host) {
@@ -34,24 +33,6 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
     )
 
     // ---- Enums ----
-
-    // TypedValue.COMPLEX_UNIT_*: drop the prefix, lowercase
-    private val units = EnumTable(
-        "px" to TypedValue.COMPLEX_UNIT_PX,
-        "dip" to TypedValue.COMPLEX_UNIT_DIP,
-        "sp" to TypedValue.COMPLEX_UNIT_SP,
-        "pt" to TypedValue.COMPLEX_UNIT_PT,
-        "in" to TypedValue.COMPLEX_UNIT_IN,
-        "mm" to TypedValue.COMPLEX_UNIT_MM,
-    )
-
-    // Typeface.NORMAL / BOLD / ITALIC / BOLD_ITALIC
-    private val styles = EnumTable(
-        "normal" to Typeface.NORMAL,
-        "bold" to Typeface.BOLD,
-        "italic" to Typeface.ITALIC,
-        "boldItalic" to Typeface.BOLD_ITALIC,
-    )
 
     // TextUtils.TruncateAt (a Java enum, not integer constants; the same rule applies); null means
     // no ellipsis
@@ -73,31 +54,9 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
         "viewEnd" to View.TEXT_ALIGNMENT_VIEW_END,
     )
 
-    // TextView.AUTO_SIZE_TEXT_TYPE_*
-    private val autoSizeTypes = EnumTable(
-        "none" to TextView.AUTO_SIZE_TEXT_TYPE_NONE,
-        "uniform" to TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM,
-    )
-
-    // Paint.*_FLAG: drop _FLAG, convert to camelCase. A bitmask, a string array in JS
-    private val paintFlagTable = linkedMapOf(
-        "antiAlias" to Paint.ANTI_ALIAS_FLAG,
-        "filterBitmap" to Paint.FILTER_BITMAP_FLAG,
-        "dither" to Paint.DITHER_FLAG,
-        "underlineText" to Paint.UNDERLINE_TEXT_FLAG,
-        "strikeThruText" to Paint.STRIKE_THRU_TEXT_FLAG,
-        "fakeBoldText" to Paint.FAKE_BOLD_TEXT_FLAG,
-        "linearText" to Paint.LINEAR_TEXT_FLAG,
-        "subpixelText" to Paint.SUBPIXEL_TEXT_FLAG,
-        "devKernText" to Paint.DEV_KERN_TEXT_FLAG,
-        "embeddedBitmapText" to Paint.EMBEDDED_BITMAP_TEXT_FLAG,
-        "verticalText" to Paint.VERTICAL_TEXT_FLAG,
-    )
-    private val paintFlagMask = paintFlagTable.values.fold(0) { acc, v -> acc or v }
-    private val paintFlagNamesTable = EnumTable(*paintFlagTable.entries.map { it.key to it.value }.toTypedArray())
-
-    private fun paintFlagNames(value: Int) = paintFlagTable.filterValues { value and it != 0 }.keys.toList()
-
+    // The three Gravity tables are in Gravity.kt and handed to JS by LayoutDomain (table names are
+    // globally unique and only one domain can register them); they are not registered again here
+    override val enums: Map<String, EnumTable<*>> = mapOf("ellipsize" to ellipsizes, "textAlignment" to alignments)
 
     // ---- Reading arguments (JS has already converted them; this side only validates) ----
 
@@ -106,6 +65,8 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
         if (n == null || !n.isFinite()) throw NacreTypeError("$where: expected a finite number")
         return n
     }
+
+    private fun numberOrNull(value: Any?, where: String): Double? = if (value == null) null else number(value, where)
 
     // Colors: JS has already parsed the CSS notation into an unsigned ARGB number (0-0xFFFFFFFF)
     private fun color(value: Any?, where: String): Int {
@@ -116,189 +77,165 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
         return n.toLong().toInt()
     }
 
-    // On read, hand back an unsigned number; JS writes it as '#rrggbb' / '#rrggbbaa'
-    private fun colorJson(color: Int) = (color.toLong() and 0xFFFFFFFFL).toString()
-
     private fun bool(value: Any?, where: String): Boolean =
         value as? Boolean ?: throw NacreTypeError("$where: expected a boolean")
 
-    private fun quoted(name: String?) = if (name == null) "null" else JSONObject.quote(name)
+    private fun stringOrNull(value: Any?, where: String): String? {
+        if (value != null && value !is String) throw NacreTypeError("$where: expected a string or null")
+        return value as String?
+    }
 
     // A Float is given to JSON in its own shortest form: 0.1f reads back as 0.1, not
     // 0.10000000149011612
     private fun json(f: Float) = if (f.isFinite()) f.toString() else "null"
 
+    // Lengths that follow fontScaling: true is sp, false is dp
+    private fun unit(scaling: Any?) = if (bool(scaling, "fontScaling")) TypedValue.COMPLEX_UNIT_SP else TypedValue.COMPLEX_UNIT_DIP
+
+    private fun px(tv: TextView, unit: Int, value: Double): Float =
+        TypedValue.applyDimension(unit, value.toFloat(), tv.resources.displayMetrics)
+
+    private fun density(tv: TextView) = tv.resources.displayMetrics.density
+
+    private fun setPaintFlag(tv: TextView, flag: Int, on: Boolean) {
+        tv.paintFlags = if (on) tv.paintFlags or flag else tv.paintFlags and flag.inv()
+    }
+
     // ---- Properties ----
 
     override fun read(target: Any, name: String): String? {
         if (target is Typeface) return when (name) {
-            "style" -> quoted(styles.name(target.style))
             "weight" -> target.weight.toString()
-            "isBold" -> target.isBold.toString()
             "isItalic" -> target.isItalic.toString()
             else -> null
         }
+        // Layout values: only attached views get here. lineCount and baseline are null before
+        // layout has happened (no layout)
         if (target is TextView) when (name) {
-            "textSize" -> return json(target.textSize)
-            "textSizeUnit" -> return quoted(units.name(target.textSizeUnit))
-            "currentTextColor" -> return colorJson(target.currentTextColor)
-            "highlightColor" -> return colorJson(target.highlightColor)
-            "gravity" -> return JSONArray(Gravities.names(target.gravity)).toString()
-            "maxLines" -> return target.maxLines.toString()
-            "minLines" -> return target.minLines.toString()
-            "ellipsize" -> return quoted(target.ellipsize?.let { ellipsizes.name(it) })
-            "lineHeight" -> return target.lineHeight.toString()
-            "lineSpacingExtra" -> return json(target.lineSpacingExtra)
-            "lineSpacingMultiplier" -> return json(target.lineSpacingMultiplier)
-            "letterSpacing" -> return json(target.letterSpacing)
-            "includeFontPadding" -> return target.includeFontPadding.toString()
-            "isTextSelectable" -> return target.isTextSelectable.toString()
-            "lineCount" -> return target.lineCount.toString()
-            "baseline" -> return target.baseline.toString()
-            "fontFeatureSettings" -> return quoted(target.fontFeatureSettings)
-            "fontVariationSettings" -> return quoted(target.fontVariationSettings)
-            "firstBaselineToTopHeight" -> return target.firstBaselineToTopHeight.toString()
-            "lastBaselineToBottomHeight" -> return target.lastBaselineToBottomHeight.toString()
-            "autoSizeTextType" -> return quoted(autoSizeTypes.name(target.autoSizeTextType))
-            "autoSizeMinTextSize" -> return target.autoSizeMinTextSize.toString()
-            "autoSizeMaxTextSize" -> return target.autoSizeMaxTextSize.toString()
-            "autoSizeStepGranularity" -> return target.autoSizeStepGranularity.toString()
-            "autoSizeTextAvailableSizes" -> return JSONArray(target.autoSizeTextAvailableSizes.toList()).toString()
-            "paintFlags" -> return JSONArray(paintFlagNames(target.paintFlags)).toString()
-            "shadowRadius" -> return json(target.shadowRadius)
-            "shadowDx" -> return json(target.shadowDx)
-            "shadowDy" -> return json(target.shadowDy)
-            "shadowColor" -> return colorJson(target.shadowColor)
+            "resolvedTextSize" -> return json(target.textSize / density(target))
+            "lineCount" -> return if (target.layout == null) "null" else target.lineCount.toString()
+            "baseline" -> return if (target.layout == null) "null" else json(target.baseline / density(target))
         }
-        if (target is View && name == "textAlignment") return quoted(alignments.name(target.textAlignment))
         return null
     }
 
     override fun write(target: Any, name: String, value: Any?): Boolean {
         if (target is TextView) when (name) {
-            "highlightColor" -> { target.highlightColor = color(value, "highlightColor"); return true }
-            "gravity" -> {
-                val list = value as? List<*> ?: throw NacreTypeError("gravity: expected an array of strings")
-                target.gravity = Gravities.forProperty(list, "gravity")
-                return true
-            }
-            "maxLines" -> { target.maxLines = number(value, "maxLines").toInt(); return true }
-            "minLines" -> { target.minLines = number(value, "minLines").toInt(); return true }
+            "textColor" -> { target.setTextColor(color(value, name)); return true }
+            "highlightColor" -> { target.highlightColor = color(value, name); return true }
+            "gravity" -> { target.gravity = Gravities.forProperty(value, name); return true }
+            // null means no limit: Java uses Integer.MAX_VALUE
+            "maxLines" -> { target.maxLines = numberOrNull(value, name)?.toInt() ?: Int.MAX_VALUE; return true }
+            "minLines" -> { target.minLines = number(value, name).toInt(); return true }
             "ellipsize" -> {
-                target.ellipsize = if (value == null) null else ellipsizes.forProperty("ellipsize", value)
+                target.ellipsize = if (value == null) null else ellipsizes.forProperty(name, value)
                 return true
             }
-            "lineHeight" -> { target.lineHeight = number(value, "lineHeight").toInt(); return true }
-            "letterSpacing" -> {
-                target.letterSpacing = number(value, "letterSpacing").toFloat()
-                return true
-            }
-            "includeFontPadding" -> {
-                target.includeFontPadding = bool(value, "includeFontPadding")
-                return true
-            }
-            "fontFeatureSettings" -> {
-                if (value != null && value !is String) throw NacreTypeError("fontFeatureSettings: expected a string or null")
-                target.fontFeatureSettings = value as String?
-                return true
-            }
-            "firstBaselineToTopHeight" -> {
-                target.firstBaselineToTopHeight = number(value, "firstBaselineToTopHeight").toInt()
-                return true
-            }
-            "lastBaselineToBottomHeight" -> {
-                target.lastBaselineToBottomHeight = number(value, "lastBaselineToBottomHeight").toInt()
-                return true
-            }
-            "paintFlags" -> {
-                val list = value as? List<*> ?: throw NacreTypeError("paintFlags: expected an array of strings")
-                var bits = 0
-                for (name in list) bits = bits or paintFlagNamesTable.forProperty("paintFlags", name)
-                // Bits outside the table (set privately by the system) are kept as is; only the
-                // bits in the table are replaced
-                target.paintFlags = (target.paintFlags and paintFlagMask.inv()) or bits
-                return true
-            }
+            "letterSpacing" -> { target.letterSpacing = number(value, name).toFloat(); return true }
+            "includeFontPadding" -> { target.includeFontPadding = bool(value, name); return true }
+            "isTextSelectable" -> { target.setTextIsSelectable(bool(value, name)); return true }
+            "fontFeatureSettings" -> { target.fontFeatureSettings = stringOrNull(value, name); return true }
+            "isUnderlineText" -> { setPaintFlag(target, Paint.UNDERLINE_TEXT_FLAG, bool(value, name)); return true }
+            "isStrikeThruText" -> { setPaintFlag(target, Paint.STRIKE_THRU_TEXT_FLAG, bool(value, name)); return true }
         }
         if (target is View && name == "textAlignment") {
-            target.textAlignment = alignments.forProperty("textAlignment", value)
+            target.textAlignment = alignments.forProperty(name, value)
             return true
         }
         return false
     }
 
-    // ---- Methods ----
+    // ---- Settings that combine several items into one call (internal to 32-text.js) ----
 
     override fun call(target: Any, name: String, args: List<*>, objects: List<Any?>): String? {
         val tv = target as? TextView ?: return null
         when (name) {
-            "setTextSize" -> when (args.size) {
-                1 -> tv.setTextSize(number(args[0], name).toFloat())
-                2 -> tv.setTextSize(units.forArgument("unit", args[0]),
-                                    number(args[1], name).toFloat())
-                else -> throw NacreTypeError("setTextSize: expected 1 or 2 arguments")
+            // Typeface and variable font axes [Typeface or null, axes or null], always set
+            // together. Java does not manage the relationship between the two for us: changing the
+            // typeface does not carry the axes over; setFontVariationSettings does nothing when the
+            // axes are written the same as last time; clearing the axes derives from the current
+            // typeface (which already has axes), keeping the previous ones. So each time, clear
+            // first, switch back to JS's typeface, then set the axes. When no font recognizes these
+            // axes Java returns false and sets nothing, which, per JS's state, means not set
+            "@font" -> {
+                val settings = stringOrNull(args.getOrNull(1), "fontVariationSettings")
+                tv.setFontVariationSettings(null)
+                tv.typeface = objects.getOrNull(0) as? Typeface
+                if (settings != null) tv.setFontVariationSettings(settings)
             }
-            "setTextColor" -> tv.setTextColor(color(args.getOrNull(0), "setTextColor"))
-            "setTypeface" -> {
-                // The first argument is a Typeface or null (JS has already checked)
-                val typeface = objects.getOrNull(0) as? Typeface
-                if (args.size >= 2) tv.setTypeface(typeface, styles.forArgument("style", args[1]))
-                else tv.typeface = typeface
-            }
-            "setLines" -> tv.setLines(number(args.getOrNull(0), name).toInt())
-            "setLineHeight" -> when (args.size) {
-                1 -> tv.lineHeight = number(args[0], name).toInt()
-                2 -> {
-                    val unit = units.forArgument("unit", args[0])
-                    val value = number(args[1], name).toFloat()
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        tv.setLineHeight(unit, value)
-                    } else {
-                        // Before Android 14 there is no version with a unit: convert to pixels and
-                        // set, which does not follow later changes to the font size setting
-                        tv.lineHeight = TypedValue.applyDimension(unit, value, tv.resources.displayMetrics).roundToInt()
-                    }
+            // Font size [size, fontScaling]. Java ignores it while auto-sizing is on; JS sets it
+            // again when auto-sizing is turned off
+            "@textSize" -> tv.setTextSize(unit(args.getOrNull(1)), number(args.getOrNull(0), "textSize").toFloat())
+            // Line height [dp or null, fontScaling]. null is the font's own line height
+            "@lineHeight" -> {
+                val value = numberOrNull(args.getOrNull(0), "lineHeight")
+                val unit = unit(args.getOrNull(1))
+                when {
+                    value == null -> tv.setLineSpacing(0f, 1f)
+                    Build.VERSION.SDK_INT >= 34 -> tv.setLineHeight(unit, value.toFloat())
+                    // Before Android 14 there is no version with a unit: convert to pixels and set
+                    // (JS resets it when the system font size changes)
+                    else -> tv.lineHeight = px(tv, unit, value).roundToInt()
                 }
-                else -> throw NacreTypeError("setLineHeight: expected 1 or 2 arguments")
             }
-            "setLineSpacing" -> {
-                if (args.size < 2) throw NacreTypeError("setLineSpacing: expected 2 arguments")
-                tv.setLineSpacing(number(args[0], name).toFloat(), number(args[1], name).toFloat())
+            // First and last baselines [first, last, fontScaling, top padding, bottom padding] (the
+            // paddings are JS's values converted to pixels). A side that is set is converted into
+            // padding from the font metrics, overriding JS's padding; a null side uses JS's
+            // padding. Computed like Java's setFirstBaselineToTopHeight, except that when the
+            // requested distance is smaller than the font's own, the padding is 0 (Java leaves it
+            // unchanged)
+            "@baselines" -> {
+                val first = numberOrNull(args.getOrNull(0), "firstBaselineToTopHeight")
+                val last = numberOrNull(args.getOrNull(1), "lastBaselineToBottomHeight")
+                val unit = unit(args.getOrNull(2))
+                var top = number(args.getOrNull(3), "paddingTop").toInt()
+                var bottom = number(args.getOrNull(4), "paddingBottom").toInt()
+                val metrics = tv.paint.fontMetricsInt
+                if (first != null) {
+                    val fontTop = if (tv.includeFontPadding) metrics.top else metrics.ascent
+                    top = max(0, px(tv, unit, first).roundToInt() + fontTop)
+                }
+                if (last != null) {
+                    val fontBottom = if (tv.includeFontPadding) metrics.bottom else metrics.descent
+                    bottom = max(0, px(tv, unit, last).roundToInt() - fontBottom)
+                }
+                tv.setPaddingRelative(tv.paddingStart, top, tv.paddingEnd, bottom)
             }
-            "setTextIsSelectable" -> tv.setTextIsSelectable(bool(args.getOrNull(0), name))
-            "setFontVariationSettings" -> {
-                val settings = args.getOrNull(0)
-                if (settings != null && settings !is String) throw NacreTypeError("$name: expected a string or null")
-                return tv.setFontVariationSettings(settings as String?).toString()
+            // Text shadow [null] or [radius, dx, dy (pixels), color]
+            "@textShadow" -> {
+                if (args.getOrNull(0) == null) {
+                    tv.setShadowLayer(0f, 0f, 0f, 0)
+                } else {
+                    if (args.size < 4) throw NacreTypeError("textShadow: expected 4 values")
+                    tv.setShadowLayer(number(args[0], "radius").toFloat(), number(args[1], "dx").toFloat(),
+                                      number(args[2], "dy").toFloat(), color(args[3], "color"))
+                }
             }
-            "setAutoSizeTextTypeWithDefaults" ->
-                tv.setAutoSizeTextTypeWithDefaults(autoSizeTypes.forArgument("type", args.getOrNull(0)))
-            "setAutoSizeTextTypeUniformWithConfiguration" -> {
-                if (args.size < 4) throw NacreTypeError("$name: expected 4 arguments")
-                tv.setAutoSizeTextTypeUniformWithConfiguration(
-                    number(args[0], name).toInt(), number(args[1], name).toInt(), number(args[2], name).toInt(),
-                    units.forArgument("unit", args[3]))
-            }
-            "setAutoSizeTextTypeUniformWithPresetSizes" -> {
-                val sizes = args.getOrNull(0) as? List<*> ?: throw NacreTypeError("$name: sizes must be an array of numbers")
-                tv.setAutoSizeTextTypeUniformWithPresetSizes(
-                    sizes.map { number(it, name).toInt() }.toIntArray(),
-                    units.forArgument("unit", args.getOrNull(1)))
-            }
-            "setShadowLayer" -> {
-                if (args.size < 4) throw NacreTypeError("$name: expected 4 arguments")
-                tv.setShadowLayer(number(args[0], name).toFloat(), number(args[1], name).toFloat(),
-                                  number(args[2], name).toFloat(), color(args[3], name))
+            // Auto-sizing [null], ['range', min, max, step, fontScaling] or ['sizes', [..],
+            // fontScaling]. Java takes integers in some unit, and dp can be fractional, so convert
+            // to pixels by unit first and then round
+            "@autoSize" -> when (args.getOrNull(0)) {
+                null -> tv.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+                "range" -> {
+                    val unit = unit(args.getOrNull(4))
+                    val min = max(1, px(tv, unit, number(args.getOrNull(1), "min")).roundToInt())
+                    val maxSize = px(tv, unit, number(args.getOrNull(2), "max")).roundToInt()
+                    val step = max(1, px(tv, unit, number(args.getOrNull(3), "step")).roundToInt())
+                    tv.setAutoSizeTextTypeUniformWithConfiguration(min, maxSize, step, TypedValue.COMPLEX_UNIT_PX)
+                }
+                "sizes" -> {
+                    val unit = unit(args.getOrNull(2))
+                    val sizes = args.getOrNull(1) as? List<*> ?: throw NacreTypeError("autoSize.sizes: expected an array")
+                    tv.setAutoSizeTextTypeUniformWithPresetSizes(
+                        sizes.map { max(1, px(tv, unit, number(it, "sizes")).roundToInt()) }.toIntArray(),
+                        TypedValue.COMPLEX_UNIT_PX)
+                }
+                else -> throw NacreTypeError("autoSize: unknown kind")
             }
             else -> return null
         }
         return "null"
     }
-
-    // Reading typeface: returns a native object, so it goes through the object-returning method
-    // channel
-    override fun callObject(target: Any, name: String, args: List<*>, objects: List<Any?>): Any? =
-        if (target is TextView && name == "getTypeface") target.typeface else NOT_MINE
 
     // ---- Class-level members of Typeface ----
 
@@ -306,7 +243,6 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
         if (className != "Typeface") return NOT_MINE
         return when (name) {
             "DEFAULT" -> Typeface.DEFAULT
-            "DEFAULT_BOLD" -> Typeface.DEFAULT_BOLD
             "SANS_SERIF" -> Typeface.SANS_SERIF
             "SERIF" -> Typeface.SERIF
             "MONOSPACE" -> Typeface.MONOSPACE
@@ -317,18 +253,17 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
     override fun classCallObject(className: String, name: String, args: List<*>, objects: List<Any?>): Any? {
         if (className != "Typeface") return NOT_MINE
         return when (name) {
+            // create(family, { weight, italic }): family is a Typeface, a font family name, or null
+            // (the default font family). An option not given follows family's own; with neither
+            // given it is family itself
             "create" -> {
-                val family = objects.getOrNull(0) as? Typeface
-                when {
-                    family != null && args.size >= 3 ->
-                        Typeface.create(family, number(args[1], name).toInt(), bool(args[2], name))
-                    family != null -> Typeface.create(family, styles.forArgument("style", args.getOrNull(1)))
-                    args.size >= 3 -> throw NacreTypeError("Typeface.create(family, weight, italic): family must be a Typeface")
-                    else -> Typeface.create(args.getOrNull(0) as? String,
-                                            styles.forArgument("style", args.getOrNull(1)))
-                }
+                val base = objects.getOrNull(0) as? Typeface
+                    ?: Typeface.create(stringOrNull(args.getOrNull(0), "family"), Typeface.NORMAL)
+                val weight = numberOrNull(args.getOrNull(1), "weight")?.toInt()
+                val italic = args.getOrNull(2)?.let { bool(it, "italic") }
+                if (weight == null && italic == null) base
+                else Typeface.create(base, weight ?: base.weight, italic ?: base.isItalic)
             }
-            "defaultFromStyle" -> Typeface.defaultFromStyle(styles.forArgument("style", args.getOrNull(0)))
             "createFromAsset" -> {
                 val path = args.getOrNull(0) as? String ?: throw NacreTypeError("createFromAsset: path must be a string")
                 Typeface.createFromAsset(host.app.assets, "$PROJECT_ASSETS/$path")

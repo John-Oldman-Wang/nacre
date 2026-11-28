@@ -203,6 +203,9 @@ for node in root.iter("node"):
 #                           script exits
 #   density <dpi>|restore   changes the display density (wm density); restore changes it back.
 #                           Changes the phone's settings; restored when the script exits
+#   fontscale <factor>|restore  changes the system font size (font_scale in settings); restore
+#                               changes it back. Changes the phone's settings; restored when the
+#                               script exits
 ACTED=0
 NIGHT_BEFORE=""
 restore_night() {
@@ -216,6 +219,17 @@ restore_density() {
     "$ADB" shell wm density reset >/dev/null 2>&1 || true
   else
     "$ADB" shell wm density "$DENSITY_BEFORE" >/dev/null 2>&1 || true
+  fi
+}
+# The original system font size: the value in settings if there is one, null if never set (the entry
+# is deleted when restoring)
+FONTSCALE_BEFORE=""
+restore_fontscale() {
+  [ -z "$FONTSCALE_BEFORE" ] && return 0
+  if [ "$FONTSCALE_BEFORE" = "null" ]; then
+    "$ADB" shell settings delete system font_scale >/dev/null 2>&1 || true
+  else
+    "$ADB" shell settings put system font_scale "$FONTSCALE_BEFORE" >/dev/null 2>&1 || true
   fi
 }
 # Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
@@ -242,7 +256,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density|fontscale)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -277,11 +291,17 @@ action_requests() {
           [ -z "$DENSITY_BEFORE" ] && DENSITY_BEFORE="reset"
         fi
         if [ "$arg" = "restore" ]; then restore_density; else "$ADB" shell wm density "$arg" >/dev/null; fi ;;
+      fontscale)
+        if [ -z "$FONTSCALE_BEFORE" ]; then
+          FONTSCALE_BEFORE="$("$ADB" shell settings get system font_scale | tr -d '\r')"
+          [ -z "$FONTSCALE_BEFORE" ] && FONTSCALE_BEFORE="null"
+        fi
+        if [ "$arg" = "restore" ]; then restore_fontscale; else "$ADB" shell settings put system font_scale "$arg" >/dev/null; fi ;;
     esac || echo "  (\"$line\" failed on the phone)"
     echo "  $(date +%T) did \"$line\""
   done
 }
-trap 'stop_log; restore_night; restore_density; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_night; restore_density; restore_fontscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do

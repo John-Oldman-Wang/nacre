@@ -70,10 +70,9 @@ internal class LayoutDomain(host: DomainHost) : Domain(host) {
     )
 
     // The three Gravity tables (gravityHorizontal / gravityVertical / gravityClip) are shared with
-    // the text group, in Gravity.kt. A table name can only be registered by one domain: whichever of
-    // the text group (TextDomain) and this one is merged into main first registers them, and the one
-    // merged later deletes its + Gravities.enums here. Horizontally, layout gravity only uses start /
-    // end, not left / right; JS (31-layout.js) filters them out
+    // the text group, in Gravity.kt. A table name can only be registered by one domain: registered
+    // here, and the text group (TextDomain) takes them directly. Horizontally, layout gravity only
+    // uses start / end, not left / right; JS (31-layout.js) filters them out
     override val enums: Map<String, EnumTable<*>> = mapOf(
         "layoutSize" to sizes,
         "showDividers" to dividers,
