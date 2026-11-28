@@ -260,10 +260,10 @@ internal class NativeBridge(
 
     private val fetch = FetchService(settle)
 
-    // new Blob(parts, { type }). Returns the id, to which the engine binds the Blob JS is
-    // constructing
-    fun createBlob(partsJson: ByteArray, buffers: Array<ByteArray?>, type: ByteArray): Long =
-        intern(NacreBlob.fromParts(String(partsJson, Charsets.UTF_8), buffers, String(type, Charsets.UTF_8)))
+    // new Blob(parts, { type }). parts are runs of bytes (string parts have already been encoded by
+    // the built-in script). Returns the id, to which the engine binds the Blob JS is constructing
+    fun createBlob(parts: Array<ByteArray>, type: ByteArray): Long =
+        intern(NacreBlob.fromParts(parts, String(type, Charsets.UTF_8)))
 
     // Reads a Blob's contents. The bytes are already in memory, but UTF-8 decoding is CPU work, so
     // it is done in the background

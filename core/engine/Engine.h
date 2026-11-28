@@ -160,11 +160,10 @@ struct EngineHost {
   // must not be done on the main thread.
   std::function<void(void* ptr, const std::string& kind, int call_id)>
       read_object_async;
-  // Creates a native object (Blob) from bytes. parts_json is an array: string items are given
-  // directly; byte items are left as null and the actual data is placed in buffers at the same
-  // index.
-  std::function<NativeObjectRef(const std::string& parts_json,
-                                const std::vector<std::pair<const void*, size_t>>& buffers,
+  // Builds a native object (Blob) from byte segments, concatenated in order. String segments were
+  // already encoded to UTF-8 bytes by the built-in script (23-fetch.js); only bytes arrive here.
+  // The pointer of a zero-length segment may be null.
+  std::function<NativeObjectRef(const std::vector<std::pair<const void*, size_t>>& parts,
                                 const std::string& type)>
       create_blob;
 
