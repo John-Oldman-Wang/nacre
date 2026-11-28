@@ -56,7 +56,7 @@ import { stepTouch } from './steps/touch.js';
 // import { stepScroll } from './steps/scroll.js';
 // import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
-// import { stepImage } from './steps/image.js';
+import { stepImage } from './steps/image.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -158,10 +158,10 @@ const sliceDone = (async () => {
   await runAsync('stepAppearance', () => stepAppearance(ctx));
   await runAsync('stepText', () => stepText(ctx));
   await runAsync('stepTouch', () => stepTouch(ctx));
+  await runAsync('stepImage', () => stepImage(ctx));
   // Not run until they are rewritten in the second step:
   // await runAsync('stepScroll', () => stepScroll(ctx));
   // await runAsync('stepAnimation', () => stepAnimation(ctx));
-  // await runAsync('stepImage', () => stepImage(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between

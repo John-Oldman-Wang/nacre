@@ -1,12 +1,22 @@
-// The image group: ImageDecoder (sources, reading the header, decoding), Bitmap, BitmapDrawable,
-// AnimatedImageDrawable, ImageView. The JS side is in builtin/parts/34-image.js.
+// The image group: decoding (Java's ImageDecoder), Bitmap, BitmapDrawable, AnimatedImageDrawable,
+// ImageView. The JS side is in builtin/parts/34-image.js.
 //
-// Decoding is done on background threads (Java's decodeBitmap is synchronous, and decoding a large
+// Following the general rules for binding classes:
+// - Bitmap and animated images are value objects; reads and writes go straight to the native
+//   object.
+// - BitmapDrawable keeps its state only in JS; each time it is used on an attached view, JS has
+//   this side build one for that activity (a "place"). Each place of an animated image is an
+//   AnimatedImagePlace (see that file).
+// - JS is the source of truth for ImageView's state; this side only sets it and does not read back.
+//
+// Decoding is done on background threads (Java's decoding is synchronous, and decoding a large
 // image on the main thread stalls it) and settled with settle when done. Exceptions thrown by Java
 // itself (DecodeException, FileNotFoundException...) reject with the exception's simple class name.
-// Units are pixels.
+// Values arrive already in the units native wants (lengths in pixels, colors as unsigned ARGB
+// integers); JS has checked them once, this side only validates.
 package nacre.runtime
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.graphics.PorterDuff
@@ -27,10 +37,14 @@ import java.util.concurrent.Executors
 internal class ImageDomain(host: DomainHost) : Domain(host) {
 
     override val classes: Map<Class<*>, String> = mapOf(
-        ImageDecoder.Source::class.java to "ImageDecoder.Source",
+        // The decoding source: one is built per decode and thrown away after use, never handed to
+        // JS (JS gives a path or bytes directly)
+        ImageDecoder.Source::class.java to "@imageSource",
         Bitmap::class.java to "Bitmap",
         BitmapDrawable::class.java to "BitmapDrawable",
         AnimatedImageDrawable::class.java to "AnimatedImageDrawable",
+        // One place of an animated image, only for JS's native stand-in
+        AnimatedImagePlace::class.java to "@animatedImagePlace",
         ImageView::class.java to "ImageView",
     )
 
@@ -66,8 +80,9 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         "centerCrop" to ImageView.ScaleType.CENTER_CROP,
         "centerInside" to ImageView.ScaleType.CENTER_INSIDE)
 
-    // Shader.TileMode. DECAL only exists from API 31; null when the BitmapDrawable does not tile
-    private val tileModes: EnumTable<Shader.TileMode?> by lazy {
+    // Shader.TileMode. DECAL only exists from API 31; on 11 it is not in the table (written in JS
+    // it is an unknown name)
+    private val tileModes: EnumTable<Shader.TileMode> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             EnumTable("clamp" to Shader.TileMode.CLAMP, "repeat" to Shader.TileMode.REPEAT,
                       "mirror" to Shader.TileMode.MIRROR, "decal" to Shader.TileMode.DECAL)
@@ -75,7 +90,6 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
             EnumTable("clamp" to Shader.TileMode.CLAMP, "repeat" to Shader.TileMode.REPEAT,
                       "mirror" to Shader.TileMode.MIRROR)
         }
-    }
 
     // PorterDuff.Mode: underscores removed and converted to camel case (SRC_ATOP -> srcAtop), in
     // Java's order
@@ -84,8 +98,18 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
     // The sentinel for AnimatedImageDrawable.repeatCount: play forever
     private val repeatCounts = EnumTable("infinite" to AnimatedImageDrawable.REPEAT_INFINITE)
 
-    // ---- Value conversion (JS has already converted types per Web IDL; this side only validates)
-    // ----
+    // The names are handed to JS (fetched once at startup), and misspelled names are caught on the
+    // spot in JS. Table names must be unique across all domains
+    override val enums: Map<String, EnumTable<*>> = mapOf(
+        "imageAllocator" to allocators,
+        "imageMemoryPolicy" to memoryPolicies,
+        "scaleType" to scaleTypes,
+        "bitmapTileMode" to tileModes,
+        "porterDuffMode" to porterDuffModes,
+        "repeatCount" to repeatCounts,
+    )
+
+    // ---- Value validation (JS has already converted per Web IDL and checked ranges) ----
 
     private fun int(v: Any?, what: String): Int =
         (v as? Double)?.toInt() ?: throw NacreTypeError("$what must be a number")
@@ -103,44 +127,44 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
 
     private fun argb(c: Int): String = (c.toLong() and 0xFFFFFFFFL).toString()
 
-    // Sentinels such as "not set" and "unlimited" read as null
-    private fun intOrNull(value: Int, none: Int): String = if (value == none) "null" else value.toString()
-
     // ---- Constructing objects ----
 
     override fun construct(className: String, args: List<*>, objects: List<Any?>): Any? = when (className) {
-        // ImageDecoder.createSource: the factory method on the JS side creates it here. The
-        // source is a Blob, or a path in assets/
-        "ImageDecoder.Source" -> {
+        // Source: a Blob, or a path in assets/ (using the App's assets, not an activity's). The
+        // path is only opened when decoding, so a missing file is rejected at decode time
+        "@imageSource" -> {
             val blob = objects.getOrNull(0) as? NacreBlob
             val path = args.getOrNull(0) as? String
             when {
                 blob != null -> ImageDecoder.createSource(ByteBuffer.wrap(blob.data))
                 path != null -> ImageDecoder.createSource(host.app.assets, "$PROJECT_ASSETS/$path")
-                else -> throw NacreTypeError("createSource: expected a Blob or a path")
+                else -> throw NacreTypeError("ImageDecoder: expected a Blob or a path")
             }
         }
-        // Resources comes from the App (JS has no such class); the image density is converted using
-        // it
+        // A place: Resources is not used (no activity is borrowed); the density is that of the
+        // activity JS passed (dpi). If the bitmap was recycled nothing is drawn: a detached view
+        // re-attached after its bitmap was recycled ends up here
         "BitmapDrawable" -> {
             val o = objects.getOrNull(0)
-            if (o != null && o !is Bitmap) throw NacreTypeError("new BitmapDrawable: argument 1 must be a Bitmap")
-            BitmapDrawable(host.app.resources, o as Bitmap?)
+            if (o != null && o !is Bitmap) throw NacreTypeError("BitmapDrawable: argument 1 must be a Bitmap")
+            val bitmap = (o as Bitmap?)?.takeUnless { it.isRecycled }
+            BitmapDrawable(null as Resources?, bitmap).apply { setTargetDensity(int(args.getOrNull(1), "density")) }
         }
+        "@animatedImagePlace" -> AnimatedImagePlace(
+            objects.getOrNull(0) as? AnimatedImageDrawable
+                ?: throw NacreTypeError("AnimatedImageDrawable: argument 1 must be an AnimatedImageDrawable"))
         "ImageView" -> ImageView(
             objects.getOrNull(0) as? android.content.Context
-                ?: throw NacreTypeError("new ImageView: argument 1 must be a Context"))
+                ?: throw NacreTypeError("ImageView: argument 1 must be a Context"))
         // Bitmap and AnimatedImageDrawable are only created by decoding and class methods
         else -> throw NacreTypeError("Illegal constructor: $className cannot be constructed")
     }
 
-    // ---- Reading properties ----
+    // ---- Reading properties: of value objects ----
 
     override fun read(target: Any, name: String): String? = when (target) {
         is Bitmap -> readBitmap(target, name)
-        is BitmapDrawable -> readBitmapDrawable(target, name)
         is AnimatedImageDrawable -> readAnimated(target, name)
-        is ImageView -> readImageView(target, name)
         else -> null
     }
 
@@ -148,36 +172,26 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         "width" -> b.width.toString()
         "height" -> b.height.toString()
         "config" -> b.config?.let { quote(camel(it.name)) } ?: "null"
-        "density" -> intOrNull(b.density, Bitmap.DENSITY_NONE)
+        "density" -> if (b.density == Bitmap.DENSITY_NONE) "null" else b.density.toString()
         "byteCount" -> b.byteCount.toString()
         "allocationByteCount" -> b.allocationByteCount.toString()
         "isMutable" -> b.isMutable.toString()
         "isPremultiplied" -> b.isPremultiplied.toString()
+        "hasAlpha" -> b.hasAlpha().toString()
         "isRecycled" -> b.isRecycled.toString()
-        else -> null
-    }
-
-    private fun readBitmapDrawable(d: BitmapDrawable, name: String): String? = when (name) {
-        "tileModeX" -> tileModes.name(d.tileModeX)?.let(::quote) ?: "null"
-        "tileModeY" -> tileModes.name(d.tileModeY)?.let(::quote) ?: "null"
-        "isFilterBitmap" -> d.isFilterBitmap.toString()
+        // The fields JS uses to check arguments, read in one go
+        "@info" -> JSONObject()
+            .put("width", b.width)
+            .put("height", b.height)
+            .put("config", b.config?.let { camel(it.name) } ?: JSONObject.NULL)
+            .put("isRecycled", b.isRecycled)
+            .toString()
         else -> null
     }
 
     private fun readAnimated(d: AnimatedImageDrawable, name: String): String? = when (name) {
         "repeatCount" -> repeatCounts.name(d.repeatCount)?.let(::quote) ?: d.repeatCount.toString()
         "isRunning" -> d.isRunning.toString()
-        else -> null
-    }
-
-    private fun readImageView(v: ImageView, name: String): String? = when (name) {
-        "scaleType" -> scaleTypes.name(v.scaleType)?.let(::quote)
-            ?: throw IllegalStateException("unknown scale type ${v.scaleType}")
-        "adjustViewBounds" -> v.adjustViewBounds.toString()
-        "maxWidth" -> intOrNull(v.maxWidth, Int.MAX_VALUE)
-        "maxHeight" -> intOrNull(v.maxHeight, Int.MAX_VALUE)
-        "imageAlpha" -> v.imageAlpha.toString()
-        "cropToPadding" -> v.cropToPadding.toString()
         else -> null
     }
 
@@ -189,12 +203,12 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
                 target.density = if (value == null) Bitmap.DENSITY_NONE else int(value, name)
             // null means no tiling
             target is BitmapDrawable && name == "tileModeX" ->
-                target.tileModeX = value?.let { tileModes.forProperty(name, it) }
+                target.tileModeX = value?.let { tileModes.forArgument(name, it) }
             target is BitmapDrawable && name == "tileModeY" ->
-                target.tileModeY = value?.let { tileModes.forProperty(name, it) }
+                target.tileModeY = value?.let { tileModes.forArgument(name, it) }
             target is BitmapDrawable && name == "isFilterBitmap" -> target.isFilterBitmap = bool(value, name)
             target is AnimatedImageDrawable && name == "repeatCount" ->
-                target.repeatCount = if (value is String) repeatCounts.forProperty(name, value) else int(value, name)
+                target.repeatCount = if (value is String) repeatCounts.forArgument(name, value) else int(value, name)
             target is ImageView -> return writeImageView(target, name, value)
             else -> return false
         }
@@ -203,10 +217,12 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
 
     private fun writeImageView(v: ImageView, name: String, value: Any?): Boolean {
         when (name) {
-            "scaleType" -> v.scaleType = scaleTypes.forProperty(name, value)
+            "scaleType" -> v.scaleType = scaleTypes.forArgument(name, value)
             "adjustViewBounds" -> v.adjustViewBounds = bool(value, name)
+            // Pixels; null means no limit
             "maxWidth" -> v.maxWidth = if (value == null) Int.MAX_VALUE else int(value, name)
             "maxHeight" -> v.maxHeight = if (value == null) Int.MAX_VALUE else int(value, name)
+            // 0–255
             "imageAlpha" -> v.imageAlpha = int(value, name)
             "cropToPadding" -> v.cropToPadding = bool(value, name)
             else -> return false
@@ -220,27 +236,21 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         when {
             target is Bitmap && name == "getPixel" ->
                 return argb(target.getPixel(int(args.getOrNull(0), name), int(args.getOrNull(1), name)))
-            target is Bitmap && name == "hasAlpha" -> return target.hasAlpha().toString()
             target is Bitmap && name == "recycle" -> target.recycle()
-            target is BitmapDrawable && name == "setTileModeXY" ->
-                target.setTileModeXY(args.getOrNull(0)?.let { tileModes.forArgument("tileModeX", it) },
-                                     args.getOrNull(1)?.let { tileModes.forArgument("tileModeY", it) })
             target is AnimatedImageDrawable && name == "start" -> target.start()
             target is AnimatedImageDrawable && name == "stop" -> target.stop()
-            target is ImageView && name == "setImageBitmap" -> {
-                val o = objects.getOrNull(0)
-                if (o != null && o !is Bitmap) throw NacreTypeError("setImageBitmap: argument 1 must be a Bitmap")
-                target.setImageBitmap(o as Bitmap?)
-            }
+            // drawable is the place JS built in this activity
             target is ImageView && name == "setImageDrawable" -> {
                 val o = objects.getOrNull(0)
                 if (o != null && o !is Drawable) throw NacreTypeError("setImageDrawable: argument 1 must be a Drawable")
                 target.setImageDrawable(o as Drawable?)
             }
-            target is ImageView && name == "setColorFilter" ->
-                target.setColorFilter(color(args.getOrNull(0), name),
-                                      porterDuffModes.forArgument("mode", args.getOrNull(1)))
-            target is ImageView && name == "clearColorFilter" -> target.clearColorFilter()
+            // Tint: color and blend mode; a null color removes it
+            target is ImageView && name == "@colorFilter" -> {
+                val c = args.getOrNull(0)
+                if (c == null) target.clearColorFilter()
+                else target.setColorFilter(color(c, "colorFilter"), porterDuffModes.forArgument("mode", args.getOrNull(1)))
+            }
             else -> return null
         }
         return "null"
@@ -254,8 +264,6 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         target is Bitmap && name == "createBitmap" -> Bitmap.createBitmap(
             target, int(args.getOrNull(0), name), int(args.getOrNull(1), name),
             int(args.getOrNull(2), name), int(args.getOrNull(3), name))
-        target is BitmapDrawable && name == "getBitmap" -> target.bitmap
-        target is ImageView && name == "getDrawable" -> target.drawable
         else -> NOT_MINE
     }
 
@@ -266,9 +274,8 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         when (name) {
             "decodeHeader" -> decoders.execute { settleFailures(callId) { decodeHeader(target, callId) } }
             "decodeBitmap", "decodeDrawable" -> {
-                // The settings are fully validated here first (on the main thread); invalid ones
-                // are rejected on the spot without going to the background. Throwing inside an
-                // async call would leave the Promise hanging, so it rejects by itself
+                // The settings are fully validated here first (on the main thread). Throwing inside
+                // an async call would leave the Promise hanging, so it rejects by itself
                 val settings = try {
                     Settings.from(args.getOrNull(0) as? Map<*, *>, this)
                 } catch (e: NacreTypeError) {
@@ -278,8 +285,17 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
                 decoders.execute {
                     settleFailures(callId) {
                         val listener = ImageDecoder.OnHeaderDecodedListener { decoder, _, _ -> settings.apply(decoder) }
-                        val result: Any = if (name == "decodeBitmap") ImageDecoder.decodeBitmap(target, listener)
-                                          else ImageDecoder.decodeDrawable(target, listener)
+                        val result: Any = if (name == "decodeBitmap") {
+                            ImageDecoder.decodeBitmap(target, listener)
+                        } else {
+                            // A still image returns the decoded bitmap, and JS wraps it in its own
+                            // BitmapDrawable (state kept only in JS)
+                            when (val d = ImageDecoder.decodeDrawable(target, listener)) {
+                                is AnimatedImageDrawable -> d
+                                is BitmapDrawable -> d.bitmap
+                                else -> throw NacreTypeError("decodeDrawable: ${d.javaClass.simpleName} is not supported")
+                            }
+                        }
                         host.settle.obj(callId, result)
                     }
                 }
@@ -321,7 +337,7 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
     }
 
     // Decoding settings: the set... calls in OnHeaderDecodedListener, written by JS as one object
-    // (JS does not implement Java interfaces)
+    // (JS does not implement Java interfaces). Sizes are pixels; crop is [x, y, width, height]
     private class Settings(
         val targetSize: IntArray?, val targetSampleSize: Int?, val crop: Rect?, val allocator: Int?,
         val mutableRequired: Boolean?, val unpremultipliedRequired: Boolean?, val memorySizePolicy: Int?,
@@ -348,7 +364,7 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
                     return IntArray(n) { domain.int(list[it], key) }
                 }
                 fun boolOf(key: String) = map[key]?.let { domain.bool(it, key) }
-                val crop = ints("crop", 4)?.let { Rect(it[0], it[1], it[2], it[3]) }
+                val crop = ints("crop", 4)?.let { Rect(it[0], it[1], it[0] + it[2], it[1] + it[3]) }
                 return Settings(
                     targetSize = ints("targetSize", 2),
                     targetSampleSize = map["targetSampleSize"]?.let { domain.int(it, "targetSampleSize") },

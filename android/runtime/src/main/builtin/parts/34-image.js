@@ -1,39 +1,65 @@
-// Images: ImageDecoder (sources, reading the header, decoding to a Bitmap or Drawable), Bitmap,
-// BitmapDrawable, AnimatedImageDrawable (animated images), ImageView.
+// Images: ImageDecoder (reads the header, decodes to a Bitmap or Drawable), Bitmap,
+// BitmapDrawable, AnimatedImageDrawable (animated images), ImageView. The native side is
+// ImageDomain.kt and AnimatedImagePlace.kt.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
 // with the shared ctx.
 //
-// Decoding always happens in the background and returns a Promise (Java's decodeBitmap is
-// synchronous, and decoding a large image on the main thread stalls it). In Java, how to decode is
-// set in a callback (OnHeaderDecodedListener); JS does not implement Java interfaces, so it
-// becomes an object in the second argument, whose keys are those set… methods minus set. To know
-// the image size before deciding how to decode, use decodeHeader (not in Java; added). BitmapFactory
-// is not bound: everything it can do, ImageDecoder can do.
+// Following the general rules for binding classes:
 //
-// The native side is ImageDomain.kt in android/runtime. Units are pixels.
+// - Decoding always happens in the background and returns a Promise (Java's decoding is
+//   synchronous, and decoding a large image on the main thread stalls it). The source is given
+//   directly: a Blob, an ArrayBuffer, a typed array, or a path in the project's assets/. Java's
+//   decoding callback (OnHeaderDecodedListener) is replaced by settings in the second argument.
+//   Arguments are checked in JS on the spot; both the errors found that way and exceptions Java
+//   throws itself reject the Promise.
+// - Bitmap is a value object: it has a native object as soon as it is created, with no free /
+//   attached distinction, and any activity can use it. Sizes are px (indices into the pixel data).
+// - BitmapDrawable keeps its state only in JS; each time it is used on an attached view, a native
+//   object is created on that activity (the appearance group's mechanism, see 30-appearance.js),
+//   using that activity's density.
+// - An animated image (AnimatedImageDrawable) has only the one native object that was decoded,
+//   and like Bitmap it is a value object. Each place it is used on a view is a thin Drawable on
+//   the native side (AnimatedImagePlace) that draws it: several views show the same frame and
+//   play together.
+// - ImageView's members are all states: they read back what was written; lengths are dp.
+// - Invalid input: what Web IDL cannot convert throws TypeError, out of range throws
+//   RangeError, a misspelled enum name or color logs a warning and leaves the value unchanged
+//   in a property position; using a recycled image, or reading pixels from an image held in GPU
+//   memory, throws InvalidStateError.
 (function (ctx) {
   'use strict';
 
   const {
     Drawable,
-    colorArgument,
+    IGNORE,
+    colorState,
     colorText,
-    constructNative,
     define,
+    defineModel,
+    defineModelSlot,
+    defineModelState,
     defineNativeClass,
+    defineViewState,
     describeValue,
+    enumArgument,
+    enumProperty,
+    initModel,
     kHandle,
+    kModel,
     kSubscribe,
+    native,
     nativeCall,
     nativeCallAsync,
     nativeCallObject,
     nativeClassCallValue,
     nativeGet,
     nativeSet,
-    own,
+    parseColor,
+    px,
     requireInstance,
+    stateValue,
     subscribeNative,
     toInteger,
     toText,
@@ -43,51 +69,62 @@
 
   // ---- Helpers ----
 
-  function requireArgs(args, count, what) {
-    if (args.length < count) {
-      throw new TypeError("Failed to execute '" + what + "': " + count + ' argument' +
-                          (count > 1 ? 's' : '') + ' required, but only ' + args.length + ' present.');
-    }
-  }
-  // Adds members to a class: accessors { name: [get, set] }, methods { name: fn }. Like class
-  // syntax, non-enumerable
-  function addAccessors(proto, accessors) {
-    for (const [name, [get, set]] of Object.entries(accessors)) {
-      Object.defineProperty(proto, name, { get, set, enumerable: false, configurable: true });
-    }
-  }
-  const readOnly = (name) => [function () { return nativeGet(this, name); }, undefined];
-  const integerProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, toInteger(v, name)); },
-  ];
-  const booleanProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, Boolean(v)); },
-  ];
-  const enumProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, toText(v)); },
-  ];
-  // A nullable integer: null means "not set / unlimited"
-  const nullableIntegerProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, v === null ? null : toInteger(v, name)); },
-  ];
-  // A nullable enum: null means "none"
-  const nullableEnumProp = (name) => [
-    function () { return nativeGet(this, name); },
-    function (v) { nativeSet(this, name, v === null ? null : toText(v)); },
-  ];
+  const isObject = (v) => v !== null && (typeof v === 'object' || typeof v === 'function');
 
-  // A nested class (ImageDecoder.Source): defineNativeClass puts it on the global object (with a
-  // dotted name); remove it there and attach it as a static member instead. Same as the layout
-  // group's ViewGroup.LayoutParams
-  function defineNested(Outer, name, cls) {
-    const full = Outer.name + '.' + name;
-    defineNativeClass(full, cls);
-    delete globalThis[full];
-    define(Outer, name, cls);
+  function requireArgs(args, count, where) {
+    if (args.length < count) {
+      throw new TypeError(where + ': ' + count + ' argument' + (count > 1 ? 's' : '') + ' required, but only ' +
+                          args.length + ' present.');
+    }
+  }
+  function invalidState(message) {
+    return new ctx.DOMException(message, 'InvalidStateError');
+  }
+  // Dictionary members: undefined counts as not given; a required one that is missing
+  // throws TypeError
+  function required(dict, key, where) {
+    const v = dict[key];
+    if (v === undefined) throw new TypeError(where + ': required member ' + key + ' is undefined.');
+    return v;
+  }
+  function dictionary(v, where) {
+    if (!isObject(v)) throw new TypeError(where + ': expected an object, got ' + describeValue(v));
+    return v;
+  }
+  function toNumber(v, where) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new TypeError(where + ': expected a finite number, got ' + describeValue(v));
+    return n;
+  }
+  // Integers: greater than 0, not less than 0
+  function positiveInteger(v, where) {
+    const n = toInteger(v, where);
+    if (n <= 0) throw new RangeError(where + ': expected an integer greater than 0, got ' + n);
+    return n;
+  }
+  function nonNegativeInteger(v, where) {
+    const n = toInteger(v, where);
+    if (n < 0) throw new RangeError(where + ': expected an integer not less than 0, got ' + n);
+    return n;
+  }
+  function nonNegative(v, where) {
+    const n = toNumber(v, where);
+    if (n < 0) throw new RangeError(where + ': expected a number not less than 0, got ' + n);
+    return n;
+  }
+  function unit(v, where) {
+    const n = toNumber(v, where);
+    if (n < 0 || n > 1) throw new RangeError(where + ': expected a number between 0 and 1, got ' + n);
+    return n;
+  }
+  // Methods that return a Promise: errors found in the arguments also reject the Promise (per
+  // Web IDL)
+  function promised(fn) {
+    try {
+      return fn();
+    } catch (err) {
+      return Promise.reject(err);
+    }
   }
 
   // Things only the runtime itself can create: the constructor recognizes this token
@@ -95,122 +132,125 @@
 
   // ---- ImageDecoder ----
 
-  class ImageDecoder {
-    constructor() {
-      throw new TypeError('Illegal constructor: ImageDecoder cannot be constructed; ' +
-                          'use ImageDecoder.createSource() and ImageDecoder.decodeBitmap()');
+  // Where the image comes from: a path (in the project's assets/), a Blob, an ArrayBuffer, a typed
+  // array (copied into a Blob). Each decode creates a source on the native side (Java's
+  // ImageDecoder.Source), discarded after use and never handed to JS
+  function sourceOf(input, where) {
+    let path = null;
+    let blob = null;
+    if (typeof input === 'string') {
+      path = input;
+    } else if (input instanceof Blob && input[kHandle] !== undefined) {
+      blob = input;
+    } else if (input instanceof ArrayBuffer || ArrayBuffer.isView(input)) {
+      blob = new Blob([input]);
+    } else {
+      throw new TypeError(where + ': expected a Blob, an ArrayBuffer, a typed array or a path in assets/, got ' +
+                          describeValue(input));
     }
-
-    // Where the image comes from: a Blob, an ArrayBuffer, a typed array (copied into a Blob), or a
-    // path in the project's assets/. The same source can be decoded many times. A path is only opened
-    // at decode time, so a missing file is rejected at decode time
-    static createSource(input) {
-      requireArgs(arguments, 1, 'createSource');
-      let arg;
-      if (typeof input === 'string') {
-        arg = input;
-      } else if (input instanceof Blob && input[kHandle] !== undefined) {
-        arg = input;
-      } else if (input instanceof ArrayBuffer || ArrayBuffer.isView(input)) {
-        arg = new Blob([input]);
-      } else {
-        throw new TypeError("Failed to execute 'createSource': expected a Blob, an ArrayBuffer, a typed array " +
-                            'or a path in assets/, got ' + describeValue(input));
-      }
-      const source = new Source(kFactory);
-      constructNative(source, Source, 'ImageDecoder.Source', [arg]);
-      return source;
-    }
-
-    // Reads only the start of the image: width and height, type, whether it is animated. Does not
-    // decode pixels
-    static decodeHeader(source) {
-      try {
-        requireArgs(arguments, 1, 'decodeHeader');
-        requireInstance(source, Source, 'decodeHeader');
-        return nativeCallAsync(source, 'decodeHeader', []).then((raw) => new ImageInfo(kFactory, raw));
-      } catch (err) {
-        return Promise.reject(err);
-      }
-    }
-
-    // Decodes to one Bitmap (the first frame for an animated image)
-    static decodeBitmap(source, options) {
-      return decode('decodeBitmap', arguments, source, options);
-    }
-
-    // Decodes to a Drawable: an AnimatedImageDrawable for an animated image, otherwise a
-    // BitmapDrawable
-    static decodeDrawable(source, options) {
-      return decode('decodeDrawable', arguments, source, options);
-    }
-
-    static isMimeTypeSupported(mimeType) {
-      requireArgs(arguments, 1, 'isMimeTypeSupported');
-      return nativeClassCallValue('ImageDecoder', 'isMimeTypeSupported', [toText(mimeType)]);
-    }
-  }
-  define(globalThis, 'ImageDecoder', ImageDecoder);
-
-  function decode(name, args, source, options) {
-    try {
-      requireArgs(args, 1, name);
-      requireInstance(source, Source, name);
-      return nativeCallAsync(source, name, [settingsOf(options, name)]);
-    } catch (err) {
-      return Promise.reject(err);
-    }
+    const source = Object.create(null);
+    const handle = native.construct('@imageSource', [path], [blob === null ? 0 : blob[kHandle]], source);
+    if (!handle) throw new TypeError(where + ': cannot read the image');
+    Object.defineProperty(source, kHandle, { value: handle });
+    return source;
   }
 
   // Decoding settings, converted as a Web IDL dictionary: null / undefined is empty, and a member
-  // that is undefined counts as not given. Enum names are checked by native (an invalid one is a
-  // TypeError listing all allowed values)
-  function settingsOf(options, where) {
+  // that is undefined counts as not given. All sizes are px. Conflicting combinations are rejected
+  // on the spot (Java only throws IllegalStateException at decode time)
+  function settingsOf(options, where, drawable) {
     if (options == null) return {};
-    if (typeof options !== 'object') {
-      throw new TypeError(where + ': options must be an object, got ' + describeValue(options));
-    }
+    if (!isObject(options)) throw new TypeError(where + ": parameter 2 is not of type 'object'.");
     const out = {};
-    const object = (key) => {
-      const v = options[key];
-      if (v === null || typeof v !== 'object') {
-        throw new TypeError(where + ': ' + key + ' must be an object, got ' + describeValue(v));
-      }
-      return v;
-    };
-    const member = (obj, key, field) => {
-      if (obj[field] === undefined) throw new TypeError(where + ': ' + key + '.' + field + ' is required');
-      return toInteger(obj[field], where + ': ' + key + '.' + field);
-    };
     if (options.targetSize !== undefined) {
-      const s = object('targetSize');
-      out.targetSize = [member(s, 'targetSize', 'width'), member(s, 'targetSize', 'height')];
+      const s = dictionary(options.targetSize, where + ': targetSize');
+      out.targetSize = [positiveInteger(required(s, 'width', where + ': targetSize'), where + ': targetSize.width'),
+                        positiveInteger(required(s, 'height', where + ': targetSize'), where + ': targetSize.height')];
     }
     if (options.targetSampleSize !== undefined) {
-      out.targetSampleSize = toInteger(options.targetSampleSize, where + ': targetSampleSize');
+      if (out.targetSize !== undefined) {
+        throw new TypeError(where + ': targetSize and targetSampleSize cannot both be given');
+      }
+      out.targetSampleSize = positiveInteger(options.targetSampleSize, where + ': targetSampleSize');
     }
     if (options.crop !== undefined) {
-      const c = object('crop');
-      out.crop = ['left', 'top', 'right', 'bottom'].map((f) => member(c, 'crop', f));
+      const c = dictionary(options.crop, where + ': crop');
+      const at = where + ': crop';
+      out.crop = [
+        nonNegativeInteger(required(c, 'x', at), at + '.x'),
+        nonNegativeInteger(required(c, 'y', at), at + '.y'),
+        positiveInteger(required(c, 'width', at), at + '.width'),
+        positiveInteger(required(c, 'height', at), at + '.height'),
+      ];
     }
-    for (const key of ['allocator', 'memorySizePolicy']) {
-      if (options[key] !== undefined) out[key] = toText(options[key]);
+    if (options.allocator !== undefined) out.allocator = enumArgument('imageAllocator', options.allocator, 'allocator');
+    if (options.memorySizePolicy !== undefined) {
+      out.memorySizePolicy = enumArgument('imageMemoryPolicy', options.memorySizePolicy, 'memorySizePolicy');
     }
     for (const key of ['mutableRequired', 'unpremultipliedRequired', 'decodeAsAlphaMaskEnabled']) {
       if (options[key] !== undefined) out[key] = Boolean(options[key]);
     }
+    if (out.allocator === 'hardware' && out.mutableRequired === true) {
+      throw new TypeError(where + ": a bitmap with allocator 'hardware' cannot be mutable");
+    }
+    if (out.allocator === 'hardware' && out.decodeAsAlphaMaskEnabled === true) {
+      throw new TypeError(where + ": a bitmap with allocator 'hardware' cannot be an alpha mask");
+    }
+    if (drawable && out.mutableRequired === true) {
+      throw new TypeError(where + ': a drawable cannot be decoded as mutable; use decodeBitmap()');
+    }
     return out;
   }
 
-  // A source. It has no members and can only be passed to decode…
-  class Source {
-    constructor(token) {
-      if (token !== kFactory) {
-        throw new TypeError('Illegal constructor: use ImageDecoder.createSource()');
-      }
+  class ImageDecoder {
+    constructor() {
+      throw new TypeError('Illegal constructor: ImageDecoder cannot be constructed; ' +
+                          'use ImageDecoder.decodeBitmap() or ImageDecoder.decodeDrawable()');
+    }
+
+    // Reads only the start of the image: width and height (px), type, whether it is animated. Does
+    // not decode pixels
+    static decodeHeader(input) {
+      const where = "Failed to execute 'decodeHeader' on 'ImageDecoder'";
+      return promised(() => {
+        requireArgs(arguments, 1, where);
+        return nativeCallAsync(sourceOf(input, where), 'decodeHeader', []).then((raw) => new ImageInfo(kFactory, raw));
+      });
+    }
+
+    // Decodes to one Bitmap (the first frame for an animated image)
+    static decodeBitmap(input, options) {
+      const where = "Failed to execute 'decodeBitmap' on 'ImageDecoder'";
+      return promised(() => {
+        requireArgs(arguments, 1, where);
+        const settings = settingsOf(options, where, false);
+        return nativeCallAsync(sourceOf(input, where), 'decodeBitmap', [settings]);
+      });
+    }
+
+    // Decodes to a Drawable: an AnimatedImageDrawable for an animated image, otherwise a
+    // BitmapDrawable holding the decoded image
+    static decodeDrawable(input, options) {
+      const where = "Failed to execute 'decodeDrawable' on 'ImageDecoder'";
+      return promised(() => {
+        requireArgs(arguments, 1, where);
+        const settings = settingsOf(options, where, true);
+        return nativeCallAsync(sourceOf(input, where), 'decodeDrawable', [settings]).then((result) => {
+          if (result instanceof Bitmap) return new BitmapDrawable(result);
+          // The animated image's wrapper is created by the engine after the native object exists
+          // (not through the constructor); add the Drawable record here
+          if (result[kModel] === undefined) initModel(result);
+          return result;
+        });
+      });
+    }
+
+    static isMimeTypeSupported(mimeType) {
+      requireArgs(arguments, 1, "Failed to execute 'isMimeTypeSupported' on 'ImageDecoder'");
+      return nativeClassCallValue('ImageDecoder', 'isMimeTypeSupported', [toText(mimeType)]);
     }
   }
-  defineNested(ImageDecoder, 'Source', Source);
+  define(globalThis, 'ImageDecoder', ImageDecoder);
 
   // The result of decodeHeader: a snapshot with read-only fields
   class ImageInfo {
@@ -227,103 +267,195 @@
       this.#isAnimated = raw.isAnimated;
     }
 
-    // { width, height }, pixels
+    // { width, height }, px
     get size() { return this.#size; }
     get mimeType() { return this.#mimeType; }
     get isAnimated() { return this.#isAnimated; }
   }
   define(ImageDecoder, 'ImageInfo', ImageInfo);
 
-  // ---- Bitmap ----
+  // ---- Bitmap: a value object ----
+
+  // Which BitmapDrawables hold this image (weak references: a BitmapDrawable nobody uses is
+  // collected). Used by recycle to check "is any attached view using it"
+  const holders = new WeakMap();  // Bitmap -> Set<WeakRef<BitmapDrawable>>
+
+  function hold(bitmap, d) {
+    if (bitmap === null) return;
+    let set = holders.get(bitmap);
+    if (set === undefined) holders.set(bitmap, (set = new Set()));
+    set.add(new WeakRef(d));
+  }
+
+  // Whether some attached view is using it: a BitmapDrawable holding it currently has a place (only
+  // attached views have places)
+  function displayed(bitmap) {
+    const set = holders.get(bitmap);
+    if (set === undefined) return false;
+    let found = false;
+    for (const ref of [...set]) {
+      const d = ref.deref();
+      if (d === undefined || stateValue(d, 'bitmap') !== bitmap) {
+        set.delete(ref);
+        continue;
+      }
+      if (d[kModel].places.size > 0) found = true;
+    }
+    return found;
+  }
+
+  function infoOf(bitmap) {
+    return nativeGet(bitmap, '@info');
+  }
+  function requireUsable(bitmap, where) {
+    if (infoOf(bitmap).isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+  }
+  function requireBitmap(v, where) {
+    return requireInstance(v, Bitmap, where);
+  }
+  // Nullable Bitmap argument: must not be recycled
+  function bitmapOrNull(v, where) {
+    if (v == null) return null;
+    requireBitmap(v, where);
+    requireUsable(v, where);
+    return v;
+  }
 
   class Bitmap {
     constructor() {
-      throw new TypeError('Illegal constructor: Bitmap is created by ImageDecoder.decodeBitmap() ' +
-                          'or Bitmap.createScaledBitmap() / Bitmap.createBitmap()');
+      throw new TypeError('Illegal constructor: Bitmap is created by ImageDecoder.decodeBitmap(), ' +
+                          'Bitmap.createScaledBitmap() or Bitmap.createBitmap()');
     }
 
-    // Reads one pixel, as a color string. Images kept in GPU memory (config 'hardware') cannot be
-    // read
+    // Reads one pixel, as a color string. Coordinates are px
     getPixel(x, y) {
-      requireArgs(arguments, 2, 'getPixel');
-      return colorText(nativeCall(this, 'getPixel', [toInteger(x, 'getPixel'), toInteger(y, 'getPixel')]));
+      const where = "Failed to execute 'getPixel' on 'Bitmap'";
+      requireArgs(arguments, 2, where);
+      const px = toInteger(x, where);
+      const py = toInteger(y, where);
+      const info = infoOf(this);
+      if (info.isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+      if (info.config === 'hardware') {
+        throw invalidState(where + ": the pixels of a bitmap with config 'hardware' are not readable");
+      }
+      if (px < 0 || px >= info.width || py < 0 || py >= info.height) {
+        throw new RangeError(where + ': (' + px + ', ' + py + ') is outside the bitmap (' + info.width + ' × ' +
+                             info.height + ')');
+      }
+      return colorText(nativeCall(this, 'getPixel', [px, py]));
     }
 
-    hasAlpha() {
-      return nativeCall(this, 'hasAlpha', []);
-    }
-
-    // Frees the memory the pixels take right away. If it is still on a view afterwards, the whole App
-    // crashes when the system draws it (same as Java)
+    // Frees the memory the pixels take right away. Rejected if an attached view is still using it
+    // (Java does not reject, and the whole app crashes when the system draws it). Calling it again
+    // after recycling does nothing
     recycle() {
+      if (displayed(this)) {
+        throw invalidState("Failed to execute 'recycle' on 'Bitmap': the bitmap is displayed by a view " +
+                           'that is attached to an activity');
+      }
       nativeCall(this, 'recycle', []);
     }
 
-    // Scales to a new image (Java may hand back the original as is). filter is whether to
-    // interpolate when scaling
-    static createScaledBitmap(src, dstWidth, dstHeight, filter) {
-      requireArgs(arguments, 4, 'createScaledBitmap');
-      requireInstance(src, Bitmap, 'createScaledBitmap');
-      return nativeCallObject(src, 'createScaledBitmap', [
-        toInteger(dstWidth, 'createScaledBitmap'), toInteger(dstHeight, 'createScaledBitmap'), Boolean(filter)]);
+    // Scales to a new image. filter is whether to interpolate when scaling, default true. For an
+    // immutable image whose size does not change, Java hands back the original as is
+    static createScaledBitmap(src, options) {
+      const where = "Failed to execute 'createScaledBitmap' on 'Bitmap'";
+      requireArgs(arguments, 2, where);
+      requireBitmap(src, where);
+      if (!isObject(options)) throw new TypeError(where + ": parameter 2 is not of type 'object'.");
+      const width = positiveInteger(required(options, 'width', where), where + ': width');
+      const height = positiveInteger(required(options, 'height', where), where + ': height');
+      const filter = options.filter === undefined ? true : Boolean(options.filter);
+      requireUsable(src, where);
+      return nativeCallObject(src, 'createScaledBitmap', [width, height, filter]);
     }
 
-    // Crops a region from the source image. Only the createBitmap(source, x, y, width, height)
-    // overload is bound
-    static createBitmap(source, x, y, width, height) {
-      if (arguments.length !== 5) {
-        throw new TypeError("Failed to execute 'createBitmap': only createBitmap(source, x, y, width, height) " +
-                            'is supported, got ' + arguments.length + ' arguments');
+    // Crops a region from the original, px
+    static createBitmap(src, options) {
+      const where = "Failed to execute 'createBitmap' on 'Bitmap'";
+      requireArgs(arguments, 2, where);
+      requireBitmap(src, where);
+      if (!isObject(options)) throw new TypeError(where + ": parameter 2 is not of type 'object'.");
+      const x = nonNegativeInteger(required(options, 'x', where), where + ': x');
+      const y = nonNegativeInteger(required(options, 'y', where), where + ': y');
+      const width = positiveInteger(required(options, 'width', where), where + ': width');
+      const height = positiveInteger(required(options, 'height', where), where + ': height');
+      const info = infoOf(src);
+      if (info.isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+      if (x + width > info.width || y + height > info.height) {
+        throw new RangeError(where + ': the area (' + x + ', ' + y + ', ' + width + ' × ' + height +
+                             ') is outside the bitmap (' + info.width + ' × ' + info.height + ')');
       }
-      requireInstance(source, Bitmap, 'createBitmap');
-      return nativeCallObject(source, 'createBitmap', [x, y, width, height].map((v) => toInteger(v, 'createBitmap')));
+      return nativeCallObject(src, 'createBitmap', [x, y, width, height]);
     }
   }
-  addAccessors(Bitmap.prototype, {
-    width: readOnly('width'),
-    height: readOnly('height'),
-    // 'argb8888', 'hardware', 'rgb565'… (Bitmap.Config with underscores removed, in camelCase)
-    config: readOnly('config'),
-    // Pixels per inch; null means not set (DENSITY_NONE)
-    density: nullableIntegerProp('density'),
-    byteCount: readOnly('byteCount'),
-    allocationByteCount: readOnly('allocationByteCount'),
-    isMutable: readOnly('isMutable'),
-    isPremultiplied: readOnly('isPremultiplied'),
-    isRecycled: readOnly('isRecycled'),
+  // Read-only: all facts about the image itself, read from native
+  for (const name of ['width', 'height', 'config', 'byteCount', 'allocationByteCount', 'isMutable',
+                      'isPremultiplied', 'hasAlpha', 'isRecycled']) {
+    Object.defineProperty(Bitmap.prototype, name, {
+      get() { return nativeGet(this, name); },
+      enumerable: false,
+      configurable: true,
+    });
+  }
+  // Pixels per inch: BitmapDrawable uses it together with the activity's density to work out how
+  // big the image is on screen. null means not set (one pixel is one pixel on screen)
+  Object.defineProperty(Bitmap.prototype, 'density', {
+    get() { return nativeGet(this, 'density'); },
+    set(v) { nativeSet(this, 'density', v == null ? null : positiveInteger(v, 'density')); },
+    enumerable: false,
+    configurable: true,
   });
   defineNativeClass('Bitmap', Bitmap);
 
-  // ---- BitmapDrawable ----
+  // ---- BitmapDrawable: state kept only in JS ----
 
   class BitmapDrawable extends Drawable {
-    // Java's first argument, Resources, is dropped; the activity's is used. bitmap may be null
+    // bitmap may be null (draws nothing)
     constructor(bitmap) {
+      const where = "Failed to construct 'BitmapDrawable'";
+      requireArgs(arguments, 1, where);
+      const b = bitmapOrNull(bitmap, where);
       super();
-      requireArgs(arguments, 1, 'BitmapDrawable');
-      const b = bitmap == null ? null : requireInstance(bitmap, Bitmap, "Failed to construct 'BitmapDrawable'");
-      constructNative(this, new.target, 'BitmapDrawable', [b]);
-      own(this, 'bitmap', b);
-    }
-
-    get bitmap() {
-      return own(this, 'bitmap', nativeCallObject(this, 'getBitmap', []));
-    }
-
-    setTileModeXY(x, y) {
-      requireArgs(arguments, 2, 'setTileModeXY');
-      nativeCall(this, 'setTileModeXY', [x == null ? null : toText(x), y == null ? null : toText(y)]);
+      this[kModel].values.set('bitmap', b);
+      hold(b, this);
     }
   }
-  addAccessors(BitmapDrawable.prototype, {
-    // 'clamp' | 'repeat' | 'mirror' | 'decal' (Android 12 and later); null means no tiling
-    tileModeX: nullableEnumProp('tileModeX'),
-    tileModeY: nullableEnumProp('tileModeY'),
-    isFilterBitmap: booleanProp('isFilterBitmap'),
-  });
   defineNativeClass('BitmapDrawable', BitmapDrawable);
+  // Each place converts the image size using that activity's density (dpi): at 160 dpi one pixel of
+  // the image is 1 dp
+  defineModel(BitmapDrawable, {
+    nativeClass: 'BitmapDrawable',
+    construct: (d, page) => [stateValue(d, 'bitmap'), Math.round(page.density * 160)],
+  });
+  // The image: given at construction, and can be replaced (Java's setBitmap only exists from
+  // Android 12; here replacing it rebuilds that place, so it works on 11 too)
+  defineModelState(BitmapDrawable, 'bitmap', {
+    order: 100,
+    initial: null,
+    convert: (v, what) => bitmapOrNull(v, what),
+    after: (d, value) => hold(value, d),
+    apply: () => {},  // it is a constructor argument
+    rebuild: () => true,
+  });
+  // Tiling: 'clamp' | 'repeat' | 'mirror' | 'decal' (Android 12 and later); null means no tiling
+  for (const [name, order] of [['tileModeX', 110], ['tileModeY', 111]]) {
+    defineModelState(BitmapDrawable, name, {
+      order,
+      initial: null,
+      convert: (v, what) => (v == null ? null : enumProperty('bitmapTileMode', v, what)),
+      apply: (standIn, value) => nativeSet(standIn, name, value),
+    });
+  }
+  // Whether to interpolate when scaling
+  defineModelState(BitmapDrawable, 'isFilterBitmap', {
+    order: 120,
+    initial: true,
+    convert: (v) => Boolean(v),
+    apply: (standIn, value) => nativeSet(standIn, 'isFilterBitmap', value),
+  });
 
-  // ---- AnimatedImageDrawable ----
+  // ---- AnimatedImageDrawable: a value object with only the one decoded native object ----
 
   const animationEvents = new Set(['animationstart', 'animationend']);
 
@@ -332,8 +464,22 @@
       throw new TypeError('Illegal constructor: AnimatedImageDrawable is created by ImageDecoder.decodeDrawable()');
     }
 
-    // Starts playing. It only actually moves when the system draws it, so it must be in a view on
-    // screen
+    // How many more times to repeat after playing once; 'infinite' plays forever. The default is
+    // what the file says
+    get repeatCount() { return nativeGet(this, 'repeatCount'); }
+    set repeatCount(v) {
+      if (typeof v === 'string') {
+        const name = enumProperty('repeatCount', v, 'repeatCount');
+        if (name !== IGNORE) nativeSet(this, 'repeatCount', name);
+        return;
+      }
+      nativeSet(this, 'repeatCount', nonNegativeInteger(v, 'repeatCount'));
+    }
+
+    get isRunning() { return nativeGet(this, 'isRunning'); }
+
+    // Start and stop playing. Can be called even when not used on a view; it only actually moves
+    // when the system draws it
     start() { nativeCall(this, 'start', []); }
     stop() { nativeCall(this, 'stop', []); }
 
@@ -341,67 +487,83 @@
       if (animationEvents.has(type)) subscribeNative(this, type, on);
     }
   }
-  addAccessors(AnimatedImageDrawable.prototype, {
-    // How many more times to repeat after playing once; 'infinite' plays forever. The default is
-    // what the file says
-    repeatCount: [
-      function () { return nativeGet(this, 'repeatCount'); },
-      function (v) { nativeSet(this, 'repeatCount', typeof v === 'string' ? v : toInteger(v, 'repeatCount')); },
-    ],
-    isRunning: readOnly('isRunning'),
-  });
   defineNativeClass('AnimatedImageDrawable', AnimatedImageDrawable);
+  // Each place is a thin Drawable on the native side that draws this animated image (it is the
+  // constructor argument)
+  defineModel(AnimatedImageDrawable, {
+    nativeClass: '@animatedImagePlace',
+    construct: (d) => [d],
+  });
 
   // ---- ImageView ----
 
-  class ImageView extends View {
-    constructor(context) {
-      super(context);
-      constructNative(this, new.target, 'ImageView', [context]);
-    }
-
-    // The view holds the Drawable it displays (with setImageBitmap, the BitmapDrawable the ImageView
-    // created itself)
-    get drawable() {
-      return own(this, 'image', nativeCallObject(this, 'getDrawable', []));
-    }
-
-    setImageBitmap(bitmap) {
-      requireArgs(arguments, 1, 'setImageBitmap');
-      const b = bitmap == null ? null : requireInstance(bitmap, Bitmap, 'setImageBitmap');
-      nativeCall(this, 'setImageBitmap', [b]);
-      // The BitmapDrawable the system created (or reused) holds this image; the ownership edge is
-      // recorded when drawable is read
-      own(this, 'image', nativeCallObject(this, 'getDrawable', []));
-    }
-
-    setImageDrawable(drawable) {
-      requireArgs(arguments, 1, 'setImageDrawable');
-      const d = drawable == null ? null : requireInstance(drawable, Drawable, 'setImageDrawable');
-      nativeCall(this, 'setImageDrawable', [d]);
-      own(this, 'image', d);
-    }
-
-    // Tints the image: a color plus a blend mode (PorterDuff.Mode in camelCase, default 'srcAtop',
-    // same as Java's one-argument version)
-    setColorFilter(color, mode = 'srcAtop') {
-      requireArgs(arguments, 1, 'setColorFilter');
-      nativeCall(this, 'setColorFilter', [colorArgument('setColorFilter', color), toText(mode)]);
-    }
-
-    clearColorFilter() {
-      nativeCall(this, 'clearColorFilter', []);
-    }
-  }
-  addAccessors(ImageView.prototype, {
-    scaleType: enumProp('scaleType'),
-    adjustViewBounds: booleanProp('adjustViewBounds'),
-    // Pixels; null means no limit
-    maxWidth: nullableIntegerProp('maxWidth'),
-    maxHeight: nullableIntegerProp('maxHeight'),
-    // 0–255
-    imageAlpha: integerProp('imageAlpha'),
-    cropToPadding: booleanProp('cropToPadding'),
-  });
+  class ImageView extends View {}
   defineNativeClass('ImageView', ImageView);
+
+  // The Drawable to display (BitmapDrawable, an animated image, or another Drawable); null
+  // displays nothing
+  defineModelSlot(ImageView, 'drawable', {
+    order: 600,
+    Cls: Drawable,
+    set: (standIn, d) => nativeCall(standIn, 'setImageDrawable', [d]),
+  });
+  // Sizes itself to the image's aspect ratio. Java's setAdjustViewBounds(true) changes scaleType to
+  // fitCenter (measured), so after setting it, scaleType is set back to the JS value
+  defineViewState(ImageView, 'adjustViewBounds', {
+    order: 610,
+    initial: false,
+    convert: (v) => Boolean(v),
+    apply: (standIn, value, page, view) => {
+      nativeSet(standIn, 'adjustViewBounds', value);
+      nativeSet(standIn, 'scaleType', view.scaleType);
+    },
+  });
+  defineViewState(ImageView, 'scaleType', {
+    order: 611,
+    initial: 'fitCenter',
+    convert: (v, what) => enumProperty('scaleType', v, what),
+    apply: (standIn, value) => nativeSet(standIn, 'scaleType', value),
+  });
+  // Maximum width and height, dp; null is unlimited. Only takes effect with adjustViewBounds (same
+  // as Java)
+  for (const [name, order] of [['maxWidth', 620], ['maxHeight', 621]]) {
+    defineViewState(ImageView, name, {
+      order,
+      initial: null,
+      units: 'dp',
+      convert: (v, what) => (v == null ? null : nonNegative(v, what)),
+      apply: (standIn, value, page) => nativeSet(standIn, name, value === null ? null : px(page, value)),
+    });
+  }
+  // The image's opacity, 0–1 (Java uses 0–255)
+  defineViewState(ImageView, 'imageAlpha', {
+    order: 630,
+    initial: 1,
+    convert: (v, what) => unit(v, what),
+    apply: (standIn, value) => nativeSet(standIn, 'imageAlpha', Math.round(value * 255)),
+  });
+  defineViewState(ImageView, 'cropToPadding', {
+    order: 640,
+    initial: false,
+    convert: (v) => Boolean(v),
+    apply: (standIn, value) => nativeSet(standIn, 'cropToPadding', value),
+  });
+  // Tints the image: null, or { color, mode }. mode is a blend mode (PorterDuff.Mode in camelCase),
+  // default 'srcAtop' (same as Java's one-argument setColorFilter). Reads back a frozen copy with
+  // mode filled in
+  defineViewState(ImageView, 'colorFilter', {
+    order: 650,
+    initial: null,
+    convert: (v, what) => {
+      if (v == null) return null;
+      if (!isObject(v)) throw new TypeError(what + ': expected an object { color, mode } or null, got ' + describeValue(v));
+      const color = colorState(required(v, 'color', what), what);
+      if (color === IGNORE) return IGNORE;
+      const mode = v.mode === undefined ? 'srcAtop' : enumProperty('porterDuffMode', v.mode, what + '.mode');
+      if (mode === IGNORE) return IGNORE;
+      return Object.freeze({ color, mode });
+    },
+    apply: (standIn, value) => nativeCall(standIn, '@colorFilter',
+                                          value === null ? [null, null] : [parseColor(value.color), value.mode]),
+  });
 })
