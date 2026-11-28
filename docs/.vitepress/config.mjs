@@ -684,9 +684,9 @@ export default defineConfig({
   },
 
   themeConfig: {
-    // The logo in the top bar: a pearl inside curly braces. Dark mode uses the version with
-    // light-colored braces
-    logo: { light: '/logo.svg', dark: '/logo-dark.svg' },
+    // The logo in the top bar: the brackets and the pearl are cut-out windows showing the color
+    // underneath. The same file for dark and light
+    logo: '/logo.svg',
     search: {
       provider: 'local',
       options: {
