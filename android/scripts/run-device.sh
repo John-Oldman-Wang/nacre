@@ -191,6 +191,83 @@ for node in root.iter("node"):
     "$ADB" shell input swipe "$x" "$y" "$((x + dx))" "$((y + dy))" 300
   done
 }
+
+# Finds the view showing this text and prints the coordinates of its center as "x y"; prints an
+# empty string if not found. Same method as for taps
+find_view() {
+  local text="$1" point="" attempt
+  for attempt in 1 2 3 4 5; do
+    "$ADB" shell rm -f /sdcard/nacre-ui.xml
+    "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+    point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1]
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+for node in root.iter("node"):
+    if node.get("text") == want:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$text")"
+    [ -n "$point" ] && break
+    sleep 1
+  done
+  printf '%s' "$point"
+}
+
+# The gestures the touch group needs, all starting from the center of the view showing the text,
+# each request done only once:
+#   [acceptance] longpress <text>          press and hold for 1 second
+#   [acceptance] doubletap <text>          tap twice in a row
+#   [acceptance] quickscale dy <text>      tap once, then on the second press hold and drag down dy
+#                                          pixels before releasing (one-finger quick scale)
+PRESSED=0
+press_requests() {
+  local requests count line verb rest text point x y dy=0
+  requests="$(grep -E '^\[acceptance\] (longpress|doubletap|quickscale) ' "$LOG_FILE" | sed 's/^\[acceptance\] //' || true)"
+  count="$(printf '%s' "$requests" | grep -c . || true)"
+  while [ "$PRESSED" -lt "$count" ]; do
+    PRESSED=$((PRESSED + 1))
+    line="$(printf '%s\n' "$requests" | sed -n "${PRESSED}p")"
+    verb="${line%% *}"
+    rest="${line#* }"
+    if [ "$verb" = "quickscale" ]; then
+      dy="${rest%% *}"
+      text="${rest#* }"
+    else
+      text="$rest"
+    fi
+    point="$(find_view "$text")"
+    if [ -z "$point" ]; then
+      echo "  (no view showing \"${text}\" found on screen, ${verb} not done)"
+      continue
+    fi
+    x="${point% *}"
+    y="${point#* }"
+    case "$verb" in
+      longpress)
+        echo "  long press \"${text}\": $x $y"
+        "$ADB" shell input swipe "$x" "$y" "$x" "$y" 1000 ;;
+      doubletap)
+        # Both taps go in the same adb shell with an 80 ms pause between them: for a double tap the
+        # system requires the second press to come 40-300 ms after the first release, and two
+        # separate input commands are normally only about 50 ms apart, sometimes under 40 (measured,
+        # Pixel 6, Android 17)
+        echo "  double tap \"${text}\": $x $y"
+        "$ADB" shell "input tap $x $y; sleep 0.08; input tap $x $y" ;;
+      quickscale)
+        # As with the double tap, the second press must come within the double-tap timeout. The
+        # second one uses input swipe: with presses and moves injected as individual input
+        # motionevent commands, the detector does not recognize a quick scale (measured, Pixel 6,
+        # Android 17)
+        echo "  quick scale \"${text}\": $x $y, drag down $dy"
+        "$ADB" shell "input tap $x $y; sleep 0.08; input swipe $x $y $x $((y + dy)) 400" ;;
+    esac
+  done
+}
 # JS logs "[acceptance] <command> <arguments>" to request something the App cannot do by itself;
 # each is done once, in the order printed:
 #   key back                presses the back key
@@ -308,6 +385,7 @@ for _ in $(seq 1 "$TIMEOUT"); do
   read_log
   tap_requests
   swipe_requests
+  press_requests
   action_requests
   if grep -q '^\[acceptance\] done ' "$LOG_FILE"; then STATUS="done"; break; fi
   if [ -z "$("$ADB" shell pidof "$PACKAGE" | tr -d '\r')" ]; then

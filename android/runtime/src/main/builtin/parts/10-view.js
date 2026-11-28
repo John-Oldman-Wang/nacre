@@ -157,6 +157,11 @@
   //   placement true: read by the parent (the layout group's view.layout). Not set together with
   //            the other states on attach; place sets it after the native parent has arranged it,
   //            even if never written (using initial); see place
+  //   read     (stand-in, activity, view) => native's current value. For states the system also
+  //            changes (the touch group's isPressed): read native while attached; when detached (or
+  //            the activity is destroyed), read the native value back into JS and record it only if
+  //            it differs from what JS reads (a recorded value counts as written and is set on
+  //            native on the next attach). While free, read the JS value
   const ownStates = new Map();    // prototype -> what this prototype registered itself
   const statesCache = new Map();  // prototype -> including inherited ones, sorted
   let serial = 0;
@@ -185,6 +190,7 @@
       release: spec.release,
       applyInitial: spec.applyInitial === true,
       placement: spec.placement === true,
+      read: spec.read,
       serial: serial++,
     };
     const proto = Cls.prototype;
@@ -194,6 +200,7 @@
     Object.defineProperty(proto, name, {
       get() {
         const st = stateOf(this, name);
+        if (entry.read !== undefined && st.activity !== null) return entry.read(st.standIn, pageOf(st.activity), this);
         return st.values.has(name) ? st.values.get(name) : entry.initial;
       },
       set(v) {
@@ -232,6 +239,24 @@
         entry.apply(st.standIn, written ? st.values.get(entry.name) : entry.initial, page, view);
       } catch (err) {
         warnSkipped('could not apply ' + entry.name + ' to ' + view.constructor.name, err);
+      }
+    }
+  }
+
+  // The view is about to leave the activity (still attached, stand-in still there): for states the
+  // system also changes (those registered with read), read native's current value back into JS
+  function captureStates(view) {
+    const st = view[kView];
+    if (st.activity === null || st.standIn === null) return;
+    const page = pageOf(st.activity);
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (entry.read === undefined) continue;
+      try {
+        const value = entry.read(st.standIn, page, view);
+        const current = st.values.has(entry.name) ? st.values.get(entry.name) : entry.initial;
+        if (value !== current) st.values.set(entry.name, value);
+      } catch (err) {
+        warnSkipped('could not read ' + entry.name + ' of ' + view.constructor.name + ' back', err);
       }
     }
   }
@@ -363,6 +388,7 @@
 
   function markDetached(view) {
     walk(view, (v) => {
+      captureStates(v);
       v[kView].activity = null;
       releaseStates(v);
     });
@@ -415,6 +441,7 @@
       content[kView].contentOf = null;
       walk(content, (v) => {
         const st = v[kView];
+        captureStates(v);
         if (st.standIn !== null) {
           listen(v, false);
           st.standIn = null;
