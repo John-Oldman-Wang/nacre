@@ -216,6 +216,8 @@ export async function stepActivityLifecycle(ctx) {
   // false is already the default; write it once and read it back after destruction (writing true
   // would stop back from closing the activity)
   old.handlesBack = false;
+  // Write a non-default value and read it back after destruction
+  /** @type {any} */ (old).softInputAdjust = 'resize';
 
   // The activity's stop is dispatched on the next turn: when back closes it, stop arrives after
   // activitydestroy, still on the same object
@@ -301,11 +303,17 @@ export async function stepActivityLifecycle(ctx) {
   assert('销毁的页面 handlesBack 读回最后写进去的', old.handlesBack, false);
   assert('销毁的页面 handlesBack 照样能写', thrown(() => { old.handlesBack = true; }), '没抛');
   assert('写进去的读得回来', old.handlesBack, true);
+  const oldAny = /** @type {any} */ (old);
+  assert('销毁的页面 softInputAdjust 读回最后写进去的', oldAny.softInputAdjust, 'resize');
+  assert('销毁的页面 softInputAdjust 照样能写', thrown(() => { oldAny.softInputAdjust = 'pan'; }), '没抛');
+  assert('销毁的页面 softInputAdjust 写进去的读得回来', oldAny.softInputAdjust, 'pan');
   let lateEvents = 0;
   const countLate = () => { lateEvents++; };
   assert('销毁的页面再订 resume 不抛', thrown(() => old.addEventListener('resume', countLate)), '没抛');
   assert('销毁的页面再订 windowinsetschange 不抛',
          thrown(() => old.addEventListener('windowinsetschange', countLate)), '没抛');
+  assert('销毁的页面再订 windowinsetsanimationprogress 不抛',
+         thrown(() => old.addEventListener('windowinsetsanimationprogress', countLate)), '没抛');
   assert('销毁的页面再订 configurationchange 不抛',
          thrown(() => old.addEventListener('configurationchange', countLate)), '没抛');
   let custom = 0;

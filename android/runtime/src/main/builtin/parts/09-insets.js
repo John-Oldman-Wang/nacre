@@ -49,17 +49,19 @@
     }
   }
 
+  // One Insets (dp). The animation bounds in 39-insets-animation.js use it too
+  const makeInsets = (left, top, right, bottom) => Object.freeze(new Insets(kToken, left, top, right, bottom));
+
   // Native's { systemBars: [left, top, right, bottom], … } → WindowInsets
   function makeWindowInsets(raw) {
     const values = Object.create(null);
     for (const kind of kinds) {
-      const [l, t, r, b] = raw[kind];
-      values[kind] = Object.freeze(new Insets(kToken, l, t, r, b));
+      values[kind] = makeInsets(...raw[kind]);
     }
     return Object.freeze(new WindowInsets(kToken, values));
   }
 
   define(globalThis, 'Insets', Insets);
   define(globalThis, 'WindowInsets', WindowInsets);
-  Object.assign(ctx, { makeWindowInsets });
+  Object.assign(ctx, { makeInsets, makeWindowInsets });
 })
