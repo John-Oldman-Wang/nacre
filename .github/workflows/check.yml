@@ -42,6 +42,8 @@ jobs:
       # previous step, so it must come after it
       - name: Android global names do not collide with reserved names
         run: node android/scripts/check-globals.mjs
+      - name: Android built-in scripts agree on the names passed through ctx
+        run: node android/scripts/check-ctx.mjs
       - name: 'Example: type check'
         working-directory: examples/hello
         run: |
