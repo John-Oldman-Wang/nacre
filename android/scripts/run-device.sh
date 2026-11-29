@@ -53,7 +53,7 @@ echo "== Bundling the acceptance suite"
 ( cd "$REPO/acceptance-android" && { [ -d node_modules ] || npm ci --silent; } && npm run --silent build )
 BUNDLE="$REPO/acceptance-android/build/main.js"
 
-echo "== Building ($VARIANT)"
+echo "== Building (${VARIANT})"
 ( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" "-PnacreMainJs=$BUNDLE" \
     "-PnacreAssets=$REPO/acceptance-android/assets" )
 APK="$(ls "$ROOT"/shell/build/outputs/apk/"$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"/*.apk | head -1)"
@@ -137,10 +137,10 @@ for node in root.iter("node"):
       sleep 1
     done
     if [ -z "$point" ]; then
-      echo "  (no view showing \"$text\" found on screen, not tapped)"
+      echo "  (no view showing \"${text}\" found on screen, not tapped)"
       continue
     fi
-    echo "  tap \"$text\": $point"
+    echo "  tap \"${text}\": $point"
     # shellcheck disable=SC2086
     "$ADB" shell input tap $point
   done
@@ -182,13 +182,13 @@ for node in root.iter("node"):
       sleep 1
     done
     if [ -z "$point" ]; then
-      echo "  (no view showing \"$text\" found on screen, not swiped)"
+      echo "  (no view showing \"${text}\" found on screen, not swiped)"
       continue
     fi
     local x y
     x="${point% *}"
     y="${point#* }"
-    echo "  swipe \"$text\": $x $y → $((x + dx)) $((y + dy))"
+    echo "  swipe \"${text}\": $x $y → $((x + dx)) $((y + dy))"
     "$ADB" shell input swipe "$x" "$y" "$((x + dx))" "$((y + dy))" 300
   done
 }
@@ -360,7 +360,7 @@ action_requests() {
     # The argument is spliced into a shell command on the phone, so only characters common in URLs
     # are allowed
     if [ -n "$arg" ] && ! printf '%s\n' "$arg" | grep -Eq '^[A-Za-z0-9:/?&=._%-]+$'; then
-      echo "  (\"$line\" has unrecognized characters in its argument, not done)"
+      echo "  (\"${line}\" has unrecognized characters in its argument, not done)"
       continue
     fi
     # If a command on the phone fails (for example the system does not allow sending this level of
@@ -395,8 +395,8 @@ action_requests() {
           [ -z "$ANIMSCALE_BEFORE" ] && ANIMSCALE_BEFORE="null"
         fi
         if [ "$arg" = "restore" ]; then restore_animscale; else "$ADB" shell settings put global animator_duration_scale "$arg" >/dev/null; fi ;;
-    esac || echo "  (\"$line\" failed on the phone)"
-    echo "  $(date +%T) did \"$line\""
+    esac || echo "  (\"${line}\" failed on the phone)"
+    echo "  $(date +%T) did \"${line}\""
   done
 }
 trap 'stop_log; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT

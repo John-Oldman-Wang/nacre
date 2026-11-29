@@ -63,7 +63,7 @@ jobs:
         # fails its exit code is nonzero and this step fails
         run: >-
           perl -ne 'if (/\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]/) { print "::error file=$ARGV,line=$.::\$var is directly followed by a non-ASCII character, use \${var}\n"; $bad = 1 }
-          close ARGV if eof; END { exit($bad ? 1 : 0) }' ios/scripts/*.sh scripts/*.sh
+          close ARGV if eof; END { exit($bad ? 1 : 0) }' ios/scripts/*.sh scripts/*.sh android/scripts/*.sh
 
   # Builds the docs site without deploying it (deploying is in docs.yml and only runs on merges to
   # main). Links are already checked in static; this checks what lies outside the Markdown: the home
