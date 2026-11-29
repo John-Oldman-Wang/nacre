@@ -441,8 +441,10 @@
   for (const [key, spec] of Object.entries(animatorStates)) defineAnimatorState(ValueAnimator, key, spec);
   defineNativeClass('ValueAnimator', ValueAnimator);
 
-  // Changes one property of one view. The target is held weakly (on the Java side too), and must be
-  // attached when playback starts
+  // Changes one property of one view; the target must be attached when playing starts. Java's
+  // ObjectAnimator holds its target strongly: the target is set on native before each start
+  // (@configure), and native releases it when a run ends or the target leaves its activity;
+  // otherwise holding the animator in JS would hold the target's activity
   class ObjectAnimator extends ValueAnimator {
     // options: those of ValueAnimator, plus target (a view), propertyName (a registered property
     // name), autoCancel; values only accepts numbers, in that property's unit (lengths in dp)
@@ -525,8 +527,9 @@
     nativeCall(this, '@configure', [standIn, name, spec.int ? 'int' : 'float', values]);
     const old = configured.get(this);
     if (old !== undefined) old.untrack();
-    // When the target leaves the activity, cancel this run; unregister at end
-    const untrack = track(view, () => { nativeCall(this, 'cancel', []); });
+    // When the target leaves the activity, cancel this run and have native release the target (also
+    // when only currentPlayTime was moved); unregister at end
+    const untrack = track(view, () => { nativeCall(this, '@release', []); });
     configured.set(this, { view, page, spec, name, untrack });
   };
   // Convert the animatedValue that is read back to the property's unit

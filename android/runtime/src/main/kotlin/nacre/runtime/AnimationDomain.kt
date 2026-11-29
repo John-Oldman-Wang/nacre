@@ -159,7 +159,16 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
     private fun <T : ValueAnimator> watched(a: T): T {
         a.addListener(object : Animator.AnimatorListener {
             override fun onAnimationStart(animation: Animator) = host.emitter.plain(animation, "start")
-            override fun onAnimationEnd(animation: Animator) = host.emitter.plain(animation, "end")
+            override fun onAnimationEnd(animation: Animator) {
+                // One playback ended (both on completion and on cancel): the ObjectAnimator lets go
+                // of its target. It holds the target strongly, the target view holds the activity,
+                // and if JS kept holding the animator the activity could not be released after
+                // being destroyed. JS sets it again before the next playback (@configure). It is
+                // released here on the spot rather than waiting for JS's end (deferred to the next
+                // turn, by which time the next playback may already have started)
+                if (animation is ObjectAnimator) animation.target = null
+                host.emitter.plain(animation, "end")
+            }
             override fun onAnimationCancel(animation: Animator) = host.emitter.plain(animation, "cancel")
             override fun onAnimationRepeat(animation: Animator) = host.emitter.plain(animation, "repeat")
         })
@@ -231,6 +240,14 @@ internal class AnimationDomain(host: DomainHost) : Domain(host) {
                 "setInterpolator" -> target.interpolator = interpolatorArg(objects, 0, name)
                 "@values" -> setValues(target, args)
                 "@configure" -> configure(target as? ObjectAnimator ?: return null, args, objects)
+                // The target left the activity: cancel this playback and let go of the target. One
+                // that only had currentPlayTime moved and never played gets no end, so release it
+                // too
+                "@release" -> {
+                    val a = target as? ObjectAnimator ?: return null
+                    a.cancel()
+                    a.target = null
+                }
                 else -> return null
             }
             is FrameClock -> when (name) {

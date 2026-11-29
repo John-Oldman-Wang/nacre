@@ -9,9 +9,10 @@
 //
 // After the activity is destroyed, the native side lets go of the activity itself and the Java
 // objects created with it, whether or not JS still holds them: with JS holding the destroyed
-// activity and the views that were attached to it, the old activity is still gone from Java (a
-// Java heap dump counts activity instances, only on Debug: the system does not allow heap dumps of
-// Release packages). Every member of the destroyed activity gets its value from JS.
+// activity, the views that were attached to it, and the ObjectAnimators that moved those views, the
+// old activity is still gone from Java (a Java heap dump counts activity instances, only on Debug:
+// the system does not allow heap dumps of Release packages). Every member of the destroyed activity
+// gets its value from JS.
 //
 // Logs "[acceptance] key back", "[acceptance] relaunch", "[acceptance] tap <text on a view>", which
 // android/scripts/run-device.sh carries out. Placed last among the activity steps: afterwards
@@ -187,6 +188,31 @@ export async function stepActivityLifecycle(ctx) {
   inner.animate({ alpha: 0.5 }, { duration: 60000 }).then(
     (finished) => { animationResult = finished; },
     (err) => { animationResult = '拒绝了：' + (err instanceof Error ? err.name : String(err)); });
+  // Three ObjectAnimators that JS keeps holding (still used after the heap count): one has
+  // finished, one was only set to its midpoint and never played, one is still playing when the
+  // activity closes.
+  // The Java ObjectAnimator holds the target view and the view holds the activity; in all three
+  // cases Java must let go of the target
+  const moved = new TextView();
+  moved.text = '动过的字';
+  tree.addView(moved);
+  const played = new ObjectAnimator({ target: moved, propertyName: 'translationX', values: [0, 8], duration: 50 });
+  let playedEnds = 0;
+  played.addEventListener('end', () => { playedEnds++; });
+  played.start();
+  assert('关之前：播一次的 ObjectAnimator 跑完了', await until(() => playedEnds === 1, 5000), true);
+  const posed = new ObjectAnimator({ target: moved, propertyName: 'translationY', values: [0, 8], duration: 1000 });
+  posed.currentPlayTime = 500;
+  assert('关之前：只拨到中间的 ObjectAnimator 没在播', posed.isRunning, false);
+  assert('关之前：拨到中间，目标上的值跟着变了', moved.translationY > 0 && moved.translationY < 8, true);
+  const looping = new ObjectAnimator({ target: moved, propertyName: 'alpha', values: [1, 0.6], duration: 1000,
+                                       repeatCount: Infinity });
+  /** @type {string[]} */
+  const loopLog = [];
+  looping.addEventListener('cancel', () => { loopLog.push('cancel'); });
+  looping.addEventListener('end', () => { loopLog.push('end'); });
+  looping.start();
+
   // false is already the default; write it once and read it back after destruction (writing true
   // would stop back from closing the activity)
   old.handlesBack = false;
@@ -232,7 +258,8 @@ export async function stepActivityLifecycle(ctx) {
   assert('派发完之后 application.activities 是空数组', application.activities.length, 0);
   assert('它原来的内容变成自由的', tree.activity, null);
   assert('内容的子视图也是自由的', inner.activity, null);
-  assert('内容还是那棵树（JS 里的树不动）', tree.children.length === 1 && tree.children[0] === inner, true);
+  assert('内容还是那棵树（JS 里的树不动）',
+         tree.children.length === 2 && tree.children[0] === inner && tree.children[1] === moved, true);
   assert('内容的 parent 是 null', tree.parent, null);
   assert('销毁的页面 contentView 读出 null', old.contentView, null);
   assert('销毁的页面写一个视图抛 InvalidStateError',
@@ -253,6 +280,8 @@ export async function stepActivityLifecycle(ctx) {
   assert('stop 派发时 lifecycleState 已经是 destroyed', stopSeen?.state, 'destroyed');
   await until(() => animationResult !== '还没兑现', 5000);
   assert('跑着的 animate() 兑现 false', animationResult, false);
+  await until(() => loopLog.length >= 2, 5000);
+  assert('关页面时还在播的 ObjectAnimator 被取消（cancel、end）', loopLog.join(','), 'cancel,end');
 
   // ===== The destroyed activity: every member (after waiting a bit more, when the native side has
   // let go) =====
@@ -318,10 +347,12 @@ export async function stepActivityLifecycle(ctx) {
   } else if (heap.count === null) {
     console.log('  ! 页面关了再开：Release 的包拍不了 Java 的堆，旧页面放没放掉没数（Debug 上数）');
   } else {
-    assert('JS 拿着销毁的页面和它上面挂过的视图，Java 里的页面只剩现在有的',
+    assert('JS 拿着销毁的页面、它上面挂过的视图和动过那些视图的 ObjectAnimator，Java 里的页面只剩现在有的',
            heap.count, application.activities.length);
   }
   assert('这时 JS 还拿着旧页面和留着旧替身的视图', old !== fresh && leftover.activity === null, true);
+  assert('这时 JS 还拿着那三个 ObjectAnimator，target 读回的还是那个视图',
+         [played, posed, looping].every((a) => a.target === moved), true);
 
   // ===== Put the tree from the old activity into the new one =====
   fresh.contentView = tree;
@@ -329,6 +360,14 @@ export async function stepActivityLifecycle(ctx) {
   assert('它的子视图也挂到了新页面', inner.activity, fresh);
   console.log('[acceptance] tap 旧页面上的字');
   assert('在新页面上点得到旧页面上的字（挂在旧页面时加的监听器）', await untilClicked(innerClicks, 1, 15000), true);
+
+  // Play the finished ObjectAnimator again on the new activity: when it starts it resets its target
+  // for the new activity and changes the view on the new activity
+  moved.translationX = 0;
+  playedEnds = 0;
+  played.start();
+  assert('播过的 ObjectAnimator 在新页面上再播一次，跑完了', await until(() => playedEnds === 1, 5000), true);
+  assert('再播一次改的是新页面上的视图：JS 里是终点', moved.translationX, 8);
 
   // The view that still kept the old activity's stand-in when detached: drop the old stand-in and
   // rebuild on the new activity
