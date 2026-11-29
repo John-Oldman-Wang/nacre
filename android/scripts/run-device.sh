@@ -225,10 +225,13 @@ for node in root.iter("node"):
 #   [acceptance] doubletap <text>          tap twice in a row
 #   [acceptance] quickscale dy <text>      tap once, then on the second press hold and drag down dy
 #                                          pixels before releasing (one-finger quick scale)
+#   [acceptance] drag dx dy <text>         press and hold for 1 second, then move (dx, dy) pixels in
+#                                          8 steps, pause half a second, release (long-press drag in
+#                                          a list)
 PRESSED=0
 press_requests() {
-  local requests count line verb rest text point x y dy=0
-  requests="$(grep -E '^\[acceptance\] (longpress|doubletap|quickscale) ' "$LOG_FILE" | sed 's/^\[acceptance\] //' || true)"
+  local requests count line verb rest text point x y dx=0 dy=0 steps i
+  requests="$(grep -E '^\[acceptance\] (longpress|doubletap|quickscale|drag) ' "$LOG_FILE" | sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$PRESSED" -lt "$count" ]; do
     PRESSED=$((PRESSED + 1))
@@ -236,6 +239,11 @@ press_requests() {
     verb="${line%% *}"
     rest="${line#* }"
     if [ "$verb" = "quickscale" ]; then
+      dy="${rest%% *}"
+      text="${rest#* }"
+    elif [ "$verb" = "drag" ]; then
+      dx="${rest%% *}"
+      rest="${rest#* }"
       dy="${rest%% *}"
       text="${rest#* }"
     else
@@ -266,6 +274,16 @@ press_requests() {
         # Android 17)
         echo "  quick scale \"${text}\": $x $y, drag down $dy"
         "$ADB" shell "input tap $x $y; sleep 0.08; input swipe $x $y $x $((y + dy)) 400" ;;
+      drag)
+        # Individual input motionevent commands in the same adb shell: press and hold first to wait
+        # for the long press, then move step by step. input swipe starts moving as soon as it
+        # presses, so no long press is recognized
+        echo "  long press \"${text}\" and drag ${dx} ${dy}: $x $y"
+        steps="input motionevent DOWN $x $y; sleep 1"
+        for i in 1 2 3 4 5 6 7 8; do
+          steps="${steps}; input motionevent MOVE $((x + dx * i / 8)) $((y + dy * i / 8))"
+        done
+        "$ADB" shell "${steps}; sleep 0.5; input motionevent UP $((x + dx)) $((y + dy))" ;;
     esac
   done
 }

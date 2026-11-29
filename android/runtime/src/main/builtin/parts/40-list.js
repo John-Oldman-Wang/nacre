@@ -182,6 +182,29 @@
     dy: ['number', 0],
   });
 
+  // Events for drag to reorder and swipe to remove. itemdragstart / itemdragend / itemswipestart /
+  // itemswipeend carry the cell and its id
+  const RecyclerViewItemEvent = defineEventClass('RecyclerViewItemEvent', Event, {
+    view: ['View?', null],
+    id: ['any', null],
+  });
+  // itemdragmove / itemswipemove: how far the cell is from its original position in this frame
+  // (dp), and whether the finger is still down
+  const RecyclerViewItemOffsetEvent = defineEventClass('RecyclerViewItemOffsetEvent', RecyclerViewItemEvent, {
+    dx: ['number', 0],
+    dy: ['number', 0],
+    isActive: ['boolean', false],
+  });
+  // itemmove: dragged past the neighboring item, moving from item from to item to
+  const RecyclerViewItemMoveEvent = defineEventClass('RecyclerViewItemMoveEvent', RecyclerViewItemEvent, {
+    from: ['integer', 0],
+    to: ['integer', 0],
+  });
+  // itemdismiss: swiped away, and in which direction
+  const RecyclerViewItemDismissEvent = defineEventClass('RecyclerViewItemDismissEvent', RecyclerViewItemEvent, {
+    direction: ['string', ''],
+  });
+
   // ---- Layout managers: pure JS state ----
   // While attached, the native side creates one from it and edits it in place
 
@@ -429,6 +452,7 @@
   const CREATE = '@createview';
   const BIND = '@bindview';
   const RELEASE = '@cellrelease';
+  const TOUCH = '@itemtouch';
 
   // Per list: holders maps the system's cells (native ids) → cell views; cells maps cell views → {
   // viewType, holder, handedTo } (handedTo: which native list it was handed to. When the list moves
@@ -438,7 +462,7 @@
   function recordOf(list) {
     let rec = records.get(list);
     if (rec === undefined) {
-      rec = { holders: new Map(), cells: new Map() };
+      rec = { holders: new Map(), cells: new Map(), touching: new Map() };
       records.set(list, rec);
     }
     return rec;
@@ -508,6 +532,81 @@
     if (cell[kView].parent === list) dropChild(list, cell);
   }
 
+  // Every move of dragging and swiping (dispatched synchronously): start, each frame, end, position
+  // change, swiped away. Native dispatches the internal event @itemtouch; here the cell is found by
+  // its id and the public event is built. The default actions of a position change or swipe-away
+  // (changing items) are done here: if the listener did not cancel and did not write items itself,
+  // items is written once as usual (native diffs inserts, removals and moves from it); native
+  // checks whether the item is still in items to decide whether it springs back
+  function onTouch(e) {
+    const list = this;
+    const rec = recordOf(list);
+    const d = e.detail;
+    const cell = rec.holders.get(d.holder);
+    const view = cell === undefined ? null : cell;
+    if (d.phase === 'start') {
+      const id = d.key === null ? null : idOf(d.key);
+      rec.touching.set(d.holder, { id, action: d.action });
+      list.dispatchEvent(new RecyclerViewItemEvent('item' + d.action + 'start', { view, id }));
+    } else if (d.phase === 'move') {
+      const touching = rec.touching.get(d.holder);
+      const id = touching === undefined ? null : touching.id;
+      const event = new RecyclerViewItemOffsetEvent('item' + d.action + 'move',
+        { view, id, dx: d.dx, dy: d.dy, isActive: d.isActive, cancelable: true });
+      list.dispatchEvent(event);
+      if (event.defaultPrevented) e.preventDefault();
+    } else if (d.phase === 'end') {
+      const touching = rec.touching.get(d.holder);
+      rec.touching.delete(d.holder);
+      const id = touching === undefined ? null : touching.id;
+      list.dispatchEvent(new RecyclerViewItemEvent('item' + d.action + 'end', { view, id }));
+    } else if (d.phase === 'reorder') {
+      const before = list.items;
+      const event = new RecyclerViewItemMoveEvent('itemmove',
+        { view, id: idOf(d.key), from: d.from, to: d.to, cancelable: true });
+      list.dispatchEvent(event);
+      if (event.defaultPrevented || list.items !== before) return;
+      const entry = before.find((x) => keyOf(itemId(x)) === d.key);
+      if (entry === undefined) return;
+      const rest = before.filter((x) => x !== entry);
+      rest.splice(Math.min(Math.max(d.to, 0), rest.length), 0, entry);
+      list.items = rest;
+    } else if (d.phase === 'dismiss') {
+      const before = list.items;
+      const event = new RecyclerViewItemDismissEvent('itemdismiss',
+        { view, id: idOf(d.key), direction: d.direction, cancelable: true });
+      list.dispatchEvent(event);
+      if (event.defaultPrevented || list.items !== before) return;
+      list.items = before.filter((x) => keyOf(itemId(x)) !== d.key);
+    }
+  }
+
+  // startDrag / startSwipe: start dragging or swiping from a drag handle. Check the arguments
+  // first, then whether it is attached, then whether it is this list's cell, then whether that item
+  // allows it
+  function startTouch(list, view, what, kind) {
+    if (!isView(view)) {
+      throw new TypeError("Failed to execute '" + what + "' on 'RecyclerView': parameter 1 is not of type 'View'.");
+    }
+    const standIn = requireAttached(list, what);
+    const info = recordOf(list).cells.get(view);
+    if (info === undefined || view[kView].parent !== list || view[kView].standIn === null) {
+      throw new ctx.DOMException("Failed to execute '" + what + "' on 'RecyclerView': the view is not a cell of this list",
+                                 'NotFoundError');
+    }
+    const directions = kind === 'drag' ? list.dragDirections : list.swipeDirections;
+    const types = kind === 'drag' ? list.dragViewTypes : list.swipeViewTypes;
+    if (directions.length === 0 || (types !== null && !types.includes(info.viewType))) {
+      throw new ctx.DOMException("Failed to execute '" + what + "' on 'RecyclerView': " +
+                                 (kind === 'drag' ? 'dragging' : 'swiping') + ' is not enabled for this item',
+                                 'InvalidStateError');
+    }
+    if (nativeCall(standIn, '@startTouch', [kind, view[kView].standIn]) !== true) {
+      throw new ctx.DOMException("Failed to execute '" + what + "' on 'RecyclerView': the view is not shown in this list",
+                                 'NotFoundError');
+    }
+  }
+
   class RecyclerView extends View {
     constructor() {
       super();
@@ -515,6 +614,20 @@
       add.call(this, CREATE, onCreate);
       add.call(this, BIND, onBind);
       add.call(this, RELEASE, onRelease);
+      add.call(this, TOUCH, onTouch);
+    }
+
+    // Start dragging from a drag handle (call it in the handle's touchstart: the system needs the
+    // finger to be down on the list). The item must be draggable
+    startDrag(view) {
+      requireArgs(arguments, 1, 'startDrag');
+      startTouch(this, view, 'startDrag', 'drag');
+    }
+
+    // Start swiping from a drag handle, same as above
+    startSwipe(view) {
+      requireArgs(arguments, 1, 'startSwipe');
+      startTouch(this, view, 'startSwipe', 'swipe');
     }
 
     // Move to item position, taking effect at the next layout (as in Java): without offset it
@@ -614,7 +727,7 @@
     // side by ListDomain), and scrollstatechange here. The three internal ones need no
     // subscription: the native list always dispatches them
     [kSubscribe](type, on) {
-      if (type === CREATE || type === BIND || type === RELEASE) return;
+      if (type === CREATE || type === BIND || type === RELEASE || type === TOUCH) return;
       if (type === 'scrollstatechange') subscribeNative(this, type, on);
       else super[kSubscribe](type, on);
     }
@@ -739,6 +852,61 @@
     convert: nonNegativeInteger,
     apply: (standIn, value) => nativeSet(standIn, 'itemViewCacheSize', value),
   });
+
+  // ---- Drag to reorder, swipe to remove ----
+  //
+  // When any of the eight states changes, the whole set is handed to native (@itemTouch): both
+  // directions empty means not installed (Java's attachToRecyclerView(null))
+  function touchConfig(view) {
+    return {
+      drag: view.dragDirections,
+      swipe: view.swipeDirections,
+      dragTypes: view.dragViewTypes,
+      swipeTypes: view.swipeViewTypes,
+      longPress: view.isLongPressDragEnabled,
+      itemViewSwipe: view.isItemViewSwipeEnabled,
+      swipeThreshold: view.swipeThreshold,
+      moveThreshold: view.moveThreshold,
+    };
+  }
+  const applyTouch = (standIn, value, page, view) => nativeCall(standIn, '@itemTouch', [touchConfig(view)]);
+
+  // An array of directions (a bitmask): if one name is unrecognized, log a warning and the whole
+  // write has no effect
+  function toDirections(v, what) {
+    const out = [];
+    for (const name of iterableOf(v, what)) {
+      const checked = enumProperty('itemTouchDirection', name, what);
+      if (checked === IGNORE) return IGNORE;
+      out.push(checked);
+    }
+    return Object.freeze(out);
+  }
+  function toFraction(v, what) {
+    const n = toNumber(v, what);
+    if (n < 0 || n > 1) throw new RangeError(what + ': expected a number between 0 and 1, got ' + n);
+    return n;
+  }
+  const touchStates = [
+    // Which directions it can be dragged and swiped: 'up' / 'down' / 'left' / 'right' / 'start'
+    // / 'end'
+    ['dragDirections', noViewTypes, toDirections],
+    ['swipeDirections', noViewTypes, toDirections],
+    // Which kinds of cells can be dragged and swiped; null means all kinds
+    ['dragViewTypes', null, (v, what) => (v === null || v === undefined ? null : toViewTypes(v, what))],
+    ['swipeViewTypes', null, (v, what) => (v === null || v === undefined ? null : toViewTypes(v, what))],
+    // Long press starts a drag, and a finger swiping on a cell starts a swipe; with these off, only
+    // startDrag / startSwipe work
+    ['isLongPressDragEnabled', true, (v) => Boolean(v)],
+    ['isItemViewSwipeEnabled', true, (v) => Boolean(v)],
+    // How far it must be swiped out to count as swiped away, and how far past the neighboring item
+    // it must be dragged to change position, 0 to 1
+    ['swipeThreshold', 0.5, toFraction],
+    ['moveThreshold', 0.5, toFraction],
+  ];
+  for (const [name, initial, convert] of touchStates) {
+    defineViewState(RecyclerView, name, { order: 950, initial, convert, apply: applyTouch });
+  }
 
   // Where it stops after release or a fling: 'none' (wherever it scrolled to), 'center' (the item
   // nearest the center line lines up with it, Java's LinearSnapHelper), 'page' (one item at a time,

@@ -18,6 +18,7 @@
 package nacre.runtime
 
 import android.content.Context
+import android.graphics.Canvas
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -25,6 +26,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSnapHelper
 import androidx.recyclerview.widget.PagerSnapHelper
@@ -49,7 +51,22 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
     // PagerSnapHelper
     private val snaps = EnumTable("none" to SNAP_NONE, "center" to SNAP_CENTER, "page" to SNAP_PAGE)
 
-    override val enums: Map<String, EnumTable<*>> = mapOf("gapStrategy" to gapStrategies, "snap" to snaps)
+    // Drag and swipe directions (a bitmask, one name per bit). start / end follow the layout
+    // direction
+    private val touchDirections = EnumTable(
+        "up" to ItemTouchHelper.UP,
+        "down" to ItemTouchHelper.DOWN,
+        "left" to ItemTouchHelper.LEFT,
+        "right" to ItemTouchHelper.RIGHT,
+        "start" to ItemTouchHelper.START,
+        "end" to ItemTouchHelper.END,
+    )
+
+    override val enums: Map<String, EnumTable<*>> = mapOf(
+        "gapStrategy" to gapStrategies,
+        "snap" to snaps,
+        "itemTouchDirection" to touchDirections,
+    )
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -130,6 +147,12 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             "@itemAnimator" -> setItemAnimator(rv, args.getOrNull(0) as? Map<*, *>)
             "@lm" -> return layoutManagerValue(rv, args.getOrNull(0) as? String ?: "")
             "@rebind" -> adapterOf(rv).rebind(strings(args.getOrNull(0), "rebindItems"))
+            "@itemTouch" -> adapterOf(rv).configureTouch(args.getOrNull(0) as? Map<*, *>
+                ?: throw NacreTypeError("@itemTouch: expected the settings"))
+            "@startTouch" -> {
+                val view = objects.getOrNull(1) as? View ?: return "false"
+                return adapterOf(rv).startTouch(args.getOrNull(0) == "drag", view).toString()
+            }
             "@positionOf" -> {
                 val view = objects.getOrNull(0) as? View ?: return "null"
                 val holder = adapterOf(rv).holders[view]?.get() ?: return "null"
@@ -216,6 +239,141 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
     // onBindViewHolder to change the cells' LayoutParams
     private object FullSpanRefresh
 
+    // ---- Drag to reorder, swipe to delete: the runtime's own ItemTouchHelper.Callback ----
+
+    private class TouchConfig(
+        val drag: Int,
+        val swipe: Int,
+        val dragTypes: Set<String>?,
+        val swipeTypes: Set<String>?,
+        val longPress: Boolean,
+        val itemViewSwipe: Boolean,
+        val swipeThreshold: Float,
+        val moveThreshold: Float,
+    )
+
+    private fun directionMask(v: Any?): Int =
+        (v as? List<*>)?.fold(0) { mask, name -> mask or touchDirections.forArgument("direction", name) } ?: 0
+
+    // Java's ItemTouchHelper.Callback has to be subclassed and overridden; a fixed one is written
+    // here: whether dragging or swiping is allowed is answered from the settings JS passes; start,
+    // every frame, end, position change and swipe-away all dispatch the internal event @itemtouch
+    // synchronously to ask JS. For the per-frame one, if JS called preventDefault the default
+    // translation is not applied
+    private inner class TouchCallback(private val rv: RecyclerView, private val adapter: ItemsAdapter) :
+        ItemTouchHelper.Callback() {
+        lateinit var config: TouchConfig
+
+        // Cells being dragged or swiped -> "drag" / "swipe": the end event is sent only once (Java
+        // calls clearView again on a swiped-away cell when it leaves the screen)
+        private val active = HashMap<RecyclerView.ViewHolder, String>()
+
+        // Cells already swiped away (itemdismiss sent): until they leave the screen Java still
+        // draws them every frame at the swiped-out position; after dragging ends and clearView was
+        // called Java also draws one more frame. *move is not dispatched for these frames; the
+        // item's last answer is reused (if it was canceled last time, the default translation stays
+        // off)
+        private val dismissed = HashSet<RecyclerView.ViewHolder>()
+        private val lastPrevented = WeakHashMap<RecyclerView.ViewHolder, Boolean>()
+
+        // Cells whose swipe-away was canceled and that are springing back: the end event is sent
+        // only when the animation finishes
+        private val restoring = HashSet<RecyclerView.ViewHolder>()
+
+        override fun getMovementFlags(recyclerView: RecyclerView, holder: RecyclerView.ViewHolder): Int {
+            val h = holder as? Holder ?: return 0
+            if (h.empty) return 0
+            val type = adapter.typeName(holder.itemViewType)
+            val drag = if (config.dragTypes?.contains(type) != false) config.drag else 0
+            val swipe = if (config.swipeTypes?.contains(type) != false) config.swipe else 0
+            return makeMovementFlags(drag, swipe)
+        }
+
+        override fun isLongPressDragEnabled(): Boolean = config.longPress
+        override fun isItemViewSwipeEnabled(): Boolean = config.itemViewSwipe
+        override fun getSwipeThreshold(holder: RecyclerView.ViewHolder): Float = config.swipeThreshold
+        override fun getMoveThreshold(holder: RecyclerView.ViewHolder): Float = config.moveThreshold
+
+        override fun onSelectedChanged(holder: RecyclerView.ViewHolder?, actionState: Int) {
+            super.onSelectedChanged(holder, actionState)
+            if (holder == null || actionState == ItemTouchHelper.ACTION_STATE_IDLE) return
+            val action = if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) "drag" else "swipe"
+            active[holder] = action
+            dismissed.remove(holder)
+            lastPrevented.remove(holder)
+            val key = adapter.keyAt(holder.bindingAdapterPosition)
+            emit(holder, "\"phase\":\"start\",\"action\":\"$action\",\"key\":${key?.let(::quote) ?: "null"}", false)
+        }
+
+        override fun clearView(recyclerView: RecyclerView, holder: RecyclerView.ViewHolder) {
+            super.clearView(recyclerView, holder)
+            dismissed.remove(holder)
+            if (holder in restoring) return
+            end(holder)
+        }
+
+        private fun end(holder: RecyclerView.ViewHolder) {
+            val action = active.remove(holder) ?: return
+            emit(holder, "\"phase\":\"end\",\"action\":\"$action\"", false)
+        }
+
+        override fun onChildDraw(c: Canvas, recyclerView: RecyclerView, holder: RecyclerView.ViewHolder, dX: Float, dY: Float,
+                                 actionState: Int, isCurrentlyActive: Boolean) {
+            val action = if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) "drag" else "swipe"
+            val prevented = if (holder in active && holder !in dismissed) {
+                val d = recyclerView.resources.displayMetrics.density.toString().toDouble()
+                emit(holder, "\"phase\":\"move\",\"action\":\"$action\",\"dx\":${dX / d},\"dy\":${dY / d}," +
+                    "\"isActive\":$isCurrentlyActive", true).also { lastPrevented[holder] = it }
+            } else {
+                lastPrevented[holder] ?: false
+            }
+            if (!prevented) super.onChildDraw(c, recyclerView, holder, dX, dY, actionState, isCurrentlyActive)
+        }
+
+        // Dragged past the neighboring item: JS changes items (or does not), and native compares
+        // items to work out the move. It only counts as a position change once it has moved over
+        override fun onMove(recyclerView: RecyclerView, source: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
+            val from = source.bindingAdapterPosition
+            val to = target.bindingAdapterPosition
+            if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+            val key = adapter.keyAt(from) ?: return false
+            emit(source, "\"phase\":\"reorder\",\"from\":$from,\"to\":$to,\"key\":${quote(key)}", false)
+            return adapter.keyAt(to) == key
+        }
+
+        // Swiped away: JS deletes it (or does not). If items still contain it, it springs back
+        override fun onSwiped(holder: RecyclerView.ViewHolder, direction: Int) {
+            val key = adapter.keyAt(holder.bindingAdapterPosition) ?: return
+            val name = touchDirections.name(direction) ?: "start"
+            dismissed.add(holder)
+            emit(holder, "\"phase\":\"dismiss\",\"key\":${quote(key)},\"direction\":${quote(name)}", false)
+            if (adapter.indexOf(key) < 0) return
+            // Spring back. Until the cell leaves the screen Java sets it back to the swiped-out
+            // position every frame, so first let it clean up this item (the public
+            // onChildViewDetachedFromWindow: stops this item's animation and calls clearView to
+            // reset translation and elevation), then translate it back from the swiped-out position
+            val view = holder.itemView
+            val x = view.translationX
+            val y = view.translationY
+            restoring.add(holder)
+            adapter.touchHelper?.onChildViewDetachedFromWindow(view)
+            view.translationX = x
+            view.translationY = y
+            view.animate().translationX(0f).translationY(0f)
+                .setDuration(rv.itemAnimator?.removeDuration ?: DEFAULT_SETTLE)
+                .withEndAction {
+                    restoring.remove(holder)
+                    end(holder)
+                }
+                .start()
+        }
+
+        private fun emit(holder: RecyclerView.ViewHolder, fields: String, cancelable: Boolean): Boolean {
+            val h = holder as? Holder ?: return false
+            return host.emitter.jsonNow(rv, TOUCH, "{\"detail\":{\"holder\":${h.id},$fields}}", "CustomEvent", cancelable)
+        }
+    }
+
     private fun adapterOf(rv: RecyclerView): ItemsAdapter =
         rv.adapter as? ItemsAdapter ?: throw NacreTypeError("RecyclerView: the runtime's adapter is missing")
 
@@ -247,6 +405,51 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         // The viewType name of an item (asked during layout: how many spans in a grid, whether it
         // spans the staggered grid)
         fun typeNameAt(position: Int): String = types.getOrNull(position)?.let { typeNames[it] } ?: "default"
+
+        fun typeName(viewType: Int): String = typeNames.getOrElse(viewType) { "default" }
+        fun keyAt(position: Int): String? = keys.getOrNull(position)
+        fun indexOf(key: String): Int = keys.indexOf(key)
+
+        // ---- Drag to reorder, swipe to delete ----
+
+        private var touch: TouchCallback? = null
+        var touchHelper: ItemTouchHelper? = null
+            private set
+
+        // If both directions are empty, remove it (Java's attachToRecyclerView(null)); otherwise
+        // install it, or replace it with the new settings
+        fun configureTouch(spec: Map<*, *>) {
+            val config = TouchConfig(
+                drag = directionMask(spec["drag"]),
+                swipe = directionMask(spec["swipe"]),
+                dragTypes = (spec["dragTypes"] as? List<*>)?.map { it.toString() }?.toSet(),
+                swipeTypes = (spec["swipeTypes"] as? List<*>)?.map { it.toString() }?.toSet(),
+                longPress = spec["longPress"] == true,
+                itemViewSwipe = spec["itemViewSwipe"] == true,
+                swipeThreshold = (spec["swipeThreshold"] as? Double)?.toFloat() ?: 0.5f,
+                moveThreshold = (spec["moveThreshold"] as? Double)?.toFloat() ?: 0.5f,
+            )
+            if (config.drag == 0 && config.swipe == 0) {
+                touchHelper?.attachToRecyclerView(null)
+                touchHelper = null
+                touch = null
+                return
+            }
+            val callback = touch ?: TouchCallback(rv, this).also { cb ->
+                touch = cb
+                touchHelper = ItemTouchHelper(cb).also { it.attachToRecyclerView(rv) }
+            }
+            callback.config = config
+        }
+
+        // Only cells on screen can start: Java requires it to be a subview of the list
+        fun startTouch(drag: Boolean, view: View): Boolean {
+            val helper = touchHelper ?: return false
+            if (view.parent !== rv) return false
+            val holder = rv.getChildViewHolder(view)
+            if (drag) helper.startDrag(holder) else helper.startSwipe(holder)
+            return true
+        }
 
         fun submit(newKeys: List<String>, newTypes: List<String>) {
             if (rv.isComputingLayout) {
@@ -579,6 +782,10 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         const val CREATE = "@createview"
         const val BIND = "@bindview"
         const val RELEASE = "@cellrelease"
+        const val TOUCH = "@itemtouch"
+        // Duration of the spring-back animation: when the list has no add/remove animation, Java's
+        // default for swiping is used (DEFAULT_SWIPE_ANIMATION_DURATION)
+        const val DEFAULT_SETTLE = 250L
         const val SNAP_NONE = 0
         const val SNAP_CENTER = 1
         const val SNAP_PAGE = 2
