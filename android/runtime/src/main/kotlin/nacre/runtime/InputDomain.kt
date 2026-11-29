@@ -17,6 +17,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 import org.json.JSONObject
@@ -180,7 +181,16 @@ internal class InputDomain(host: DomainHost) : Domain(host) {
                 edit.hint = value as String?
             }
             "hintTextColor" -> edit.setHintTextColor(color(value, name))
-            "imeAction" -> edit.imeOptions = imeActions.forProperty(name, value)
+            "imeAction" -> {
+                edit.imeOptions = imeActions.forProperty(name, value)
+                // The keyboard reads the text field's settings only once, when it connects. If the
+                // action key changes while connected (the field has focus and the keyboard is up),
+                // the keyboard must re-read them, otherwise the key on the keyboard stays the old
+                // one and pressing it reports the old action (tested by hand). setInputType does
+                // this itself, setImeOptions does not (AOSP's TextView)
+                val imm = edit.context.getSystemService(InputMethodManager::class.java)
+                if (imm != null && imm.isActive(edit)) imm.restartInput(edit)
+            }
             "maxLength" -> edit.maxLength = if (value == null) null else int(value, name).also {
                 if (it < 0) throw NacreTypeError("maxLength: expected 0 or more")
             }
@@ -246,12 +256,18 @@ internal class InputDomain(host: DomainHost) : Domain(host) {
         if (focusWatch[v]?.contains(type) == true) host.emitter.plain(v, type)
     }
 
-    // The action key (or the hardware Enter key) was pressed. If a listener called
-    // preventDefault() when the hardware Enter key went down, Java asks again when it goes up: that
-    // is not dispatched again, and the answer from the key down is reused (the key up only comes
-    // when true was returned)
+    // The action key (or hardware Enter) was pressed. If a listener called preventDefault() on the
+    // hardware Enter key down, Java asks again on key up: it is not dispatched again and the
+    // key-down answer is used (only returning true leads to the key-up call). When the action key
+    // is search / go / send or similar and the listener did not stop it, TextView sends an extra
+    // Enter pair (with FLAG_EDITOR_ACTION), and that key down asks the listener again with the text
+    // field's own action (AOSP's TextView.onEditorAction, doKeyDown). That is the same key press,
+    // so it is not dispatched again and follows the first answer (not stopped): TextView goes on
+    // with the default action, moving focus to the next field when single-line (tested by hand:
+    // otherwise one press fires twice)
     private val editorActions = TextView.OnEditorActionListener { v, actionId, event ->
         if (event != null && event.action == KeyEvent.ACTION_UP) return@OnEditorActionListener true
+        if (event != null && event.flags and KeyEvent.FLAG_EDITOR_ACTION != 0) return@OnEditorActionListener false
         val json = JSONObject().put("action", imeActions.name(actionId) ?: "unspecified").toString()
         host.emitter.jsonNow(v, "imeaction", json, "ImeActionEvent", true)
     }
