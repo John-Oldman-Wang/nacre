@@ -177,7 +177,11 @@
   //            is still waiting for layout (content was just replaced). While waiting, both reads
   //            and read-backs give the JS value
   const ownStates = new Map();    // prototype -> what this prototype registered itself
-  const statesCache = new Map();  // prototype -> including inherited ones, sorted
+  const statesCache = new Map();  // prototype -> with inherited ones, sorted (subclass refinements applied)
+  // Subclass refinements of inherited states (refineViewState): prototype -> Map(name -> the
+  // refined fields)
+  const refinements = new Map();
+  const byNameCache = new Map();  // prototype -> Map(name -> the effective entry)
   let serial = 0;
 
   function statesOf(proto) {
@@ -186,15 +190,74 @@
     list = [];
     for (let p = proto; p !== null; p = Object.getPrototypeOf(p)) {
       const own = ownStates.get(p);
-      if (own !== undefined) list.push(...own);
+      if (own !== undefined) list.push(...own.map((entry) => refined(proto, entry)));
     }
     list.sort((x, y) => x.order - y.order || x.serial - y.serial);
     statesCache.set(proto, list);
     return list;
   }
 
+  // The entry in effect on this prototype: walk up from it to the class that registered the state;
+  // the nearest refinement wins
+  function refined(proto, entry) {
+    if (refinements.size === 0) return entry;
+    for (let p = proto; p !== null && p !== entry.proto; p = Object.getPrototypeOf(p)) {
+      const spec = refinements.has(p) ? refinements.get(p).get(entry.name) : undefined;
+      if (spec !== undefined) return Object.assign({}, entry, spec);
+    }
+    return entry;
+  }
+
+  // The entry used for reads and writes: the registered one unless a subclass refined it
+  function effective(view, entry) {
+    if (refinements.size === 0) return entry;
+    const proto = Object.getPrototypeOf(view);
+    let byName = byNameCache.get(proto);
+    if (byName === undefined) {
+      byName = new Map(statesOf(proto).map((e) => [e.name, e]));
+      byNameCache.set(proto, byName);
+    }
+    return byName.get(entry.name) || entry;
+  }
+
+  // refineViewState(Cls, name, { initial, read, apply, convert }): a subclass refines an inherited
+  // state. Only the given fields are replaced; the rest follow the parent class's registration. Use
+  // it when a subclass's default differs from the parent's (text fields are clickable by default),
+  // or when the system also changes this state on the subclass (the user edits a text field's text,
+  // so it must read native). Applies only to this subclass and its subclasses
+  function refineViewState(Cls, name, spec) {
+    const proto = Cls.prototype;
+    let found = false;
+    for (let p = Object.getPrototypeOf(proto); p !== null && !found; p = Object.getPrototypeOf(p)) {
+      const own = ownStates.get(p);
+      found = own !== undefined && own.some((e) => e.name === name);
+    }
+    if (!found) throw new TypeError('refineViewState: ' + Cls.name + ' inherits no view state "' + String(name) + '"');
+    if (!refinements.has(proto)) refinements.set(proto, new Map());
+    refinements.get(proto).set(name, spec);
+    statesCache.clear();
+    byNameCache.clear();
+  }
+
+  // Set several states on native again on the spot: used when native changing one state also
+  // changes others (switching a text field between single-line and multi-line makes Java change
+  // maxLines / minLines). Called inside another state's apply, with the activity that apply
+  // received (also works during attach). includeInitial: also set the ones never written, using
+  // their defaults
+  function reapplyStates(view, page, names, includeInitial) {
+    const st = view[kView];
+    if (st.standIn === null) return;
+    for (const entry of statesOf(Object.getPrototypeOf(view))) {
+      if (!names.includes(entry.name)) continue;
+      const written = st.values.has(entry.name);
+      if (!written && !includeInitial) continue;
+      entry.apply(st.standIn, written ? st.values.get(entry.name) : entry.initial, page, view);
+    }
+  }
+
   function defineViewState(Cls, name, spec) {
     const entry = {
+      proto: Cls.prototype,
       name,
       order: spec.order,
       initial: spec.initial,
@@ -212,16 +275,19 @@
     if (!ownStates.has(proto)) ownStates.set(proto, []);
     ownStates.get(proto).push(entry);
     statesCache.clear();
+    byNameCache.clear();
     Object.defineProperty(proto, name, {
       get() {
         const st = stateOf(this, name);
-        if (entry.afterLayout && st.layoutPending) return st.values.has(name) ? st.values.get(name) : entry.initial;
-        if (entry.read !== undefined && st.activity !== null) return entry.read(st.standIn, pageOf(st.activity), this);
-        return st.values.has(name) ? st.values.get(name) : entry.initial;
+        const e = effective(this, entry);
+        if (e.afterLayout && st.layoutPending) return st.values.has(name) ? st.values.get(name) : e.initial;
+        if (e.read !== undefined && st.activity !== null) return e.read(st.standIn, pageOf(st.activity), this);
+        return st.values.has(name) ? st.values.get(name) : e.initial;
       },
       set(v) {
         const st = stateOf(this, name);
-        const value = entry.convert(v, name);
+        const e = effective(this, entry);
+        const value = e.convert(v, name);
         if (value === IGNORE) return;
         // Store first, then set: states combined into one call (padding) need to read the new value
         // from the view. Restore if native rejects it
@@ -229,9 +295,9 @@
         const old = st.values.get(name);
         st.values.set(name, value);
         if (st.activity === null) return;
-        if (entry.afterLayout && !laidOut(this, st, false)) return;
+        if (e.afterLayout && !laidOut(this, st, false)) return;
         try {
-          entry.apply(st.standIn, value, pageOf(st.activity), this);
+          e.apply(st.standIn, value, pageOf(st.activity), this);
         } catch (err) {
           if (had) st.values.set(name, old);
           else st.values.delete(name);
@@ -876,6 +942,8 @@
     pageOf,
     px,
     pxFloat,
+    reapplyStates,
+    refineViewState,
     releaseActivity,
     requireAttached,
   });

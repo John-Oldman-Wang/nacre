@@ -510,6 +510,23 @@ Java_nacre_runtime_NacreRuntime_nativeEmitObjectEventJson(JNIEnv* env, jclass, j
   AfterTask(runtime);
 }
 
+// Dispatched synchronously with data; returns whether a listener called preventDefault(). Kotlin
+// calls it directly when the system asks on the spot and needs an answer immediately (a text
+// field's beforeinput, the action key). When cancelable is false the event is not cancelable and
+// the return value is always false
+extern "C" JNIEXPORT jboolean JNICALL
+Java_nacre_runtime_NacreRuntime_nativeEmitObjectEventJsonNow(JNIEnv* env, jclass, jlong handle,
+                                                             jlong id, jstring class_name,
+                                                             jstring type, jbyteArray json,
+                                                             jstring event_class, jboolean cancelable) {
+  Runtime* runtime = FromHandle(handle);
+  bool prevented = runtime->engine->EmitObjectEventWithJSON(
+      {PtrOf(id), FromAsciiString(env, class_name)}, FromAsciiString(env, type), FromBytes(env, json),
+      cancelable == JNI_TRUE, FromAsciiString(env, event_class));
+  AfterTask(runtime);
+  return prevented ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_nacre_runtime_NacreRuntime_nativeEmitObjectEventWith(JNIEnv* env, jclass, jlong handle,
                                                           jlong id, jstring class_name,

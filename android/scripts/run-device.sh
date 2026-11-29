@@ -271,7 +271,9 @@ press_requests() {
 }
 # JS logs "[acceptance] <command> <arguments>" to request something the App cannot do by itself;
 # each is done once, in the order printed:
-#   key back                presses the back key
+#   key <key name>          presses a key (input keyevent KEYCODE_<key name>): back, enter, del...
+#   type <text>             types into the focused text field (input text); only letters, digits and
+#                           symbols common in URLs are accepted
 #   backswipe commit|cancel  swipes in from the left edge: release after swiping across, or swipe
 #                            back to the edge and then release
 #   relaunch                brings the App back to the foreground with am start
@@ -348,7 +350,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -368,6 +370,9 @@ action_requests() {
     # the event, and that assertion will fail
     case "$cmd" in
       key) "$ADB" shell input keyevent "KEYCODE_$(printf '%s' "$arg" | tr '[:lower:]' '[:upper:]')" ;;
+      # Types into the focused text field: one key event per character, going through the text
+      # field's key handling (not through the input method)
+      type) "$ADB" shell input text "$arg" ;;
       backswipe) back_swipe "$arg" ;;
       relaunch) "$ADB" shell am start -n "$PACKAGE/$ACTIVITY" >/dev/null ;;
       open) "$ADB" shell "am start -n $PACKAGE/$ACTIVITY -a android.intent.action.VIEW -d '$arg'" >/dev/null ;;

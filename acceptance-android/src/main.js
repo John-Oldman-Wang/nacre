@@ -50,6 +50,7 @@ import { stepLayout } from './steps/layout.js';
 import { stepAppearance } from './steps/appearance.js';
 import { stepText } from './steps/text.js';
 import { stepTouch } from './steps/touch.js';
+import { stepInput } from './steps/input.js';
 import { stepScroll } from './steps/scroll.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
@@ -158,6 +159,9 @@ const sliceDone = (async () => {
   await runAsync('stepAppearance', () => stepAppearance(ctx));
   await runAsync('stepText', () => stepText(ctx));
   await runAsync('stepTouch', () => stepTouch(ctx));
+  // The text field brings up the keyboard: this step dismisses it and clears the activity's content
+  // itself
+  await runAsync('stepInput', () => stepInput(ctx));
   await runAsync('stepImage', () => stepImage(ctx));
   // The scrolling and animation steps both change phone settings (display density, animation
   // duration scale), restored when the script exits

@@ -368,15 +368,18 @@
     }
     const convert = eventFieldConverters.get(eventClass);
     if (convert !== undefined) init = convert(init, wrapper);
-    init.cancelable = false;
-    wrapper.dispatchEvent(new EventClass(type, init));
+    // Native says whether it is cancelable: for those native waits on for an answer on the spot
+    // (text field beforeinput, the action key) it is true, and the return value is the answer
+    init.cancelable = cancelable === true;
+    const event = new EventClass(type, init);
+    wrapper.dispatchEvent(event);
     // The WebSocket closed: the system no longer holds it, so let go here too. Done after the
     // dispatch, since listeners still use it. A failed connection also ends up here: native always
     // adds a close after error
     if (type === 'close' && ctx.WebSocketClass !== undefined && wrapper instanceof ctx.WebSocketClass) {
       disown(ctx.application, 'webSockets', wrapper);
     }
-    return false;
+    return event.defaultPrevented;
   });
 
   Object.assign(ctx, {

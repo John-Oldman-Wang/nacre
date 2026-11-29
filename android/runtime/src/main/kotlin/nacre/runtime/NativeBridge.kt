@@ -47,6 +47,11 @@ internal class NativeBridge(
         // doing something right now that JS has to follow along with, for example the activity's
         // density changed and view lengths must be reset before the next layout
         fun plainNow(target: Any, type: String)
+        // Dispatched synchronously with one JSON value; returns whether a listener called
+        // preventDefault(). Used when the system asks "should I" on the spot and needs an answer
+        // immediately (a text field's beforeinput, the action key). Always returns false when
+        // cancelable is false
+        fun jsonNow(target: Any, type: String, json: String, eventClass: String, cancelable: Boolean): Boolean
     }
 
     // ---- Identity table ----

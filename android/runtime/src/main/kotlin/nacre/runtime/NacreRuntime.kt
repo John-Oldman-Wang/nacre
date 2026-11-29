@@ -65,6 +65,11 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
                 nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
             }
         }
+        override fun jsonNow(target: Any, type: String, json: String, eventClass: String, cancelable: Boolean): Boolean {
+            if (handle == 0L || bridge.isGone(target)) return false
+            return nativeEmitObjectEventJsonNow(handle, bridge.intern(target), bridge.className(target), type,
+                                                json.toByteArray(Charsets.UTF_8), eventClass, cancelable)
+        }
     })
 
     // The engine's wakeups and posted tasks all go on this main-thread Handler, in the same queue
@@ -221,6 +226,9 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
         @JvmStatic private external fun nativeEmitObjectEvent(handle: Long, id: Long, className: String, type: String)
         @JvmStatic private external fun nativeEmitObjectEventJson(
             handle: Long, id: Long, className: String, type: String, json: ByteArray, eventClass: String)
+        @JvmStatic private external fun nativeEmitObjectEventJsonNow(
+            handle: Long, id: Long, className: String, type: String, json: ByteArray, eventClass: String,
+            cancelable: Boolean): Boolean
         @JvmStatic private external fun nativeEmitObjectEventWith(
             handle: Long, id: Long, className: String, type: String,
             payloadId: Long, payloadClass: String, eventClass: String)
