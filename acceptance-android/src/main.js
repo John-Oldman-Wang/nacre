@@ -53,6 +53,7 @@ import { stepTouch } from './steps/touch.js';
 import { stepInput } from './steps/input.js';
 import { stepInsetsAnimation } from './steps/insets-animation.js';
 import { stepScroll } from './steps/scroll.js';
+import { stepList } from './steps/list.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
@@ -170,6 +171,8 @@ const sliceDone = (async () => {
   // The scrolling and animation steps both change phone settings (display density, animation
   // duration scale), restored when the script exits
   await runAsync('stepScroll', () => stepScroll(ctx));
+  // The list also changes the display density once, restored when the script exits
+  await runAsync('stepList', () => stepList(ctx));
   await runAsync('stepAnimation', () => stepAnimation(ctx));
 })();
 

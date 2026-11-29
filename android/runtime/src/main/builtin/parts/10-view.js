@@ -689,6 +689,39 @@
     }
   }
 
+  // Containers whose native children are added and removed by the system itself (lists: cells
+  // are added, taken out and reused by the system as it scrolls). Children are still recorded in
+  // the JS tree (parent, the whole subtree attached and detached together, set again when the
+  // density changes), but the native side is not aligned with @setChildren (such containers do
+  // not carry kContainer on their prototype). When parent is attached, child is created and its
+  // placement set on the spot on the same activity, and the caller hands the native object to
+  // the system. When placement is set on native, 31-layout.js hands it to the parent if the
+  // parent carries kPlaceChild (the system's children cannot have their LayoutParams replaced,
+  // only edited in place)
+  const kPlaceChild = Symbol('placeChild');
+  function adoptManagedChild(parent, child) {
+    const st = parent[kView];
+    const cst = child[kView];
+    unlink(child, cst);
+    st.children.push(child);
+    st.snapshot = null;
+    cst.parent = parent;
+    const activity = st.activity;
+    if (activity === null) return;
+    const page = pageOf(activity);
+    build(child, activity, page);
+    place(child, page);
+    markAttached(child, activity);
+  }
+
+  // Set an attached view's placement on native again: used when a container whose children the
+  // system places itself has replaced its native object (a list moved to another activity), before
+  // handing already created children to the new native object
+  function placeView(view) {
+    const st = view[kView];
+    if (st.activity !== null) place(view, pageOf(st.activity));
+  }
+
   // Take the child view child out of parent
   function dropChild(parent, child) {
     const cst = child[kView];
@@ -932,14 +965,17 @@
   Object.assign(ctx, {
     Activity,
     adoptChild,
+    adoptManagedChild,
     attachedNative,
     defineViewState,
     dp,
     dropChild,
     isDestroyed,
     kContainer,
+    kPlaceChild,
     onActivityRelease,
     pageOf,
+    placeView,
     px,
     pxFloat,
     reapplyStates,

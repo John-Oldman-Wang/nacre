@@ -18,4 +18,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     ImageDomain(host),
     TouchDomain(host),
     InputDomain(host),
+    ListDomain(host),
 )

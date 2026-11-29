@@ -86,6 +86,9 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.2.2") {
         exclude(group = "androidx.appcompat")
     }
+    // Lists: RecyclerView, the three layout managers, DiffUtil, DefaultItemAnimator
+    // (ListDomain.kt). Its dependencies are core, customview and collection; no AppCompat
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
     // App layer: lifecycle, back, configuration changes, new intents and memory warnings all come
     // from ComponentActivity (AppDomain.kt). NacreActivity, the base class of the activities handed
     // to JS, extends it, and the host shell must extend NacreActivity, so it is exposed with api.

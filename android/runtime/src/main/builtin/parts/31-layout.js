@@ -26,6 +26,7 @@
     describeValue,
     dp,
     enumNames,
+    kPlaceChild,
     kSubscribe,
     kView,
     nativeCall,
@@ -419,6 +420,13 @@
       gravity: record.gravity,
     };
     if (inConstraint) spec.constraints = constraintsOut(page, record.constraints, view, parent);
+    // Containers whose children the system places itself (lists): native children cannot have
+    // their LayoutParams replaced (the system keeps things in them), so hand it over to be edited
+    // in place
+    if (typeof parent[kPlaceChild] === 'function') {
+      parent[kPlaceChild](standIn, spec, view);
+      return;
+    }
     nativeCall(standIn, '@layout', [spec]);
   }
 
