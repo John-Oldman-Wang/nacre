@@ -120,16 +120,6 @@
     return a === 255 ? rgb : rgb + hex(a);
   }
 
-  // Property position, old style: an invalid write logs a warning and returns null (the caller then
-  // does not cross the bridge, and the value is unchanged). Used by groups not yet rewritten
-  function colorProperty(what, value) {
-    const text = toText(value);
-    const argb = parseColor(text);
-    if (argb === null) {
-      console.warn('[Nacre] ' + what + ': ' + JSON.stringify(text) + ' is not a valid color, ignored');
-    }
-    return argb;
-  }
   // Method and constructor arguments: invalid input throws TypeError
   function colorArgument(what, value) {
     const text = toText(value);
@@ -859,7 +849,7 @@
   if (nativeClassCallValue('@appearance', 'hasRenderEffect', []) === true) {
     const kFactory = Symbol('RenderEffect');
 
-    // Cannot be changed once created, no readable members (same as Java)
+    // Cannot be changed once created, and has no readable members (same as Java)
     class RenderEffect {
       constructor(token, params) {
         if (token !== kFactory) {
@@ -904,7 +894,6 @@
   Object.assign(ctx, {
     Drawable,
     colorArgument,
-    colorProperty,
     colorState,
     colorText,
     defineModel,

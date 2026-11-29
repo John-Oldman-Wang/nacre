@@ -244,9 +244,13 @@
   }
 
   // Set written states on native. If filter is given, only the ones it picks (on configuration
-  // changes, only those related to lengths and font sizes). Each entry has its own try: if native
-  // rejects one (something JS did not catch), log a warning and skip it, so attaching does not fail
-  // halfway
+  // changes, only those related to lengths and font sizes). Each entry has its own try, which only
+  // guards against our own bugs: at write time JS already checked everything per "validate on the
+  // spot" (type, name, range, combination), so native should not reject a stored value. If it does,
+  // JS missed checking that kind of value: log a warning and skip the entry, so attaching does not
+  // stop halfway; JS then reads back what was written while the screen shows native's previous
+  // look. A write rejected by native while attached throws and leaves the value unchanged (the set
+  // in define)
   function applyStates(view, st, page, filter) {
     let waiting = false;
     for (const entry of statesOf(Object.getPrototypeOf(view))) {
