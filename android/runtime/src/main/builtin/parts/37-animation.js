@@ -260,7 +260,15 @@
   // until end. Otherwise an animator JS keeps no variable for could have its wrapper collected
   // mid-run, taking its listeners with it
   const running = new Set();
-  const releaseRunning = (e) => { running.delete(e.target); };
+  const releaseRunning = (e) => {
+    if (playingAgain(e.target)) return;
+    running.delete(e.target);
+  };
+  // end is dispatched on the next turn: by the time it reaches JS, native may already have started
+  // the next run (a.end(); a.start()). That end belongs to the previous run and is still dispatched
+  // to listeners, while the runtime's own cleanup (releasing the wrapper, syncing the target's
+  // value, removing the registration for cancel-on-leaving-activity) is left to the next run's end
+  const playingAgain = (animator) => nativeGet(animator, 'isStarted') === true;
   function hold(animator) {
     running.add(animator);
     animator.addEventListener('end', releaseRunning);
@@ -552,7 +560,7 @@
   function syncTarget(e) {
     const animator = e.target;
     const c = configured.get(animator);
-    if (c === undefined) return;
+    if (c === undefined || playingAgain(animator)) return;
     c.untrack();
     const view = c.view;
     if (attachedNative(view) === null) return;  // already read back when it left the activity

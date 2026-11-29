@@ -553,6 +553,25 @@ export async function stepAnimation(ctx) {
   assert('放回去读到的还是那个值', box.translationX, leftAt);
   box.translationX = 0;
 
+  // The previous run's end reaches JS on the next turn: when start() follows end() immediately, the
+  // end that arrives is the first run's and must not wrap up the second run (the second run is
+  // still canceled when the target leaves the activity)
+  const again = new ObjectAnimator({ target: box, propertyName: 'translationX', values: [0, 100], duration: 2000, interpolator: linear });
+  const againLog = record(again, ['start', 'cancel', 'end']);
+  again.end();
+  again.start();
+  await sleep(300);
+  assert('end() 之后马上 start()：两次的事件都到了，第二次还在播',
+         againLog.join(',') + (again.isRunning ? '，在播' : '，没在播'), 'start,end,start，在播');
+  screen.removeView(box);
+  await sleep(100);
+  assert('第二次播放中目标离开页面：动画被取消（cancel、end）', againLog.join(','), 'start,end,start,cancel,end');
+  assert('取消之后不在播了', again.isRunning, false);
+  again.cancel();
+  screen.addView(box);
+  await sleep(100);
+  box.translationX = 0;
+
   // ===== view.animate() =====
   console.log('  --- 动画：view.animate() ---');
   assert('没有 ViewPropertyAnimator 这个类了', 'ViewPropertyAnimator' in globalThis, false);
