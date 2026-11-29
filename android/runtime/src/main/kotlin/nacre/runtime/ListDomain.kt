@@ -26,7 +26,10 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSnapHelper
+import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.SnapHelper
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
@@ -42,7 +45,11 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         "moveItemsBetweenSpans" to StaggeredGridLayoutManager.GAP_HANDLING_MOVE_ITEMS_BETWEEN_SPANS,
     )
 
-    override val enums: Map<String, EnumTable<*>> = mapOf("gapStrategy" to gapStrategies)
+    // Where it stops after release or fling. Named by effect: center is LinearSnapHelper, page is
+    // PagerSnapHelper
+    private val snaps = EnumTable("none" to SNAP_NONE, "center" to SNAP_CENTER, "page" to SNAP_PAGE)
+
+    override val enums: Map<String, EnumTable<*>> = mapOf("gapStrategy" to gapStrategies, "snap" to snaps)
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -80,6 +87,13 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             "horizontalScrollOffset" -> rv.computeHorizontalScrollOffset().toString()
             "horizontalScrollRange" -> rv.computeHorizontalScrollRange().toString()
             "horizontalScrollExtent" -> rv.computeHorizontalScrollExtent().toString()
+            "snapPosition" -> {
+                val helper = rv.onFlingListener as? SnapHelper ?: return "null"
+                val lm = rv.layoutManager ?: return "null"
+                val view = helper.findSnapView(lm) ?: return "null"
+                val position = lm.getPosition(view)
+                if (position == RecyclerView.NO_POSITION) "null" else position.toString()
+            }
             else -> null
         }
     }
@@ -98,6 +112,7 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             }
             "hasFixedSize" -> rv.setHasFixedSize(value as? Boolean ?: throw NacreTypeError("hasFixedSize must be a boolean"))
             "itemViewCacheSize" -> rv.setItemViewCacheSize(int(value, name))
+            "snap" -> setSnap(rv, snaps.forProperty(name, value))
             else -> return false
         }
         return true
@@ -197,6 +212,10 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
     // cell, without swapping the cell or cross-fading
     private object Rebind
 
+    // A staggered grid's fullSpanViewTypes changed: have the system run every item through
+    // onBindViewHolder to change the cells' LayoutParams
+    private object FullSpanRefresh
+
     private fun adapterOf(rv: RecyclerView): ItemsAdapter =
         rv.adapter as? ItemsAdapter ?: throw NacreTypeError("RecyclerView: the runtime's adapter is missing")
 
@@ -224,6 +243,10 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         override fun getItemViewType(position: Int): Int = types[position]
 
         private fun typeId(name: String): Int = typeIds.getOrPut(name) { typeNames.add(name); typeNames.size - 1 }
+
+        // The viewType name of an item (asked during layout: how many spans in a grid, whether it
+        // spans the staggered grid)
+        fun typeNameAt(position: Int): String = types.getOrNull(position)?.let { typeNames[it] } ?: "default"
 
         fun submit(newKeys: List<String>, newTypes: List<String>) {
             if (rv.isComputingLayout) {
@@ -291,8 +314,15 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             return holder
         }
 
-        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) =
+            onBindViewHolder(holder, position, mutableListOf())
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
             val h = holder as Holder
+            fitFullSpan(rv, h, typeNameAt(position))
+            // Only the staggered grid's fullSpanViewTypes changed: fixing the LayoutParams above is
+            // enough; JS does not need to refill
+            if (payloads.isNotEmpty() && payloads.all { it === FullSpanRefresh }) return
             if (h.empty) return
             host.emitter.jsonNow(rv, BIND, "{\"detail\":{\"holder\":${h.id},\"position\":$position," +
                 "\"key\":${quote(keys[position])},\"viewType\":${quote(typeNames[types[position]])}}}", "CustomEvent", false)
@@ -383,7 +413,17 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
                 lm.initialPrefetchItemCount = int(spec["initialPrefetchItemCount"], "initialPrefetchItemCount")
                 lm.recycleChildrenOnDetach = spec["recycleChildrenOnDetach"] == true
                 lm.isSmoothScrollbarEnabled = spec["smoothScrollbarEnabled"] == true
-                if (lm is GridLayoutManager) lm.spanCount = int(spec["spanCount"], "spanCount")
+                if (lm is GridLayoutManager) {
+                    lm.spanCount = int(spec["spanCount"], "spanCount")
+                    val sizes = (spec["spanSizes"] as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to int(v, "spanSizes") }
+                        ?: emptyMap()
+                    val lookup = lm.spanSizeLookup as? TypeSpanSizes ?: TypeSpanSizes(rv, lm).also { lm.spanSizeLookup = it }
+                    if (lookup.sizes != sizes) {
+                        lookup.sizes = sizes
+                        lookup.invalidateSpanIndexCache()
+                        lm.requestLayout()
+                    }
+                }
                 install(rv, lm, token)
             }
             "staggered" -> {
@@ -394,9 +434,74 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
                 lm.orientation = orientation
                 lm.reverseLayout = reverse
                 lm.gapStrategy = gapStrategies.forArgument("gapStrategy", spec["gapStrategy"])
+                val full = strings(spec["fullSpanViewTypes"] ?: emptyList<String>(), "fullSpanViewTypes").toSet()
+                val changed = fullSpans[lm] != full
+                fullSpans[lm] = full
                 install(rv, lm, token)
+                // Newly built layout managers need nothing: when the layout manager is replaced,
+                // the system runs every item through onBindViewHolder again
+                if (same && changed) refreshFullSpans(rv, lm)
             }
             else -> throw NacreTypeError("layoutManager: unknown kind $kind")
+        }
+    }
+
+    // How many spans each kind of cell takes in a grid (Java's SpanSizeLookup). Values larger than
+    // spanCount count as a full row (Java would throw)
+    private inner class TypeSpanSizes(private val rv: RecyclerView, private val lm: GridLayoutManager) :
+        GridLayoutManager.SpanSizeLookup() {
+        var sizes: Map<String, Int> = emptyMap()
+        override fun getSpanSize(position: Int): Int =
+            (sizes[adapterOf(rv).typeNameAt(position)] ?: 1).coerceIn(1, lm.spanCount)
+    }
+
+    // staggered grid -> the kinds that span all columns. The values do not reference the keys, so
+    // the keys can be released
+    private val fullSpans = WeakHashMap<StaggeredGridLayoutManager, Set<String>>()
+
+    // The staggered grid lays out by the cell's LayoutParams.isFullSpan, and needs to read it
+    // before the system hands it the cell. The step where the system replaces LayoutParams comes
+    // after onBindViewHolder, so in onBindViewHolder they are first replaced with the staggered
+    // grid kind and isFullSpan is set: the replaced LayoutParams do not have a ViewHolder yet, and
+    // the system records it next
+    private fun fitFullSpan(rv: RecyclerView, holder: Holder, viewType: String) {
+        val lm = rv.layoutManager as? StaggeredGridLayoutManager ?: return
+        val view = holder.itemView
+        val current = view.layoutParams
+        val full = viewType in (fullSpans[lm] ?: emptySet())
+        val params = current as? StaggeredGridLayoutManager.LayoutParams
+            ?: lm.generateLayoutParams(current ?: lm.generateDefaultLayoutParams()) as StaggeredGridLayoutManager.LayoutParams
+        if (params === current && params.isFullSpan == full) return
+        params.isFullSpan = full
+        if (params === current) view.requestLayout() else view.layoutParams = params
+    }
+
+    private fun refreshFullSpans(rv: RecyclerView, lm: StaggeredGridLayoutManager) {
+        if (rv.isComputingLayout) {
+            main.post { refreshFullSpans(rv, lm) }
+            return
+        }
+        val adapter = adapterOf(rv)
+        adapter.notifyItemRangeChanged(0, adapter.itemCount, FullSpanRefresh)
+        lm.invalidateSpanAssignments()
+    }
+
+    // ---- How it stops ----
+
+    // The SnapHelper currently installed is the list's onFlingListener (Java's attachToRecyclerView
+    // installs it there); it is not recorded separately
+    private fun setSnap(rv: RecyclerView, mode: Int) {
+        val current = rv.onFlingListener as? SnapHelper
+        val currentMode = when (current) {
+            is PagerSnapHelper -> SNAP_PAGE
+            is LinearSnapHelper -> SNAP_CENTER
+            else -> SNAP_NONE
+        }
+        if (currentMode == mode) return
+        current?.attachToRecyclerView(null)
+        when (mode) {
+            SNAP_CENTER -> LinearSnapHelper().attachToRecyclerView(rv)
+            SNAP_PAGE -> PagerSnapHelper().attachToRecyclerView(rv)
         }
     }
 
@@ -474,5 +579,8 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         const val CREATE = "@createview"
         const val BIND = "@bindview"
         const val RELEASE = "@cellrelease"
+        const val SNAP_NONE = 0
+        const val SNAP_CENTER = 1
+        const val SNAP_PAGE = 2
     }
 }

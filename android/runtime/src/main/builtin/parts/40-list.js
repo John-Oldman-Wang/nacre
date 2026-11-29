@@ -237,6 +237,28 @@
   const orientationProperty = (v, what) => enumProperty('orientation', v, what);
   const booleanProperty = (v) => Boolean(v);
 
+  // How many cells each kind of cell spans in a grid: viewType → integer (per Web IDL's record).
+  // Not an object, or a value that is not a number, throws TypeError; less than 1 throws
+  // RangeError; larger than spanCount is accepted and laid out as spanning the whole row
+  const noSpanSizes = Object.freeze({});
+  function toSpanSizes(v, what) {
+    if (v === null || (typeof v !== 'object' && typeof v !== 'function')) {
+      throw new TypeError(what + ': expected an object mapping view types to span sizes, got ' + describeValue(v));
+    }
+    const out = {};
+    for (const key of Object.keys(v)) {
+      const n = toInteger(v[key], what + '.' + key);
+      if (n < 1) throw new RangeError(what + '.' + key + ': expected an integer not less than 1, got ' + n);
+      out[key] = n;
+    }
+    return Object.freeze(out);
+  }
+
+  // A list of viewTypes (the kinds that span all columns in a staggered grid): converted with
+  // String(), frozen
+  const noViewTypes = Object.freeze([]);
+  const toViewTypes = (v, what) => Object.freeze(Array.from(iterableOf(v, what), (t) => toText(t)));
+
   // Laid out row by row, vertically or horizontally. Java's findFirstVisibleItemPosition() group
   // are layout values, null when there is none (Java uses -1)
   class LinearLayoutManager {
@@ -276,22 +298,29 @@
   define(globalThis, 'LinearLayoutManager', LinearLayoutManager);
 
   // Grid: spanCount cells per row (per column when laid out horizontally); a row's height is that
-  // of its tallest cell
+  // of its tallest cell. spanSizes says how many cells each kind spans (Java's SpanSizeLookup:
+  // layout answers that vary by item are given per viewType as state, instead of asking JS for
+  // each item)
   class GridLayoutManager extends LinearLayoutManager {
     constructor(options) {
       const o = toOptions(options, 'GridLayoutManager');
       if (o.spanCount === undefined) throw new TypeError('GridLayoutManager: spanCount is required');
       const spanCount = spanCountOf(o.spanCount, 'GridLayoutManager: spanCount');
+      const spanSizes = o.spanSizes === undefined ? noSpanSizes : toSpanSizes(o.spanSizes, 'GridLayoutManager: spanSizes');
       super(options);
       const c = lmConfigs.get(this);
       c.kind = 'grid';
       c.spanCount = spanCount;
+      c.spanSizes = spanSizes;
     }
   }
   lmProperty(GridLayoutManager, 'spanCount', spanCountOf);
+  lmProperty(GridLayoutManager, 'spanSizes', toSpanSizes);
   define(globalThis, 'GridLayoutManager', GridLayoutManager);
 
-  // Staggered grid: spanCount columns; each item goes into the currently shortest column
+  // Staggered grid: spanCount columns, each item goes into the currently shortest column. The kinds
+  // in fullSpanViewTypes span all columns (Java puts this on the cell's LayoutParams.isFullSpan;
+  // here it is given per viewType)
   class StaggeredGridLayoutManager {
     constructor(options) {
       const o = toOptions(options, 'StaggeredGridLayoutManager');
@@ -303,7 +332,11 @@
         orientation: 'vertical',
         reverseLayout: false,
         gapStrategy: 'moveItemsBetweenSpans',
+        fullSpanViewTypes: noViewTypes,
       };
+      if (o.fullSpanViewTypes !== undefined) {
+        config.fullSpanViewTypes = toViewTypes(o.fullSpanViewTypes, 'StaggeredGridLayoutManager: fullSpanViewTypes');
+      }
       if (o.orientation !== undefined) {
         config.orientation = enumArgument('orientation', o.orientation, 'StaggeredGridLayoutManager: orientation');
       }
@@ -331,6 +364,7 @@
   lmProperty(StaggeredGridLayoutManager, 'orientation', orientationProperty);
   lmProperty(StaggeredGridLayoutManager, 'reverseLayout', booleanProperty);
   lmProperty(StaggeredGridLayoutManager, 'gapStrategy', (v, what) => enumProperty('gapStrategy', v, what));
+  lmProperty(StaggeredGridLayoutManager, 'fullSpanViewTypes', toViewTypes);
   // One per column (an array); null for columns that have none
   for (const name of ['firstVisibleItemPositions', 'lastVisibleItemPositions',
                       'firstCompletelyVisibleItemPositions', 'lastCompletelyVisibleItemPositions']) {
@@ -706,7 +740,30 @@
     apply: (standIn, value) => nativeSet(standIn, 'itemViewCacheSize', value),
   });
 
+  // Where it stops after release or a fling: 'none' (wherever it scrolled to), 'center' (the item
+  // nearest the center line lines up with it, Java's LinearSnapHelper), 'page' (one item at a time,
+  // stopping squarely, Java's PagerSnapHelper). A misspelled name logs a warning and leaves the
+  // value unchanged
+  defineViewState(RecyclerView, 'snap', {
+    order: 940,
+    initial: 'none',
+    convert: (v, what) => enumProperty('snap', v, what),
+    apply: (standIn, value) => nativeSet(standIn, 'snap', value),
+  });
+
   // ---- Layout values ----
+
+  // Which item it is stopped at now (when snap is not 'none'); null while free, when snap is
+  // 'none', or when there are no items. "Which page am I on": read this when scrollstatechange
+  // becomes 'idle'
+  Object.defineProperty(RecyclerView.prototype, 'snapPosition', {
+    get() {
+      const standIn = attachedNative(this);
+      return standIn === null ? null : nativeGet(standIn, 'snapPosition');
+    },
+    enumerable: false,
+    configurable: true,
+  });
 
   // 'idle', 'dragging' (a finger is dragging), 'settling' (flinging or scrolling with animation);
   // null while free

@@ -54,6 +54,7 @@ import { stepInput } from './steps/input.js';
 import { stepInsetsAnimation } from './steps/insets-animation.js';
 import { stepScroll } from './steps/scroll.js';
 import { stepList } from './steps/list.js';
+import { stepListSpanSnap } from './steps/list-span-snap.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
@@ -173,6 +174,7 @@ const sliceDone = (async () => {
   await runAsync('stepScroll', () => stepScroll(ctx));
   // The list also changes the display density once, restored when the script exits
   await runAsync('stepList', () => stepList(ctx));
+  await runAsync('stepListSpanSnap', () => stepListSpanSnap(ctx));
   await runAsync('stepAnimation', () => stepAnimation(ctx));
 })();
 
