@@ -26,12 +26,14 @@
     defineEventClass,
     describeValue,
     eventClasses,
+    isDestroyed,
     kHandle,
     kSubscribe,
     native,
     nativeCallAsync,
     nativeGet,
     nativeSet,
+    onActivityRelease,
     subscribeNative,
     toText,
   } = ctx;
@@ -125,30 +127,55 @@
                                      'backprogress', 'backcancel', 'configurationchange', '@openurl']);
   const baseSubscribe = Activity.prototype[kSubscribe];
   Activity.prototype[kSubscribe] = function (type, on) {
+    // Native has already let go of a destroyed activity; do not notify native any more
+    if (isDestroyed(this)) return;
     if (appActivityEvents.has(type)) subscribeNative(this, type, on);
     else baseSubscribe.call(this, type, on);
   };
+
+  // Values kept when the activity is destroyed (before native lets go of it): afterwards
+  // configuration gives the one at the moment of destruction, and handlesBack is read and written
+  // only here
+  const lastValues = new WeakMap();  // Activity -> { configuration, handlesBack }
+  onActivityRelease((activity) => {
+    lastValues.set(activity, {
+      configuration: nativeGet(activity, 'configuration'),
+      handlesBack: nativeGet(activity, 'handlesBack'),
+    });
+  });
 
   Object.defineProperties(Activity.prototype, {
     // Lifecycle state, AndroidX's Lifecycle.State in lowercase: initialized, created, started,
     // resumed, destroyed. Only the system can change it; changes come with the four events start,
     // resume, pause, stop
     lifecycleState: {
-      get() { return nativeGet(this, 'lifecycleState'); },
+      get() { return isDestroyed(this) ? 'destroyed' : nativeGet(this, 'lifecycleState'); },
       enumerable: true, configurable: true,
     },
     // A snapshot of screen orientation, size (dp), density, font scale, dark mode, locale…; each
-    // read is a new snapshot. Changes come with configurationchange
+    // read is a new snapshot. Changes come with configurationchange. After the activity is
+    // destroyed, it is the one at the moment of destruction
     configuration: {
-      get() { return makeConfiguration(nativeGet(this, 'configuration')); },
+      get() {
+        const last = lastValues.get(this);
+        return makeConfiguration(last !== undefined ? last.configuration : nativeGet(this, 'configuration'));
+      },
       enumerable: true, configurable: true,
     },
     // Whether the back key and back gesture are handled by JS or left to the system. The system
     // needs to know before the gesture starts, so set it in advance. Only JS changes it, so there
-    // is no change event
+    // is no change event. After the activity is destroyed it can still be read and written, but has
+    // no effect
     handlesBack: {
-      get() { return nativeGet(this, 'handlesBack'); },
-      set(value) { nativeSet(this, 'handlesBack', Boolean(value)); },
+      get() {
+        const last = lastValues.get(this);
+        return last !== undefined ? last.handlesBack : nativeGet(this, 'handlesBack');
+      },
+      set(value) {
+        const last = lastValues.get(this);
+        if (last !== undefined) last.handlesBack = Boolean(value);
+        else nativeSet(this, 'handlesBack', Boolean(value));
+      },
       enumerable: true, configurable: true,
     },
   });

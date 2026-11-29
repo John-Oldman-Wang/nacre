@@ -85,15 +85,21 @@
 
   // ---- Activity record: content, density, system font scale ----
 
-  const pages = new WeakMap();  // Activity -> { contentView, density, fontScale }
-  // A destroyed activity: contentView reads null, and no views can be put in it any more
+  const pages = new WeakMap();  // Activity -> { contentView, density, fontScale, standIns, pruneAt }
+  // A destroyed activity: native has let go of it (or is about to), its members get values from JS,
+  // contentView reads null, and no views can be put in it any more
   const destroyed = new WeakSet();
 
   function pageOf(activity) {
     let page = pages.get(activity);
     if (page === undefined) {
       const metrics = nativeGet(activity, '@metrics');
-      page = { contentView: null, density: metrics.density, fontScale: metrics.fontScale };
+      // standIns: views that have had a stand-in created on this activity, held weakly (they do not
+      // keep views alive). When the activity is destroyed, every view still holding a stand-in from
+      // this activity drops it, including those that kept the stand-in when detached and are no
+      // longer in the tree
+      page = { contentView: null, density: metrics.density, fontScale: metrics.fontScale,
+               standIns: new Set(), pruneAt: 64 };
       pages.set(activity, page);
       // Native reports density and system font scale changes here on the spot (the activity is
       // not recreated)
@@ -379,6 +385,21 @@
     if (!handle) throw new TypeError('cannot construct ' + st.nativeClass);
     Object.defineProperty(standIn, kHandle, { value: handle });
     st.standIn = standIn;
+    rememberStandIn(activity, view);
+  }
+
+  // Record that this view has a stand-in on this activity. When the list grows, clean it up along
+  // the way: views that were collected, stand-ins that no longer belong to this activity
+  function rememberStandIn(activity, view) {
+    const page = pageOf(activity);
+    page.standIns.add(new WeakRef(view));
+    if (page.standIns.size < page.pruneAt) return;
+    for (const ref of page.standIns) {
+      const v = ref.deref();
+      const standIn = v === undefined ? null : v[kView].standIn;
+      if (standIn === null || standIn.activity !== activity) page.standIns.delete(ref);
+    }
+    page.pruneAt = Math.max(64, page.standIns.size * 2);
   }
 
   // Install the listeners recorded in JS on native (on), or remove them. Each group's [kSubscribe]
@@ -501,35 +522,68 @@
     walk(page.contentView, (v) => applyStates(v, v[kView], page, affected));
   }
 
-  // The activity is about to be destroyed (activitydestroy has been dispatched): the content is
-  // detached and the native stand-ins dropped, so the content becomes free again and can be rebuilt
-  // in another activity. The native views go away with the activity, so there is no need to take
-  // them apart one by one. Views that kept this activity's stand-in when detached are not in the
-  // tree; the next time they are attached, build finds that the stand-in belongs to another
-  // activity, drops it and rebuilds
-  function releaseActivity(activity) {
-    destroyed.add(activity);
-    const page = pages.get(activity);
-    if (page === undefined) return;
-    const content = page.contentView;
-    if (content !== null) {
-      page.contentView = null;
-      content[kView].contentOf = null;
-      walk(content, (v) => {
-        const st = v[kView];
-        captureStates(v);
-        if (st.standIn !== null) {
-          listen(v, false);
-          st.standIn = null;
-        }
-        st.activity = null;
-        st.layoutPending = false;
-        releaseStates(v);
-      });
-    }
-    activity.removeEventListener('@metricschange', onMetricsChange);
-    pages.delete(activity);
+  // The activity is about to be destroyed (activitydestroy has been dispatched). After this native
+  // lets go of this activity and every Java object created with it, whether or not JS still holds
+  // them (NativeBridge.forgetActivity, queued behind the events already queued before the destroy).
+  // So everything that is still needed is kept in JS here:
+  // - The content is taken out and its stand-ins dropped; the content becomes free again and can be
+  //   put into another activity and recreated. The native views go away with the activity; no need
+  //   to take them apart one by one
+  // - Views that kept this activity's stand-in when detached (no longer in the tree) drop it too
+  // - What other groups registered with onActivityRelease: read the values at the moment of
+  //   destruction (things like configuration)
+  // - All native events subscribed on the activity are removed. Later subscribing and unsubscribing
+  //   are only recorded in JS ([kSubscribe] checks destroyed)
+  const releaseHooks = [];
+  function onActivityRelease(hook) {
+    releaseHooks.push(hook);
   }
+
+  function releaseActivity(activity) {
+    const page = pages.get(activity);
+    if (page !== undefined) {
+      const content = page.contentView;
+      if (content !== null) {
+        page.contentView = null;
+        content[kView].contentOf = null;
+        // Same as detaching (markDetached): while the stand-in is still there, free what each entry
+        // additionally holds. Gesture recognizers must be released by the native view first;
+        // otherwise the recognizers native keeps per view hold the activity, the activity holds
+        // this view, and nothing can be released
+        walk(content, (v) => {
+          const st = v[kView];
+          captureStates(v);
+          if (st.standIn !== null) listen(v, false);
+          st.activity = null;
+          st.layoutPending = false;
+          releaseStates(v);
+          st.standIn = null;
+        });
+      }
+      for (const ref of page.standIns) {
+        const v = ref.deref();
+        if (v === undefined) continue;
+        const st = v[kView];
+        if (st.standIn === null || st.standIn.activity !== activity) continue;
+        listen(v, false);
+        st.standIn = null;
+      }
+      page.standIns.clear();
+      activity.removeEventListener('@metricschange', onMetricsChange);
+      pages.delete(activity);
+    }
+    for (const hook of releaseHooks) {
+      try {
+        hook(activity);
+      } catch (err) {
+        warnSkipped('could not keep the last values of a destroyed Activity', err);
+      }
+    }
+    listen(activity, false);
+    destroyed.add(activity);
+  }
+
+  const isDestroyed = (activity) => destroyed.has(activity);
 
   // ---- Containers ----
   //
@@ -610,8 +664,10 @@
 
     // Window insets (safe area): how much the status bar, navigation bar, cutout, keyboard… each
     // take up. Each read is a new snapshot. null before the window is attached to the screen (at
-    // onCreate), because the system has not dispatched any yet
+    // onCreate) because the system has not dispatched any yet; also null after the activity is
+    // destroyed, since there is no window
     get windowInsets() {
+      if (destroyed.has(this)) return null;
       const raw = nativeGet(this, 'windowInsets');
       return raw === null ? null : makeWindowInsets(raw);
     }
@@ -655,7 +711,10 @@
       markAttached(next, this);
     }
 
+    // A destroyed activity no longer notifies native: native has let go of it, and no more events
+    // will come
     [kSubscribe](type, on) {
+      if (destroyed.has(this)) return;
       if (activityEvents.has(type)) subscribeNative(this, type, on);
     }
   }
@@ -807,7 +866,9 @@
     defineViewState,
     dp,
     dropChild,
+    isDestroyed,
     kContainer,
+    onActivityRelease,
     pageOf,
     px,
     pxFloat,

@@ -7,11 +7,14 @@
 // fetch) are here; they are core conventions, not per class.
 package nacre.runtime
 
+import android.app.Activity
 import android.app.Application
 import android.view.View
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.WeakHashMap
 
 // Errors such as a wrong argument type: JS throws TypeError. For other exceptions (thrown by Java
 // itself) JS gets an Error whose name is the exception's class name; see errorText
@@ -58,6 +61,17 @@ internal class NativeBridge(
     private val retains = HashMap<Long, Int>()
     private var nextId = 1L
 
+    // Objects owned by an activity: those created with the activity among their constructor
+    // arguments (view stand-ins, gesture recognizers). object id -> activity id. Released together
+    // with the activity when it is destroyed, regardless of whether JS still holds them
+    // (forgetActivity)
+    private val ownerOf = HashMap<Long, Long>()
+
+    // Activities that were let go, and the objects they owned. Events for them afterwards are not
+    // sent: sending one would require issuing a new id, and JS would end up with an extra new
+    // wrapper
+    private val gone: MutableSet<Any> = Collections.newSetFromMap(WeakHashMap())
+
     fun intern(obj: Any): Long {
         ids[obj]?.let { return it }
         val id = nextId++
@@ -86,8 +100,27 @@ internal class NativeBridge(
 
     private fun forget(id: Long) {
         retains.remove(id)
+        ownerOf.remove(id)
         objects.remove(id)?.let { ids.remove(it) }
     }
+
+    // The activity was destroyed (activitydestroy has been dispatched, and events queued before
+    // destruction have all reached JS): let go of the activity itself and the objects it owns. JS
+    // wrappers that still exist read null afterwards, and writes and calls throw; the built-in
+    // script already dropped the stand-ins when it finished dispatching activitydestroy, and the
+    // activity's members are now supplied by JS (releaseActivity in 10-view.js)
+    fun forgetActivity(activity: Activity) {
+        gone.add(activity)
+        val pageId = ids[activity] ?: return
+        val owned = ownerOf.filterValues { it == pageId }.keys
+        for (id in owned) {
+            objects[id]?.let(gone::add)
+            forget(id)
+        }
+        forget(pageId)
+    }
+
+    fun isGone(obj: Any): Boolean = obj in gone
 
     private fun obj(id: Long): Any? = objects[id]
 
@@ -140,7 +173,9 @@ internal class NativeBridge(
             // (scroll position and the like) back into newly created views by id after the process
             // was killed
             if (made is View) made.isSaveEnabled = false
-            return intern(made)
+            val id = intern(made)
+            objs.firstOrNull { it is Activity }?.let { page -> ids[page]?.let { ownerOf[id] = it } }
+            return id
         }
         throw NacreTypeError("Illegal constructor: $className cannot be constructed")
     }

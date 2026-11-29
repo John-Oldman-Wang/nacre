@@ -24,6 +24,8 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
@@ -51,8 +53,11 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
     // ---- Pages ----
 
     // There may be several activities at once or none at all, so this group's state is stored per
-    // activity. The keys are weak references, and Page only holds the activity weakly too: once the
-    // activity is destroyed and JS no longer holds it, the entry goes away with it
+    // activity. The keys are weak references, and Page only holds the activity weakly too. But once
+    // the back callback Page holds has been handed to the activity (handlesBack was written), it
+    // holds the activity through the system's back dispatcher: the value holds the key, so this
+    // entry never goes away by itself. So it is removed when the activity is destroyed (see
+    // onActivityDestroyed below)
     private val pages = WeakHashMap<Activity, Page>()
 
     private fun componentOf(target: Activity): ComponentActivity = target as? ComponentActivity
@@ -161,8 +166,16 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
         override fun onActivityPaused(activity: Activity) {}
         override fun onActivityStopped(activity: Activity) {}
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-        override fun onActivityDestroyed(activity: Activity) {}
+        // Activity destroyed: remove its state and detach its callbacks. Done at the end of the
+        // queue: JS reads handlesBack once more after activitydestroy has been dispatched (kept in
+        // JS, see 33-app.js), and the order of the callbacks is not guaranteed
+        override fun onActivityDestroyed(activity: Activity) {
+            if (activity !is NacreActivity) return
+            mainHandler.post { pages.remove(activity)?.close() }
+        }
     }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     init {
         host.app.registerActivityLifecycleCallbacks(activityCallbacks)

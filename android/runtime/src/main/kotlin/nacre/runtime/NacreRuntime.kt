@@ -42,20 +42,28 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
         handler.post { if (handle != 0L) block() }
     }
 
+    // If, by the time the event is dispatched, the target has already been released along with its
+    // destroyed activity (forgetActivity), it is not sent
     private val bridge: NativeBridge = NativeBridge(app, settle, object : NativeBridge.Emitter {
         override fun plain(target: Any, type: String) = onMain {
-            nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
+            if (!bridge.isGone(target)) nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
         }
         override fun json(target: Any, type: String, json: String, eventClass: String) = onMain {
-            nativeEmitObjectEventJson(handle, bridge.intern(target), bridge.className(target), type,
-                                      json.toByteArray(Charsets.UTF_8), eventClass)
+            if (!bridge.isGone(target)) {
+                nativeEmitObjectEventJson(handle, bridge.intern(target), bridge.className(target), type,
+                                          json.toByteArray(Charsets.UTF_8), eventClass)
+            }
         }
         override fun obj(target: Any, type: String, payload: Any, eventClass: String) = onMain {
-            nativeEmitObjectEventWith(handle, bridge.intern(target), bridge.className(target), type,
-                                      bridge.intern(payload), bridge.className(payload), eventClass)
+            if (!bridge.isGone(target)) {
+                nativeEmitObjectEventWith(handle, bridge.intern(target), bridge.className(target), type,
+                                          bridge.intern(payload), bridge.className(payload), eventClass)
+            }
         }
         override fun plainNow(target: Any, type: String) {
-            if (handle != 0L) nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
+            if (handle != 0L && !bridge.isGone(target)) {
+                nativeEmitObjectEvent(handle, bridge.intern(target), bridge.className(target), type)
+            }
         }
     })
 
@@ -86,13 +94,18 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
     //              own code) has fully run and before onStart. Listeners subscribed in it receive
     //              start and resume, and content set in it makes the first frame (measured)
     //   destroyed: onActivityDestroyed, inside the activity's onDestroy, while the views are still
-    //              there
+    //              there. After the dispatch, native lets go of the activity itself and the objects
+    //              created with it, regardless of whether JS still holds them. Done at the end of
+    //              the queue: events already queued before destruction (the activity's stop) reach
+    //              JS first, still on the original object
     private val activityCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
             if (activity is NacreActivity) emitActivityEvent("activitycreate", activity)
         }
         override fun onActivityDestroyed(activity: Activity) {
-            if (activity is NacreActivity) emitActivityEvent("activitydestroy", activity)
+            if (activity !is NacreActivity) return
+            emitActivityEvent("activitydestroy", activity)
+            onMain { bridge.forgetActivity(activity) }
         }
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
         override fun onActivityStarted(activity: Activity) {}

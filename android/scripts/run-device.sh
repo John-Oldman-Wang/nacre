@@ -63,12 +63,13 @@ echo "== Installing $(basename "$APK")"
 
 # The network steps need a local test server (acceptance/scripts/test-server.mjs, also used by iOS's
 # acceptance tests). It runs on the Mac at 127.0.0.1:47831, and adb reverse forwards the same
-# address on the phone to it
+# address on the phone to it. The step that closes and reopens the activity also needs it to take a
+# Java heap dump on the phone (/heap), so pass it adb's location
 PORT=47831
 SERVER_PID=""
 if ! curl -fsS "http://127.0.0.1:$PORT/ping" >/dev/null 2>&1; then
   echo "== Starting the local test server"
-  node "$REPO/acceptance/scripts/test-server.mjs" >/dev/null 2>&1 &
+  NACRE_ADB="$ADB" node "$REPO/acceptance/scripts/test-server.mjs" >/dev/null 2>&1 &
   SERVER_PID=$!
   for _ in $(seq 1 20); do
     curl -fsS "http://127.0.0.1:$PORT/ping" >/dev/null 2>&1 && break

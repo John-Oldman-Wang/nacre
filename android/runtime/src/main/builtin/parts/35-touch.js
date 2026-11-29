@@ -56,6 +56,7 @@
     nativeGet,
     nativeSet,
     nearestNative,
+    onActivityRelease,
     requireAttached,
     subscribeNative,
     toInteger,
@@ -587,9 +588,16 @@
     }
   }
 
+  // Values kept when the activity is destroyed (before native lets go of it); later reads give the
+  // ones at the moment of destruction
+  const lastViewConfiguration = new WeakMap();  // Activity -> the one native provided
+  onActivityRelease((activity) => {
+    lastViewConfiguration.set(activity, nativeGet(activity, 'viewConfiguration'));
+  });
+
   Object.defineProperty(Activity.prototype, 'viewConfiguration', {
     get() {
-      const raw = nativeGet(this, 'viewConfiguration');
+      const raw = lastViewConfiguration.get(this) ?? nativeGet(this, 'viewConfiguration');
       const values = Object.create(null);
       for (const name of configurationFields) values[name] = raw[name];
       return Object.freeze(new ViewConfiguration(kToken, values));

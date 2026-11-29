@@ -7,9 +7,17 @@
 // created on the old activity are still the same JS objects; put into the new activity, they are
 // rebuilt there.
 //
+// After the activity is destroyed, the native side lets go of the activity itself and the Java
+// objects created with it, whether or not JS still holds them: with JS holding the destroyed
+// activity and the views that were attached to it, the old activity is still gone from Java (a
+// Java heap dump counts activity instances, only on Debug: the system does not allow heap dumps of
+// Release packages). Every member of the destroyed activity gets its value from JS.
+//
 // Logs "[acceptance] key back", "[acceptance] relaunch", "[acceptance] tap <text on a view>", which
 // android/scripts/run-device.sh carries out. Placed last among the activity steps: afterwards
 // ctx.activity is the new activity.
+
+import { TEST_SERVER_ORIGIN } from '../../../acceptance/src/test-server-config.js';
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -39,6 +47,47 @@ function thrownDOMException(fn) {
 
 /** @param {number} ms */
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Waits until check() holds, for at most ms milliseconds. Returns the result of the last check()
+ * @param {() => boolean} check
+ * @param {number} ms
+ */
+async function until(check, ms) {
+  const end = performance.now() + ms;
+  while (!check() && performance.now() < end) await sleep(50);
+  return check();
+}
+
+/**
+ * Writes all fields of a snapshot (getters on the prototype included) as one line, for comparing
+ * two snapshots
+ * @param {object} snapshot
+ */
+function fieldsOf(snapshot) {
+  /** @type {Record<string, unknown>} */
+  const out = {};
+  for (const key in snapshot) out[key] = /** @type {Record<string, unknown>} */ (snapshot)[key];
+  return JSON.stringify(out);
+}
+
+/**
+ * Asks the test server on the Mac to dump this App's Java heap and count the instances of className
+ * and its subclasses (/heap in acceptance/scripts/test-server.mjs). null for Release packages,
+ * which cannot be dumped; the message on error
+ * @param {string} className
+ * @returns {Promise<{ count: number | null } | { error: string }>}
+ */
+async function heapCount(className) {
+  try {
+    const res = await fetch(TEST_SERVER_ORIGIN + '/heap?package=' + application.packageName + '&class=' + className);
+    const body = await res.json();
+    if (!res.ok) return { error: '/heap ' + res.status + ': ' + body.error };
+    return { count: body.debuggable ? body.count : null };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
 
 /**
  * Keeps counting how many times a view has been tapped (the listener stays once added)
@@ -126,16 +175,46 @@ export async function stepActivityLifecycle(ctx) {
   tree.removeView(leftover);
   assert('关之前：拿下来的视图是自由的', leftover.activity, null);
 
+  // Other native objects created on the activity: a background (Drawable), a gesture detector
+  // (created with the activity), a running animation. All are released when the activity is
+  // destroyed
+  inner.background = new ColorDrawable('#ffe0e0');
+  const detector = new GestureDetector();
+  detector.view = inner;
+  detector.addEventListener('singletapup', () => {});
+  /** @type {boolean | string} */
+  let animationResult = '还没兑现';
+  inner.animate({ alpha: 0.5 }, { duration: 60000 }).then(
+    (finished) => { animationResult = finished; },
+    (err) => { animationResult = '拒绝了：' + (err instanceof Error ? err.name : String(err)); });
+  // false is already the default; write it once and read it back after destruction (writing true
+  // would stop back from closing the activity)
+  old.handlesBack = false;
+
+  // The activity's stop is dispatched on the next turn: when back closes it, stop arrives after
+  // activitydestroy, still on the same object
+  let destroyDispatched = false;
+  /** @type {{ afterDestroy: boolean, sameTarget: boolean, state: string } | null} */
+  let stopSeen = null;
+  old.addEventListener('stop', (e) => {
+    stopSeen = { afterDestroy: destroyDispatched, sameTarget: e.target === old, state: old.lifecycleState };
+  });
+
   // ===== Press back: the activity finishes =====
-  const atDestroy = nextApplicationEvent('activitydestroy', 15000, (e) => ({
-    isActivityEvent: e instanceof ActivityEvent,
-    cancelable: e.cancelable,
-    targetIsApplication: e.target === application,
-    sameActivity: e.activity === old,
-    stillListed: application.activities.includes(old),
-    contentStillThere: old.contentView === tree,
-    stillAttached: tree.activity === old && inner.activity === old,
-  }));
+  const atDestroy = nextApplicationEvent('activitydestroy', 15000, (e) => {
+    destroyDispatched = true;
+    return {
+      isActivityEvent: e instanceof ActivityEvent,
+      cancelable: e.cancelable,
+      targetIsApplication: e.target === application,
+      sameActivity: e.activity === old,
+      stillListed: application.activities.includes(old),
+      contentStillThere: old.contentView === tree,
+      stillAttached: tree.activity === old && inner.activity === old,
+      configuration: fieldsOf(old.configuration),
+      viewConfiguration: fieldsOf(old.viewConfiguration),
+    };
+  });
   console.log('[acceptance] key back');
   const seen = await atDestroy;
   assert('按返回之后 15 秒内收到了 activitydestroy', seen !== null, true);
@@ -167,6 +246,45 @@ export async function stepActivityLifecycle(ctx) {
   assert('销毁的页面写不是视图的值照样抛 TypeError',
          thrown(() => { old.contentView = /** @type {any} */ ({}); }), 'TypeError');
 
+  // ===== Events queued before destruction still reach the original object =====
+  assert('按返回关掉时 stop 也来了', await until(() => stopSeen !== null, 5000), true);
+  assert('stop 在 activitydestroy 之后才到', stopSeen?.afterDestroy, true);
+  assert('stop 到的是同一个页面对象', stopSeen?.sameTarget, true);
+  assert('stop 派发时 lifecycleState 已经是 destroyed', stopSeen?.state, 'destroyed');
+  await until(() => animationResult !== '还没兑现', 5000);
+  assert('跑着的 animate() 兑现 false', animationResult, false);
+
+  // ===== The destroyed activity: every member (after waiting a bit more, when the native side has
+  // let go) =====
+  await sleep(200);
+  assert('销毁的页面 lifecycleState 是 destroyed', old.lifecycleState, 'destroyed');
+  assert('销毁的页面 windowInsets 是 null', old.windowInsets, null);
+  const lastConfig = old.configuration;
+  assert('销毁的页面 configuration 还是 Configuration', lastConfig instanceof Configuration, true);
+  assert('读出来的 configuration 有字段', fieldsOf(lastConfig).includes('"density"'), true);
+  assert('销毁的页面 configuration 是销毁那一刻的值', fieldsOf(lastConfig), seen.configuration);
+  assert('销毁的页面 configuration 每次读是新的一份', old.configuration !== lastConfig, true);
+  const lastTouch = old.viewConfiguration;
+  assert('销毁的页面 viewConfiguration 还是 ViewConfiguration', lastTouch instanceof ViewConfiguration, true);
+  assert('读出来的 viewConfiguration 有字段', fieldsOf(lastTouch).includes('"touchSlop"'), true);
+  assert('销毁的页面 viewConfiguration 是销毁那一刻的值', fieldsOf(lastTouch), seen.viewConfiguration);
+  assert('销毁的页面 viewConfiguration 每次读是新的一份', old.viewConfiguration !== lastTouch, true);
+  assert('销毁的页面 handlesBack 读回最后写进去的', old.handlesBack, false);
+  assert('销毁的页面 handlesBack 照样能写', thrown(() => { old.handlesBack = true; }), '没抛');
+  assert('写进去的读得回来', old.handlesBack, true);
+  let lateEvents = 0;
+  const countLate = () => { lateEvents++; };
+  assert('销毁的页面再订 resume 不抛', thrown(() => old.addEventListener('resume', countLate)), '没抛');
+  assert('销毁的页面再订 windowinsetschange 不抛',
+         thrown(() => old.addEventListener('windowinsetschange', countLate)), '没抛');
+  assert('销毁的页面再订 configurationchange 不抛',
+         thrown(() => old.addEventListener('configurationchange', countLate)), '没抛');
+  let custom = 0;
+  old.addEventListener('nacre-custom', () => { custom++; });
+  old.dispatchEvent(new Event('nacre-custom'));
+  assert('销毁的页面上 JS 自己派发的事件照样派发', custom, 1);
+  assert('销毁的页面拿掉监听器不抛', thrown(() => old.removeEventListener('configurationchange', countLate)), '没抛');
+
   // ===== While there is no activity: the runtime keeps running =====
   const before = performance.now();
   await sleep(1000);
@@ -189,6 +307,22 @@ export async function stepActivityLifecycle(ctx) {
   assert('新页面一开始 contentView 是 null', created.contentView, null);
   ctx.activity = fresh;
 
+  // ===== The old activity is gone from Java: JS still holds the destroyed activity, the old tree
+  // and the view that keeps its old stand-in =====
+  // The whole process pauses for a few seconds during the heap dump: wait for the two network steps
+  // to finish first, so their timing assertions are not disturbed
+  if (ctx.networkDone !== undefined) await ctx.networkDone;
+  const heap = await heapCount('nacre.runtime.NacreActivity');
+  if ('error' in heap) {
+    assert('拍得到 Java 的堆', heap.error, '没出错');
+  } else if (heap.count === null) {
+    console.log('  ! 页面关了再开：Release 的包拍不了 Java 的堆，旧页面放没放掉没数（Debug 上数）');
+  } else {
+    assert('JS 拿着销毁的页面和它上面挂过的视图，Java 里的页面只剩现在有的',
+           heap.count, application.activities.length);
+  }
+  assert('这时 JS 还拿着旧页面和留着旧替身的视图', old !== fresh && leftover.activity === null, true);
+
   // ===== Put the tree from the old activity into the new one =====
   fresh.contentView = tree;
   assert('旧页面上的树挂到了新页面', tree.activity, fresh);
@@ -202,4 +336,5 @@ export async function stepActivityLifecycle(ctx) {
   assert('留着旧替身的视图挂到了新页面', leftover.activity, fresh);
   console.log('[acceptance] tap 留着替身的字');
   assert('留着旧替身的视图在新页面上重建了，点得到', await untilClicked(leftoverClicks, 1, 15000), true);
+  assert('销毁的页面上后来订的事件一个都没来', lateEvents, 0);
 }

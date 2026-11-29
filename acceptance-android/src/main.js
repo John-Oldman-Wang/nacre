@@ -62,6 +62,8 @@ import { stepErrorEvents } from './steps/error-events.js';
  * @typedef {object} StepContext
  * @property {typeof assert} assert Assertion
  * @property {Activity} [activity] The activity
+ * @property {Promise<unknown>} [networkDone] The two network steps have finished (the step that
+ *   closes and reopens the activity waits for it before taking a heap dump)
  */
 
 /** @type {StepContext} */
@@ -174,6 +176,7 @@ const networkDone = (async () => {
   await runAsync('stepFetch', () => stepFetch(ctx));
   await runAsync('stepFetchStream', () => stepFetchStream(ctx));
 })();
+ctx.networkDone = networkDone;
 
 // After everything has run, print one end-marker line; the runner outside waits for it. As on iOS:
 // no new assertion for 5 consecutive seconds counts as finished, checked once a second

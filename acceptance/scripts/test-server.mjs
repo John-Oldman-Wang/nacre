@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Local test server for the acceptance tests: the peer for the "read while downloading" step
-// (src/steps/fetch-stream.js).
+// (src/steps/fetch-stream.js), and it also takes Java heap dumps on the phone for the Android
+// acceptance tests (/heap).
 //
-// A public test site (httpbin) cannot control how the response is split into chunks, when it is cut
-// off or how fast it is sent, and cannot see whether the client really stopped, so these can only
-// be checked against our own server.
+// A public test site (httpbin) cannot control how the response is split into chunks, when it is
+// cut off or how fast it is sent, and cannot see whether the client really stopped, so these can
+// only be checked against our own server.
 //
 //   node acceptance/scripts/test-server.mjs      listens on 127.0.0.1:47831, Ctrl+C to stop
 //
@@ -14,33 +15,38 @@
 // Endpoints (all GET, parameters in the query string; HEAD is also accepted and returns only the
 // headers):
 //
-//   /ping                     Liveness check. Returns
-//                             {"ok":true,"server":"nacre-acceptance-test-server"}
+//   /ping                     Liveness check. Returns {"ok":true,"server":"nacre-acceptance-test-server"}
 //   /chunks                   Sends chunk by chunk, then ends normally
 //       count=3                 How many chunks
 //       size=1024               Bytes per chunk. Every byte of chunk i is 'a' + i % 26
 //       interval=0              Milliseconds between two chunks
-//       delay=0                 Milliseconds to wait after the headers are sent, before the
-//                               first chunk
+//       delay=0                 Milliseconds to wait after the headers are sent, before the first chunk
 //       length=0                1: with Content-Length; 0: without (chunked transfer)
 //       type=application/octet-stream   The response's Content-Type
-//       sniff=0                 1: do not send the "do not guess the type" header
-//                               (X-Content-Type-Options)
+//       sniff=0                 1: do not send the "do not guess the type" header (X-Content-Type-Options)
 //       id=                     A name for this response, to look it up later with /stats
 //   /drop                     Like /chunks, but cuts the connection after sending `after` chunks
 //       after=1                 How many chunks before cutting
 //       reset=0                 0: close the connection normally (FIN); 1: reset it (RST)
 //   /endless                  Keeps sending until the client disconnects. If the client does not
-//                             read, it stops there and waits
-//       size=16384 interval=0 id=
+//       size=16384 interval=0 id=   read, it stops there and waits
 //   /lines                    Text with one JSON per line, each line deliberately sent in two parts
 //       count=5 interval=100 id=
 //   /status?code=204          Returns only this status code, with no body
 //   /stats?id=<name>          Looks up one response: how much was sent, whether it was held up by
 //                             the client's slow reading, whether the connection was closed
+//   /heap                     Android device: has this package's process collect garbage first,
+//       package=                then dumps the Java heap and counts the instances of class and its
+//       class=                  subclasses, added up. Returns {"debuggable":true,"count":N}; a
+//                               package that is not debuggable (Release) cannot be dumped and returns
+//                               {"debuggable":false}. Needs adb: startTestServer's adb option, or the
+//                               NACRE_ADB or ANDROID_HOME environment variable
+//                               (android/scripts/run-device.sh passes NACRE_ADB when starting the
+//                               server). Returns 503 if adb is not found, 500 if adb fails. GET only
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TEST_SERVER_PORT } from '../src/test-server-config.js';
+import { countOnDevice, findAdb } from './lib/android-heap.mjs';
 
 const HOST = '127.0.0.1';
 const SERVER_NAME = 'nacre-acceptance-test-server';
@@ -82,14 +88,24 @@ const chunkOf = (index, size) => Buffer.alloc(size, 97 + (index % 26));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Parameters of /heap: the package name and the fully qualified class name
+const PACKAGE_NAME = /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/;
+const CLASS_NAME = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/;
+
 /**
- * @param {{ port?: number, quiet?: boolean }} [options]
+ * @param {{ port?: number, quiet?: boolean, adb?: string | null }} [options]
  *   port defaults to the fixed port of the acceptance tests; 0 lets the system pick one (for tests).
+ *   adb is the path of the adb used by /heap; when omitted it is looked up from environment
+ *   variables (see lib/android-heap.mjs), null means none
  * @returns {Promise<http.Server>} The server, already listening
  */
 export function startTestServer(options = {}) {
   const port = options.port === undefined ? TEST_SERVER_PORT : options.port;
   const log = options.quiet ? () => {} : (line) => console.log(line);
+  const adb = options.adb === undefined ? findAdb() : options.adb;
+  // One heap dump at a time: two dumps at once on the phone slow each other down and fight over the
+  // file
+  let heapQueue = Promise.resolve();
 
   /**
    * Statistics of every response that has an id; this is what /stats looks up.
@@ -281,6 +297,29 @@ export function startTestServer(options = {}) {
         if (id === null || id === '') throw new BadRequest('id is required');
         const entry = tracked.get(id);
         sendJSON(res, 200, entry === undefined ? { id, found: false } : { id, found: true, ...entry });
+        return;
+      }
+      case '/heap': {
+        // Dumping the heap has side effects; HEAD does not do it
+        if (req.method !== 'GET') {
+          sendJSON(res, 405, { error: '/heap only takes GET' });
+          return;
+        }
+        const pkg = query.get('package') ?? '';
+        const cls = query.get('class') ?? '';
+        if (!PACKAGE_NAME.test(pkg)) throw new BadRequest('package must be a package name, got ' + JSON.stringify(pkg));
+        if (!CLASS_NAME.test(cls)) throw new BadRequest('class must be a fully qualified class name, got ' + JSON.stringify(cls));
+        if (adb === null) {
+          sendJSON(res, 503, { error: 'adb is unknown: set NACRE_ADB or ANDROID_HOME before starting the server' });
+          return;
+        }
+        const job = heapQueue.then(() => countOnDevice(adb, pkg, cls));
+        heapQueue = job.catch(() => {});
+        try {
+          sendJSON(res, 200, await job);
+        } catch (err) {
+          sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
+        }
         return;
       }
       default:
