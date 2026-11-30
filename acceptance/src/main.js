@@ -125,6 +125,7 @@ import { stepEvents } from './steps/events.js';
 import { stepOpenURL } from './steps/openurl.js';
 import { stepFetchStream } from './steps/fetch-stream.js';
 import { stepNativeModules } from './steps/native-modules.js';
+import { stepUname } from './steps/uname.js';
 
 /**
  * The context shared by the steps. Only these few things are shared across sections; everything
@@ -343,6 +344,7 @@ application.addEventListener('sceneconnect', (e) => {
     // Presents its own full-screen page; like the three steps above, it waits for the web view step
     // to finish
     ['stepTextViewShould', () => Promise.resolve(ctx.webViewDone).then(() => stepTextViewShould(ctx))],
+    ['stepUname', () => stepUname(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main

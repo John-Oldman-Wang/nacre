@@ -13,7 +13,7 @@ native: UIDevice.model
 
 - 只读。给它赋值抛 `TypeError`，原值不变。
 - App 运行期间不变，所以没有变化通知。
-- 它不是具体的型号：分不出 iPhone 14 和 iPhone Air。具体的型号现在读不到。
+- 它不是具体的型号：分不出 iPhone 14 和 iPhone Air。具体的型号从 [`uname()`](../uname.md) 的 `machine` 读。
 
 ## 示例
 
@@ -31,3 +31,4 @@ console.log(UIDevice.currentDevice.model);
 
 - [`localizedModel`](localizedmodel.md)：按系统语言翻译后的写法
 - [`userInterfaceIdiom`](userinterfaceidiom.md)：界面的类型
+- [`uname()`](../uname.md)：具体的型号

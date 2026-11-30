@@ -74,7 +74,8 @@ The acceptance tests read these properties in the `sceneconnect` callback. Readi
 
 ## See also
 
-- [Reading device and system information](../guides/device-info.md): comparing system versions, giving the device an identifier
+- [Reading device and system information](../guides/device-info.md): comparing system versions, giving the device an identifier, reading the specific model
+- [`uname()`](uname.md): the specific model, such as `'iPhone14,7'`
 - [`application`](application.md): information about the app itself, such as the version number and bundle ID
 - [`crypto`](crypto.md): `randomUUID()`, for generating an identifier yourself
 - [Local storage](storage.md), [Keychain](keychain.md): saving an identifier you generated

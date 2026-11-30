@@ -65,3 +65,4 @@
 /// <reference path="./ios/background-task.d.ts" />
 /// <reference path="./ios/text-view-should.d.ts" />
 /// <reference path="./ios/barcode-detector.d.ts" />
+/// <reference path="./ios/uname.d.ts" />

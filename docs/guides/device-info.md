@@ -1,6 +1,6 @@
 # 读设备和系统的信息
 
-这一篇讲怎么用 [`UIDevice`](../api/ui-device.md) 判断系统版本、给这台设备一个标识。每个属性的细节在 [`UIDevice`](../api/ui-device.md) 的参考页。
+这一篇讲怎么用 [`UIDevice`](../api/ui-device.md) 判断系统版本、给这台设备一个标识，以及怎么用 [`uname()`](../api/uname.md) 读具体的型号。每个属性的细节在 [`UIDevice`](../api/ui-device.md) 的参考页。
 
 ## 推荐的做法
 
@@ -69,6 +69,22 @@ console.log(compareVersion(device.systemVersion, '26.2') >= 0);
 
 **结果**：系统是 iOS 26.2 或更新时输出 `true`，否则输出 `false`。**这个例子未在模拟器验证。**
 
+## 读具体的型号
+
+[`device.model`](../api/ui-device/model.md) 在每一款 iPhone 上都是 `'iPhone'`。具体的型号从 [`uname()`](../api/uname.md) 的 `machine` 读：
+
+```js
+const machine = uname().machine;
+console.log(machine);
+console.log(`MyApp/1.0 (${machine}; iOS ${device.systemVersion})`);
+```
+
+**结果**：在 iPhone 14 上输出两行：`iPhone14,7`，和形如 `MyApp/1.0 (iPhone14,7; iOS 27.2)` 的一行。
+
+`machine` 是 Apple 给每一款硬件定的标识，不是商品名。界面上要显示「iPhone 14」这样的名字时，由 App 自己维护一张标识到名字的对照表，或者把标识交给服务器换成名字。新机型上市后，表里还没有它，这时直接显示标识。
+
+判断某个能力有没有，看系统版本（上一节），不按型号判断：新机型不在任何旧的型号列表里。
+
 ## 给这台设备一个标识
 
 ```js
@@ -87,5 +103,6 @@ if (id !== null) {
 ## 参见
 
 - [`UIDevice`](../api/ui-device.md)
+- [`uname()`](../api/uname.md)
 - [`crypto`](../api/crypto.md)
 - [本地存储](../api/storage.md)、[Keychain](../api/keychain.md)

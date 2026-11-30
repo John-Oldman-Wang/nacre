@@ -526,6 +526,7 @@ function sidebar(lang) {
           text: group('系统能力'),
           items: [
             api('UIDevice', 'ui-device'),
+            api('uname()', 'uname'),
             api('UIScreen', 'ui-screen'),
             api('UIScreenKeyboardEvent', 'ui-screen-keyboard-event'),
             api('UIScreenMode', 'ui-screen-mode'),

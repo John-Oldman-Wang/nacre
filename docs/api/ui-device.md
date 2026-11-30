@@ -74,7 +74,8 @@ phone
 
 ## 参见
 
-- [读设备和系统的信息](../guides/device-info.md)：比较系统版本、给设备一个标识
+- [读设备和系统的信息](../guides/device-info.md)：比较系统版本、给设备一个标识、读具体的型号
+- [`uname()`](uname.md)：具体的型号，比如 `'iPhone14,7'`
 - [`application`](application.md)：App 自己的信息，版本号、包名
 - [`crypto`](crypto.md)：`randomUUID()`，自己生成标识时用
 - [本地存储](storage.md)、[Keychain](keychain.md)：保存自己生成的标识

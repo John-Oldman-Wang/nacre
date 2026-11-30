@@ -285,6 +285,7 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | Page | Description |
 | --- | --- |
 | [`UIDevice`](ui-device.md) | **`UIDevice`** represents the device the app is running on. |
+| [`uname()`](uname.md) | The **`uname()`** global function reads identifiers for the operating system kernel and the device's hardware, including the specific model. |
 | [`UIScreen`](ui-screen.md) | **`UIScreen`** represents a screen: its size, pixel density, brightness, refresh rate, and whether it is being recorded right now. |
 | [`UIScreenKeyboardEvent`](ui-screen-keyboard-event.md) | **`UIScreenKeyboardEvent`** represents the on-screen keyboard appearing, hiding, or changing its position or size. |
 | [`UIScreenMode`](ui-screen-mode.md) | **`UIScreenMode`** represents one display mode of a screen: a resolution and a pixel shape. |

@@ -285,6 +285,7 @@ API 分两类：
 | 页面 | 说明 |
 | --- | --- |
 | [`UIDevice`](ui-device.md) | **`UIDevice`** 表示运行 App 的这台设备。 |
+| [`uname()`](uname.md) | **`uname()`** 全局函数读出操作系统内核和这台设备硬件的标识，其中有具体的型号。 |
 | [`UIScreen`](ui-screen.md) | **`UIScreen`** 表示一块屏幕：它的大小、像素密度、亮度、刷新率，以及此刻有没有被录制。 |
 | [`UIScreenKeyboardEvent`](ui-screen-keyboard-event.md) | **`UIScreenKeyboardEvent`** 表示屏幕键盘出现、收起或者改变位置大小。 |
 | [`UIScreenMode`](ui-screen-mode.md) | **`UIScreenMode`** 表示屏幕的一种显示模式：一种分辨率和像素形状。 |

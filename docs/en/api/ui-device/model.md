@@ -13,7 +13,7 @@ A string. `'iPhone'` on iPhone, and also in the simulator.
 
 - Read-only. Assigning to it throws `TypeError`, and the value is unchanged.
 - It doesn't change while the app is running, so there is no change notification.
-- It isn't the specific model: it can't tell an iPhone 14 from an iPhone Air. The specific model currently can't be read.
+- It isn't the specific model: it can't tell an iPhone 14 from an iPhone Air. Read the specific model from the `machine` field of [`uname()`](../uname.md).
 
 ## Examples
 
@@ -31,3 +31,4 @@ console.log(UIDevice.currentDevice.model);
 
 - [`localizedModel`](localizedmodel.md): translated into the system language
 - [`userInterfaceIdiom`](userinterfaceidiom.md): the kind of interface
+- [`uname()`](../uname.md): the specific model

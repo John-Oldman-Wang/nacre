@@ -1,6 +1,6 @@
 # Reading device and system information
 
-This guide shows how to use [`UIDevice`](../api/ui-device.md) to check the system version and to give this device an identifier. The details of each property are on the [`UIDevice`](../api/ui-device.md) reference page.
+This guide shows how to use [`UIDevice`](../api/ui-device.md) to check the system version and to give this device an identifier, and how to use [`uname()`](../api/uname.md) to read the specific model. The details of each property are on the [`UIDevice`](../api/ui-device.md) reference page.
 
 ## Recommended approach
 
@@ -69,6 +69,22 @@ console.log(compareVersion(device.systemVersion, '26.2') >= 0);
 
 **Result**: Prints `true` if the system is iOS 26.2 or newer, and `false` otherwise. **This example is not verified in the simulator.**
 
+## Reading the specific model
+
+[`device.model`](../api/ui-device/model.md) is `'iPhone'` on every iPhone. Read the specific model from the `machine` field of [`uname()`](../api/uname.md):
+
+```js
+const machine = uname().machine;
+console.log(machine);
+console.log(`MyApp/1.0 (${machine}; iOS ${device.systemVersion})`);
+```
+
+**Result**: On an iPhone 14, prints two lines: `iPhone14,7`, and a line like `MyApp/1.0 (iPhone14,7; iOS 27.2)`.
+
+`machine` is the identifier Apple assigns to each hardware model, not the marketing name. To show a name like "iPhone 14" in the interface, the app keeps its own table from identifiers to names, or sends the identifier to its server to look up the name. A new model isn't in the table until you add it; show the identifier in that case.
+
+To decide whether a capability is available, check the system version (previous section), not the model: a new model isn't in any older list of models.
+
 ## Giving this device an identifier
 
 ```js
@@ -87,5 +103,6 @@ For an identifier that doesn't depend on system rules, generate one yourself ([`
 ## See also
 
 - [`UIDevice`](../api/ui-device.md)
+- [`uname()`](../api/uname.md)
 - [`crypto`](../api/crypto.md)
 - [Local storage](../api/storage.md), [Keychain](../api/keychain.md)
