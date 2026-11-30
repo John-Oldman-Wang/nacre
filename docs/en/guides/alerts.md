@@ -5,9 +5,10 @@ This guide shows how to use the system alert controller [`UIAlertController`](..
 ## Recommended approach
 
 - **Create a new alert controller each time you need one, and do not keep it afterward.** The text and buttons on an alert usually depend on the data at that moment. Creating one is cheap.
-- **When the user must make a decision, include a cancel-style button.** The system puts the cancel button where users expect it; in an action sheet, it also gives "tapping outside" somewhere to go. An alert controller can have only one cancel-style button.
+- **When the user must make a decision, include a cancel-style button.** The system puts the cancel button where users expect it. An action sheet that pops out from a source doesn't show it, but one without a source does, so add it anyway. An alert controller can have only one cancel-style button.
 - **Use the `'destructive'` style for buttons that delete things.** The system shows its title in red. **Not verified in the simulator.**
 - **Use an alert for a one-sentence message and an action sheet for choosing among several actions.** Text fields can only be added to alerts.
+- **Give action sheets a source.** On iPhone, an action sheet without a source appears in the middle of the screen, looking the same as an alert. Write the button the user tapped into [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md), and the sheet pops out from that button; see [Pop a menu out of a button](#pop-a-menu-out-of-a-button).
 - **Listen on the buttons, not on the alert controller.** The alert controller itself has no events. Each button fires its own [`click`](../api/ui-alert-action/click-event.md), so the callback does not need to check which one it was.
 - **Do not use the view controller dismissal events to learn that an alert closed.** The [`dismiss`](../api/ui-view-controller/dismiss-event.md) group of events never fires on alert controllers; listening for them does not throw, but nothing arrives. An alert closes in only two ways: the user taps a button, in which case that button fires its event; or code calls [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md), in which case await the promise it returns.
 
@@ -137,13 +138,65 @@ menu.addAction(UIAlertAction.actionWithTitle('Cancel', { style: 'cancel' }));
 page.presentViewController(menu, { animated: true });
 ```
 
-**Effect** (**not verified in the simulator**)
+**Effect**
 
-- An action sheet rises from the bottom of the screen with three items: "Save to Photos", a red "Delete", and "Cancel".
-- Tapping "Save to Photos" closes the sheet, and the console logs `Saved`.
-- Tapping "Cancel" or the empty area outside the sheet closes it, and nothing is logged.
+- An action sheet appears in the middle of the screen with three items: "Save to Photos", a red "Delete", and "Cancel". The background is dimmed.
+- Tapping "Save to Photos" closes the sheet, and the console logs `Saved`. **Not verified.**
+- Tapping "Cancel" closes the sheet, and nothing is logged. **Not verified.**
+
+This sheet has no source, so it appears in the middle of the screen. To make it pop out from a button, see the next section.
 
 Both the title and message of an action sheet can be `null`, in which case the sheet contains only buttons.
+
+## Pop a menu out of a button
+
+Before presenting, write the button the user tapped into the [`sourceView`](../api/ui-popover-presentation-controller/sourceview.md) of the menu's [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md):
+
+```js
+const more = UIButton.buttonWithType('system');
+more.setTitle('More', { forState: ['normal'] });
+more.frame = new CGRect(140, 400, 100, 44);
+page.view.addSubview(more);
+
+more.addEventListener('click', () => {
+  const menu = UIAlertController.alertControllerWithTitle(null, {
+    preferredStyle: 'actionSheet',
+  });
+  menu.addAction(UIAlertAction.actionWithTitle('Save to Photos', { style: 'default' }));
+  menu.addAction(UIAlertAction.actionWithTitle('Delete', { style: 'destructive' }));
+  menu.addAction(UIAlertAction.actionWithTitle('Cancel', { style: 'cancel' }));
+  const popover = menu.popoverPresentationController;
+  if (popover) popover.sourceView = more;
+  page.presentViewController(menu, { animated: true });
+});
+```
+
+**Effect**
+
+- Tapping "More" shows the menu right above the button, with a small arrow pointing at the button. The background isn't dimmed.
+- The menu contains "Save to Photos" and a red "Delete", but no "Cancel". The user closes it by tapping outside the menu, which is the same as tapping "Cancel": "Cancel" fires `click`. Without a cancel-style button, tapping outside still closes the menu, but no event fires.
+- If there isn't room above the button, the menu moves below or beside it. When presented without animation (`animated: false`), the menu is below the button.
+
+If the button is on the navigation bar, write it into [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md):
+
+```js
+const item = new UIBarButtonItem({ title: 'More' });
+page.navigationItem.rightBarButtonItems = [item];
+item.addEventListener('click', () => {
+  const menu = UIAlertController.alertControllerWithTitle(null, {
+    preferredStyle: 'actionSheet',
+  });
+  menu.addAction(UIAlertAction.actionWithTitle('Save to Photos', { style: 'default' }));
+  menu.addAction(UIAlertAction.actionWithTitle('Cancel', { style: 'cancel' }));
+  const popover = menu.popoverPresentationController;
+  if (popover) popover.sourceItem = item;
+  page.presentViewController(menu, { animated: true });
+});
+```
+
+**Effect**: when `page` is in a navigation controller, tapping "More" on the right of the navigation bar makes the menu expand from that button, covering it, with no arrow.
+
+These two appearances were tested on iPhone with iOS 27.2; on iOS 26 they are **not verified**. For the arrow's direction and which views outside the popover can still be tapped, see [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md).
 
 ## Collecting a line of text
 
@@ -233,4 +286,5 @@ Both methods return a promise that settles when the present or dismiss animation
 - [`UIAlertController`](../api/ui-alert-controller.md): all members of the alert controller
 - [`UIAlertAction`](../api/ui-alert-action.md): buttons on an alert controller
 - [`UIViewController`](../api/ui-view-controller.md): presenting and dismissing view controllers
+- [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md): where an action sheet pops out from
 - [`UITextField`](../api/ui-text-field.md): the type of text fields in an alert

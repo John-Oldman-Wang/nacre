@@ -54,6 +54,7 @@ status: partial
 | [`presentedViewController`](ui-view-controller/presentedviewcontroller.md) <small>只读</small> | 这个页面弹出的模态页 |
 | [`presentingViewController`](ui-view-controller/presentingviewcontroller.md) <small>只读</small> | 弹出这个页面的页面 |
 | [`modalPresentationStyle`](ui-view-controller/modalpresentationstyle.md) | 被模态呈现时的样式：卡片、全屏… |
+| [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) <small>只读</small> | 以气泡的形式弹出时的配置：从哪里弹出 |
 | [`modalTransitionStyle`](ui-view-controller/modaltransitionstyle.md) | 被模态呈现时的进出动画 |
 | [`isModalInPresentation`](ui-view-controller/ismodalinpresentation.md) | 用户能不能向下拖走这个模态页 |
 

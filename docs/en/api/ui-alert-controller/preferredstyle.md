@@ -14,7 +14,7 @@ A string:
 | Value | Effect |
 | --- | --- |
 | `'alert'` | An alert box that appears in the middle of the screen and can have text fields |
-| `'actionSheet'` | A bottom menu that rises from the bottom of the screen and can't have text fields |
+| `'actionSheet'` | A bottom menu that can't have text fields. With a source (see [`popoverPresentationController`](../ui-view-controller/popoverpresentationcontroller.md)) it pops out from the source; without one it appears in the middle of the screen |
 
 - Read-only. Assigning to it throws `TypeError`.
 - The value is the `options.preferredStyle` given to [`alertControllerWithTitle()`](alertcontrollerwithtitle.md) at creation. To use a different style, create a new alert.

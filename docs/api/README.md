@@ -80,6 +80,8 @@ API 分两类：
 | [`UIAlertAction`](ui-alert-action.md) | **`UIAlertAction`** 表示系统弹窗上的一个按钮。 |
 | [`UIActivityViewController`](ui-activity-view-controller.md) | **`UIActivityViewController`** 表示系统的分享面板。 |
 | [`UIActivityViewControllerCompletionEvent`](ui-activity-view-controller-completion-event.md) | **`UIActivityViewControllerCompletionEvent`** 表示系统的分享面板结束了，带着用户选了什么、做没做完。 |
+| [`UIPresentationController`](ui-presentation-controller.md) | **`UIPresentationController`** 表示一个被弹出的页面由谁摆放、怎么摆放。 |
+| [`UIPopoverPresentationController`](ui-popover-presentation-controller.md) | **`UIPopoverPresentationController`** 表示一个页面以气泡的形式弹出时的配置：从哪里弹出、箭头可以朝哪几个方向、弹出时气泡外面哪些视图还能点。 |
 
 ### 视图和布局
 

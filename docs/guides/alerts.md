@@ -5,9 +5,10 @@
 ## 推荐的做法
 
 - **每次要弹窗时新建一个，用完不保留。** 弹窗上的文字和按钮通常取决于当时的数据。新建一个弹窗的开销很小。
-- **让用户做决定时，给一个取消样式的按钮。** 系统把取消按钮放在用户习惯的位置；在底部菜单里，它还让「点外面」有了去处。一个弹窗只能有一个取消样式的按钮。
+- **让用户做决定时，给一个取消样式的按钮。** 系统把取消按钮放在用户习惯的位置。从来源弹出的底部菜单不显示它，但没给来源时会显示，所以照样加上。一个弹窗只能有一个取消样式的按钮。
 - **会删东西的按钮用 `'destructive'` 样式。** 系统把它的标题显示成红色。**未在模拟器验证。**
 - **一句话的提示用提示框，几个操作里选一个用底部菜单。** 输入框只能加在提示框上。
+- **底部菜单写上来源。** 在 iPhone 上，没给来源的底部菜单出现在屏幕中间，样子和提示框一样。把用户点的那个按钮写进 [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md)，菜单就从那个按钮弹出，见[从按钮弹出菜单](#从按钮弹出菜单)。
 - **在按钮上监听，不要在弹窗上监听。** 弹窗自己没有事件。每个按钮各自派发自己的 [`click`](../api/ui-alert-action/click-event.md)，回调里不用再判断是哪一个。
 - **不要用页面的关闭事件来得知弹窗关了。** [`dismiss`](../api/ui-view-controller/dismiss-event.md) 这一组事件在弹窗上不会派发，监听它们不报错，只是收不到。弹窗只有两种关法：用户点了某个按钮，这时那个按钮派发事件；或者代码调了 [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md)，这时等它返回的 Promise。
 
@@ -137,13 +138,65 @@ menu.addAction(UIAlertAction.actionWithTitle('取消', { style: 'cancel' }));
 page.presentViewController(menu, { animated: true });
 ```
 
-**效果**（**未在模拟器验证**）
+**效果**
 
-- 屏幕底部升起一个菜单，三项：「存到相册」、红色的「删除」、「取消」。
-- 点「存到相册」，菜单消失，控制台输出 `存了`。
-- 点「取消」或者菜单外面的空白处，菜单消失，没有输出。
+- 屏幕中间出现一个菜单，三项：「存到相册」、红色的「删除」、「取消」。背景变暗。
+- 点「存到相册」，菜单消失，控制台输出 `存了`。**未验证。**
+- 点「取消」，菜单消失，没有输出。**未验证。**
+
+这个菜单没写来源，所以出现在屏幕中间。要让它从按钮弹出，见下一节。
 
 底部菜单的标题和说明都可以是 `null`，这时菜单里只有按钮。
+
+## 从按钮弹出菜单
+
+在弹出之前，把用户点的那个按钮写进菜单的 [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md) 的 [`sourceView`](../api/ui-popover-presentation-controller/sourceview.md)：
+
+```js
+const more = UIButton.buttonWithType('system');
+more.setTitle('更多', { forState: ['normal'] });
+more.frame = new CGRect(140, 400, 100, 44);
+page.view.addSubview(more);
+
+more.addEventListener('click', () => {
+  const menu = UIAlertController.alertControllerWithTitle(null, {
+    preferredStyle: 'actionSheet',
+  });
+  menu.addAction(UIAlertAction.actionWithTitle('存到相册', { style: 'default' }));
+  menu.addAction(UIAlertAction.actionWithTitle('删除', { style: 'destructive' }));
+  menu.addAction(UIAlertAction.actionWithTitle('取消', { style: 'cancel' }));
+  const popover = menu.popoverPresentationController;
+  if (popover) popover.sourceView = more;
+  page.presentViewController(menu, { animated: true });
+});
+```
+
+**效果**
+
+- 点「更多」，菜单出现在按钮正上方，一个小箭头指着按钮。背景不变暗。
+- 菜单里是「存到相册」和红色的「删除」，没有「取消」。用户点菜单外面把它关掉，等于点了「取消」，「取消」派发 `click`。没加取消样式的按钮时，点外面照样关掉，但不派发任何事件。
+- 按钮上面放不下时，菜单换到按钮下面或者旁边。不带动画弹出（`animated: false`）时，菜单在按钮下面。
+
+按钮在导航条上时，写进 [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md)：
+
+```js
+const item = new UIBarButtonItem({ title: '更多' });
+page.navigationItem.rightBarButtonItems = [item];
+item.addEventListener('click', () => {
+  const menu = UIAlertController.alertControllerWithTitle(null, {
+    preferredStyle: 'actionSheet',
+  });
+  menu.addAction(UIAlertAction.actionWithTitle('存到相册', { style: 'default' }));
+  menu.addAction(UIAlertAction.actionWithTitle('取消', { style: 'cancel' }));
+  const popover = menu.popoverPresentationController;
+  if (popover) popover.sourceItem = item;
+  page.presentViewController(menu, { animated: true });
+});
+```
+
+**效果**：`page` 在导航控制器里时，点导航条右边的「更多」，菜单从这个按钮展开，盖住它，没有箭头。
+
+这两种样子是在 iPhone 上用 iOS 27.2 实测的，iOS 26 上**未验证**。箭头的方向、气泡外面哪些视图还能点，见 [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md)。
 
 ## 让用户输入一段文字
 
@@ -233,4 +286,5 @@ async function sync() {
 - [`UIAlertController`](../api/ui-alert-controller.md)：弹窗的全部成员
 - [`UIAlertAction`](../api/ui-alert-action.md)：弹窗上的按钮
 - [`UIViewController`](../api/ui-view-controller.md)：弹出和关闭页面
+- [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md)：底部菜单从哪里弹出
 - [`UITextField`](../api/ui-text-field.md)：弹窗里输入框的类型

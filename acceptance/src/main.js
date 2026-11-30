@@ -100,6 +100,7 @@ import { stepBackgroundTask } from './steps/background-task.js';
 import { stepTextViewShould } from './steps/text-view-should.js';
 import { stepGestures } from './steps/gestures.js';
 import { stepAlerts } from './steps/alerts.js';
+import { stepPopover } from './steps/popover.js';
 import { stepEffects } from './steps/effects.js';
 import { stepTextView } from './steps/text-view.js';
 import { stepBars } from './steps/bars.js';
@@ -292,6 +293,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepScreen', () => stepScreen(ctx)],
     ['stepGestures', () => stepGestures(ctx)],
     ['stepAlerts', () => stepAlerts(ctx)],
+    ['stepPopover', () => stepPopover(ctx)],
     ['stepEffects', () => stepEffects(ctx)],
     ['stepTextView', () => stepTextView(ctx)],
     ['stepBars', () => stepBars(ctx)],

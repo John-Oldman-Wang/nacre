@@ -80,6 +80,8 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`UIAlertAction`](ui-alert-action.md) | **`UIAlertAction`** represents a button on a system alert. |
 | [`UIActivityViewController`](ui-activity-view-controller.md) | **`UIActivityViewController`** represents the system share sheet. |
 | [`UIActivityViewControllerCompletionEvent`](ui-activity-view-controller-completion-event.md) | **`UIActivityViewControllerCompletionEvent`** represents the system share sheet finishing, with what the user chose and whether it was done. |
+| [`UIPresentationController`](ui-presentation-controller.md) | **`UIPresentationController`** represents what places a presented view controller on screen, and how. |
+| [`UIPopoverPresentationController`](ui-popover-presentation-controller.md) | **`UIPopoverPresentationController`** represents the configuration for presenting a view controller as a popover: where it pops out from, which directions its arrow can point, and which views outside the popover can still be tapped while it is shown. |
 
 ### Views and layout
 

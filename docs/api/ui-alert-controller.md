@@ -6,7 +6,7 @@ status: partial
 
 # `UIAlertController`
 
-**`UIAlertController`** 表示一个系统弹窗：一段标题、一段说明文字，加上若干个按钮。弹窗盖在当前界面上面，用户点了其中一个按钮之后它才消失。弹窗有两种[样式](#两种样式)，创建时选定：屏幕中间的提示框，和从屏幕底部升起来的菜单。
+**`UIAlertController`** 表示一个系统弹窗：一段标题、一段说明文字，加上若干个按钮。弹窗盖在当前界面上面，用户点了其中一个按钮之后它才消失。弹窗有两种[样式](#两种样式)，创建时选定：屏幕中间的提示框，和底部菜单。在 iPhone 上，底部菜单从给定的来源弹出，比如用户点的那个按钮；没给来源时它也出现在屏幕中间。
 
 弹窗上的每个按钮是一个 [`UIAlertAction`](ui-alert-action.md)。用户点了哪个按钮，哪个按钮派发 [`click`](ui-alert-action/click-event.md) 事件；弹窗自己没有事件。
 
@@ -65,9 +65,24 @@ status: partial
 | `preferredStyle` | 出现在哪 | 能带输入框吗 | 适合 |
 | --- | --- | --- | --- |
 | `'alert'` | 屏幕中间 | 能 | 告知一件事；让用户确认；让用户输入一小段文字 |
-| `'actionSheet'` | 从屏幕底部升起来 | 不能，调 `addTextField()` 抛 `TypeError` | 在几个操作里选一个 |
+| `'actionSheet'` | 给了来源：来源旁边。没给：屏幕中间，样子和提示框一样 | 不能，调 `addTextField()` 抛 `TypeError` | 在几个操作里选一个 |
 
 样式在创建时给，之后不能改。
+
+底部菜单的来源写在继承来的 [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) 上，在弹出之前写：
+
+```js
+const popover = sheet.popoverPresentationController;
+if (popover) popover.sourceView = button;
+```
+
+| 来源 | 底部菜单的样子 |
+| --- | --- |
+| 没给 | 屏幕正中，背景变暗，位置、大小和提示框一样。取消样式的按钮显示在最下面 |
+| 一个按钮（`sourceView`） | 按钮旁边的气泡，一个小箭头指着按钮。取消样式的按钮不显示，背景不变暗 |
+| 导航条上的按钮（`sourceItem`） | 从那个按钮展开、盖住它的气泡，没有箭头。取消样式的按钮不显示 |
+
+上面三种是在 iPhone 上用 iOS 27.2 实测的，iOS 26 上**未验证**。来源的细节见 [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)。提示框没有来源，它的 `popoverPresentationController` 是 `null`。
 
 ## 弹窗什么时候关
 
@@ -77,7 +92,10 @@ status: partial
 - 没有监听器的按钮也能点，点了只是把弹窗关掉。
 - 禁用的按钮点不动：点它弹窗不关，也不派发事件。**未在模拟器验证。**
 - 用代码 [`dismissViewController()`](ui-view-controller/dismissviewcontroller.md) 关掉弹窗不算点了按钮，没有按钮派发事件。**未在模拟器验证。**
-- 底部菜单可以点菜单外面关掉。这等于点了取消样式的那个按钮，那个按钮派发事件。**未在模拟器验证。**
+- 底部菜单里有取消样式的按钮时，点菜单外面的空白处等于点了它：菜单关掉，它派发 `click`。有没有来源都一样。从来源弹出时它不显示，用户只能这样关掉菜单。
+- 从来源弹出、又没有取消样式按钮的底部菜单，点外面直接关掉，**不派发任何事件**。要知道用户把菜单关了，就加一个取消样式的按钮。
+- 没给来源、又没有取消样式按钮的底部菜单，点外面关不掉，用户只能点菜单里的按钮。
+- 上面三条是在 iPhone 上用 iOS 27.2 实测的，iOS 26 上**未验证**。
 - 提示框点外面关不掉。一个按钮都没有的提示框，用户没有办法关掉它，只能由代码关。**未在模拟器验证。**
 - 弹窗关掉之后，`textFields` 里的输入框还在，`text` 是用户输入的内容。
 
@@ -138,12 +156,14 @@ application.addEventListener('sceneconnect', (e) => {
 | `alert.preferredAction = action` | `alert.preferredAction = action` |
 | `action.enabled = NO` | `action.isEnabled = false` |
 | `[self presentViewController:alert animated:YES completion:nil]` | `page.presentViewController(alert, { animated: true })` |
+| `alert.popoverPresentationController.sourceView = button` | `const p = alert.popoverPresentationController;`<br>`if (p) p.sourceView = button` |
 
 ## 参见
 
 - [弹出提示框和菜单](../guides/alerts.md)：提示一句话、等用户选、输入文字、禁用按钮
 - [`UIAlertAction`](ui-alert-action.md)：弹窗上的按钮
 - [`UIViewController`](ui-view-controller.md)：弹窗的父类。弹出、关闭、谁弹出了谁
+- [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)：底部菜单从哪里弹出
 - [`UITextField`](ui-text-field.md)：弹窗里输入框的类型
 - [`UIActivityViewController`](ui-activity-view-controller.md)：系统分享面板，同一组里的另一个系统页面
 - [枚举](enums.md)：枚举的字符串取值，写错了会怎样

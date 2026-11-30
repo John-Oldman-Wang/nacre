@@ -14,7 +14,7 @@ native: UIAlertController.preferredStyle
 | 取值 | 效果 |
 | --- | --- |
 | `'alert'` | 提示框，出现在屏幕中间，可以带输入框 |
-| `'actionSheet'` | 底部菜单，从屏幕底部升起来，不能带输入框 |
+| `'actionSheet'` | 底部菜单，不能带输入框。给了来源（见 [`popoverPresentationController`](../ui-view-controller/popoverpresentationcontroller.md)）就从来源弹出，没给就出现在屏幕中间 |
 
 - 只读。给它赋值抛 `TypeError`。
 - 值是创建时 [`alertControllerWithTitle()`](alertcontrollerwithtitle.md) 的 `options.preferredStyle`。要换样式，新建一个弹窗。

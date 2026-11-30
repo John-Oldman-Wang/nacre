@@ -6,7 +6,7 @@ status: partial
 
 # `UIActivityViewController`
 
-**`UIActivityViewController`** represents the system share sheet. The app hands it things to share (text, URLs, images); it rises from the bottom of the screen and lists the destinations that can receive them: other apps, AirDrop, and system actions such as "Copy", "Save to Photos", and "Print". The user chooses one, and the system takes care of delivering the items.
+**`UIActivityViewController`** represents the system share sheet. The app hands it things to share (text, URLs, images); it pops up and lists the destinations that can receive them: other apps, AirDrop, and system actions such as "Copy", "Save to Photos", and "Print". The user chooses one, and the system takes care of delivering the items.
 
 Which destinations appear in the share sheet is decided by the system, depending on the types of the items handed to it and the apps the user has installed. What the app can do is provide the content and exclude some of the system actions.
 
@@ -69,6 +69,17 @@ The share sheet finishes in one of two ways:
 - The user closed the share sheet without choosing: dragging it down, or tapping the close button.
 
 In both cases the share sheet closes itself and then fires `complete` once. The app doesn't need to close it.
+
+## Where it pops out from
+
+Without a source, the share sheet appears at the bottom of the screen. The source is written on the inherited [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md), and on iPhone only two kinds are accepted:
+
+| Source | Where the share sheet appears |
+| --- | --- |
+| A navigation bar button, written into [`sourceItem`](ui-popover-presentation-controller/sourceitem.md) | At the top of the screen, covering that button |
+| A view against the bottom edge of the screen (a button whose bottom edge is within 40 pt of the bottom edge of the safe area), written into [`sourceView`](ui-popover-presentation-controller/sourceview.md) | Right above that view |
+
+Write any other source and the system discards it on the spot: `sourceView` reads back `null`, and the share sheet appears at the bottom as usual. The above was tested on iPhone with iOS 27.2; on iOS 26 it is **not verified**.
 
 ## Names of system actions
 
@@ -147,11 +158,13 @@ For more techniques, see the guide [Sharing content](../guides/share.md).
 | `sheet.allowsProminentActivity = NO` | `sheet.allowsProminentActivity = false` |
 | `sheet.completionWithItemsHandler = ^(UIActivityType type, BOOL completed, NSArray *items, NSError *error) { … }` | `sheet.addEventListener('complete', (e) => { … })`<br>Of the callback's four parameters, `type`, `completed`, and `error` are the event object's `activityType`, `completed`, and `activityError`. `activityError` is an [`NSError`](ns-error.md) |
 | `[self presentViewController:sheet animated:YES completion:nil]` | `page.presentViewController(sheet, { animated: true })` |
+| `sheet.popoverPresentationController.sourceItem = shareItem` | `const p = sheet.popoverPresentationController;`<br>`if (p) p.sourceItem = shareItem` |
 
 ## See also
 
 - [Sharing content](../guides/share.md): sharing images, excluding actions, handling the result
 - [`UIViewController`](ui-view-controller.md): the share sheet's superclass. Presenting, dismissing, who presented whom
+- [`UIPopoverPresentationController`](ui-popover-presentation-controller.md): where the share sheet pops out from
 - [`URL`](url.md): the type for links
 - [`UIImage`](ui-image.md): the type for images
 - [`UIAlertController`](ui-alert-controller.md): the system alert, the other system view controller in the same group

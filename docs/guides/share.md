@@ -125,9 +125,29 @@ page.presentViewController(linkSheet, { animated: true });
 - **`complete` 之后，分享出去的东西到没到对方手里，App 不知道。** `completed` 是 `true` 只表示那个动作执行完了，比如信息 App 的发送界面被用户点了发送。
 - **用代码关掉面板时派不派发 `complete`，未在模拟器验证。** 调 [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md) 之后要做的事，直接写在那一句后面，不依赖这个事件。
 
+## 从导航条上的按钮弹出
+
+分享按钮在导航条上时，把它写进面板的 [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md) 的 [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md)：
+
+```js
+const shareItem = new UIBarButtonItem({ title: '分享' });
+page.navigationItem.rightBarButtonItems = [shareItem];
+shareItem.addEventListener('click', () => {
+  const sheet = new UIActivityViewController([new URL('https://example.com')]);
+  const popover = sheet.popoverPresentationController;
+  if (popover) popover.sourceItem = shareItem;
+  page.presentViewController(sheet, { animated: true });
+});
+```
+
+**效果**：`page` 在导航控制器里时，点导航条右边的「分享」，面板出现在屏幕顶部，盖住这个按钮。不写来源时面板出现在屏幕底部。
+
+在 iPhone 上，分享面板只认导航条上的按钮，和贴着屏幕底边的视图（按钮底边离安全区底边 40 pt 以内）。页面中间的按钮写进来源，系统不用它，面板照常出现在底部。这是在 iPhone 上用 iOS 27.2 实测的，iOS 26 上**未验证**。
+
 ## 参见
 
 - [`UIActivityViewController`](../api/ui-activity-view-controller.md)：分享面板的全部成员
 - [`UIViewController`](../api/ui-view-controller.md)：弹出和关闭页面
+- [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md)：面板从哪里弹出
 - [`URL`](../api/url.md)、[`UIImage`](../api/ui-image.md)：能分享的东西
 - [剪贴板](../api/ui-pasteboard.md)：只想把文字放进剪贴板时不需要分享面板

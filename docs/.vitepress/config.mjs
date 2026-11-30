@@ -321,6 +321,8 @@ function sidebar(lang) {
             api('UIAlertAction', 'ui-alert-action'),
             api('UIActivityViewController', 'ui-activity-view-controller'),
             api('UIActivityViewControllerCompletionEvent', 'ui-activity-view-controller-completion-event'),
+            api('UIPresentationController', 'ui-presentation-controller'),
+            api('UIPopoverPresentationController', 'ui-popover-presentation-controller'),
           ],
         },
         {

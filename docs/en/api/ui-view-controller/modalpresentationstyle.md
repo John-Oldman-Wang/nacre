@@ -20,7 +20,7 @@ A string:
 | `'overFullScreen'` | Fills the whole screen, but the view controller underneath stays on screen. If the modal view controller's background is translucent, the one underneath shows through. **Not verified in the simulator** |
 | `'currentContext'` | Covers only the view controller that "defines the presentation context". The property that defines the presentation context (`definesPresentationContext`) is not provided yet. **Not verified in the simulator** |
 | `'overCurrentContext'` | Same as `'currentContext'`, and the view controller underneath stays. **Not verified in the simulator** |
-| `'popover'` | A popover. The configuration object it needs is not provided yet. **Not verified in the simulator** |
+| `'popover'` | A popover, popping out from the source written on [`popoverPresentationController`](popoverpresentationcontroller.md). On iPhone, an ordinary view controller set to this style is still presented as a full-height sheet rising from the bottom |
 | `'custom'` | A custom transition. The capability it needs is not provided yet. **Not verified in the simulator** |
 | `'none'` | Means "not presented". Not used for presenting. **The result of setting it and then presenting is not verified in the simulator** |
 

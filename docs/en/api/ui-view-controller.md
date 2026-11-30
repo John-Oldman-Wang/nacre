@@ -54,6 +54,7 @@ Modal presentation:
 | [`presentedViewController`](ui-view-controller/presentedviewcontroller.md) <small>read-only</small> | The modal view controller this view controller presented |
 | [`presentingViewController`](ui-view-controller/presentingviewcontroller.md) <small>read-only</small> | The view controller that presented this one |
 | [`modalPresentationStyle`](ui-view-controller/modalpresentationstyle.md) | The style used when presented modally: sheet, full screen, … |
+| [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) <small>read-only</small> | The configuration used when presented as a popover: where it pops out from |
 | [`modalTransitionStyle`](ui-view-controller/modaltransitionstyle.md) | The enter and exit animation used when presented modally |
 | [`isModalInPresentation`](ui-view-controller/ismodalinpresentation.md) | Whether the user can swipe this modal view controller down to dismiss it |
 

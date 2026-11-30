@@ -20,7 +20,7 @@ native: UIViewController.modalPresentationStyle
 | `'overFullScreen'` | 占满整个屏幕，但下面的页面仍然保留在屏幕上。模态页的底色是半透明时，能透出下面的页面。**未在模拟器验证** |
 | `'currentContext'` | 只盖住「定义了呈现范围」的那个页面。定义呈现范围的属性（`definesPresentationContext`）还没有提供。**未在模拟器验证** |
 | `'overCurrentContext'` | 同 `'currentContext'`，并且下面的页面仍然保留。**未在模拟器验证** |
-| `'popover'` | 气泡。需要的配置对象还没有提供。**未在模拟器验证** |
+| `'popover'` | 气泡，从 [`popoverPresentationController`](popoverpresentationcontroller.md) 上写的来源弹出。在 iPhone 上，普通页面设成它，弹出来仍然是从底部升起的整屏高卡片 |
 | `'custom'` | 自定义转场。需要的能力还没有提供。**未在模拟器验证** |
 | `'none'` | 表示「不呈现」。不用于弹出页面。**设成它再弹出的结果未在模拟器验证** |
 

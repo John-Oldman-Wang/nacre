@@ -6,7 +6,7 @@ status: partial
 
 # `UIActivityViewController`
 
-**`UIActivityViewController`** 表示系统的分享面板。App 把要分享的东西（文字、网址、图片）交给它，它从屏幕底部升起来，列出能接收这些东西的去处：别的 App、隔空投送，以及「拷贝」「存到相册」「打印」这类系统动作。用户选一个，系统负责把东西送过去。
+**`UIActivityViewController`** 表示系统的分享面板。App 把要分享的东西（文字、网址、图片）交给它，它弹出来，列出能接收这些东西的去处：别的 App、隔空投送，以及「拷贝」「存到相册」「打印」这类系统动作。用户选一个，系统负责把东西送过去。
 
 面板里出现哪些去处由系统决定，取决于交给它的东西是什么类型、用户装了哪些 App。App 能做的是提供内容，以及排除一部分系统动作。
 
@@ -69,6 +69,17 @@ status: partial
 - 用户没选，直接把面板关掉：向下拖走，或者点关闭按钮。
 
 两种情况面板都会自己关掉，然后派发一次 `complete`。App 不需要自己关面板。
+
+## 从哪里弹出
+
+没给来源时，面板出现在屏幕底部。来源写在继承来的 [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) 上，在 iPhone 上只认两种：
+
+| 来源 | 面板的位置 |
+| --- | --- |
+| 导航条上的按钮，写进 [`sourceItem`](ui-popover-presentation-controller/sourceitem.md) | 屏幕顶部，盖住那个按钮 |
+| 贴着屏幕底边的视图（按钮底边离安全区底边 40 pt 以内），写进 [`sourceView`](ui-popover-presentation-controller/sourceview.md) | 那个视图的正上方 |
+
+写别的来源，系统当场把它丢掉：`sourceView` 读回 `null`，面板照常出现在底部。上面是在 iPhone 上用 iOS 27.2 实测的，iOS 26 上**未验证**。
 
 ## 系统动作的名字
 
@@ -147,11 +158,13 @@ application.addEventListener('sceneconnect', (e) => {
 | `sheet.allowsProminentActivity = NO` | `sheet.allowsProminentActivity = false` |
 | `sheet.completionWithItemsHandler = ^(UIActivityType type, BOOL completed, NSArray *items, NSError *error) { … }` | `sheet.addEventListener('complete', (e) => { … })`<br>回调的四个参数里，`type`、`completed`、`error` 是事件对象的 `activityType`、`completed`、`activityError`。`activityError` 是一个 [`NSError`](ns-error.md) |
 | `[self presentViewController:sheet animated:YES completion:nil]` | `page.presentViewController(sheet, { animated: true })` |
+| `sheet.popoverPresentationController.sourceItem = shareItem` | `const p = sheet.popoverPresentationController;`<br>`if (p) p.sourceItem = shareItem` |
 
 ## 参见
 
 - [分享内容](../guides/share.md)：分享图片、排除动作、处理结果
 - [`UIViewController`](ui-view-controller.md)：面板的父类。弹出、关闭、谁弹出了谁
+- [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)：面板从哪里弹出
 - [`URL`](url.md)：链接的类型
 - [`UIImage`](ui-image.md)：图片的类型
 - [`UIAlertController`](ui-alert-controller.md)：系统弹窗，同一组里的另一个系统页面

@@ -8,8 +8,8 @@
  * The style of a button on an alert.
  *
  * - `default`: a normal button
- * - `cancel`: cancel. At most one per alert; the system puts it in a fixed position, and in an
- *   action sheet, tapping the empty area outside the menu is the same as tapping it
+ * - `cancel`: cancel. At most one per alert; the system puts it in a fixed position. An action
+ *   sheet presented from a source does not show it
  * - `destructive`: an action that deletes something and cannot be undone; its title is red
  */
 type UIAlertActionStyle = 'default' | 'cancel' | 'destructive';
@@ -18,7 +18,9 @@ type UIAlertActionStyle = 'default' | 'cancel' | 'destructive';
  * The style of an alert.
  *
  * - `alert`: an alert in the middle of the screen; can have text fields
- * - `actionSheet`: a menu that rises from the bottom of the screen; cannot have text fields
+ * - `actionSheet`: an action sheet; cannot have text fields. With a source
+ *   (`popoverPresentationController`) it is presented from the source; without one, in the
+ *   middle of the screen
  */
 type UIAlertControllerStyle = 'actionSheet' | 'alert';
 
@@ -82,12 +84,13 @@ interface UIAlertControllerEventMap {
 }
 
 /**
- * A system alert: an alert in the middle of the screen (`alert`), or a menu that rises from the
- * bottom (`actionSheet`).
+ * A system alert: an alert in the middle of the screen (`alert`) or an action sheet
+ * (`actionSheet`). On iPhone an action sheet is presented from the source set on
+ * `popoverPresentationController`; without a source it is also in the middle of the screen.
  *
  * It is a page with **no constructor**: create it with
- * `UIAlertController.alertControllerWithTitle()` and present it with `presentViewController()`.
- * Read and write the title through the inherited `title`.
+ * `UIAlertController.alertControllerWithTitle()` and present it with
+ * `presentViewController()`. Read and write the title through the inherited `title`.
  *
  * ```js
  * const alert = UIAlertController.alertControllerWithTitle('Delete this photo?', {
@@ -245,8 +248,8 @@ declare class UIActivityViewController extends UIViewController {
     options?: AddEventListenerOptions,
   ): void;
   /**
-   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
-   * events.
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
    */
   addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
   removeEventListener<K extends keyof UIActivityViewControllerEventMap>(

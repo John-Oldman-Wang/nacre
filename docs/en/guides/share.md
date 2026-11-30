@@ -125,9 +125,29 @@ The event object is a [`UIActivityViewControllerCompletionEvent`](../api/ui-acti
 - **After `complete`, the app doesn't know whether what was shared reached the other party.** `completed` being `true` only means the action finished, for example the user tapped send in Messages' compose screen.
 - **Whether `complete` fires when the share sheet is closed by code is not verified in the simulator.** Put whatever needs to happen after [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md) right after that call, without relying on this event.
 
+## Presenting from a navigation bar button
+
+When the share button is on the navigation bar, write it into the [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md) of the share sheet's [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md):
+
+```js
+const shareItem = new UIBarButtonItem({ title: 'Share' });
+page.navigationItem.rightBarButtonItems = [shareItem];
+shareItem.addEventListener('click', () => {
+  const sheet = new UIActivityViewController([new URL('https://example.com')]);
+  const popover = sheet.popoverPresentationController;
+  if (popover) popover.sourceItem = shareItem;
+  page.presentViewController(sheet, { animated: true });
+});
+```
+
+**Effect**: when `page` is in a navigation controller, tapping "Share" on the right of the navigation bar shows the share sheet at the top of the screen, covering that button. Without a source, the share sheet appears at the bottom of the screen.
+
+On iPhone, the share sheet accepts only a navigation bar button, or a view against the bottom edge of the screen (a button whose bottom edge is within 40 pt of the bottom edge of the safe area). If a button in the middle of the view controller is written as the source, the system doesn't use it, and the share sheet appears at the bottom as usual. This was tested on iPhone with iOS 27.2; on iOS 26 it is **not verified**.
+
 ## See also
 
 - [`UIActivityViewController`](../api/ui-activity-view-controller.md): all members of the share sheet
 - [`UIViewController`](../api/ui-view-controller.md): presenting and dismissing view controllers
+- [`UIPopoverPresentationController`](../api/ui-popover-presentation-controller.md): where the share sheet pops out from
 - [`URL`](../api/url.md), [`UIImage`](../api/ui-image.md): things you can share
 - [Pasteboard](../api/ui-pasteboard.md): when you only want to put text on the pasteboard, you don't need a share sheet

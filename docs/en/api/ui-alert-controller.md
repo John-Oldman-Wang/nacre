@@ -6,7 +6,7 @@ status: partial
 
 # `UIAlertController`
 
-**`UIAlertController`** represents a system alert: a title, a message, and some buttons. The alert covers the current UI and disappears only after the user taps one of its buttons. An alert has two [styles](#the-two-styles), chosen at creation: an alert box in the middle of the screen, and a menu that rises from the bottom of the screen.
+**`UIAlertController`** represents a system alert: a title, a message, and some buttons. The alert covers the current UI and disappears only after the user taps one of its buttons. An alert has two [styles](#the-two-styles), chosen at creation: an alert box in the middle of the screen, and a bottom menu. On iPhone, a bottom menu pops out from a given source, such as the button the user tapped; without a source, it also appears in the middle of the screen.
 
 Each button on the alert is a [`UIAlertAction`](ui-alert-action.md). Whichever button the user taps fires a [`click`](ui-alert-action/click-event.md) event; the alert itself has no events.
 
@@ -65,9 +65,24 @@ The view controller dismissal events [`beforedismiss`](ui-view-controller/before
 | `preferredStyle` | Where it appears | Can it have text fields? | Suited to |
 | --- | --- | --- | --- |
 | `'alert'` | The middle of the screen | Yes | Telling the user something; asking the user to confirm; asking the user to type a short piece of text |
-| `'actionSheet'` | Rises from the bottom of the screen | No; calling `addTextField()` throws `TypeError` | Choosing one of several actions |
+| `'actionSheet'` | With a source: next to the source. Without one: the middle of the screen, looking the same as an alert box | No; calling `addTextField()` throws `TypeError` | Choosing one of several actions |
 
 The style is given at creation and can't be changed afterward.
+
+The source of a bottom menu is written on the inherited [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md), before presenting:
+
+```js
+const popover = sheet.popoverPresentationController;
+if (popover) popover.sourceView = button;
+```
+
+| Source | How the bottom menu looks |
+| --- | --- |
+| None | In the middle of the screen with the background dimmed, at the same position and size as an alert box. The cancel-style button is shown at the bottom |
+| A button (`sourceView`) | A popover next to the button, with a small arrow pointing at the button. The cancel-style button isn't shown, and the background isn't dimmed |
+| A navigation bar button (`sourceItem`) | A popover that expands from that button and covers it, with no arrow. The cancel-style button isn't shown |
+
+The three cases above were tested on iPhone with iOS 27.2; on iOS 26 they are **not verified**. For details on sources, see [`UIPopoverPresentationController`](ui-popover-presentation-controller.md). An alert box has no source; its `popoverPresentationController` is `null`.
 
 ## When the alert closes
 
@@ -77,7 +92,10 @@ Whichever button on the alert the user taps, the system closes the alert. The Ap
 - A button with no listener can still be tapped; tapping it just closes the alert.
 - A disabled button can't be tapped: tapping it doesn't close the alert and fires no event. **Not verified in the simulator.**
 - Closing the alert from code with [`dismissViewController()`](ui-view-controller/dismissviewcontroller.md) doesn't count as tapping a button; no button fires an event. **Not verified in the simulator.**
-- A bottom menu can be closed by tapping outside it. That is the same as tapping the button with the cancel style, and that button fires its event. **Not verified in the simulator.**
+- When a bottom menu has a cancel-style button, tapping the empty area outside the menu is the same as tapping that button: the menu closes and the button fires `click`. This is the same with or without a source. When the menu pops out from a source, that button isn't shown, so this is the only way the user can close the menu.
+- A bottom menu that pops out from a source and has no cancel-style button closes as soon as the user taps outside it, and **no event fires**. To know when the user closes the menu, add a cancel-style button.
+- A bottom menu with no source and no cancel-style button can't be closed by tapping outside it; the user has to tap one of its buttons.
+- The three items above were tested on iPhone with iOS 27.2; on iOS 26 they are **not verified**.
 - An alert box can't be closed by tapping outside it. The user has no way to close an alert box with no buttons; only code can close it. **Not verified in the simulator.**
 - After the alert closes, the text fields in `textFields` are still there, and their `text` is what the user typed.
 
@@ -138,12 +156,14 @@ For more patterns, see the guide [Showing alerts and menus](../guides/alerts.md)
 | `alert.preferredAction = action` | `alert.preferredAction = action` |
 | `action.enabled = NO` | `action.isEnabled = false` |
 | `[self presentViewController:alert animated:YES completion:nil]` | `page.presentViewController(alert, { animated: true })` |
+| `alert.popoverPresentationController.sourceView = button` | `const p = alert.popoverPresentationController;`<br>`if (p) p.sourceView = button` |
 
 ## See also
 
 - [Showing alerts and menus](../guides/alerts.md): showing a one-line message, waiting for the user to choose, entering text, disabling buttons
 - [`UIAlertAction`](ui-alert-action.md): the buttons on an alert
 - [`UIViewController`](ui-view-controller.md): the alert's parent class. Presenting, dismissing, and who presented whom
+- [`UIPopoverPresentationController`](ui-popover-presentation-controller.md): where a bottom menu pops out from
 - [`UITextField`](ui-text-field.md): the type of the text fields in an alert
 - [`UIActivityViewController`](ui-activity-view-controller.md): the system share sheet, another system view controller in the same group
 - [Enums](enums.md): string values of enums, and what happens when one is wrong

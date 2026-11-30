@@ -42,6 +42,7 @@
 /// <reference path="./ios/value-controls.d.ts" />
 /// <reference path="./ios/indicators.d.ts" />
 /// <reference path="./ios/alerts.d.ts" />
+/// <reference path="./ios/popover.d.ts" />
 /// <reference path="./ios/effects.d.ts" />
 /// <reference path="./ios/text-view.d.ts" />
 /// <reference path="./ios/bars.d.ts" />
