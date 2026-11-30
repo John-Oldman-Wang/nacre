@@ -7,8 +7,6 @@
 // - The preload script's relative path is resolved from the project's assets/ (web/preload.js)
 // - The channel in the page is window.__nacreIPC injected by the system (on iOS it is
 //   window.webkit.messageHandlers.nacreIPC)
-// - partition belongs to the third step; passing it in this step throws NotSupportedError on the
-//   spot
 // - When not attached to an activity, send() throws InvalidStateError on the spot (Android's
 //   general rule: actions need to be attached)
 
@@ -59,9 +57,6 @@ export async function stepWebViewIPC(ctx) {
   assert('网页通道：preload 有语法错，当场抛 SyntaxError，带着路径',
          thrown(() => new WebView({ webPreferences: { preload: preDir + '/broken.js' } })).startsWith(
            'SyntaxError: preload ' + preDir + '/broken.js: '), true);
-  assert('网页通道：partition 是第三步，现在传了当场抛',
-         thrown(() => new WebView({ webPreferences: { partition: 'persist:a' } })),
-         'NotSupportedError: WebView: webPreferences.partition is not supported on Android yet');
   const free = new WebView({ webPreferences: { preload: 'web/preload.js' } });
   assert('网页通道：没挂上时 send() 当场抛',
          thrown(() => free.webContents.send('x', 1)),

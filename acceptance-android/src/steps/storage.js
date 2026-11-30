@@ -10,8 +10,12 @@
 const P = 'acceptance.';
 const LAUNCHES = 'acceptanceLaunchCount';
 
-/** Waits one turn: native notifications are dispatched on the next turn */
-const later = () => new Promise((resolve) => setTimeout(resolve, 50));
+/**
+ * Native notifications are dispatched on the next turn. When the main thread is busy (Debug, or
+ * right after the web page steps) a turn can take over a hundred milliseconds, so wait 300
+ * milliseconds before looking
+ */
+const later = () => new Promise((resolve) => setTimeout(resolve, 300));
 
 /** @param {() => unknown} fn */
 function thrownBy(fn) {
@@ -138,7 +142,11 @@ export async function stepStorage(ctx) {
   storage.addEventListener('change', onChange);
 
   storage.set(P + 'watched', 1);
+  const setAt = Date.now();
   assert('存储：change 不在 set 里当场派发', events.length, 0);
+  // Wait at most 1 second for the first one, and record how long it actually took
+  while (events.length === 0 && Date.now() - setAt < 1000) await new Promise((resolve) => setTimeout(resolve, 10));
+  console.log('  存储：实测 set 之后 ' + (Date.now() - setAt) + ' 毫秒收到 change');
   await later();
   assert('存储：set 之后来一个 change', events.length, 1);
   const first = /** @type {SharedPreferencesChangeEvent} */ (events[0]);

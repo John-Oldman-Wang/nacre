@@ -38,8 +38,10 @@
     nativeCall,
     nativeCallAsync,
     nativeClassCallValue,
+    partitionKey,
     onActivityRelease,
     requireAttached,
+    sessionFor,
     toText,
   } = ctx;
   const { View } = globalThis;
@@ -117,11 +119,12 @@
     }
     const standIn = requireAttached(st.web, what);
     st.activity = st.web[kView].activity;
-    // Before the first operation on this native web page, install the preload script and message
-    // channel (moving to another activity recreates the native page, so they are installed again)
-    if (st.preloadScript !== null && !configured.has(standIn)) {
+    // Before the first operation on this native web page, set up the storage partition and install
+    // the preload script and message channel (moving to another activity recreates the native page,
+    // so it is set up again)
+    if ((st.preloadScript !== null || st.partition !== '') && !configured.has(standIn)) {
       configured.add(standIn);
-      nativeCall(standIn, '@configure', [st.preloadScript]);
+      nativeCall(standIn, '@configure', [st.partition === '' ? null : st.partition, st.preloadScript]);
     }
     return standIn;
   }
@@ -269,7 +272,7 @@
       super();
       contentsState.set(this, {
         web, destroyed: false, crashed: false, activity: null, execs: new Set(),
-        preloadPath: null, preloadScript: null,
+        preloadPath: null, preloadScript: null, partition: '',
       });
     }
 
@@ -322,6 +325,9 @@
       nativeCall(standIn, '@ipcPost', ['{"kind":"deliver","channel":' + JSON.stringify(toText(channel)) +
                                        ',"args":' + argsText + '}']);
     }
+    // Which partition this page's data is stored in. Pages in the same partition get the
+    // same Session
+    get session() { return sessionFor(stateOf(this).partition, 'session'); }
     // The request-response half: ipc.handle(channel, fn)
     get ipc() {
       stateOf(this);
@@ -636,10 +642,8 @@
   // none of it runs, with no error reported at all
   function readPreferences(options) {
     const prefs = options == null || options.webPreferences == null ? {} : options.webPreferences;
-    if (prefs.partition !== undefined) {
-      throw new DOMException('WebView: webPreferences.partition is not supported on Android yet', 'NotSupportedError');
-    }
-    if (prefs.preload === undefined) return null;
+    const partition = prefs.partition === undefined ? '' : partitionKey(prefs.partition, 'WebView');
+    if (prefs.preload === undefined) return { partition, path: null, script: null };
     const path = toText(prefs.preload);
     if (path === '') throw new TypeError('preload: the path is empty');
     if (nativeClassCallValue('WebView', 'supportsPreload', []) !== true) {
@@ -652,19 +656,18 @@
     } catch (err) {
       throw new SyntaxError('preload ' + path + ': ' + (err && err.message));
     }
-    return { path, script: IPC_BOOTSTRAP_HEAD + source + IPC_BOOTSTRAP_TAIL };
+    return { partition, path, script: IPC_BOOTSTRAP_HEAD + source + IPC_BOOTSTRAP_TAIL };
   }
 
   class WebView extends View {
     constructor(options) {
-      const preload = readPreferences(options);
+      const prefs = readPreferences(options);
       super();
       const contents = new WebContents(kCreate, this);
-      if (preload !== null) {
-        const st = contentsState.get(contents);
-        st.preloadPath = preload.path;
-        st.preloadScript = preload.script;
-      }
+      const st = contentsState.get(contents);
+      st.partition = prefs.partition;
+      st.preloadPath = prefs.path;
+      st.preloadScript = prefs.script;
       webContentsOf.set(this, contents);
       webs.add(new WeakRef(this));
       listen(this);

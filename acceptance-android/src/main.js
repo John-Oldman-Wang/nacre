@@ -64,6 +64,7 @@ import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
 import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
+import { stepWebViewSession } from './steps/webview-session.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -185,6 +186,7 @@ const sliceDone = (async () => {
   // Web pages: can only load once attached to the activity; at the end clear the activity's content
   await runAsync('stepWebView', () => stepWebView(ctx));
   await runAsync('stepWebViewIPC', () => stepWebViewIPC(ctx));
+  await runAsync('stepWebViewSession', () => stepWebViewSession(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between

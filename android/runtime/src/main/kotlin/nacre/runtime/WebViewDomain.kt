@@ -156,11 +156,16 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             // Preload script: runs at the very start of every document in the page (it only really
             // runs in the main document; the check is in the script); messages from the page come
             // in through __nacreIPC injected by the system, and only the main document's are
-            // accepted. The origin rule is *: pages from any site get it, same as iOS
+            // accepted. The origin rule is *: pages from any site get it, same as iOS The storage
+            // partition has to be set before this web view does anything, so it comes first
             "@configure" -> {
-                val script = args.getOrNull(0) as? String ?: return "null"
-                WebViewCompat.addDocumentStartJavaScript(target, script, setOf("*"))
-                WebViewCompat.addWebMessageListener(target, IPC_OBJECT, setOf("*"), Listener(target))
+                val profile = args.getOrNull(0) as? String
+                if (profile != null) WebViewCompat.setProfile(target, profile)
+                val script = args.getOrNull(1) as? String
+                if (script != null) {
+                    WebViewCompat.addDocumentStartJavaScript(target, script, setOf("*"))
+                    WebViewCompat.addWebMessageListener(target, IPC_OBJECT, setOf("*"), Listener(target))
+                }
                 "null"
             }
             // Sent to the page's main document: the App's send, and answers to invoke. If the page

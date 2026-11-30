@@ -317,6 +317,9 @@ export async function stepWebView(ctx) {
   await contents.executeJavaScript('location.href = "next.html"; 0');
   await waitFor(() => contents.getTitle() === '自己加载的' && !contents.isLoading(), 3000);
   contents.removeEventListener('will-navigate', redirect);
+  // Wait for the page to come to a full stop: if another load event came while a later script runs,
+  // the pending result would be rejected as "the page changed"
+  await sleep(300);
   assert('网页：拦住再自己 loadURL，只问了一次', asked.length, 1);
   assert('网页：拦住再自己 loadURL，到了自己加载的那一页', contents.getTitle(), '自己加载的');
 
