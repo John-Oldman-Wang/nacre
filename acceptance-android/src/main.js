@@ -62,6 +62,7 @@ import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
+import { stepWebView } from './steps/webview.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -180,6 +181,8 @@ const sliceDone = (async () => {
   await runAsync('stepListSpanSnap', () => stepListSpanSnap(ctx));
   await runAsync('stepListTouch', () => stepListTouch(ctx));
   await runAsync('stepAnimation', () => stepAnimation(ctx));
+  // Web pages: can only load once attached to the activity; at the end clear the activity's content
+  await runAsync('stepWebView', () => stepWebView(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between

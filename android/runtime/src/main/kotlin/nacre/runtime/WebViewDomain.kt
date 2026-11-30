@@ -1,0 +1,340 @@
+// Web pages: the native half of WebView and webContents. The JS side is in builtin/parts/43-web.js.
+//
+// The shape follows the iOS group (which follows Electron). The native view is the runtime's own
+// NacreWebView (a subclass of android.webkit.WebView), created for the activity it is attached to.
+// Callbacks of WebViewClient and WebChromeClient are all turned into internal events on the view
+// (starting with @), which the JS side turns into events on webContents. The system asks on the
+// spot in only one place: whether to navigate to a URL (shouldOverrideUrlLoading), dispatched
+// synchronously and cancelable.
+//
+// The load Promises (loadURL, loadFile) are tracked here and settled when loading finishes, fails,
+// is superseded or is stopped. Failure does not reject; it resolves with {"@error": {...}}: the
+// rejection interface cannot carry the system's error code, so the JS side builds a DOMException
+// from it and turns the system error into the cause (same as file reading and writing).
+//
+// The web page's process going away (onRenderProcessGone) must be handled: otherwise the system
+// ends the App along with it. When an activity is destroyed, the web views created for it are
+// removed from the UI and destroy()ed.
+package nacre.runtime
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONObject
+import java.io.File
+import java.util.WeakHashMap
+
+@SuppressLint("ViewConstructor")
+internal class NacreWebView(context: Context) : WebView(context) {
+    var loadCall = 0           // callId of the pending loadURL / loadFile; 0 means none
+    var awaitingStart = false  // after loadURL, this navigation has not started yet (onPageStarted has not come)
+    var loading = false        // did-start-loading sent, did-stop-loading not yet sent
+    var failedUrl: String? = null  // URL where the main document failed; later onPageStarted / onPageFinished for it are ignored
+    var stopped = false        // this navigation was stopped by stop()
+    var httpStatus: Int? = null
+    var crashed = false
+    var closed = false
+}
+
+internal class WebViewDomain(host: DomainHost) : Domain(host) {
+
+    override val classes: Map<Class<*>, String> = mapOf(NacreWebView::class.java to "WebView")
+
+    // Web views created so far; when an activity is destroyed, the ones in it are removed and
+    // destroy()ed
+    private val views = WeakHashMap<NacreWebView, Unit>()
+
+    init {
+        host.app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityDestroyed(activity: Activity) {
+                for (view in views.keys.toList()) {
+                    if (view.context !== activity) continue
+                    view.closed = true
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view.destroy()
+                    views.remove(view)
+                }
+            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        })
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun construct(className: String, args: List<*>, objects: List<Any?>): Any? {
+        if (className != "WebView") return null
+        val context = objects.getOrNull(0) as? Context
+            ?: throw NacreTypeError("new WebView: argument 1 must be a Context")
+        val view = NacreWebView(context)
+        view.settings.apply {
+            // Following Electron: pages run as they would in a browser (Android turns both off by
+            // default)
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            // Needed for loadFile with an absolute path (files the App wrote itself); files under
+            // the project's assets/ are not affected by it
+            allowFileAccess = true
+            // window.open and target="_blank" do nothing (following iOS): multiple windows are on,
+            // and onCreateWindow provides no window
+            setSupportMultipleWindows(true)
+        }
+        view.webViewClient = Client(view)
+        view.webChromeClient = Chrome(view)
+        views[view] = Unit
+        return view
+    }
+
+    override fun call(target: Any, name: String, args: List<*>, objects: List<Any?>): String? {
+        if (target !is NacreWebView) return null
+        return when (name) {
+            "getURL" -> JSONObject.quote(target.url ?: "")
+            "getTitle" -> JSONObject.quote(target.title ?: "")
+            "isLoading" -> target.loading.toString()
+            "canGoBack" -> (!target.closed && target.canGoBack()).toString()
+            "canGoForward" -> (!target.closed && target.canGoForward()).toString()
+            "goBack" -> { if (live(target) && target.canGoBack()) target.goBack(); "null" }
+            "goForward" -> { if (live(target) && target.canGoForward()) target.goForward(); "null" }
+            "reload" -> { if (live(target)) target.reload(); "null" }
+            "stop" -> {
+                if (live(target)) {
+                    if (target.loading) target.stopped = true
+                    target.stopLoading()
+                    abort(target, "stopped by stop()")
+                }
+                "null"
+            }
+            "close" -> {
+                if (!target.closed) {
+                    abort(target, "the web contents was closed")
+                    target.closed = true
+                    if (!target.crashed) {
+                        target.stopLoading()
+                        target.loadUrl("about:blank")
+                        target.clearHistory()
+                    }
+                }
+                "null"
+            }
+            else -> null
+        }
+    }
+
+    override fun callAsync(target: Any, name: String, args: List<*>, objects: List<Any?>, callId: Int): Boolean {
+        if (target !is NacreWebView) return false
+        when (name) {
+            "loadURL" -> {
+                val url = args.getOrNull(0) as? String ?: return false
+                startLoad(target, callId)
+                target.loadUrl(url)
+            }
+            "loadFile" -> {
+                val path = args.getOrNull(0) as? String ?: return false
+                val suffix = args.getOrNull(1) as? String ?: ""
+                startLoad(target, callId)
+                target.loadUrl(fileUrl(path) + suffix)
+            }
+            "@evaluate" -> {
+                val script = args.getOrNull(0) as? String ?: return false
+                if (!live(target)) {
+                    host.settle.json(callId, "null")
+                    return true
+                }
+                target.evaluateJavascript(script) { result -> host.settle.json(callId, result ?: "null") }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    // Relative paths are relative to the project's assets/ (app/ in the APK); absolute paths are
+    // files on disk
+    private fun fileUrl(path: String): String =
+        if (path.startsWith("/")) "file://" + File(path).absolutePath else "$ASSETS_URL/$path"
+
+    private fun live(view: NacreWebView) = !view.closed && !view.crashed
+
+    private fun startLoad(view: NacreWebView, callId: Int) {
+        abort(view, "superseded by another load")
+        view.loadCall = callId
+        view.awaitingStart = true
+        view.stopped = false
+        view.httpStatus = null
+    }
+
+    // The pending load ends with AbortError
+    private fun abort(view: NacreWebView, why: String) {
+        val call = view.loadCall
+        if (call == 0) return
+        view.loadCall = 0
+        host.settle.json(call, failureOf("AbortError", "loadURL: $why", null).toString())
+    }
+
+    private fun failureOf(name: String, message: String, cause: JSONObject?): JSONObject {
+        val e = JSONObject().put("name", name).put("message", message)
+        if (cause != null) e.put("cause", cause)
+        return JSONObject().put("@error", e)
+    }
+
+    private fun startLoading(view: NacreWebView) {
+        if (view.loading) return
+        view.loading = true
+        host.emitter.plain(view, "@did-start-loading")
+    }
+
+    private fun stopLoading(view: NacreWebView) {
+        view.loading = false
+        view.stopped = false
+        view.httpStatus = null
+        host.emitter.plain(view, "@did-stop-loading")
+    }
+
+    private inner class Client(private val owner: NacreWebView) : WebViewClient() {
+
+        // Whether to navigate there. Only asked for navigations the main document starts itself
+        // (the system never asks for loadURL, back or reload); redirects are not asked again
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (owner.closed || owner.crashed) return true
+            if (!request.isForMainFrame || request.isRedirect) return false
+            val payload = JSONObject()
+                .put("url", request.url.toString())
+                .put("isMainFrame", true)
+                .put("hasGesture", request.hasGesture())
+            return host.emitter.jsonNow(owner, "@will-navigate", payload.toString(),
+                                        "WebContentsWillNavigateEvent", true)
+        }
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (owner.closed || url == owner.failedUrl) return
+            owner.failedUrl = null
+            owner.awaitingStart = false
+            startLoading(owner)
+            val payload = JSONObject().put("url", url).put("httpResponseCode", owner.httpStatus ?: JSONObject.NULL)
+            host.emitter.json(owner, "@did-navigate", payload.toString(), "WebContentsDidNavigateEvent")
+        }
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+            if (request.isForMainFrame) owner.httpStatus = response.statusCode
+        }
+
+        // The main document failed: send did-fail-load and end this load on the spot (the system
+        // does not necessarily give onPageFinished afterwards, and the URL stays on the previous
+        // page). The event is sent first and then the Promise settled, so by the time JS gets the
+        // Promise these events have already been dispatched
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (owner.closed || !request.isForMainFrame) return
+            startLoading(owner)
+            val failedUrl = request.url.toString()
+            owner.failedUrl = failedUrl
+            val description = error.description?.toString() ?: ""
+            val payload = JSONObject()
+                .put("errorCode", error.errorCode)
+                .put("errorDescription", description)
+                .put("validatedURL", failedUrl)
+                .put("isMainFrame", true)
+            host.emitter.json(owner, "@did-fail-load", payload.toString(), "WebContentsDidFailLoadEvent")
+            stopLoading(owner)
+            val call = owner.loadCall
+            if (call != 0) {
+                owner.loadCall = 0
+                val cause = JSONObject().put("name", "WebResourceError").put("message", description)
+                    .put("code", error.errorCode)
+                host.settle.json(call, failureOf("NetworkError", "loadURL: $description", cause).toString())
+            }
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            if (owner.closed || !owner.loading || url == owner.failedUrl) return
+            val finished = !owner.stopped
+            if (finished) host.emitter.plain(owner, "@did-finish-load")
+            stopLoading(owner)
+            val call = owner.loadCall
+            if (finished && call != 0 && !owner.awaitingStart) {
+                owner.loadCall = 0
+                host.settle.json(call, "null")
+            }
+        }
+
+        // The web page's process went away. Returning true means "handled"; otherwise the system
+        // ends the App along with it. This view cannot be used afterwards
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            owner.crashed = true
+            abort(owner, "the web page's process is gone")
+            owner.loading = false
+            val payload = JSONObject().put("reason", if (detail.didCrash()) "crashed" else "killed")
+            host.emitter.json(owner, "@render-process-gone", payload.toString(), "WebContentsRenderProcessGoneEvent")
+            return true
+        }
+    }
+
+    private inner class Chrome(private val owner: NacreWebView) : WebChromeClient() {
+        override fun onReceivedTitle(view: WebView, title: String?) {
+            if (owner.closed) return
+            host.emitter.json(owner, "@page-title-updated", JSONObject().put("title", title ?: "").toString(),
+                              "WebContentsPageTitleUpdatedEvent")
+        }
+
+        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+            if (owner.closed) return true
+            val level = when (message.messageLevel()) {
+                ConsoleMessage.MessageLevel.WARNING -> "warning"
+                ConsoleMessage.MessageLevel.ERROR -> "error"
+                ConsoleMessage.MessageLevel.DEBUG -> "debug"
+                else -> "info"
+            }
+            val payload = JSONObject()
+                .put("level", level)
+                .put("message", message.message() ?: "")
+                .put("lineNumber", message.lineNumber())
+                .put("sourceId", message.sourceId() ?: "")
+            host.emitter.json(owner, "@console-message", payload.toString(), "WebContentsConsoleMessageEvent")
+            return true
+        }
+
+        // alert / confirm / prompt show no dialog (following iOS): alert returns immediately,
+        // confirm is false, prompt is null
+        override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            result.confirm()
+            return true
+        }
+
+        override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsPrompt(view: WebView, url: String, message: String, defaultValue: String?,
+                                result: JsPromptResult): Boolean {
+            result.cancel()
+            return true
+        }
+
+        override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
+            result.confirm()
+            return true
+        }
+    }
+
+    companion object {
+        // Location of the project's assets/ in the APK (app/, same as ASSET_ROOT in
+        // FileSystemDomain)
+        const val ASSETS_URL = "file:///android_asset/app"
+    }
+}

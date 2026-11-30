@@ -192,7 +192,7 @@ export async function stepFileSystem(ctx) {
   assert('文件：stat assets 里的文件，modified 是 null', assetInfo.modified, null);
   assert('文件：stat assets 里的目录', (await fs.stat(fs.assets + '/data')).isDirectory, true);
   assert('文件：列 assets 里的目录', (await fs.readDirectory(fs.assets + '/data')).join(','), 'hello.txt');
-  assert('文件：列 assets 本身', (await fs.readDirectory(fs.assets)).slice().sort().join(','), 'data,fonts,images');
+  assert('文件：列 assets 本身', (await fs.readDirectory(fs.assets)).slice().sort().join(','), 'data,fonts,images,web');
   assert('文件：读 assets 里没有的',
          await failureOf(fs.readText(fs.assets + '/data/none.txt')),
          'DOMException NotFoundError (cause FileNotFoundException)');
