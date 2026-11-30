@@ -34,6 +34,10 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebMessageCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.json.JSONObject
 import java.io.File
 import java.util.WeakHashMap
@@ -48,6 +52,9 @@ internal class NacreWebView(context: Context) : WebView(context) {
     var httpStatus: Int? = null
     var crashed = false
     var closed = false
+    // Message channel of the preload script: the reply channel the system gave when the page's main
+    // document last sent a message (used to send to the page and to answer invoke)
+    var replyProxy: JavaScriptReplyProxy? = null
 }
 
 internal class WebViewDomain(host: DomainHost) : Domain(host) {
@@ -102,6 +109,31 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         return view
     }
 
+    // Class level: reads the preload script, and asks whether the WebView on the phone has the two
+    // capabilities preloading needs
+    override fun classCall(className: String, name: String, args: List<*>, objects: List<Any?>): String? {
+        if (className != "WebView") return null
+        return when (name) {
+            "supportsPreload" -> (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
+                WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)).toString()
+            "readPreload" -> {
+                val path = args.getOrNull(0) as? String ?: throw NacreTypeError("preload: the path must be a string")
+                JSONObject.quote(readText(path) ?: throw NacreTypeError("preload: cannot read $path as UTF-8 text"))
+            }
+            else -> null
+        }
+    }
+
+    // Relative paths start from the project's assets/; absolute paths are files on disk. null if it
+    // cannot be read
+    private fun readText(path: String): String? = try {
+        val bytes = if (path.startsWith("/")) File(path).readBytes()
+        else host.app.assets.open("$ASSET_ROOT/$path").use { it.readBytes() }
+        String(bytes, Charsets.UTF_8)
+    } catch (_: Exception) {
+        null
+    }
+
     override fun call(target: Any, name: String, args: List<*>, objects: List<Any?>): String? {
         if (target !is NacreWebView) return null
         return when (name) {
@@ -119,6 +151,24 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
                     target.stopLoading()
                     abort(target, "stopped by stop()")
                 }
+                "null"
+            }
+            // Preload script: runs at the very start of every document in the page (it only really
+            // runs in the main document; the check is in the script); messages from the page come
+            // in through __nacreIPC injected by the system, and only the main document's are
+            // accepted. The origin rule is *: pages from any site get it, same as iOS
+            "@configure" -> {
+                val script = args.getOrNull(0) as? String ?: return "null"
+                WebViewCompat.addDocumentStartJavaScript(target, script, setOf("*"))
+                WebViewCompat.addWebMessageListener(target, IPC_OBJECT, setOf("*"), Listener(target))
+                "null"
+            }
+            // Sent to the page's main document: the App's send, and answers to invoke. If the page
+            // has not sent a message yet (no preload script configured, not started loading) it is
+            // dropped
+            "@ipcPost" -> {
+                val text = args.getOrNull(0) as? String ?: return "null"
+                if (live(target)) target.replyProxy?.postMessage(text)
                 "null"
             }
             "close" -> {
@@ -284,6 +334,19 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         }
     }
 
+    private inner class Listener(private val owner: NacreWebView) : WebViewCompat.WebMessageListener {
+        override fun onPostMessage(view: WebView, message: WebMessageCompat, sourceOrigin: android.net.Uri,
+                                   isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
+            if (owner.closed || !isMainFrame) return
+            val data = message.data ?: return
+            owner.replyProxy = replyProxy
+            // The greeting the preload script sends at the start is only so that this side gets the
+            // reply channel
+            if (data == HELLO) return
+            host.emitter.json(owner, "@ipc", JSONObject().put("detail", data).toString(), "CustomEvent")
+        }
+    }
+
     private inner class Chrome(private val owner: NacreWebView) : WebChromeClient() {
         override fun onReceivedTitle(view: WebView, title: String?) {
             if (owner.closed) return
@@ -336,5 +399,10 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         // Location of the project's assets/ in the APK (app/, same as ASSET_ROOT in
         // FileSystemDomain)
         const val ASSETS_URL = "file:///android_asset/app"
+        const val ASSET_ROOT = "app"
+        // The message channel in the page: the name of the object the system injects, and the
+        // greeting at the start of the preload script
+        const val IPC_OBJECT = "__nacreIPC"
+        const val HELLO = "{\"kind\":\"hello\"}"
     }
 }

@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bridge</title>
+<script>
+  // The page's own first script: record whether what the preload script exposes is there at this point
+  window.earlyApp = typeof window.app;
+  window.earlyRenderer = typeof ipcRenderer;
+</script>
+<body>
+bridge
+<iframe srcdoc="&lt;script&gt;parent.frameApp = typeof window.app; try { window.__nacreIPC.postMessage(JSON.stringify({ kind: 'send', channel: 'from-frame', args: [] })); parent.frameChannel = 'reachable'; } catch (e) { parent.frameChannel = 'none'; }&lt;/script&gt;"></iframe>
+</body>

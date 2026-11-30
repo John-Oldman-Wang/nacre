@@ -33,9 +33,11 @@
     define,
     defineEventClass,
     defineNativeClass,
+    describeValue,
     kView,
     nativeCall,
     nativeCallAsync,
+    nativeClassCallValue,
     onActivityRelease,
     requireAttached,
     toText,
@@ -63,6 +65,14 @@
   });
   const ConsoleMessageEvent = defineEventClass('WebContentsConsoleMessageEvent', Event, {
     level: ['string', 'info'], message: ['string', ''], lineNumber: ['integer', 0], sourceId: ['string', ''],
+  });
+  // The page's preload script called ipcRenderer.send
+  const IpcMessageEvent = defineEventClass('WebContentsIpcMessageEvent', Event, {
+    channel: ['string', ''], args: ['array', () => []],
+  });
+  // The preload script threw while running
+  const PreloadErrorEvent = defineEventClass('WebContentsPreloadErrorEvent', Event, {
+    preloadPath: ['string', ''], error: ['any', null],
   });
   // The page's process is gone. reason: 'crashed' means it crashed, 'killed' means the system ended
   // it to reclaim memory
@@ -107,8 +117,15 @@
     }
     const standIn = requireAttached(st.web, what);
     st.activity = st.web[kView].activity;
+    // Before the first operation on this native web page, install the preload script and message
+    // channel (moving to another activity recreates the native page, so they are installed again)
+    if (st.preloadScript !== null && !configured.has(standIn)) {
+      configured.add(standIn);
+      nativeCall(standIn, '@configure', [st.preloadScript]);
+    }
     return standIn;
   }
+  const configured = new WeakSet();   // stand-ins that have had the preload script installed
 
   // Turn the {"@error": …} native resolves with into a DOMException, with the system's error
   // as cause
@@ -250,7 +267,10 @@
         throw new TypeError('Illegal constructor: WebContents is created by the system, not by new');
       }
       super();
-      contentsState.set(this, { web, destroyed: false, crashed: false, activity: null, execs: new Set() });
+      contentsState.set(this, {
+        web, destroyed: false, crashed: false, activity: null, execs: new Set(),
+        preloadPath: null, preloadScript: null,
+      });
     }
 
     // Load a URL. Resolves when loaded; rejects on failure (NetworkError), or when superseded by
@@ -292,6 +312,25 @@
       const text = toText(code);
       const expression = asExpression(text);
       return expression === null ? runStatements(standIn, text) : runExpression(st, standIn, expression);
+    }
+    // Send a message to the page's preload script (received with ipcRenderer.on). Arguments are
+    // passed as JSON, and what cannot be passed throws on the spot; if nobody receives it, it
+    // is dropped
+    send(channel, ...args) {
+      const standIn = forAction(this, 'send');
+      const argsText = stringifyForIPC(args, 'send');
+      nativeCall(standIn, '@ipcPost', ['{"kind":"deliver","channel":' + JSON.stringify(toText(channel)) +
+                                       ',"args":' + argsText + '}']);
+    }
+    // The request-response half: ipc.handle(channel, fn)
+    get ipc() {
+      stateOf(this);
+      let ipc = ipcObjects.get(this);
+      if (ipc === undefined) {
+        ipc = new WebContentsIPC(kCreate, this);
+        ipcObjects.set(this, ipc);
+      }
+      return ipc;
     }
     stop() { nativeCall(forAction(this, 'stop'), 'stop', []); }
     reload() { nativeCall(forAction(this, 'reload'), 'reload', []); }
@@ -352,6 +391,189 @@
     }
   });
 
+  // ---- Messaging (part two) ----
+
+  // Values crossing the message channel are always passed as JSON. JSON.stringify silently drops
+  // functions, so check them here, as on iOS
+  function stringifyForIPC(value, what) {
+    return JSON.stringify(value, (key, item) => {
+      if (typeof item === 'function' || typeof item === 'symbol') {
+        throw new TypeError(what + ': ' + (typeof item) + 's cannot be sent');
+      }
+      return item;
+    });
+  }
+
+  const ipcObjects = new WeakMap();   // WebContents -> WebContentsIPC
+  const ipcOwners = new WeakMap();    // WebContentsIPC -> WebContents
+  const ipcHandlers = new WeakMap();  // WebContents -> Map(channel -> handler)
+
+  // webContents.ipc. Only the request-response half (handle); one-way messages go through the
+  // ipc-message event. As on iOS
+  class WebContentsIPC {
+    constructor(token, contents) {
+      if (token !== kCreate) {
+        throw new TypeError('Illegal constructor: this object is created by the system, not by new');
+      }
+      ipcOwners.set(this, contents);
+    }
+    handle(channel, listener) {
+      if (typeof listener !== 'function') {
+        throw new TypeError('handle: the listener must be a function, got ' + describeValue(listener));
+      }
+      const contents = ipcOwners.get(this);
+      let table = ipcHandlers.get(contents);
+      if (table === undefined) { table = new Map(); ipcHandlers.set(contents, table); }
+      const name = toText(channel);
+      if (table.has(name)) throw new Error("Attempted to register a second handler for '" + name + "'");
+      table.set(name, listener);
+    }
+    // No error even if it was never registered
+    removeHandler(channel) {
+      const table = ipcHandlers.get(ipcOwners.get(this));
+      if (table !== undefined) table.delete(toText(channel));
+    }
+  }
+
+  // The page invoked once: find the handler, wait for its result, reply. Must reply whichever path
+  // it takes, otherwise the page side waits forever
+  function answerInvoke(contents, id, channel, args) {
+    const reply = (ok, value) => {
+      const st = contentsState.get(contents);
+      const standIn = st.web[kView].standIn;
+      if (st.destroyed || standIn === null) return;
+      try { nativeCall(standIn, '@ipcPost', [JSON.stringify({ kind: 'reply', id, ok, value })]); } catch { /* the page is gone */ }
+    };
+    const fail = (err) => reply(false, "Error invoking remote method '" + channel + "': " + err);
+    const table = ipcHandlers.get(contents);
+    const listener = table === undefined ? undefined : table.get(channel);
+    if (listener === undefined) {
+      fail(new Error("No handler registered for '" + channel + "'"));
+      return;
+    }
+    Promise.resolve()
+      .then(() => listener({ sender: contents }, ...args))
+      .then((result) => { reply(true, result === undefined ? null : stringifyForIPC(result, 'ipc.handle')); })
+      .catch(fail);
+  }
+
+  // The page side (the wrapper around the preload script). This runs in the page and is written as
+  // text; it runs only in the main document. What the page sends goes through the __nacreIPC the
+  // system injects, and replies and send from this side come back through its message event. The
+  // ipcRenderer / contextBridge the preload script gets are function parameters, not globals. But
+  // this is not isolation: the page's scripts can reach __nacreIPC just as well, so treat received
+  // messages as untrusted input
+  const IPC_BOOTSTRAP_HEAD = `(function () {
+  if (window !== window.top) return;
+  var port = window.__nacreIPC;
+  if (!port) return;
+  var listeners = new Map();
+  var pending = new Map();
+  var nextId = 1;
+  function encode(what, value) {
+    return JSON.stringify(value, function (key, item) {
+      if (typeof item === 'function' || typeof item === 'symbol') {
+        throw new TypeError(what + ': ' + (typeof item) + 's cannot be sent');
+      }
+      return item;
+    });
+  }
+  function add(channel, listener, once) {
+    if (typeof listener !== 'function') throw new TypeError('The listener must be a function');
+    var name = String(channel);
+    if (!listeners.has(name)) listeners.set(name, []);
+    listeners.get(name).push({ listener: listener, once: once });
+    return ipcRenderer;
+  }
+  function remove(channel, listener) {
+    var list = listeners.get(String(channel));
+    if (!list) return ipcRenderer;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].listener === listener) { list.splice(i, 1); break; }
+    }
+    return ipcRenderer;
+  }
+  function deliver(channel, args) {
+    var list = listeners.get(channel);
+    if (!list) return;
+    list.slice().forEach(function (entry) {
+      if (entry.once) remove(channel, entry.listener);
+      try { entry.listener.apply(null, [{ sender: ipcRenderer }].concat(args)); }
+      catch (error) { console.error(error); }
+    });
+  }
+  port.addEventListener('message', function (e) {
+    var m;
+    try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (m.kind === 'reply') {
+      var waiting = pending.get(m.id);
+      if (!waiting) return;
+      pending.delete(m.id);
+      if (m.ok) waiting.resolve(typeof m.value === 'string' ? JSON.parse(m.value) : undefined);
+      else waiting.reject(new Error(m.value));
+    } else if (m.kind === 'deliver') {
+      deliver(String(m.channel), Array.isArray(m.args) ? m.args : []);
+    }
+  });
+  var ipcRenderer = {
+    send: function (channel) {
+      port.postMessage(encode('ipcRenderer.send',
+        { kind: 'send', channel: String(channel), args: Array.prototype.slice.call(arguments, 1) }));
+    },
+    invoke: function (channel) {
+      var id = nextId++;
+      var text = encode('ipcRenderer.invoke',
+        { kind: 'invoke', id: id, channel: String(channel), args: Array.prototype.slice.call(arguments, 1) });
+      return new Promise(function (resolve, reject) {
+        pending.set(id, { resolve: resolve, reject: reject });
+        port.postMessage(text);
+      });
+    },
+    on: function (channel, listener) { return add(channel, listener, false); },
+    addListener: function (channel, listener) { return add(channel, listener, false); },
+    once: function (channel, listener) { return add(channel, listener, true); },
+    off: remove,
+    removeListener: remove,
+    removeAllListeners: function (channel) {
+      if (channel === undefined) listeners.clear(); else listeners.delete(String(channel));
+      return ipcRenderer;
+    }
+  };
+  var contextBridge = {
+    exposeInMainWorld: function (key, api) {
+      if (key in window) throw new Error('Cannot bind an API on top of an existing property on the window object');
+      Object.defineProperty(window, key, { value: api, enumerable: true, writable: false, configurable: false });
+    }
+  };
+  port.postMessage('{"kind":"hello"}');
+  try {
+    (function (ipcRenderer, contextBridge) {
+`;
+  const IPC_BOOTSTRAP_TAIL = `
+    })(ipcRenderer, contextBridge);
+  } catch (error) {
+    port.postMessage(JSON.stringify({ kind: 'preload-error', error: String(error) }));
+  }
+})();`;
+
+  // A message from the page (untrusted input: anything of the wrong type is dropped)
+  function received(contents, text) {
+    let m;
+    try { m = JSON.parse(text); } catch { return; }
+    if (m === null || typeof m !== 'object') return;
+    const st = contentsState.get(contents);
+    if (m.kind === 'send' && typeof m.channel === 'string' && Array.isArray(m.args)) {
+      contents.dispatchEvent(new IpcMessageEvent('ipc-message', { channel: m.channel, args: m.args }));
+    } else if (m.kind === 'invoke' && typeof m.channel === 'string' && Array.isArray(m.args) &&
+               Number.isInteger(m.id)) {
+      answerInvoke(contents, m.id, m.channel, m.args);
+    } else if (m.kind === 'preload-error' && st.preloadPath !== null) {
+      contents.dispatchEvent(new PreloadErrorEvent('preload-error', {
+        preloadPath: st.preloadPath, error: new Error(String(m.error)),
+      }));
+    }
+  }
+
   // ---- Internal events native dispatches on the view, forwarded to webContents ----
 
   function forward(web, type, make) {
@@ -386,6 +608,11 @@
       abortExecs(st, "the web page's process is gone");
       return new RenderProcessGoneEvent('render-process-gone', { reason: e.reason });
     });
+    EventTarget.prototype.addEventListener.call(web, '@ipc', (e) => {
+      const contents = webContentsOf.get(web);
+      if (contentsState.get(contents).destroyed) return;
+      received(contents, String(e.detail));
+    });
     // Dispatched synchronously and cancelable: if a listener calls preventDefault(), tell the
     // system not to navigate
     EventTarget.prototype.addEventListener.call(web, '@will-navigate', (e) => {
@@ -401,10 +628,43 @@
 
   // ---- WebView ----
 
+  // new WebView({ webPreferences: { preload } }): set at creation and never changed afterward (an
+  // exception to the rule that views take no arguments at new). Per Web IDL: null / undefined is
+  // treated as empty, and a member that is undefined counts as not given. The preload script is
+  // read and syntax-checked here (by creating a function with the runtime's own engine, parsed but
+  // not run): what gets injected is one whole script, and if the preload script has a syntax error
+  // none of it runs, with no error reported at all
+  function readPreferences(options) {
+    const prefs = options == null || options.webPreferences == null ? {} : options.webPreferences;
+    if (prefs.partition !== undefined) {
+      throw new DOMException('WebView: webPreferences.partition is not supported on Android yet', 'NotSupportedError');
+    }
+    if (prefs.preload === undefined) return null;
+    const path = toText(prefs.preload);
+    if (path === '') throw new TypeError('preload: the path is empty');
+    if (nativeClassCallValue('WebView', 'supportsPreload', []) !== true) {
+      throw new DOMException('WebView: webPreferences.preload needs a newer Android System WebView ' +
+                             '(DOCUMENT_START_SCRIPT and WEB_MESSAGE_LISTENER)', 'NotSupportedError');
+    }
+    const source = nativeClassCallValue('WebView', 'readPreload', [path]);
+    try {
+      new Function('ipcRenderer', 'contextBridge', source);
+    } catch (err) {
+      throw new SyntaxError('preload ' + path + ': ' + (err && err.message));
+    }
+    return { path, script: IPC_BOOTSTRAP_HEAD + source + IPC_BOOTSTRAP_TAIL };
+  }
+
   class WebView extends View {
-    constructor() {
+    constructor(options) {
+      const preload = readPreferences(options);
       super();
       const contents = new WebContents(kCreate, this);
+      if (preload !== null) {
+        const st = contentsState.get(contents);
+        st.preloadPath = preload.path;
+        st.preloadScript = preload.script;
+      }
       webContentsOf.set(this, contents);
       webs.add(new WeakRef(this));
       listen(this);

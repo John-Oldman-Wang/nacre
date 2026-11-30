@@ -19,7 +19,9 @@ VARIANT="Debug"
 PACKAGE="com.test.test"
 ACTIVITY="nacre.shell.MainActivity"
 TAG="Nacre"
-TIMEOUT=180
+# Maximum seconds to wait for the end marker. With the two web page steps added the whole suite
+# takes about three minutes; this leaves headroom
+TIMEOUT=300
 
 : "${ANDROID_HOME:?set ANDROID_HOME first (the location of the Android SDK)}"
 ADB="$ANDROID_HOME/platform-tools/adb"
