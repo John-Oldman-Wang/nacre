@@ -32,6 +32,10 @@ const SAME_THING = new Set([
   'cancelAnimationFrame',
   'Application', // the upper layer's application, declared in nacre.d.ts
   'application',
+  // The class of the upper layer's application.fileSystem, same name as on iOS. The Web interface
+  // with the same name is an old API that is no longer recommended and not the same thing, but this
+  // is our own upper layer, not a Java class, so no A
+  'FileSystem',
 ]);
 
 if (!existsSync(join(tsLib, 'lib.dom.d.ts'))) {

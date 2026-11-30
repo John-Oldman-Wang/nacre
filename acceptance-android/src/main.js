@@ -60,6 +60,8 @@ import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
+import { stepStorage } from './steps/storage.js';
+import { stepFileSystem } from './steps/filesystem.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -209,6 +211,10 @@ const tick = () => {
 // The global error outlet step deliberately throws a few uncaught exceptions, so it comes last and
 // does not mix with other steps
 Promise.allSettled([sliceDone, networkDone]).then(async () => {
+  // Storage and files do not touch the UI; they run here, not alongside other steps (the files step
+  // writes 1 MB, which must not end up in the Java heap dumped earlier)
+  await runAsync('stepStorage', () => stepStorage(ctx));
+  await runAsync('stepFileSystem', () => stepFileSystem(ctx));
   await runAsync('stepApp', () => stepApp(ctx));
   await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
 }).then(() => { setTimeout(tick, 1000); });
