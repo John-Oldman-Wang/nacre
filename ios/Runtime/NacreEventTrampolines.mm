@@ -225,6 +225,22 @@ using namespace nacre_bridge;
       willShowViewController:(UIViewController*)viewController
                     animated:(BOOL)animated {
   [self emit:@"beforeshow" from:navigationController with:viewController];
+  // For the runtime itself: report @stack again when this transition ends (completed or cancelled).
+  // In the middle of a transition, the JS side only adds and never removes when rebuilding the
+  // "navigation stack" edge (the popped page is still moving on screen, and a swipe back may still
+  // be cancelled, putting it back on the stack); only at the end are the pages that really left
+  // released per the stack. Pushes and pops without animation have no transition, so didShow alone
+  // is enough
+  id<UIViewControllerTransitionCoordinator> coordinator =
+      navigationController.transitionCoordinator;
+  if (coordinator != nil && [self.types containsObject:@"@stack"]) {
+    __weak NacreNavDelegate* weakSelf = self;
+    __weak UINavigationController* weakNav = navigationController;
+    [coordinator animateAlongsideTransition:nil
+                                 completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                                   [weakSelf emitStack:weakNav];
+                                 }];
+  }
 }
 
 - (void)navigationController:(UINavigationController*)navigationController
@@ -234,12 +250,12 @@ using namespace nacre_bridge;
   // For the runtime itself: the stack may have changed (the user tapped back or swiped back). The
   // JS side uses it to rebuild the "which pages the navigation controller holds" edge. No payload;
   // JS reads the stack itself
-  if ([self.types containsObject:@"@stack"]) {
-    [self.runtime emitEvent:@"@stack"
-                       from:navigationController
-                  className:"UINavigationController"
-                       then:nil];
-  }
+  [self emitStack:navigationController];
+}
+
+- (void)emitStack:(UINavigationController*)nav {
+  if (nav == nil || ![self.types containsObject:@"@stack"]) return;
+  [self.runtime emitEvent:@"@stack" from:nav className:"UINavigationController" then:nil];
 }
 
 @end

@@ -149,7 +149,7 @@ Whether a view controller still exists after it leaves depends on whether the ap
 | --- | --- |
 | A modal view controller is dismissed by code (`dismissViewController()`) | Collected after the dismiss animation ends (verified by testing) |
 | A modal view controller is swiped down by the user | Collected (verified by testing) |
-| Popped off the navigation stack (by code, or by the user tapping the back button) | Collected (verified by testing) |
+| Popped off the navigation stack (by code, or by the user tapping the back button or swiping back) | Collected after the pop animation ends (verified by testing). If the user swipes back halfway and cancels, the view controller hasn't left and isn't collected |
 | A child view controller calls `removeFromParentViewController()` | Collected (verified by testing) |
 | The root view controller is replaced by another one | Collected. **Not verified in the simulator.** |
 
@@ -186,7 +186,7 @@ When a view controller is covered by the next one, it fires `disappear`, but it 
 
 - On the same view controller, "will" comes before "did". The order between two view controllers was measured: when pushing, it is old will-disappear → new will-appear → old did-disappear → new did-appear; when switching tabs, it is new will-appear → old will-disappear → old did-disappear → new did-appear. Do not depend on the order between two view controllers.
 - A view controller that has never been shown on screen fires nothing.
-- What fires when the user swipes back halfway and then lets go is **not verified in the simulator**.
+- When the user swipes back halfway and then slides back before letting go (cancelling the pop), the view controller that was about to be popped fires `beforedisappear` when the gesture starts, then `beforeappear` → `appear` after the cancel, and no `disappear` (measured). What the previous view controller fires in that case is **not verified in the simulator**.
 - These four events cannot be listened for on system alerts ([`UIAlertController`](ui-alert-controller.md)) or the share sheet.
 
 `viewDidLoad` has no corresponding event. The view controller and its view are both created by the app, so just keep writing after creating them.

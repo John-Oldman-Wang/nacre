@@ -34,6 +34,12 @@ id ReadSceneProperty(id object, NSString* key) {
     UINavigationController* nav = (UINavigationController*)object;
     if ([key isEqualToString:@"isNavigationBarHidden"]) {
       value = @(nav.isNavigationBarHidden);
+    } else if ([key isEqualToString:@"@inTransition"]) {
+      // For the runtime's own use, not public (starts with @, the same convention as internal
+      // events): whether a transition is in progress right now, meaning a push or pop animation is
+      // still running or the finger of a back swipe has not been lifted. JS asks this before
+      // rebuilding the "navigation stack" ownership edge, see kSyncStack in 17-scene.js
+      value = @(nav.transitionCoordinator != nil);
     }
   }
   if ([object isKindOfClass:UINavigationItem.class]) {

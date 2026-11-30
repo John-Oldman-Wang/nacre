@@ -421,7 +421,8 @@
   // topViewController back gives a brand-new wrapper with all attached state and listeners lost.
   // ownAll is used instead of tracking pushes and pops one by one because its meaning is exactly
   // "rebuild the whole level from the native truth", treating pop / popTo / popToRoot /
-  // setViewControllers alike.
+  // setViewControllers alike. The one exception: in the middle of a transition it only adds and
+  // never removes; see kSyncStack.
   defineNativeClass('UINavigationController',
                     class UINavigationController extends UIViewController {
     constructor(rootViewController) {
@@ -438,16 +439,27 @@
     // All the events are on UINavigationControllerDelegate, the same structure as scrolling
     [kSubscribe](type, on) { subscribeNative(this, type, on); }
 
-    // After the stack changes, re-read the native truth once and rebuild the ownership edges for
-    // the whole level
+    // After the stack changes, reread the native truth, rebuild the ownership edges and return
+    // native's stack.
+    //
+    // In the middle of a transition it only adds and never removes. When a page is popped UIKit
+    // removes it from viewControllers right away, but the transition isn't over: it is still moving
+    // on screen, disappear hasn't arrived, and a swipe back may still be cancelled, putting it back
+    // on the stack. Releasing it per the stack at that point would let GC take the wrapper, losing
+    // its listeners and attached data. When the transition ends (completed or cancelled) native
+    // reports @stack again; no transition is in progress then, so the whole level is rebuilt from
+    // the stack
     [kSyncStack]() {
-      ownAll(this, 'viewControllers', nativeGetObjectArray(this, 'viewControllers'));
+      const stack = nativeGetObjectArray(this, 'viewControllers');
+      if (nativeGet(this, '@inTransition')) {
+        for (const viewController of stack) ownOne(this, 'viewControllers', viewController);
+      } else {
+        ownAll(this, 'viewControllers', stack);
+      }
+      return stack;
     }
 
-    get viewControllers() {
-      return ownAll(this, 'viewControllers',
-                    nativeGetObjectArray(this, 'viewControllers'));
-    }
+    get viewControllers() { return this[kSyncStack](); }
     set viewControllers(value) {
       nativeSetObjectArray(this, 'viewControllers', value);
       this[kSyncStack]();

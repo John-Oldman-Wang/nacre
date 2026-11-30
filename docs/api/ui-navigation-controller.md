@@ -95,7 +95,9 @@ status: partial
 
 **推入之后不需要自己保存页面。** 导航控制器保管栈里的每一个页面，窗口保管导航控制器。页面在栈里期间不会被回收，挂在页面上的数据、加在页面上的事件监听器都一直有效。验收用例验证过：推入之后丢掉对页面的引用，再从 `nav.topViewController` 读回来，得到的是同一个对象，上面的数据还在。
 
-**弹出之后，导航控制器不再保管这个页面。** 这时：
+**弹出的动画进行期间，导航控制器仍然保管这个页面。** 带动画弹出和左滑返回都有一段动画。从弹出开始，`nav.viewControllers` 里就没有这个页面了，但它还在屏幕上，它的 `disappear` 事件要等动画结束才派发。这段时间里它不会被回收，监听器照常收到 `beforedisappear` 和 `disappear`，这时读 `nav.viewControllers` 也没有影响。左滑返回到一半又松手取消时，页面回到栈里，还是原来那个对象，挂在上面的数据、它和它视图上的监听器都还在。
+
+**弹出的动画结束之后，导航控制器不再保管这个页面。** 这时：
 
 - 代码里没有别的地方保存它，它连同它的视图、视图上的按钮和监听器一起被回收。用户点返回按钮或左滑返回弹出的页面也一样（实测：点返回后，被弹出的页面在几秒内被回收）。
 - 代码里保存了它（比如 `popViewController()` 的返回值），它就一直留在内存里，可以再次推入。
@@ -117,7 +119,7 @@ status: partial
 | 手势没有被禁用 | [`interactivePopGestureRecognizer`](ui-navigation-controller/interactivepopgesturerecognizer.md) 的 `isEnabled` 是 `true`，这是默认值 |
 | 从导航控制器自己的视图的左边缘开始滑 | 导航控制器没有占满屏幕时，起点是它的视图的左边缘，不是屏幕的左边缘 |
 
-手指滑到一半又滑回去松手时，页面不会被弹出。这时是否派发事件，**未在模拟器验证**。导航条藏起来之后左滑返回是否还能用，**未在模拟器验证**。
+手指滑到一半又滑回去松手时，页面不会被弹出，栈恢复原样，栈顶还是原来那个页面对象。导航控制器派发两次 `beforeshow`：手势一开始一次，`viewController` 是上一页；取消之后一次，`viewController` 是留下来的那一页，接着派发 `show`，`viewController` 也是留下来的那一页。所以返回有没有完成要看 `show` 的 `viewController`，不能看 `beforeshow`。这几条是实测的。导航条藏起来之后左滑返回是否还能用，**未在模拟器验证**。
 
 要暂时不让用户返回（比如提交订单的过程中），把这个手势的 `isEnabled` 设成 `false`，完成后再设回 `true`。iOS 26 起还有一个在内容区任意位置右划返回的手势 [`interactiveContentPopGestureRecognizer`](ui-navigation-controller/interactivecontentpopgesturerecognizer.md)，要完全关掉左滑返回，两个都要关。导航条上的返回按钮不受影响。
 

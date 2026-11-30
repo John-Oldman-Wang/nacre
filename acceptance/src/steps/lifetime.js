@@ -360,7 +360,172 @@ export function stepLifetime(ctx) {
       console.log('--- 生命周期：监听器这一组跑完 ---');
     }
   })();
-  // These two parts each wait several seconds (with idle waits in between), and they're all GC
+
+  // ===== Mid-transition, a popped page must not be collected =====
+  //
+  // When a page is popped, UIKit removes it from viewControllers right at the start, but the
+  // transition isn't over: the page is still moving on screen and its disappear hasn't come yet; a
+  // swipe back can also be canceled, putting the page back on the stack. If the stack was read
+  // during this time, the runtime used to rebuild that whole layer of edges from the stack, the
+  // page was held by nobody, and once GC came the wrapper was collected and its listeners went with
+  // it (hit on a real device while swiping back and reading the stack depth).
+  //
+  // JS can't trigger a swipe back. Here an animated programmatic pop creates the same situation:
+  // pop, read the stack, and while the transition is still running, have the example module send a
+  // system memory warning. On a memory warning the runtime has V8 collect once, synchronously after
+  // the memorywarning listeners (see memory-pressure.js), so the collection is sure to land
+  // mid-transition instead of depending on allocation pressure and luck. The swipe-cancel branch
+  // needs real touches; see the probe below.
+  //
+  // The structure is the same as "pages still on the stack" above: a navigation controller in a
+  // card, two pages. Both are presented modally from the root page, so this runs after that group
+  // and the two presentations don't collide
+  const transitHost = ctx.section('生命周期：左滑返回取消（点右边的按钮，要真实触摸）', 44);
+  const transit = listeners.then(async () => {
+    /** @param {number} ms */
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    /** @type {Set<string>} */
+    const collected = new Set();
+    const registry = new FinalizationRegistry((/** @type {string} */ name) => { collected.add(name); });
+    // Which events the popped page received. The listeners don't capture the page; they only record
+    // here
+    /** @type {string[]} */
+    const seen = [];
+    // How many times the navigation controller dispatched show after the pop: that only happens at
+    // the end of the transition, so it tells whether the memory warning landed mid-transition (not
+    // judged by the popped page's disappear: if its wrapper were collected, that listener itself
+    // would be gone, which would also look like "hasn't come yet")
+    let shownAfterPop = 0;
+    let popping = false;
+    // The value of shownAfterPop at the moment the memory warning came. -1 means it hasn't come
+    let shownAtWarning = -1;
+    const onWarning = () => { shownAtWarning = shownAfterPop; };
+    const example = application.nativeModules.get('example');
+    let presented = false;
+    try {
+      if (example === null) {
+        console.log('  ! 没有示例模块，发不了内存警告，「转场半路上的页面」这一组未验证');
+        return;
+      }
+      // No reference to the second page is kept after creation: from then on only the navigation
+      // stack's edge holds it
+      const stackNav = (() => {
+        const first = plainPage('自动断言', '这张卡片会自己关掉');
+        const second = plainPage('自动断言', '这张卡片会自己关掉');
+        second.addEventListener('disappear', () => { seen.push('disappear'); });
+        registry.register(second, '被弹出的页面');
+        const nav = new UINavigationController(first);
+        nav.pushViewController(second, { animated: false });
+        nav.modalPresentationStyle = 'pageSheet';
+        nav.addEventListener('show', () => { if (popping) shownAfterPop++; });
+        return nav;
+      })();
+      await ctx.vc.presentViewController(stackNav, { animated: false });
+      presented = true;
+      await sleep(800);   // wait for the pop's appear and show to pass
+      application.addEventListener('memorywarning', onWarning);
+      popping = true;
+      stackNav.popViewController({ animated: true });
+      // This read is the one that caused the problem: the page is already gone from the stack
+      assert('转场半路上：栈里已经只剩一页', stackNav.viewControllers.length, 1);
+      example.call('simulateMemoryWarning');
+      for (let i = 0; i < 30 && (shownAtWarning < 0 || shownAfterPop === 0); i++) await sleep(100);
+      await sleep(300);   // disappear and show are sent in the same turn; wait until both are dispatched
+      console.log('--- 生命周期：转场半路上的页面 ---');
+      if (shownAtWarning !== 0) {
+        console.log('  ! 内存警告' + (shownAtWarning < 0 ? '没来' : '来的时候转场已经结束了') +
+                    '，「转场半路上的页面」这一组未验证');
+        return;
+      }
+      assert('转场结束：导航控制器派发了 show', shownAfterPop, 1);
+      assert('转场半路上回收过一次：被弹出的页面照样收到 disappear（包装还是原来那个）',
+             seen.includes('disappear'), true);
+      if (!(await collectGarbage())) {
+        console.log('  ! GC 没跑到，「转场结束之后被回收」这一条未验证');
+        return;
+      }
+      assert('转场结束之后：被弹出的页面被回收', collected.has('被弹出的页面'), true);
+    } catch (err) {
+      console.log('  ✗ 「转场半路上的页面」用例整体出错:', err && /** @type {Error} */ (err).message);
+    } finally {
+      application.removeEventListener('memorywarning', onWarning);
+      if (presented) await ctx.vc.dismissViewController({ animated: false });
+    }
+  });
+
+  // Canceling a swipe back (needs real touches). The same problem as above, except that the page
+  // goes back on the stack when the transition ends: it must still be the original wrapper, with
+  // its data and listeners intact.
+  //
+  // The second page gets a marker and four appear/disappear listeners; the stack is read once as
+  // soon as the back gesture starts (that read is what reproduced it), then GC is forced. Hold the
+  // finger down until GC finishes, then swipe back and let go, and look at the log. No
+  // FinalizationRegistry watches the second page: if the back really completed (not canceled) or
+  // the card was closed, collecting it is correct, and that log line would be a false alarm
+  const openCancelProbe = UIButton.buttonWithType('system');
+  openCancelProbe.setTitle('左滑取消探针 ↑', { forState: ['normal'] });
+  openCancelProbe.backgroundColor = UIColor.systemIndigoColor;
+  openCancelProbe.setTitleColor(UIColor.whiteColor, { forState: ['normal'] });
+  openCancelProbe.layer.cornerRadius = 10;
+  openCancelProbe.frame = new CGRect(76, 0, 220, 44);
+  transitHost.addSubview(openCancelProbe);
+  openCancelProbe.addEventListener('click', () => {
+    const sheetNav = (() => {
+      const first = plainPage('第一页', '取消之后不该停在这一页');
+      const second = plainPage('第二页', '从左边缘往右划到一半，按住不放，\n' +
+                               '数到 6，再划回去松手（取消返回）');
+      /** @type {any} */ (second).probeTag = '原来那个包装';
+      for (const type of /** @type {const} */ (['beforeappear', 'appear', 'beforedisappear', 'disappear'])) {
+        second.addEventListener(type, () => { console.log('  第二页收到 ' + type); });
+      }
+      const nav = new UINavigationController(first);
+      nav.pushViewController(second, { animated: false });
+      nav.modalPresentationStyle = 'pageSheet';
+      // What the navigation controller dispatches when the back is canceled. Only the page's title
+      // is printed: a listener capturing the second page would hold it ourselves, and we couldn't
+      // tell whether the runtime holds it
+      for (const type of /** @type {const} */ (['beforeshow', 'show'])) {
+        nav.addEventListener(type, (e) => {
+          console.log('  导航控制器派发 ' + type + '：' + (e.viewController?.title ?? 'null'));
+        });
+      }
+      return nav;
+    })();
+    // The navigation controller dispatches beforeshow (to show the first page) as soon as back
+    // starts. Read the stack and force GC here, not in the back gesture's began: since iOS 26 a
+    // right swipe in the middle of the content also goes back, through a different gesture, and
+    // beforeshow comes in both cases
+    let popping = false;
+    sheetNav.addEventListener('beforeshow', (e) => {
+      if (popping || e.viewController.title !== '第一页') return;
+      popping = true;
+      console.log('  返回开始，栈里现在 ' + sheetNav.viewControllers.length + ' 页；开始逼 GC');
+      void collectGarbage(4000).then((ran) => {
+        console.log(ran ? '  GC 跑完了，可以划回去松手' : '  ! GC 没跑到，这一次不算数，再试一次');
+      });
+    });
+    // show is dispatched when back ends (completed or canceled); which page it shows tells which of
+    // the two
+    sheetNav.addEventListener('show', (e) => {
+      if (!popping) return;
+      popping = false;
+      if (e.viewController.title !== '第二页') {
+        console.log('  ! 返回没有取消（显示的是 ' + e.viewController.title + '），关掉卡片再试一次');
+        return;
+      }
+      setTimeout(() => {
+        const top = sheetNav.topViewController;
+        console.log('  取消之后栈里 ' + sheetNav.viewControllers.length + ' 页');
+        console.log(top !== null && /** @type {any} */ (top).probeTag === '原来那个包装'
+          ? '  ✓ 真实触摸：取消返回之后，第二页还是原来那个包装'
+          : '  ✗ 真实触摸：取消返回之后，第二页的包装是新建的，挂的数据没了');
+      }, 300);
+    });
+    ctx.vc.presentViewController(sheetNav, { animated: true });
+    console.log('  左滑取消探针已弹出：照第二页上写的做');
+  });
+
+  // Each of these parts waits several seconds (with idle waits in between), and they're all GC
   // checks. Hand them back so the later steps that occupy the main thread queue up behind them
-  return Promise.allSettled([orphans, listeners]).then(() => {});
+  return Promise.allSettled([orphans, listeners, transit]).then(() => {});
 }
