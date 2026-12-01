@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<api version="3" min="1">
+	<class name="android/fixture/Base" since="1">
+		<extends name="java/lang/Object"/>
+		<method name="&lt;init>()V"/>
+		<method name="isVisible()Z"/>
+		<method name="setVisible(Z)V"/>
+	</class>
+	<class name="android/fixture/Gadget" since="1">
+		<extends name="android/fixture/Base"/>
+		<method name="setFresh(Z)V" since="33"/>
+		<method name="setOld(I)V" deprecated="29"/>
+		<field name="NAME" since="31"/>
+	</class>
+	<class name="android/fixture/Widget" since="33">
+		<extends name="java/lang/Object"/>
+	</class>
+</api>

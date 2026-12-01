@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 // Names Android puts on the global object must not collide with reserved names.
 //
-// The rule: Java classes are put on the global object by simple class name, and when a simple
-// class name collides with a reserved name it gets an A in front (ImageDecoder → AImageDecoder).
-// There are three kinds of reserved names:
+// The rule: Java classes are put on the global object by simple class name,
+// and when a simple class name collides with a reserved name it gets an A in front (ImageDecoder ->
+// AImageDecoder). There are three kinds of reserved names:
 //
 // - JS built-ins and Web globals: globals declared in TypeScript's own lib.es*.d.ts, lib.dom.d.ts
 //   and lib.webworker.d.ts, as pinned by acceptance/
 // - Our own upper layer: globals declared in packages/types/nacre.d.ts
+//
+// One more rule: classes in different android.* packages with the same simple class name are named
+// per the table in java-names.mjs (deprecated ones give way; the first one bound takes the simple
+// class name, later ones get the last segment of their package name). Classes registered in Kotlin
+// are checked one by one.
 //
 // Android's names are collected from defineNativeClass('X') and define(globalThis, 'X') in
 // android/runtime/src/main/builtin/parts/. Names that equal a reserved name and really mean that
@@ -17,14 +22,15 @@
 // Usage: node android/scripts/check-globals.mjs (run npm ci in acceptance/ first; TypeScript is
 // installed there)
 
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SAME_SIMPLE_NAME, globalName, reservedNames, splitJavaName } from './java-names.mjs';
+import { kotlinClassMaps } from './bindgen/surface.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const tsLib = join(root, 'acceptance', 'node_modules', 'typescript', 'lib');
 const partsDir = join(root, 'android', 'runtime', 'src', 'main', 'builtin', 'parts');
-const nacreTypes = join(root, 'packages', 'types', 'nacre.d.ts');
+const ktDir = join(root, 'android', 'runtime', 'src', 'main', 'kotlin', 'nacre', 'runtime');
 
 // Same name as a reserved name and the same meaning too: not a Java class, so no A
 const SAME_THING = new Set([
@@ -38,29 +44,12 @@ const SAME_THING = new Set([
   'FileSystem',
 ]);
 
-if (!existsSync(join(tsLib, 'lib.dom.d.ts'))) {
-  console.error('check-globals: cannot find TypeScript\'s lib.dom.d.ts; run npm ci in acceptance/ first');
+let reserved;
+try {
+  reserved = reservedNames(root);
+} catch (e) {
+  console.error('check-globals: ' + e.message);
   process.exit(2);
-}
-
-// declare var X, declare function X, declare class X, declare const X…
-function declaredGlobals(text) {
-  const names = new Set();
-  const re = /^declare\s+(?:var|let|const|function|class|abstract\s+class)\s+([A-Za-z_$][\w$]*)/gm;
-  for (const m of text.matchAll(re)) names.add(m[1]);
-  return names;
-}
-
-const reserved = new Map(); // name → where it comes from
-const tsFiles = readdirSync(tsLib).filter((f) => /^lib\.(es|decorators|dom|webworker)[\w.]*\.d\.ts$/.test(f)).sort();
-for (const f of tsFiles) {
-  const from = f.startsWith('lib.es') || f.startsWith('lib.decorators') ? 'JS built-in' : 'Web global';
-  for (const name of declaredGlobals(readFileSync(join(tsLib, f), 'utf8'))) {
-    if (!reserved.has(name)) reserved.set(name, from);
-  }
-}
-for (const name of declaredGlobals(readFileSync(nacreTypes, 'utf8'))) {
-  if (!reserved.has(name)) reserved.set(name, 'Nacre global (nacre.d.ts)');
 }
 
 const defined = []; // { name, file }
@@ -83,4 +72,24 @@ if (unused.length > 0) {
   console.error(`check-globals: Android no longer defines ${unused.join(', ')} from SAME_THING; remove them from the list`);
   process.exit(1);
 }
-console.log(`check-globals: none of the ${defined.length} names Android defines globally clash with a reserved name (${reserved.size} reserved names)`);
+
+// Java classes with the same name in different packages
+const kotlin = readdirSync(ktDir).filter((f) => f.endsWith('.kt')).map((f) => ({ file: f, text: readFileSync(join(ktDir, f), 'utf8') }));
+const sameName = [];
+for (const [js, fqn] of kotlinClassMaps(kotlin)) {
+  if (!fqn.startsWith('android.') || !Object.hasOwn(SAME_SIMPLE_NAME, splitJavaName(fqn).simple)) continue;
+  let expected;
+  try {
+    expected = globalName(fqn, { reserved: new Set(reserved.keys()) });
+  } catch (e) {
+    sameName.push(`${fqn} (named ${js} in JS): ${e.message}`);
+    continue;
+  }
+  if (expected !== js) sameName.push(`${fqn} is named ${js} in JS, but the table in java-names.mjs says it should be ${expected}`);
+}
+if (sameName.length > 0) {
+  for (const line of sameName) console.error('check-globals: ' + line);
+  process.exit(1);
+}
+console.log(`check-globals: none of the ${defined.length} names Android defines globally clash with a reserved name (${reserved.size} reserved names), ` +
+            `and same-named Java classes are named per the table`);

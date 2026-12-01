@@ -110,6 +110,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The tests build a small jar on the fly as a sample and need a JDK, so they live in this job
+      - name: Android bindgen tests
+        run: node --test android/scripts/bindgen/test/*.test.mjs
       - name: Install SDK components
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

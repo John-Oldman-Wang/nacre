@@ -1,0 +1,53 @@
+<root>
+  <item name="android.fixture.Gadget void setOrientation(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Gadget.HORIZONTAL, android.fixture.Gadget.VERTICAL}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Gadget int getOrientation()">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Gadget.HORIZONTAL, android.fixture.Gadget.VERTICAL}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Gadget void setOverScrollMode(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Gadget.OVER_SCROLL_ALWAYS, android.fixture.Gadget.OVER_SCROLL_IF_CONTENT_SCROLLS, android.fixture.Gadget.OVER_SCROLL_NEVER}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Gadget void setEdges(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="flag" val="true" />
+      <val name="value" val="{android.fixture.Gadget.EDGE_TOP, android.fixture.Gadget.EDGE_BOTTOM}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Gadget void setTint(int) 0">
+    <annotation name="androidx.annotation.ColorInt" />
+  </item>
+  <item name="android.fixture.Gadget int getTint()">
+    <annotation name="androidx.annotation.ColorInt" />
+  </item>
+  <item name="android.fixture.Gadget void setAlpha(float) 0">
+    <annotation name="androidx.annotation.FloatRange">
+      <val name="from" val="0.0" />
+      <val name="to" val="1.0" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Gadget boolean canScroll(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Gadget.EDGE_TOP, android.fixture.Gadget.EDGE_BOTTOM}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Knob void setStyle(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Knob.STYLE_PLAIN, android.fixture.Knob.STYLE_RAISED}" />
+    </annotation>
+  </item>
+  <item name="android.fixture.Knob void setRingColor(int) 0">
+    <annotation name="androidx.annotation.ColorInt" />
+  </item>
+  <item name="android.fixture.Knob void setLean(int) 0">
+    <annotation name="androidx.annotation.IntDef">
+      <val name="value" val="{android.fixture.Gadget.HORIZONTAL, android.fixture.Gadget.VERTICAL}" />
+    </annotation>
+  </item>
+</root>
