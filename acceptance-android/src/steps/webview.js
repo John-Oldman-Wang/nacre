@@ -33,6 +33,13 @@ const outcome = (p) => p.then(() => 'ok', (err) => (err instanceof Error ? err.n
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
+ * Same as outcome, waiting at most ms milliseconds, '超时' (timed out) after that
+ * @param {Promise<unknown>} p
+ * @param {number} ms
+ */
+const within = (p, ms) => Promise.race([outcome(p), sleep(ms).then(() => '超时')]);
+
+/**
  * Waits until fn() is true, for at most ms milliseconds
  * @param {() => boolean} fn
  * @param {number} ms
@@ -323,6 +330,21 @@ export async function stepWebView(ctx) {
   assert('网页：拦住再自己 loadURL，只问了一次', asked.length, 1);
   assert('网页：拦住再自己 loadURL，到了自己加载的那一页', contents.getTitle(), '自己加载的');
 
+  // Calling loadFile right after the page's own navigation was allowed, before the system says
+  // loading has started: what is awaited is this load finishing. The system's "loading started"
+  // comes over a hundred milliseconds late; otherwise the start and finish of the original
+  // navigation were taken for this one, loadFile fulfilled early, the scripts after it landed on
+  // the old page that was about to be replaced, the system never called back, and the acceptance
+  // run hung
+  await contents.loadFile('web/nav.html');
+  await sleep(300);
+  await contents.executeJavaScript('location.href = "next.html"; 0');
+  await contents.loadFile('web/nav.html');
+  assert('网页：跳转刚放行就 loadFile，等到的是 loadFile 的那一页', contents.getURL(),
+         'file:///android_asset/app/web/nav.html');
+  await sleep(500);
+  await waitFor(() => !contents.isLoading(), 3000);
+
   // ===== executeJavaScript =====
   const run = async (/** @type {string} */ code) => {
     try {
@@ -397,7 +419,11 @@ export async function stepWebView(ctx) {
   // ===== close() =====
   let destroyed = 0;
   contents.addEventListener('destroyed', () => { destroyed++; });
+  // close() while a multi-statement script has not returned yet: the system never calls back, so
+  // without handling it the Promise would never settle
+  const unfinished = contents.executeJavaScript('var a = 1; a + 1');
   contents.close();
+  assert('网页：多条语句的脚本还没回来就 close()，拒绝成 AbortError', await within(unfinished, 3000), 'AbortError');
   await sleep(100);
   assert('网页：close() 之后 isDestroyed() 是 true', contents.isDestroyed(), true);
   assert('网页：close() 派发一次 destroyed', destroyed, 1);

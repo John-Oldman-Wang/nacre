@@ -48,6 +48,13 @@ internal class NacreWebView(context: Context) : WebView(context) {
     var awaitingStart = false  // after loadURL, this navigation has not started yet (onPageStarted has not come)
     var loading = false        // did-start-loading sent, did-stop-loading not yet sent
     var failedUrl: String? = null  // URL where the main document failed; later onPageStarted / onPageFinished for it are ignored
+    // URL of a navigation the page started itself, already allowed, that the system has not yet
+    // reported as started (onPageStarted has not come). The system's start arrives over a hundred
+    // milliseconds later
+    var inFlightUrl: String? = null
+    // An inFlightUrl still pending at loadURL / loadFile: its late start and errors do not count
+    // for this load (otherwise the load would settle early)
+    var staleUrl: String? = null
     var stopped = false        // this navigation was stopped by stop()
     var httpStatus: Int? = null
     var crashed = false
@@ -197,14 +204,15 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         when (name) {
             "loadURL" -> {
                 val url = args.getOrNull(0) as? String ?: return false
-                startLoad(target, callId)
+                startLoad(target, callId, url)
                 target.loadUrl(url)
             }
             "loadFile" -> {
                 val path = args.getOrNull(0) as? String ?: return false
                 val suffix = args.getOrNull(1) as? String ?: ""
-                startLoad(target, callId)
-                target.loadUrl(fileUrl(path) + suffix)
+                val url = fileUrl(path) + suffix
+                startLoad(target, callId, url)
+                target.loadUrl(url)
             }
             "@evaluate" -> {
                 val script = args.getOrNull(0) as? String ?: return false
@@ -226,10 +234,14 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
 
     private fun live(view: NacreWebView) = !view.closed && !view.crashed
 
-    private fun startLoad(view: NacreWebView, callId: Int) {
+    private fun startLoad(view: NacreWebView, callId: Int, url: String) {
         abort(view, "superseded by another load")
         view.loadCall = callId
         view.awaitingStart = true
+        // Not skipped when the URL is the same as this one: if that navigation was superseded by
+        // this one its start never comes, and the skipped start would be this load's own, which
+        // would then hang
+        view.staleUrl = view.inFlightUrl?.takeIf { it != url }
         view.stopped = false
         view.httpStatus = null
     }
@@ -272,14 +284,23 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
                 .put("url", request.url.toString())
                 .put("isMainFrame", true)
                 .put("hasGesture", request.hasGesture())
-            return host.emitter.jsonNow(owner, "@will-navigate", payload.toString(),
-                                        "WebContentsWillNavigateEvent", true)
+            val prevented = host.emitter.jsonNow(owner, "@will-navigate", payload.toString(),
+                                                 "WebContentsWillNavigateEvent", true)
+            if (!prevented) owner.inFlightUrl = request.url.toString()
+            return prevented
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (owner.closed || url == owner.failedUrl) return
             owner.failedUrl = null
-            owner.awaitingStart = false
+            owner.inFlightUrl = null
+            // The late start of a navigation allowed before loadURL / loadFile: does not count as
+            // this load starting
+            if (url == owner.staleUrl) owner.staleUrl = null
+            else {
+                owner.staleUrl = null
+                owner.awaitingStart = false
+            }
             startLoading(owner)
             val payload = JSONObject().put("url", url).put("httpResponseCode", owner.httpStatus ?: JSONObject.NULL)
             host.emitter.json(owner, "@did-navigate", payload.toString(), "WebContentsDidNavigateEvent")
@@ -298,6 +319,11 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             startLoading(owner)
             val failedUrl = request.url.toString()
             owner.failedUrl = failedUrl
+            owner.inFlightUrl = null
+            // What failed is a navigation allowed before loadURL / loadFile: send the event, and
+            // this load keeps waiting
+            val stale = failedUrl == owner.staleUrl
+            if (stale) owner.staleUrl = null
             val description = error.description?.toString() ?: ""
             val payload = JSONObject()
                 .put("errorCode", error.errorCode)
@@ -307,7 +333,7 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             host.emitter.json(owner, "@did-fail-load", payload.toString(), "WebContentsDidFailLoadEvent")
             stopLoading(owner)
             val call = owner.loadCall
-            if (call != 0) {
+            if (call != 0 && !stale) {
                 owner.loadCall = 0
                 val cause = JSONObject().put("name", "WebResourceError").put("message", description)
                     .put("code", error.errorCode)

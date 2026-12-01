@@ -206,6 +206,36 @@
     st.execs.clear();
   }
 
+  // When the page starts loading a new document (did-start-loading):
+  // - The results of expressions are kept on the old page's window and can no longer be retrieved,
+  //   so reject on the spot.
+  // - The results of multiple statements come back through the system's callback. For scripts that
+  //   already finished (say, it navigated the page away itself, or went back), the result is on its
+  //   way and will come back, and when going back from the cache the "started loading" notification
+  //   arrives ahead of the result (measured); for scripts that did not reach the old page in time,
+  //   the system never calls back. So first run an empty script on the new page; when it comes
+  //   back, those still missing are considered lost and rejected. If the empty script is lost too
+  //   (the page changed again), do it again at the next did-start-loading; when the page is closed,
+  //   abortExecs rejects them all
+  const NAVIGATED = 'the page navigated before the script finished';
+  function navigatedAway(st) {
+    const waiting = [];
+    for (const exec of [...st.execs]) {
+      if (exec.statements) waiting.push(exec);
+      else exec.reject(new DOMException('executeJavaScript: ' + NAVIGATED, 'AbortError'));
+    }
+    if (waiting.length === 0) return;
+    const lost = () => {
+      for (const exec of waiting) {
+        if (st.execs.has(exec)) exec.reject(new DOMException('executeJavaScript: ' + NAVIGATED, 'AbortError'));
+      }
+    };
+    const web = st.web;
+    const standIn = web[kView].activity === null ? null : web[kView].standIn;
+    if (standIn === null) { lost(); return; }
+    nativeCallAsync(standIn, '@evaluate', ['0']).then(lost, lost);
+  }
+
   function runExpression(st, standIn, expression) {
     return new Promise((resolve, reject) => {
       const id = nextExec++;
@@ -228,16 +258,34 @@
     });
   }
 
-  async function runStatements(standIn, code) {
-    const raw = await nativeCallAsync(standIn, '@evaluate', [statementsScript(code)]);
-    if (typeof raw !== 'string') return undefined;
-    const r = JSON.parse(raw);
-    // The page's security policy forbids eval: fall back to running directly, take the value
-    // the system brings back, and exceptions cannot be caught
-    if (r.t === 'e' && /^EvalError/.test(r.m) && /unsafe-eval/.test(r.m)) {
-      return nativeCallAsync(standIn, '@evaluate', [code]);
-    }
-    return decode(r);
+  // Multiple statements: the system brings the result back once it finishes running. Also
+  // registered in execs: when the script lands on an old page that is about to be replaced, the
+  // system never calls the callback (measured), and without registering it would never settle. How
+  // it is judged lost when the page starts loading a new document: see navigatedAway
+  function runStatements(st, standIn, code) {
+    return new Promise((resolve, reject) => {
+      const exec = {
+        statements: true,
+        resolve: (v) => { st.execs.delete(exec); resolve(v); },
+        reject: (e) => { st.execs.delete(exec); reject(e); },
+      };
+      st.execs.add(exec);
+      const done = () => !st.execs.has(exec);
+      const fail = (err) => { if (!done()) exec.reject(err); };
+      nativeCallAsync(standIn, '@evaluate', [statementsScript(code)]).then((raw) => {
+        if (done()) return;
+        if (typeof raw !== 'string') { exec.resolve(undefined); return; }
+        let r;
+        try { r = JSON.parse(raw); } catch (err) { exec.reject(err); return; }
+        // The page's security policy forbids eval: fall back to running directly, take the value
+        // the system brings back, and exceptions cannot be caught
+        if (r.t === 'e' && /^EvalError/.test(r.m) && /unsafe-eval/.test(r.m)) {
+          nativeCallAsync(standIn, '@evaluate', [code]).then((v) => { if (!done()) exec.resolve(v); }, fail);
+          return;
+        }
+        try { exec.resolve(decode(r)); } catch (err) { exec.reject(err); }
+      }, fail);
+    });
   }
 
   // ---- Navigation history ----
@@ -314,7 +362,7 @@
       const st = stateOf(this);
       const text = toText(code);
       const expression = asExpression(text);
-      return expression === null ? runStatements(standIn, text) : runExpression(st, standIn, expression);
+      return expression === null ? runStatements(st, standIn, text) : runExpression(st, standIn, expression);
     }
     // Send a message to the page's preload script (received with ipcRenderer.on). Arguments are
     // passed as JSON, and what cannot be passed throws on the spot; if nobody receives it, it
@@ -593,7 +641,7 @@
 
   function listen(web) {
     forward(web, 'did-start-loading', (e, st) => {
-      abortExecs(st, 'the page navigated before the script finished');
+      navigatedAway(st);
       return new Event('did-start-loading');
     });
     forward(web, 'did-navigate', (e) => new DidNavigateEvent('did-navigate', {
