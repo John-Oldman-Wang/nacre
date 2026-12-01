@@ -5,6 +5,7 @@
 #include <jni.h>
 #include <stdlib.h>
 
+#include <climits>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -116,8 +117,30 @@ Runtime* FromHandle(jlong handle) { return reinterpret_cast<Runtime*>(handle); }
 void* PtrOf(jlong id) { return reinterpret_cast<void*>(static_cast<uintptr_t>(id)); }
 jlong IdOf(void* ptr) { return static_cast<jlong>(reinterpret_cast<uintptr_t>(ptr)); }
 
+// When the Java heap runs out, New*Array returns nullptr with an OutOfMemoryError pending. Calling
+// JNI with a pending exception is undefined behavior (the following Set*ArrayRegion would crash):
+// clear it
+void ClearPending(JNIEnv* env) {
+  if (env->ExceptionCheck()) env->ExceptionClear();
+}
+
+// The message returned when the array for data going to Java cannot be created (Java heap
+// exhausted, or longer than a Java array can be): JS throws RangeError, a Promise rejects with
+// RangeError (out of memory and text that is too long are always RangeError)
+std::string OutOfMemoryText(size_t bytes) {
+  return std::string(1, nacre::kNamedErrorMarker) + "RangeError" + nacre::kNamedErrorMarker +
+         "out of memory: could not pass " + std::to_string(bytes) + " bytes to Java";
+}
+
+// Returns nullptr when the array cannot be created (the pending exception is already cleared); the
+// caller stops calling Java and returns OutOfMemoryText
 jbyteArray ToBytes(JNIEnv* env, const std::string& text) {
+  if (text.size() > static_cast<size_t>(INT32_MAX)) return nullptr;
   jbyteArray out = env->NewByteArray(static_cast<jsize>(text.size()));
+  if (out == nullptr) {
+    ClearPending(env);
+    return nullptr;
+  }
   env->SetByteArrayRegion(out, 0, static_cast<jsize>(text.size()),
                           reinterpret_cast<const jbyte*>(text.data()));
   return out;
@@ -125,6 +148,10 @@ jbyteArray ToBytes(JNIEnv* env, const std::string& text) {
 
 jlongArray ToIds(JNIEnv* env, const std::vector<void*>& ptrs) {
   jlongArray out = env->NewLongArray(static_cast<jsize>(ptrs.size()));
+  if (out == nullptr) {
+    ClearPending(env);
+    return nullptr;
+  }
   std::vector<jlong> ids;
   ids.reserve(ptrs.size());
   for (void* p : ptrs) ids.push_back(IdOf(p));
@@ -157,6 +184,29 @@ bool TakeError(JNIEnv* env, Runtime* runtime, std::string* error) {
   }
   env->DeleteLocalRef(thrown);
   return true;
+}
+
+// After calling Java to retain, release or post a task: on the Kotlin side these are only HashMap
+// inserts and removals and putting one message on a queue, which throw only when the Java heap is
+// exhausted. If one throws, clear it and log, instead of calling JNI with a pending exception
+void ClearAfterCall(JNIEnv* env, const char* what) {
+  if (!env->ExceptionCheck()) return;
+  env->ExceptionClear();
+  __android_log_print(ANDROID_LOG_ERROR, kLogTag, "%s threw on the Java side; the exception was cleared",
+                      what);
+}
+
+// The arguments of an async call cannot be handed over: reject that Promise on the next turn, not
+// right now while the engine is calling in
+void PostReject(JNIEnv* env, Runtime* runtime, int call_id, size_t bytes) {
+  const int64_t id = runtime->next_task_id++;
+  const std::string text = OutOfMemoryText(bytes);
+  const size_t end = text.find(nacre::kNamedErrorMarker, 1);
+  runtime->tasks.emplace(id, [runtime, call_id, message = text.substr(end + 1)] {
+    runtime->engine->RejectCall(call_id, "RangeError", message);
+  });
+  env->CallVoidMethod(runtime->self, runtime->post_task, static_cast<jlong>(id));
+  ClearAfterCall(env, "postTask");
 }
 
 nacre::NativeObjectRef RefOf(JNIEnv* env, Runtime* runtime, jlong id) {
@@ -244,7 +294,9 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
   host.post_task = [runtime](std::function<void()> task) {
     const int64_t id = runtime->next_task_id++;
     runtime->tasks.emplace(id, std::move(task));
-    CurrentEnv()->CallVoidMethod(runtime->self, runtime->post_task, static_cast<jlong>(id));
+    JNIEnv* env = CurrentEnv();
+    env->CallVoidMethod(runtime->self, runtime->post_task, static_cast<jlong>(id));
+    ClearAfterCall(env, "postTask");
   };
 
   // ---- Native objects: all forwarded to NativeBridge ----
@@ -257,18 +309,27 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
     ~Frame() { env->PopLocalFrame(nullptr); }
   };
   host.retain_native = [runtime](void* ptr) {
-    CurrentEnv()->CallVoidMethod(runtime->bridge, runtime->retain, IdOf(ptr));
+    JNIEnv* env = CurrentEnv();
+    env->CallVoidMethod(runtime->bridge, runtime->retain, IdOf(ptr));
+    ClearAfterCall(env, "retain");
   };
   host.release_native = [runtime](void* ptr) {
-    CurrentEnv()->CallVoidMethod(runtime->bridge, runtime->release, IdOf(ptr));
+    JNIEnv* env = CurrentEnv();
+    env->CallVoidMethod(runtime->bridge, runtime->release, IdOf(ptr));
+    ClearAfterCall(env, "release");
   };
   host.construct_native = [runtime](const std::string& class_name, const std::string& packed,
                                     const std::vector<void*>& args, std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return nacre::NativeObjectRef{};
+    }
     jlong id = env->CallLongMethod(runtime->bridge, runtime->construct,
-                                   env->NewStringUTF(class_name.c_str()), ToBytes(env, packed),
-                                   ToIds(env, args));
+                                   env->NewStringUTF(class_name.c_str()), bytes, ids);
     if (TakeError(env, runtime, error)) return nacre::NativeObjectRef{};
     return RefOf(env, runtime, id);
   };
@@ -287,9 +348,14 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
     // What comes back is the warning's bytes: empty means the value was written; non-empty means
     // the value did not change but it is not an error (an enum got an unknown value). The engine
     // does not throw and hands this message to JS to log as a warning
+    jbyteArray bytes = ToBytes(env, packed);
+    if (bytes == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return;
+    }
     auto text = static_cast<jbyteArray>(env->CallObjectMethod(
         runtime->bridge, runtime->write_property, IdOf(ptr), env->NewStringUTF(name.c_str()),
-        ToBytes(env, packed)));
+        bytes));
     if (TakeError(env, runtime, error)) return;
     if (warning != nullptr && text != nullptr && env->GetArrayLength(text) > 0) {
       *warning = FromBytes(env, text);
@@ -309,9 +375,15 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                                const std::vector<void*>& args, std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return std::string("null");
+    }
     auto json = static_cast<jbyteArray>(env->CallObjectMethod(
-        runtime->bridge, runtime->call_method, IdOf(ptr), env->NewStringUTF(name.c_str()),
-        ToBytes(env, packed), ToIds(env, args)));
+        runtime->bridge, runtime->call_method, IdOf(ptr), env->NewStringUTF(name.c_str()), bytes,
+        ids));
     if (TakeError(env, runtime, error)) return std::string("null");
     return FromBytes(env, json);
   };
@@ -320,9 +392,14 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                                       const std::vector<void*>& args, std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return nacre::NativeObjectRef{};
+    }
     jlong id = env->CallLongMethod(runtime->bridge, runtime->call_object_method, IdOf(ptr),
-                                   env->NewStringUTF(name.c_str()), ToBytes(env, packed),
-                                   ToIds(env, args));
+                                   env->NewStringUTF(name.c_str()), bytes, ids);
     if (TakeError(env, runtime, error)) return nacre::NativeObjectRef{};
     return RefOf(env, runtime, id);
   };
@@ -341,9 +418,15 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                                      std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return std::string("null");
+    }
     auto json = static_cast<jbyteArray>(env->CallObjectMethod(
         runtime->bridge, runtime->call_class_method, env->NewStringUTF(class_name.c_str()),
-        env->NewStringUTF(name.c_str()), ToBytes(env, packed), ToIds(env, args)));
+        env->NewStringUTF(name.c_str()), bytes, ids));
     if (TakeError(env, runtime, error)) return std::string("null");
     return FromBytes(env, json);
   };
@@ -354,10 +437,15 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                                             const std::vector<void*>& args, std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(packed.size());
+      return nacre::NativeObjectRef{};
+    }
     jlong id = env->CallLongMethod(runtime->bridge, runtime->call_class_object_method,
                                    env->NewStringUTF(class_name.c_str()),
-                                   env->NewStringUTF(name.c_str()), ToBytes(env, packed),
-                                   ToIds(env, args));
+                                   env->NewStringUTF(name.c_str()), bytes, ids);
     if (TakeError(env, runtime, error)) return nacre::NativeObjectRef{};
     return RefOf(env, runtime, id);
   };
@@ -368,22 +456,41 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                               const std::vector<void*>& args, int call_id) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
+    jbyteArray bytes = ToBytes(env, packed);
+    jlongArray ids = ToIds(env, args);
+    if (bytes == nullptr || ids == nullptr) {
+      PostReject(env, runtime, call_id, packed.size());
+      return;
+    }
     env->CallVoidMethod(runtime->bridge, runtime->call_async, IdOf(ptr),
-                        env->NewStringUTF(name.c_str()), ToBytes(env, packed), ToIds(env, args),
-                        static_cast<jint>(call_id));
+                        env->NewStringUTF(name.c_str()), bytes, ids, static_cast<jint>(call_id));
     TakeError(env, runtime, nullptr);
   };
 
-  // ---- Blob and fetch: forwarded to NativeBridge; Kotlin settles results on the main thread ----
+  // ---- Blob and fetch: all forwarded to NativeBridge; Kotlin settles results back on the main
+  // thread ---- Each part is first copied into a Java byte[]: when one part, or several parts
+  // together, exceed the Java heap limit it cannot be created, and RangeError is returned
   host.create_blob = [runtime](const std::vector<std::pair<const void*, size_t>>& parts,
-                               const std::string& type) {
+                               const std::string& type, std::string* error) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
     jclass byte_array_class = env->FindClass("[B");
     jobjectArray java_parts =
         env->NewObjectArray(static_cast<jsize>(parts.size()), byte_array_class, nullptr);
+    if (java_parts == nullptr) {
+      ClearPending(env);
+      if (error != nullptr) *error = OutOfMemoryText(parts.size() * sizeof(void*));
+      return nacre::NativeObjectRef{};
+    }
     for (size_t i = 0; i < parts.size(); i++) {
-      jbyteArray bytes = env->NewByteArray(static_cast<jsize>(parts[i].second));
+      jbyteArray bytes = parts[i].second > static_cast<size_t>(INT32_MAX)
+                             ? nullptr
+                             : env->NewByteArray(static_cast<jsize>(parts[i].second));
+      if (bytes == nullptr) {
+        ClearPending(env);
+        if (error != nullptr) *error = OutOfMemoryText(parts[i].second);
+        return nacre::NativeObjectRef{};
+      }
       // The pointer of a zero-length part may be null
       if (parts[i].second > 0) {
         env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(parts[i].second),
@@ -392,9 +499,13 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
       env->SetObjectArrayElement(java_parts, static_cast<jsize>(i), bytes);
       env->DeleteLocalRef(bytes);
     }
-    jlong id = env->CallLongMethod(runtime->bridge, runtime->create_blob, java_parts,
-                                   ToBytes(env, type));
-    if (TakeError(env, runtime, nullptr)) return nacre::NativeObjectRef{};
+    jbyteArray type_bytes = ToBytes(env, type);
+    if (type_bytes == nullptr) {
+      if (error != nullptr) *error = OutOfMemoryText(type.size());
+      return nacre::NativeObjectRef{};
+    }
+    jlong id = env->CallLongMethod(runtime->bridge, runtime->create_blob, java_parts, type_bytes);
+    if (TakeError(env, runtime, error)) return nacre::NativeObjectRef{};
     return RefOf(env, runtime, id);
   };
   host.read_object_async = [runtime](void* ptr, const std::string& kind, int call_id) {
@@ -408,8 +519,14 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
                                void* body, int call_id) {
     JNIEnv* env = CurrentEnv();
     Frame frame(env);
-    jint id = env->CallIntMethod(runtime->bridge, runtime->fetch_start, ToBytes(env, url),
-                                 ToBytes(env, options_json), IdOf(body), static_cast<jint>(call_id));
+    jbyteArray url_bytes = ToBytes(env, url);
+    jbyteArray options_bytes = ToBytes(env, options_json);
+    if (url_bytes == nullptr || options_bytes == nullptr) {
+      PostReject(env, runtime, call_id, url.size() + options_json.size());
+      return 0;
+    }
+    jint id = env->CallIntMethod(runtime->bridge, runtime->fetch_start, url_bytes, options_bytes,
+                                 IdOf(body), static_cast<jint>(call_id));
     if (TakeError(env, runtime, nullptr)) return 0;
     return static_cast<int>(id);
   };
@@ -574,6 +691,13 @@ Java_nacre_runtime_NacreRuntime_nativeSettleBytes(JNIEnv* env, jclass, jlong han
   Runtime* runtime = FromHandle(handle);
   const jsize length = env->GetArrayLength(data);
   void* copy = malloc(length > 0 ? static_cast<size_t>(length) : 1);
+  if (copy == nullptr) {
+    // Not enough native memory for this copy: reject with RangeError
+    runtime->engine->RejectCall(call_id, "RangeError",
+                                "out of memory: could not allocate " + std::to_string(length) + " bytes");
+    AfterTask(runtime);
+    return;
+  }
   if (length > 0) env->GetByteArrayRegion(data, 0, length, static_cast<jbyte*>(copy));
   runtime->engine->SettleBytes(call_id, copy, static_cast<size_t>(length),
                                [](void* d, size_t, void*) { free(d); }, nullptr);

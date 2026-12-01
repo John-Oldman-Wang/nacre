@@ -36,6 +36,10 @@ A new `Blob`.
 - An element of `parts` is a `Blob`: `Blob parts cannot be Blobs yet`.
 - An element of `parts` is a `Symbol`, which can't be converted to a string: `Cannot convert a Symbol value to a string`.
 
+**`RangeError`**
+
+There isn't enough memory for the bytes: `message` starts with `out of memory`.
+
 ## Examples
 
 ```js

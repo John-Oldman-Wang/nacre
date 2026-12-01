@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <cstdio>
@@ -44,10 +45,26 @@ v8::Local<v8::String> V8Str(v8::Isolate* isolate, const char* text) {
   return v8::String::NewFromUtf8(isolate, text).ToLocalChecked();
 }
 
-v8::Local<v8::String> Utf8(v8::Isolate* isolate, const std::string& text) {
+// Builds a V8 string from text handed over by native code. Past V8's string limit (about 540
+// million characters on 64-bit) or longer than an int can count in bytes, it cannot be built and
+// this returns false: the caller throws RangeError or rejects the Promise, the same as when
+// TextDecoder decodes something too long. ToLocalChecked() would exit the process instead.
+bool NativeText(v8::Isolate* isolate, const std::string& text, v8::Local<v8::String>* out) {
+  if (text.size() > static_cast<size_t>(INT_MAX)) return false;
   return v8::String::NewFromUtf8(isolate, text.data(), v8::NewStringType::kNormal,
                                  static_cast<int>(text.size()))
-      .ToLocalChecked();
+      .ToLocal(out);
+}
+
+constexpr const char* kTextTooLong =
+    "the text from the native side is too long for a JavaScript string";
+
+// Short text such as names and descriptions. If it cannot be built, use an empty string rather
+// than exiting the process; long text from native code goes through NativeText.
+v8::Local<v8::String> Utf8(v8::Isolate* isolate, const std::string& text) {
+  v8::Local<v8::String> out;
+  if (!NativeText(isolate, text, &out)) return v8::String::Empty(isolate);
+  return out;
 }
 
 // Only for values that cannot trigger user code: strings, numbers, BigInt, messages V8 produces.
@@ -772,7 +789,12 @@ struct Engine::Impl {
     std::string json = (ptr && self->host.read_property)
                            ? self->host.read_property(ptr, name)
                            : std::string("null");
-    info.GetReturnValue().Set(Utf8(isolate, json));
+    v8::Local<v8::String> text;
+    if (!NativeText(isolate, json, &text)) {
+      isolate->ThrowException(v8::Exception::RangeError(V8Str(isolate, kTextTooLong)));
+      return;
+    }
+    info.GetReturnValue().Set(text);
   }
 
   // Generic property write: (handle, name, jsonValue)
@@ -954,7 +976,9 @@ struct Engine::Impl {
         return;
       }
     }
-    NativeObjectRef ref = self->host.create_blob(bytes, SafeToString(isolate, info[1]));
+    std::string error;
+    NativeObjectRef ref = self->host.create_blob(bytes, SafeToString(isolate, info[1]), &error);
+    if (Rejected(isolate, error)) return;
     if (ref.ptr == nullptr || !info[2]->IsObject()) return;
     // The third argument is the Blob JS is constructing (this). Bind **it** as the wrapper of this
     // native object and return the handle, the same approach as construct.
@@ -1048,7 +1072,12 @@ struct Engine::Impl {
     const std::string json = self->host.parse_url(SafeToString(isolate, info[0]),
                                                   SafeToString(isolate, info[1]));
     if (json.empty()) return;  // The JS side receives undefined and treats it as a parse failure
-    info.GetReturnValue().Set(Utf8(isolate, json));
+    v8::Local<v8::String> text;
+    if (!NativeText(isolate, json, &text)) {
+      isolate->ThrowException(v8::Exception::RangeError(V8Str(isolate, kTextTooLong)));
+      return;
+    }
+    info.GetReturnValue().Set(text);
   }
 
   // The base of setTimeout / setInterval. Argument handling (passing extra arguments through,
@@ -1114,8 +1143,12 @@ struct Engine::Impl {
         SafeToString(isolate, info[0]), SafeToString(isolate, info[1]),
         packed, self->HandlesToPtrs(ctx, info[3]), &error);
     if (Rejected(isolate, error)) return;
-    info.GetReturnValue().Set(
-        v8::String::NewFromUtf8(isolate, result.c_str()).ToLocalChecked());
+    v8::Local<v8::String> text;
+    if (!NativeText(isolate, result, &text)) {
+      isolate->ThrowException(v8::Exception::RangeError(V8Str(isolate, kTextTooLong)));
+      return;
+    }
+    info.GetReturnValue().Set(text);
   }
 
   // Methods with arguments whose return value is JSON-encoded
@@ -1132,8 +1165,12 @@ struct Engine::Impl {
         ptr, SafeToString(isolate, info[1]), packed,
         self->HandlesToPtrs(ctx, info[3]), &error);
     if (Rejected(isolate, error)) return;
-    info.GetReturnValue().Set(
-        v8::String::NewFromUtf8(isolate, result.c_str()).ToLocalChecked());
+    v8::Local<v8::String> text;
+    if (!NativeText(isolate, result, &text)) {
+      isolate->ThrowException(v8::Exception::RangeError(V8Str(isolate, kTextTooLong)));
+      return;
+    }
+    info.GetReturnValue().Set(text);
   }
 
   // Methods with arguments whose return value is a native object
@@ -1547,6 +1584,14 @@ Engine::~Engine() {
   impl_->error_factory.Reset();
   impl_->object_event_sink.Reset();
   impl_->block_sink.Reset();
+  // Each live wrapper carries a HandleKey handed to SetWeak, normally deleted only in the weak
+  // callback. Reset() doesn't call weak callbacks, so they are taken back and freed here (this is
+  // reached only when the host shuts the runtime down within the same process)
+  for (auto& entry : impl_->wrappers) {
+    if (!entry.second.IsEmpty() && entry.second.IsWeak()) {
+      delete entry.second.ClearWeak<Impl::HandleKey>();
+    }
+  }
   impl_->wrappers.clear();
   for (const auto& entry : impl_->handle_to_ptr) {
     if (impl_->host.release_native) impl_->host.release_native(entry.second);
@@ -1753,7 +1798,8 @@ bool Engine::EmitObjectEventWithJSON(const NativeObjectRef& target,
     // If it can't be parsed, treat it as no payload. Same handling as SettleJSON: better one field
     // short than a whole event dispatch failing
     v8::Local<v8::Value> extra;
-    if (!v8::JSON::Parse(ctx, Utf8(isolate, json)).ToLocal(&extra)) {
+    v8::Local<v8::String> payload;
+    if (!NativeText(isolate, json, &payload) || !v8::JSON::Parse(ctx, payload).ToLocal(&extra)) {
       try_catch.Reset();
       extra = v8::Undefined(isolate);
     }
@@ -1797,7 +1843,8 @@ std::string Engine::EmitObjectEventForAnswer(const NativeObjectRef& target,
   {
     v8::TryCatch try_catch(isolate);
     v8::Local<v8::Value> extra;
-    if (!v8::JSON::Parse(ctx, Utf8(isolate, json)).ToLocal(&extra)) {
+    v8::Local<v8::String> payload;
+    if (!NativeText(isolate, json, &payload) || !v8::JSON::Parse(ctx, payload).ToLocal(&extra)) {
       try_catch.Reset();
       extra = v8::Undefined(isolate);
     }
@@ -1867,8 +1914,17 @@ void Engine::SettleJSON(int call_id, const std::string& json) {
   NACRE_SETTLE_PROLOGUE(call_id);
   if (resolver.IsEmpty()) return;
   v8::TryCatch try_catch(isolate);
+  v8::Local<v8::String> text;
+  if (!NativeText(isolate, json, &text)) {
+    // Too long to build: reject, with RangeError as in TextDecoder
+    v8::Local<v8::Value> error = impl_->MakeError(isolate, ctx, "RangeError", kTextTooLong,
+                                                  v8::Undefined(isolate));
+    if (resolver->Reject(ctx, error).IsNothing()) try_catch.Reset();
+    impl_->AfterSettle();
+    return;
+  }
   v8::Local<v8::Value> value;
-  if (!v8::JSON::Parse(ctx, Utf8(isolate, json)).ToLocal(&value)) {
+  if (!v8::JSON::Parse(ctx, text).ToLocal(&value)) {
     try_catch.Reset();
     value = v8::Undefined(isolate);
   }
@@ -1916,8 +1972,9 @@ void Engine::RejectCall(int call_id, const std::string& name,
   // code) are passed along: the upper layer gets a usable category (err.name), and the lower
   // layer keeps the facts (err.cause or the error itself)
   v8::Local<v8::Value> detail = v8::Undefined(isolate);
-  if (!detail_json.empty() &&
-      !v8::JSON::Parse(ctx, Utf8(isolate, detail_json)).ToLocal(&detail)) {
+  v8::Local<v8::String> detail_text;
+  if (!detail_json.empty() && (!NativeText(isolate, detail_json, &detail_text) ||
+                               !v8::JSON::Parse(ctx, detail_text).ToLocal(&detail))) {
     try_catch.Reset();
     detail = v8::Undefined(isolate);
   }

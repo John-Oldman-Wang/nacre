@@ -5,6 +5,10 @@ package nacre.runtime
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
+// The message reported when out of memory (RangeError in JS; Promises reject with RangeError)
+internal fun outOfMemoryText(e: OutOfMemoryError): String =
+    "out of memory: ${e.message ?: "the Java heap is full"}"
+
 internal class NacreBlob(val data: ByteArray, val type: String) {
     companion object {
         // UTF-8 decoding, following the Web's TextDecoder: a leading BOM is removed and invalid

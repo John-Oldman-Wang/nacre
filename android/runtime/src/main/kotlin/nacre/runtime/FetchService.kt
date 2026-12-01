@@ -55,6 +55,9 @@ internal class FetchService(private val settle: Settle) {
         var responded = false
         var completed = false          // body finished downloading (success or failure)
         var error: IOException? = null
+        // The Java heap could not hold a body this large while downloading: reading the body
+        // rejects with RangeError, not a network error
+        var outOfMemory = false
         var cancelled = false
         // The call waiting for the body. When kind is "chunk" it waits for the next chunk and gets
         // it as soon as data arrives; the others wait until the download finishes
@@ -146,6 +149,14 @@ internal class FetchService(private val settle: Settle) {
             failure = e
         } catch (e: InterruptedException) {
             failure = IOException("interrupted", e)
+        } catch (e: OutOfMemoryError) {
+            // On a network thread: if nobody catches this the whole process crashes. Drop what has
+            // accumulated and reject when the body is read
+            synchronized(task.lock) {
+                task.outOfMemory = true
+                task.body = ByteArrayOutputStream()
+            }
+            failure = IOException(outOfMemoryText(e))
         }
         finish(task, failure)
     }
@@ -176,7 +187,9 @@ internal class FetchService(private val settle: Settle) {
 
     // Must hold task.lock
     private fun reject(task: Task, callId: Int) {
-        if (task.cancelled) {
+        if (task.outOfMemory) {
+            settle.reject(callId, "RangeError", task.error?.message ?: "out of memory")
+        } else if (task.cancelled) {
             settle.reject(callId, "AbortError", "The operation was aborted")
         } else {
             settle.reject(callId, "TypeError", "Network request failed: ${task.error?.message ?: "unknown error"}")
@@ -190,13 +203,24 @@ internal class FetchService(private val settle: Settle) {
             reject(task, callId)
             return
         }
-        val data = task.body.toByteArray()
+        val data = try {
+            task.body.toByteArray()
+        } catch (e: OutOfMemoryError) {
+            settle.reject(callId, "RangeError", outOfMemoryText(e))
+            return
+        }
         work.execute {
-            when (kind) {
-                "text" -> settle.json(callId, JSONObject.quote(NacreBlob.decodeUtf8(data)))
-                // blob: the bytes do not enter the V8 heap; the JS side only gets a handle
-                "blob" -> settle.obj(callId, NacreBlob(data, ""))
-                else -> settle.bytes(callId, data)
+            // On a background thread: running out of memory crashes the whole process if nobody
+            // catches it; when caught, reject
+            try {
+                when (kind) {
+                    "text" -> settle.json(callId, JSONObject.quote(NacreBlob.decodeUtf8(data)))
+                    // blob: the bytes do not enter the V8 heap; the JS side only gets a handle
+                    "blob" -> settle.obj(callId, NacreBlob(data, ""))
+                    else -> settle.bytes(callId, data)
+                }
+            } catch (e: OutOfMemoryError) {
+                settle.reject(callId, "RangeError", outOfMemoryText(e))
             }
         }
     }

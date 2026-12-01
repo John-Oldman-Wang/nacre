@@ -62,6 +62,7 @@ import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
+import { stepLimits } from './steps/limits.js';
 import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
 import { stepWebViewSession } from './steps/webview-session.js';
@@ -224,6 +225,8 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
+  // The memory limit: takes several hundred MB, so it runs after the steps that do not touch the UI
+  await runAsync('stepLimits', () => stepLimits(ctx));
   await runAsync('stepApp', () => stepApp(ctx));
   await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
   // Really turns TalkBack on and off twice (this changes the phone's settings, restored when the

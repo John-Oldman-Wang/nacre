@@ -164,15 +164,33 @@ static BOOL IsAppFacingScene(UIScene* scene) {
   });
 }
 
-// Byte segments concatenated in order. String segments were already encoded to UTF-8 bytes by the
-// built-in script; only bytes arrive here
+// Concatenate segments of bytes in order. String segments were already encoded to UTF-8 bytes by
+// the built-in script, so only bytes arrive here. On out-of-memory, writes the RangeError message
+// into `error` (out of memory and text too long are always RangeError). Compute the total length
+// first and allocate once: when appendBytes fails to allocate it throws an Objective-C exception,
+// and it is hard to tell whether that was out of memory
 nacre::NativeObjectRef CreateBlob(
     const std::vector<std::pair<const void*, size_t>>& parts,
-    const std::string& type) {
-  NSMutableData* out = [NSMutableData data];
-  for (const auto& part : parts) {
-    // The pointer of a zero-length part may be null
-    if (part.second > 0) [out appendBytes:part.first length:part.second];
+    const std::string& type, std::string* error) {
+  size_t total = 0;
+  for (const auto& part : parts) total += part.second;
+  NSData* out = [NSData data];
+  if (total > 0) {
+    auto* bytes = static_cast<uint8_t*>(malloc(total));
+    if (bytes == nullptr) {
+      if (error != nullptr) {
+        *error = std::string(1, nacre::kNamedErrorMarker) + "RangeError" + nacre::kNamedErrorMarker +
+                 "out of memory: could not allocate " + std::to_string(total) + " bytes";
+      }
+      return {};
+    }
+    size_t offset = 0;
+    for (const auto& part : parts) {
+      // The pointer of a zero-length part may be null
+      if (part.second > 0) memcpy(bytes + offset, part.first, part.second);
+      offset += part.second;
+    }
+    out = [NSData dataWithBytesNoCopy:bytes length:total freeWhenDone:YES];
   }
   NacreBlob* blob = [NacreBlob new];
   blob.data = out;
@@ -522,9 +540,9 @@ nacre::NativeObjectRef CreateBlob(
       if (strongSelf) [strongSelf readObjectAsync:(__bridge id)ptr kind:kind callId:callId];
     };
     host.create_blob = [](const std::vector<std::pair<const void*, size_t>>& parts,
-                          const std::string& type) {
-      return Guarded("new Blob", nullptr, [&] {
-        return CreateBlob(parts, type);
+                          const std::string& type, std::string* error) {
+      return Guarded("new Blob", error, [&] {
+        return CreateBlob(parts, type, error);
       });
     };
     host.parse_url = [](const std::string& url, const std::string& base) {

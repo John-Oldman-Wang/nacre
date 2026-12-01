@@ -38,6 +38,10 @@ blob()
 
 下载中途请求被取消，或者 `AbortSignal.timeout()` 到了时间。
 
+**`RangeError`**
+
+内存放不下：`message` 以 `out of memory` 开头。
+
 ## 说明
 
 文件和图片用它读。拿到的 `Blob` 直接交给 [`UIImage.imageWithData()`](../ui-image.md) 或 [`application.fileSystem`](../filesystem.md) 的 `writeBytes()`。内容从下载到交出去都不进入 JS 的内存；下载期间整个内容仍然在 App 的内存里。

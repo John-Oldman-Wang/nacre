@@ -39,6 +39,10 @@ The returned `Promise` rejects in these cases:
 
 The request is canceled mid-download, or `AbortSignal.timeout()` runs out.
 
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`. When the decoded text is longer than a JS string can be (about 540 million characters), it's `the text from the native side is too long for a JavaScript string`.
+
 ## Description
 
 Decoding happens in the background, so decoding large text doesn't freeze the interface. Besides the downloaded copy, it creates a string.

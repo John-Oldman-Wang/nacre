@@ -39,6 +39,10 @@ The content isn't valid JSON. A response without a body gives an empty string, w
 
 The request is canceled mid-download, or `AbortSignal.timeout()` runs out.
 
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`. When the decoded text is longer than a JS string can be (about 540 million characters), it's `the text from the native side is too long for a JavaScript string`.
+
 ## Description
 
 Besides the downloaded copy, it creates a string and the parsed objects. When the content is very large, read it chunk by chunk with [`body`](body.md).

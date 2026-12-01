@@ -26,7 +26,11 @@ arrayBuffer()
 
 ### 异常
 
-无。
+返回的 `Promise` 在这种情况下被拒绝：
+
+**`RangeError`**
+
+内存放不下：`message` 以 `out of memory` 开头。
 
 ## 示例
 

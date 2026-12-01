@@ -35,6 +35,10 @@ The returned `Promise` rejects in these cases:
 
 The request is canceled mid-download, or `AbortSignal.timeout()` runs out.
 
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`.
+
 ## Description
 
 Use it when you process binary data byte by byte yourself; it creates no string. When you only pass the result to another API (making an image, writing a file), use [`blob()`](blob.md), whose content doesn't enter JS memory.

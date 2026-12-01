@@ -26,7 +26,11 @@ A `Promise` that resolves with an `ArrayBuffer`.
 
 ### Exceptions
 
-None.
+The returned `Promise` rejects in this case:
+
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`.
 
 ## Examples
 

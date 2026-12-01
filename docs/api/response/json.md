@@ -39,6 +39,10 @@ json()
 
 下载中途请求被取消，或者 `AbortSignal.timeout()` 到了时间。
 
+**`RangeError`**
+
+内存放不下：`message` 以 `out of memory` 开头。解出来的文字长过 JS 字符串的上限（约 5.4 亿个字符）时是 `the text from the native side is too long for a JavaScript string`。
+
 ## 说明
 
 内容在下载的那一份之外，再生成一份字符串和解析出的对象。内容很大时用 [`body`](body.md) 一块一块读。

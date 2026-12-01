@@ -314,8 +314,14 @@ internal class NativeBridge(
             return
         }
         readWork.execute {
-            if (kind == "text") settle.json(callId, JSONObject.quote(NacreBlob.decodeUtf8(blob.data)))
-            else settle.bytes(callId, blob.data.copyOf())
+            // On a background thread: running out of memory crashes the whole process if nobody
+            // catches it; when caught, reject
+            try {
+                if (kind == "text") settle.json(callId, JSONObject.quote(NacreBlob.decodeUtf8(blob.data)))
+                else settle.bytes(callId, blob.data.copyOf())
+            } catch (e: OutOfMemoryError) {
+                settle.reject(callId, "RangeError", outOfMemoryText(e))
+            }
         }
     }
 
@@ -347,10 +353,12 @@ internal class NativeBridge(
     // message (JS throws TypeError); for those thrown by Java itself, "\u0001ClassName\u0001" is
     // put in front, and JS gets an Error whose name is that class name
     fun errorText(error: Throwable): ByteArray {
-        val text = if (error is NacreTypeError) {
-            error.message ?: "TypeError"
-        } else {
-            "\u0001${error.javaClass.simpleName}\u0001${error.message ?: ""}"
+        val text = when (error) {
+            is NacreTypeError -> error.message ?: "TypeError"
+            // Java heap exhausted: RangeError, like other out-of-memory cases, without Java's class
+            // name
+            is OutOfMemoryError -> "\u0001RangeError\u0001${outOfMemoryText(error)}"
+            else -> "\u0001${error.javaClass.simpleName}\u0001${error.message ?: ""}"
         }
         return text.toByteArray(Charsets.UTF_8)
     }

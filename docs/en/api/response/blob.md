@@ -38,6 +38,10 @@ The returned `Promise` rejects in these cases:
 
 The request is canceled mid-download, or `AbortSignal.timeout()` runs out.
 
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`.
+
 ## Description
 
 Use it to read files and images. Pass the resulting `Blob` straight to [`UIImage.imageWithData()`](../ui-image.md) or to `writeBytes()` of [`application.fileSystem`](../filesystem.md). From download to handoff, the content never enters JS memory; during the download the whole content is still in the app's memory.

@@ -36,6 +36,10 @@ new Blob(parts, { type })
 - `parts` 的元素是 `Blob`：`Blob parts cannot be Blobs yet`。
 - `parts` 的元素是 `Symbol`，转不成字符串：`Cannot convert a Symbol value to a string`。
 
+**`RangeError`**
+
+内存放不下这些字节：`message` 以 `out of memory` 开头。
+
 ## 示例
 
 ```js

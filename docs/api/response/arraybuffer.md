@@ -35,6 +35,10 @@ arrayBuffer()
 
 下载中途请求被取消，或者 `AbortSignal.timeout()` 到了时间。
 
+**`RangeError`**
+
+内存放不下：`message` 以 `out of memory` 开头。
+
 ## 说明
 
 要自己逐字节处理二进制数据时用它，不生成字符串。只是拿到之后交给别的 API（生成图片、写进文件）时用 [`blob()`](blob.md)，内容不进入 JS 的内存。

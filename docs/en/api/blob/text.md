@@ -25,7 +25,11 @@ What you get when the contents aren't valid UTF-8 is **not verified in the simul
 
 ### Exceptions
 
-None.
+The returned `Promise` rejects in this case:
+
+**`RangeError`**
+
+There isn't enough memory: `message` starts with `out of memory`. When the decoded text is longer than a JS string can be (about 540 million characters), it's `the text from the native side is too long for a JavaScript string`.
 
 ## Examples
 

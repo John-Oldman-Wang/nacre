@@ -25,7 +25,11 @@ text()
 
 ### 异常
 
-无。
+返回的 `Promise` 在这种情况下被拒绝：
+
+**`RangeError`**
+
+内存放不下：`message` 以 `out of memory` 开头。解出来的文字长过 JS 字符串的上限（约 5.4 亿个字符）时是 `the text from the native side is too long for a JavaScript string`。
 
 ## 示例
 

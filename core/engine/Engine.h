@@ -163,8 +163,10 @@ struct EngineHost {
   // Builds a native object (Blob) from byte segments, concatenated in order. String segments were
   // already encoded to UTF-8 bytes by the built-in script (23-fetch.js); only bytes arrive here.
   // The pointer of a zero-length segment may be null.
+  // When it can't be built (out of memory), write "\x01RangeError\x01out of memory: …" into error
+  // and JS throws RangeError
   std::function<NativeObjectRef(const std::vector<std::pair<const void*, size_t>>& parts,
-                                const std::string& type)>
+                                const std::string& type, std::string* error)>
       create_blob;
 
   // ---- Networking ----
