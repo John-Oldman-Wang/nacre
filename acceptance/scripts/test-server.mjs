@@ -43,10 +43,15 @@
 //                               NACRE_ADB or ANDROID_HOME environment variable
 //                               (android/scripts/run-device.sh passes NACRE_ADB when starting the
 //                               server). Returns 503 if adb is not found, 500 if adb fails. GET only
+//   /ui                       Android device: dumps the screen structure once (uiautomator dump),
+//       compressed=0            returns {"nodes":[{text, contentDesc, className, bounds}, ...]}.
+//                               compressed=1 keeps only what the screen reader can see
+//                               (--compressed). adb and errors are handled as for /heap. GET only
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TEST_SERVER_PORT } from '../src/test-server-config.js';
 import { countOnDevice, findAdb } from './lib/android-heap.mjs';
+import { dumpUi } from './lib/android-ui.mjs';
 
 const HOST = '127.0.0.1';
 const SERVER_NAME = 'nacre-acceptance-test-server';
@@ -106,6 +111,9 @@ export function startTestServer(options = {}) {
   // One heap dump at a time: two dumps at once on the phone slow each other down and fight over the
   // file
   let heapQueue = Promise.resolve();
+  // Screen dumps also one at a time: when two uiautomator instances connect at once, one of them
+  // fails
+  let uiQueue = Promise.resolve();
 
   /**
    * Statistics of every response that has an id; this is what /stats looks up.
@@ -317,6 +325,28 @@ export function startTestServer(options = {}) {
         heapQueue = job.catch(() => {});
         try {
           sendJSON(res, 200, await job);
+        } catch (err) {
+          sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+      case '/ui': {
+        if (req.method !== 'GET') {
+          sendJSON(res, 405, { error: '/ui only takes GET' });
+          return;
+        }
+        const compressed = query.get('compressed') ?? '0';
+        if (compressed !== '0' && compressed !== '1') {
+          throw new BadRequest('compressed must be 0 or 1, got ' + JSON.stringify(compressed));
+        }
+        if (adb === null) {
+          sendJSON(res, 503, { error: 'adb is unknown: set NACRE_ADB or ANDROID_HOME before starting the server' });
+          return;
+        }
+        const job = uiQueue.then(() => dumpUi(adb, { compressed: compressed === '1' }));
+        uiQueue = job.catch(() => {});
+        try {
+          sendJSON(res, 200, { nodes: await job });
         } catch (err) {
           sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
         }

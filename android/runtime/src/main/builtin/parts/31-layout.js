@@ -343,6 +343,9 @@
     }
     return id;
   }
+  // The accessibility group (44-accessibility.js) also uses this id when pointing at another view:
+  // a view has only one id
+  ctx.viewIdOf = idOf;
 
   // ---- Set on native ----
   //
@@ -490,7 +493,7 @@
       }
       return live;
     },
-    // Written as a whole: anything not given goes back to its default
+    // Writing the whole thing: missing fields go back to their defaults
     set(v) {
       recordOf(this);
       writeLayout(this, () => toLayout(v));

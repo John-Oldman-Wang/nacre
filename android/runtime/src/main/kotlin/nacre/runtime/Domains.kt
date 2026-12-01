@@ -23,4 +23,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     FileSystemDomain(host),
     WebViewDomain(host),
     SessionDomain(host),
+    AccessibilityDomain(host),
 )

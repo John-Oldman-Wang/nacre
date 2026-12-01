@@ -65,6 +65,7 @@ import { stepFileSystem } from './steps/filesystem.js';
 import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
 import { stepWebViewSession } from './steps/webview-session.js';
+import { stepAccessibility, stepAccessibilityTalkBack } from './steps/accessibility.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -187,6 +188,7 @@ const sliceDone = (async () => {
   await runAsync('stepWebView', () => stepWebView(ctx));
   await runAsync('stepWebViewIPC', () => stepWebViewIPC(ctx));
   await runAsync('stepWebViewSession', () => stepWebViewSession(ctx));
+  await runAsync('stepAccessibility', () => stepAccessibility(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between
@@ -224,6 +226,11 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
   await runAsync('stepApp', () => stepApp(ctx));
   await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
+  // Really turns TalkBack on and off twice (this changes the phone's settings, restored when the
+  // script exits). Every time TalkBack is turned on it shows a tutorial screen and pushes the App
+  // to the background, so this comes after every step that watches the activity lifecycle, at the
+  // very end
+  await runAsync('stepAccessibilityTalkBack', () => stepAccessibilityTalkBack(ctx));
 }).then(() => { setTimeout(tick, 1000); });
 
 topLevelFinished = true;

@@ -309,6 +309,9 @@ press_requests() {
 #   animscale <factor>|restore  changes the animation duration scale (animator_duration_scale in
 #                               settings); restore changes it back. Changes the phone's settings;
 #                               restored when the script exits
+#   talkback on|off         turns the screen reader (TalkBack) on or off: on enables it as the only
+#                           accessibility service, off restores the previous state. Changes the
+#                           phone's settings; restored when the script exits
 ACTED=0
 NIGHT_BEFORE=""
 restore_night() {
@@ -346,6 +349,30 @@ restore_animscale() {
     "$ADB" shell settings put global animator_duration_scale "$ANIMSCALE_BEFORE" >/dev/null 2>&1 || true
   fi
 }
+# The accessibility services and master switch before turning on the screen reader: the value in
+# settings if there is one, null if never set (the entry is deleted when restoring). While the
+# screen reader is on, touching the screen becomes "explore by touch", so it must be turned off
+# however the script exits
+TALKBACK_SERVICE="com.google.android.marvin.talkback/com.google.android.marvin.talkback.TalkBackService"
+A11Y_SERVICES_BEFORE=""
+A11Y_ENABLED_BEFORE=""
+restore_talkback() {
+  [ -z "$A11Y_SERVICES_BEFORE" ] && return 0
+  # After turning it off, stop its process: the first time the screen reader is turned on it pops up
+  # its tutorial activity (TrainingActivity) after a few seconds, covering the App, and later steps
+  # that press the back key or check the activity lifecycle get confused (measured, TalkBack 17)
+  if [ "$A11Y_SERVICES_BEFORE" = "null" ]; then
+    "$ADB" shell settings delete secure enabled_accessibility_services >/dev/null 2>&1 || true
+  else
+    "$ADB" shell settings put secure enabled_accessibility_services "$A11Y_SERVICES_BEFORE" >/dev/null 2>&1 || true
+  fi
+  if [ "$A11Y_ENABLED_BEFORE" = "null" ]; then
+    "$ADB" shell settings delete secure accessibility_enabled >/dev/null 2>&1 || true
+  else
+    "$ADB" shell settings put secure accessibility_enabled "$A11Y_ENABLED_BEFORE" >/dev/null 2>&1 || true
+  fi
+  "$ADB" shell am force-stop com.google.android.marvin.talkback >/dev/null 2>&1 || true
+}
 # Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
 # but the system still recognizes it
 back_swipe() {
@@ -370,7 +397,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale|talkback)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -420,11 +447,24 @@ action_requests() {
           [ -z "$ANIMSCALE_BEFORE" ] && ANIMSCALE_BEFORE="null"
         fi
         if [ "$arg" = "restore" ]; then restore_animscale; else "$ADB" shell settings put global animator_duration_scale "$arg" >/dev/null; fi ;;
+      talkback)
+        if [ -z "$A11Y_SERVICES_BEFORE" ]; then
+          A11Y_SERVICES_BEFORE="$("$ADB" shell settings get secure enabled_accessibility_services | tr -d '\r')"
+          [ -z "$A11Y_SERVICES_BEFORE" ] && A11Y_SERVICES_BEFORE="null"
+          A11Y_ENABLED_BEFORE="$("$ADB" shell settings get secure accessibility_enabled | tr -d '\r')"
+          [ -z "$A11Y_ENABLED_BEFORE" ] && A11Y_ENABLED_BEFORE="null"
+        fi
+        if [ "$arg" = "on" ]; then
+          "$ADB" shell settings put secure enabled_accessibility_services "$TALKBACK_SERVICE" >/dev/null
+          "$ADB" shell settings put secure accessibility_enabled 1 >/dev/null
+        else
+          restore_talkback
+        fi ;;
     esac || echo "  (\"${line}\" failed on the phone)"
     echo "  $(date +%T) did \"${line}\""
   done
 }
-trap 'stop_log; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do

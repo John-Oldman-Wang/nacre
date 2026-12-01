@@ -269,3 +269,18 @@ test('a second instance on the same port: the error says clearly that the port i
     await assert.rejects(startTestServer({ port, quiet: true }), /already in use/);
   });
 });
+
+test('/ui: 503 when the adb location is unknown, 405 for anything but GET, compressed accepts only 0 and 1', async () => {
+  const server = await startTestServer({ port: 0, quiet: true, adb: null });
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const res = await fetch(origin + '/ui');
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /adb is unknown/);
+    assert.equal((await fetch(origin + '/ui', { method: 'POST' })).status, 405);
+    assert.equal((await fetch(origin + '/ui?compressed=yes')).status, 400);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
