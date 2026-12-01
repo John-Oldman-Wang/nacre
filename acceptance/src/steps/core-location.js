@@ -215,7 +215,7 @@ export function stepCoreLocation(ctx) {
     // @ts-expect-error the type requires numbers; at runtime it's converted per the Web's rules
     assert("看着像数的字符串按数转", new CLLocationCoordinate2D('1.5', '2').latitude === 1.5, true);
     throws('转不出数的被拒', () => {
-      // @ts-expect-error a number is required
+      // @ts-expect-error requires a number
       new CLLocationCoordinate2D('north', 0);
     }, 'latitude');
     throws('少了参数被拒', () => {
@@ -452,8 +452,10 @@ export function stepCoreLocation(ctx) {
       assert('location 不是 null', last !== null, true);
       if (last === null) return;
       assert('每次读是新的对象（位置是值，不是同一个包装）', manager.location !== last, true);
-      assert('纬度一样', last.coordinate.latitude, location.coordinate.latitude);
-      assert('经度一样', last.coordinate.longitude, location.coordinate.longitude);
+      // Between the two reads GPS may have delivered a new location (measured drifting on a real
+      // device; the coordinates didn't match), and manager.location is the latest one: it's only
+      // required to be no older than the one just fetched
+      assert('时刻不早于刚取到的那一次', last.timestamp.getTime() >= location.timestamp.getTime(), true);
     });
 
     // ---- Continuous updates: receive one event ----

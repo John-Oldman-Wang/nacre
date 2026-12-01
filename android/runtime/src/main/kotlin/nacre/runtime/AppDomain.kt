@@ -50,7 +50,7 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
     override fun construct(className: String, args: List<*>, objects: List<Any?>): Any? =
         if (className == "Application") host.app else null
 
-    // ---- Pages ----
+    // ---- Activities ----
 
     // There may be several activities at once or none at all, so this group's state is stored per
     // activity. The keys are weak references, and Page only holds the activity weakly too. But once
@@ -136,6 +136,15 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
         }
     }
 
+    // From Android 17: after an App in the foreground is updated, the system UI
+    // (PackageUpdateActivity in com.android.systemui) relaunches the activity with the task's
+    // original intent plus FLAG_ACTIVITY_CLEAR_TASK, still carrying the original link (measured).
+    // It is recognized by two things: the task was cleared and rebuilt, and the opener is the
+    // system UI (referrer). When the original intent itself carries EXTRA_REFERRER, the referrer is
+    // that one, it cannot be recognized, and the event is sent as usual
+    private fun isRelaunchAfterUpdate(activity: Activity, intent: Intent): Boolean =
+        intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0 && activity.referrer?.host == SYSTEM_UI
+
     // The activity that received the link: sent on that activity; 33-app.js turns it into openurl
     // on application, with the activity attached
     private fun emitOpenURL(activity: Activity, url: String) {
@@ -148,15 +157,18 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
     // goes through openurl: sent when the activity is created, on the next turn, after
     // activitycreate (dispatched synchronously), so a listener subscribed inside an activitycreate
     // listener receives it. JS has not subscribed yet at that point, so subscription is not
-    // checked; if nobody subscribed, JS drops it.
-    // Activities the system recreates do not count (coming back from Recents after the process was
-    // killed, they still carry the original link): savedInstanceState is not null, or the intent
-    // carries FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+    // checked; if nobody subscribed, JS drops it. Activities the system recreates do not count
+    // (they still carry the original link; this is not a new opening):
+    // - savedInstanceState is not null (an activity the system restored after the process was
+    //   killed)
+    // - the intent carries FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (coming back from Recents)
+    // - recreated after a system update (isRelaunchAfterUpdate)
     private val activityCallbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
             if (activity !is NacreActivity || savedInstanceState != null) return
             val intent = activity.intent ?: return
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+            if (isRelaunchAfterUpdate(activity, intent)) return
             val url = intent.data?.toString() ?: return
             emitOpenURL(activity, url)
         }
@@ -332,6 +344,8 @@ internal class AppDomain(host: DomainHost) : Domain(host) {
         // Internal event on the activity: a link was received (33-app.js turns it into openurl on
         // application)
         private const val OPEN_URL_EVENT = "@openurl"
+        // Package name of the system UI: it recreates the activity after the system updates the App
+        private const val SYSTEM_UI = "com.android.systemui"
         private const val OPEN_URL_CLASS = "@OpenURLNotice"
 
         private val lifecycleEvents = mapOf(

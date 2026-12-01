@@ -1,9 +1,12 @@
 // Copied from acceptance/src/steps/fetch.js, minus the part about "the Response is collected while
 // its body is being read" (it relies on the change event of application.storage carrying GC cleanup
 // callbacks); the two asynchronous parts are combined into one returned Promise that the entry
-// point waits for, instead of each running on its own.
+// point waits for, instead of each running on its own; the concurrency part talks to the test
+// server on the Mac, not to httpbin.
 //
 // fetch, Blob, AbortController.
+
+import { TEST_SERVER_ORIGIN } from '../../../acceptance/src/test-server-config.js';
 
 /**
  * @param {import("../main.js").StepContext} ctx
@@ -137,27 +140,29 @@ export function stepFetch(ctx) {
       try { AbortSignal.abort().throwIfAborted(); console.log('  ✗ throwIfAborted 没抛'); }
       catch (err) { assert('throwIfAborted 抛的是 reason', err.name, 'AbortError'); }
 
-      // Concurrency: check that requests go out in parallel, not one after another.
+      // Concurrency: checks that requests are sent in parallel, not one after another.
       //
-      // What's asserted is **elapsed time**, not success rate: httpbin answers bursts of concurrent
-      // requests with 429 (measured: 6 of 10 sent together were rate-limited); that's the public
-      // service's quota, not a runtime problem.
-      // And a 429 is itself a normal server reply, which still proves the request went out.
+      // Against the test server on the Mac (not httpbin, unlike iOS): the server holds each request
+      // for a fixed 300 milliseconds before sending the body, so one after another takes 3 seconds,
+      // while in parallel it takes about as long as a single one. Against the public httpbin both
+      // the single and concurrent timings jittered with the network, and this assertion was flaky
+      // (it failed two runs out of five). The delay starts after the response headers are sent, so
+      // the timing includes reading the body
+      const slow = TEST_SERVER_ORIGIN + '/chunks?count=1&size=8&delay=300';
       const single0 = Date.now();
-      await fetch(base + '/range/8?warm=1');
+      await fetch(slow + '&id=warm').then((r) => r.arrayBuffer());
       const singleMs = Date.now() - single0;
 
       const t0 = Date.now();
       const batch = await Promise.allSettled(
         Array.from({ length: 10 }, (_, i) =>
-          fetch(base + '/range/8?i=' + i).then((r) => r.status)));
+          fetch(slow + '&id=c' + i).then(async (r) => { await r.arrayBuffer(); return r.status; })));
       const batchMs = Date.now() - t0;
       const ok200 = batch.filter(
         (r) => r.status === 'fulfilled' && r.value === 200).length;
       assert('10 个请求全都有结果', batch.length, 10);
       assert('没有串行（10 个的耗时 < 单次的 4 倍）', batchMs < singleMs * 4, true);
-      console.log('  ✓ 单次', singleMs, 'ms，10 个并发', batchMs,
-                  'ms，其中 200 的有', ok200, '个（其余被 httpbin 限流）');
+      console.log('  ✓ 单次', singleMs, 'ms，10 个并发', batchMs, 'ms，其中 200 的有', ok200, '个');
     } catch (err) {
       console.log('  ✗ fetch 用例整体出错:', err && err.message);
     }

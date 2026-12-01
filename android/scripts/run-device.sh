@@ -482,7 +482,8 @@ for _ in $(seq 1 "$TIMEOUT"); do
   sleep 1
 done
 
-node --input-type=module - "$LOG_FILE" "$STATUS" "$VARIANT" "$REPO" <<'NODE'
+VERDICT=0
+node --input-type=module - "$LOG_FILE" "$STATUS" "$VARIANT" "$REPO" <<'NODE' || VERDICT=1
 import { readFileSync } from 'node:fs';
 const [logFile, status, variant, repo] = process.argv.slice(2);
 const { parseLog } = await import(repo + '/acceptance/scripts/lib/report.mjs');
@@ -507,3 +508,52 @@ if (reasons.length > 0) {
 }
 console.log(`\nAcceptance passed (${variant})`);
 NODE
+
+# ---- The App is updated while it was opened by a link; opening it again must not deliver that link
+# again ---- From Android 17, after an App in the foreground is updated, the system UI
+# (PackageUpdateActivity) relaunches the activity with the task's original intent plus
+# FLAG_ACTIVITY_CLEAR_TASK, still carrying the original link. The acceptance main.js runs the whole
+# suite on every launch, so it is swapped for one that only logs openurl
+# (acceptance-android/relaunch/main.js)
+echo
+echo "== Updating the app while it was opened by a link, then opening it again"
+RELAUNCH=0
+( cd "$ROOT" && ./gradlew --quiet ":shell:assemble$VARIANT" \
+    "-PnacreMainJs=$REPO/acceptance-android/relaunch/main.js" )
+RELAUNCH_APK="$(ls "$ROOT"/shell/build/outputs/apk/"$(echo "$VARIANT" | tr '[:upper:]' '[:lower:]')"/*.apk | head -1)"
+relaunch_seen() {
+  sleep 3
+  "$ADB" logcat -d -v raw -s "$TAG:V" | grep -c '^\[relaunch\] openurl nacre-test://relaunch/check' || true
+}
+"$ADB" install -r "$RELAUNCH_APK" >/dev/null
+"$ADB" shell am force-stop "$PACKAGE"
+"$ADB" logcat -c
+# --activity-clear-task: makes this link the task's original intent. Without it, the launch goes
+# into the task left from last time, whose original intent is still that launch without a link, so
+# the system's relaunch carries no link either and nothing would be caught (measured)
+"$ADB" shell am start -W --activity-clear-task -n "$PACKAGE/$ACTIVITY" -a android.intent.action.VIEW \
+  -d "nacre-test://relaunch/check" >/dev/null
+FIRST="$(relaunch_seen)"
+# Update the App while it is in the foreground, then open it without a link (same as at the start of
+# run-device.sh)
+"$ADB" install -r "$RELAUNCH_APK" >/dev/null
+"$ADB" shell am force-stop "$PACKAGE"
+"$ADB" logcat -c
+"$ADB" shell am start -W -n "$PACKAGE/$ACTIVITY" >/dev/null
+SECOND="$(relaunch_seen)"
+"$ADB" shell am force-stop "$PACKAGE"
+if [ "$FIRST" -ge 1 ]; then
+  echo "  ✓ 被链接冷启动：收到了 openurl"
+else
+  echo "  ✗ 被链接冷启动：没收到 openurl"; RELAUNCH=1
+fi
+if [ "$SECOND" -eq 0 ]; then
+  echo "  ✓ 更新之后再打开：没有又收到那条链接"
+else
+  echo "  ✗ 更新之后再打开：又收到了那条链接（${SECOND} 次）"; RELAUNCH=1
+fi
+
+if [ "$VERDICT" -ne 0 ] || [ "$RELAUNCH" -ne 0 ]; then
+  [ "$RELAUNCH" -ne 0 ] && echo "Acceptance failed (${VARIANT}): the part that updates the app while it was opened by a link, then opens it again" >&2
+  exit 1
+fi
