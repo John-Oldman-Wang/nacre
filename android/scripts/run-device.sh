@@ -568,8 +568,14 @@ relaunch_seen() {
   sleep 3
   "$ADB" logcat -d -v raw -s "$TAG:V" | grep -c '^\[relaunch\] openurl nacre-test://relaunch/check' || true
 }
-"$ADB" install -r "$RELAUNCH_APK" >/dev/null
+# Stop it before installing: when the main acceptance run finishes the App is still in the
+# foreground, and installing a new package then makes the system (PackageUpdateActivity) relaunch it
+# by itself after the update, at an unpredictable time that force-stop cannot prevent; that collides
+# with the cold start with a link below, and the link is wiped out by the system's relaunch
+# (intermittent). What is needed here is a clean cold start; "updating while in the foreground" is
+# what the second install below tests
 "$ADB" shell am force-stop "$PACKAGE"
+"$ADB" install -r "$RELAUNCH_APK" >/dev/null
 "$ADB" logcat -c
 # --activity-clear-task: makes this link the task's original intent. Without it, the launch goes
 # into the task left from last time, whose original intent is still that launch without a link, so
