@@ -494,6 +494,11 @@ export async function stepList(ctx) {
   rv.smoothScrollToPosition(10);
   assert('smoothScrollToPosition 滚到第 10 项、停下',
          await until(() => vlm.firstCompletelyVisibleItemPosition === 10 && rv.scrollState === 'idle', 5000), true);
+  // scrollState is read live from the native side, while scrollstatechange is dispatched on the
+  // next turn: at the moment we waited for above the native side has stopped, but the idle event
+  // may not have arrived yet and only settling was recorded (happened occasionally on Release).
+  // Wait for it
+  await until(() => states[states.length - 1] === 'idle', 1000);
   assert('scrollstatechange：先 settling 再 idle', states.join(','), 'settling,idle');
   rv.smoothScrollBy(0, 2 * ROW, { duration: 200 });
   assert('smoothScrollBy 带 duration：滚过 2 格停下',

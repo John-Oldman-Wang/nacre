@@ -426,10 +426,16 @@ back_swipe() {
   if [ "$1" = "cancel" ]; then
     # The system only treats it as "cancel" when it slides back to the edge slowly, step by step,
     # and pauses at the edge before releasing; jumping back to the edge in one go and releasing is
-    # still taken as back (measured, Pixel 6, Android 17)
+    # still taken as back (measured, Pixel 6, Android 17). The last few steps near the edge really
+    # pause (sleep): otherwise the interval between steps is only the time the input command itself
+    # takes, and when the phone is busy the position and velocity at release are unstable, and
+    # during the full acceptance run it was occasionally taken as back (it could not be reproduced:
+    # 30 runs in a row in isolation were all right; with the pause, 15 runs in a row were all right
+    # too)
     local x
     for x in $((w * 2 / 5)) $((w * 3 / 10)) $((w / 5)) $((w / 10)) $((w / 36)) 5 2 2; do
       steps="$steps input motionevent MOVE $x $y;"
+      [ "$x" -le $((w / 10)) ] && steps="$steps sleep 0.15;"
     done
     steps="$steps input motionevent UP 2 $y"
   else

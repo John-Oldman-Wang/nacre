@@ -348,7 +348,10 @@ export async function stepApp(ctx) {
               '，最后一个的 touchX = ' + (last?.touchX ?? '-'));
   assert('滑过去松手的顺序是 backstart、back', typesSince(index, activity).join(','), 'backstart,back');
 
-  // ===== Back: swipe out, swipe back, release =====
+  // ===== Back: swipe out and back again, then release =====
+  // Wait for the system animation of the previous back to finish before swiping: in full suite runs
+  // this one was occasionally recognized as a back too
+  await sleep(1000);
   index = record.length;
   pending = next('backcancel', 15000);
   console.log('[acceptance] backswipe cancel');
