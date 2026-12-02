@@ -13,11 +13,19 @@ A plain object, or `null`.
 
 - Readable and writable.
 - The default is **not verified in the simulator**.
-- Writing `null` or a value that isn't a plain object clears it.
-- Values can only be strings, numbers, booleans, arrays, and plain objects. How the system handles a `null` inside the value is **not verified in the simulator**.
+- Writing `null` or `undefined` clears it; reading it afterward gives `null`.
+- Values can only be strings, finite numbers, booleans, arrays, and plain objects, nested in any way. An object property whose value is `undefined` is treated as absent and isn't written.
 - After writing, reading it within the same run returns what was written.
 - Whether it survives the scene disconnecting and reconnecting, or the app being terminated and reopened, is **not verified in the simulator**.
 - No event fires when it changes: only the app's code changes it.
+
+### Invalid values
+
+An invalid write throws, and the previous value stays.
+
+- A value that is not an object, or is an array, throws `TypeError`: `userInfo must be a plain object or null, got string`. What follows `got` is the value's type; for an array it is `an array`.
+- A value containing something that can't be stored throws a [`DOMException`](../dom-exception.md) whose `name` is `'DataCloneError'`. Which values can't be stored and how the message is written are the same as for [`set()` of `application.storage`](../storage/set.md#exceptions), with `userInfo` at the start of the message: for example `userInfo.when: only plain objects can be stored, got Date` or `userInfo.n: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`.
+- Objects with a `toJSON` method can't be stored either: the method is a function member.
 
 ## Examples
 

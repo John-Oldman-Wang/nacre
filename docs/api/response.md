@@ -115,8 +115,6 @@ main();
 ## 和 Web 的差别
 
 - `fetch()` 得到的响应上，`statusText` 永远是空串。
-- `text()` 一律按 UTF-8 解码，不合法时得到空串。Web 按响应声明的编码解码，不合法的字节换成替换字符。
-- `blob()` 得到的 `Blob` 的 `type` 是空串。Web 取自 `Content-Type`。
 - `redirected` 永远是 `false`，`type` 永远是 `'basic'`。
 - 没有 `clone()`、`formData()`，没有静态方法 `Response.json()`、`Response.error()`、`Response.redirect()`。
 

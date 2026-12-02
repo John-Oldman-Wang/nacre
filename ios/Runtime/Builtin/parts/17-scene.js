@@ -65,7 +65,20 @@
     get role() { return nativeGet(this, 'role'); }
     get persistentIdentifier() { return nativeGet(this, 'persistentIdentifier'); }
     get userInfo() { return nativeGet(this, 'userInfo'); }
-    set userInfo(value) { nativeSet(this, 'userInfo', value); }
+    // Checked before writing: handing the value to the archiver unchecked would silently drop
+    // functions, turn Dates into strings and silently clear values that aren't objects.
+    // null clears it; anything else must be a plain object whose values pass the single check used
+    // for arbitrary data handed to native (a property list, so no null)
+    set userInfo(value) {
+      if (value !== null && value !== undefined) {
+        if (typeof value !== 'object' || Array.isArray(value)) {
+          throw new TypeError('userInfo must be a plain object or null, got ' +
+                              (Array.isArray(value) ? 'an array' : typeof value));
+        }
+        ctx.checkPlainData(value, 'userInfo', { verb: 'stored' });
+      }
+      nativeSet(this, 'userInfo', value === undefined ? null : value);
+    }
   });
 
   // A scene the system creates and connects. Not constructible: the SDK itself marks init
@@ -129,6 +142,17 @@
     // ---- Modal presentation ----
     // completion is a block, so this returns a Promise; async is always a Promise
     presentViewController(viewController, options) {
+      // Arguments are checked first. Without the check, passing null throws V8's own "Invalid value
+      // used as weak map key" after this page's previous ownership edges have already been
+      // replaced; passing a view makes native present nothing and resolve false, while JS keeps a
+      // wrong ownership edge. Per the rules native objects aren't converted: anything that isn't a
+      // page throws TypeError
+      if (!(viewController instanceof UIViewController)) {
+        const got = viewController === null ? 'null'
+          : typeof viewController !== 'object' ? typeof viewController
+          : (viewController.constructor && viewController.constructor.name) || 'object';
+        throw new TypeError('presentViewController: viewController must be a UIViewController; got ' + got);
+      }
       const o = options || {};
       const done = nativeCallAsync(this, 'presentViewController',
                                    [viewController, !!o.animated]);
@@ -773,7 +797,7 @@
   eventFieldConverters.set('UIScreenKeyboardEvent', (init) => ({
     ...init, frame: toRect(init.frame), previousFrame: toRect(init.previousFrame),
   }));
-  // WebSocket messages: origin is the origin of the connection URL, as on the Web
+  // WebSocket messages: origin is the origin of the connection URL, per the Web
   eventFieldConverters.set('MessageEvent', (init, socket) => {
     let origin = '';
     try { origin = new URL(socket.url).origin; } catch (err) { origin = ''; }

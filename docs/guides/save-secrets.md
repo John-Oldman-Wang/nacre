@@ -22,7 +22,7 @@
 
 **希望换手机后免登录时用 `'whenUnlocked'` 或 `'afterFirstUnlock'`。** 代价是令牌会进入设备的备份，并出现在恢复了这份备份的设备上。
 
-**访问级别在第一次写入前想好。** 之后改它要先删除再重写。各取值的效果见[访问级别](../api/keychain.md#访问级别)。
+**每次写入都带上要的访问级别。** 再写一个已有的键时，访问级别换成这一次的；不写 `accessible` 就换回默认的 `'whenUnlockedThisDeviceOnly'`。各取值的效果见[访问级别](../api/keychain.md#访问级别)。
 
 **结构化的数据先转成 JSON 文本再存。** 值只能是字符串或字节。
 
@@ -98,13 +98,12 @@ async function saveRefreshToken() {
 async function changeAccessible() {
   const current = await kc.get('refreshToken');
   if (current !== null) {
-    await kc.remove('refreshToken');
     await kc.set('refreshToken', current, { accessible: 'afterFirstUnlock' });
   }
 }
 ```
 
-**结果**：条目被删除后按新的访问级别重新写入，值不变。
+**结果**：条目按新的访问级别重新写入，值不变。访问级别从 JS 里读不出来，这个效果**未在模拟器验证**。
 
 ## 保存一组数据
 

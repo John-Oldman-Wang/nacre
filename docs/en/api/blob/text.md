@@ -21,7 +21,7 @@ None.
 
 A `Promise` that resolves with a string. Can be called any number of times. Decoding happens in the background, so decoding large text doesn't freeze the UI.
 
-What you get when the contents aren't valid UTF-8 is **not verified in the simulator**.
+Contents that aren't valid UTF-8 don't cause an error: invalid bytes are replaced with the replacement character U+FFFD (`'\uFFFD'`), and an incomplete multi-byte character at the end of the contents becomes a single U+FFFD. A leading BOM (U+FEFF) is removed.
 
 ### Exceptions
 

@@ -1,8 +1,8 @@
 import { customEventWorks } from '../support.js';
 // A16: WebSocket.
 //
-// Talks to a public echo service, the same approach as the fetch part talking to httpbin: when the
-// public service is unstable it reports unverified, not a failure.
+// Hits a public echo service, the same approach as the fetch section hitting httpbin: when the
+// public service is unstable, report unverified, not failed.
 
 /** @param {import("../main.js").StepContext} ctx */
 
@@ -25,19 +25,37 @@ export function stepWebSocket(ctx) {
   idle.maximumMessageSize = 4096;
   assert('maximumMessageSize 写得进去', idle.maximumMessageSize, 4096);
 
-  // Unknown event names are not rejected; they are treated as custom events (as with EventTarget in
-  // browsers)
+  // Unknown event names are not rejected; they are treated as custom events (same as EventTarget
+  // in browsers)
   assert('WebSocket：不认识的事件名当自定义事件', customEventWorks(idle, 'not-a-real-event'), '收到一次');
 
-  // Sending before open must be rejected. This one does not touch the network: readyState is still
-  // CONNECTING
+  // State changes only on the main thread: while the main thread is busy, readyState is not changed
+  // from the background; calling close() after the handshake completes but before open is
+  // dispatched means open never arrives afterward, and close arrives only once
+  const busy = new WebSocket('wss://echo.websocket.org');
+  /** @type {string[]} */
+  const busyLog = [];
+  for (const type of /** @type {const} */ (['open', 'error', 'close'])) busy.addEventListener(type, () => { busyLog.push(type); });
+  const busyUntil = Date.now() + 2500;
+  while (Date.now() < busyUntil && busy.readyState === WebSocket.CONNECTING) { /* block until the handshake completes in the background */ }
+  assert('主线程忙着时 readyState 不被后台改掉', busy.readyState, WebSocket.CONNECTING);
+  busy.close();
+  assert('CONNECTING 时 close()：变成 CLOSING', busy.readyState, WebSocket.CLOSING);
+  setTimeout(() => {
+    assert('CONNECTING 时 close()：不再收到 open，close 只来一次',
+           busyLog.filter((type) => type !== 'error').join(','), 'close');
+    assert('CONNECTING 时 close()：最后是 CLOSED', busy.readyState, WebSocket.CLOSED);
+  }, 3000);
+
+  // Sending before it is open must be rejected. This does not touch the network: readyState is
+  // still CONNECTING
   idle.send('too early').then(
     () => { console.log('  ✗ 没开就发居然成功了'); },
     (e) => {
       assert('没开就发被拒', e.name, 'InvalidStateError');
       assert('没开就发被拒：是 DOMException', e instanceof DOMException, true);
-      // The connection may already have failed on its own (CLOSED). Per WHATWG, close() on a CLOSED
-      // connection does nothing
+      // The connection may already have failed on its own (CLOSED). Per WHATWG, calling close() on
+      // a CLOSED connection does nothing
       const before = idle.readyState;
       idle.close();
       assert('close 之后是 CLOSING', idle.readyState,
@@ -45,7 +63,7 @@ export function stepWebSocket(ctx) {
     },
   );
 
-  // ---- Really open a connection ----
+  // ---- Actually make a connection ----
   const ws = new WebSocket('wss://echo.websocket.org', {
     headers: { 'X-Nacre-Probe': 'a16' },
   });
@@ -72,8 +90,9 @@ export function stepWebSocket(ctx) {
   const token = 'nacre-' + Date.now();
 
   /**
-   * Waits for a condition. If it is not met in time, reports unverified, **but orElse still runs**;
-   * otherwise the assertions after it would be dragged down by an unrelated timeout.
+   * Wait for a condition. If it does not happen in time, report unverified, **but still run
+   * orElse**; otherwise the assertions queued after it would be dragged down by an unrelated
+   * timeout (that is how the close group was once lost).
    * @param {string} what
    * @param {() => boolean} ready
    * @param {() => void} then
@@ -108,13 +127,12 @@ export function stepWebSocket(ctx) {
         assert('文本消息是字符串', typeof messages.find(
             (m) => String(m).includes(token)), 'string');
 
-        // Binary: send a Blob, and what comes back should be a Blob too.
+        // Binary: send a Blob, and what comes back should also be a Blob.
         //
-        // **Getting it out is our job, whether it comes back is the server's**: the public echo
-        // service does not necessarily support binary frames, so if this echo does not arrive it
-        // reports unverified and carries on.
-        // Send the TypedArray directly, without wrapping it in a Blob yourself: the JS side wraps
-        // it for you
+        // **Sending it is our job; whether it comes back is the server's**: a public echo service
+        // does not necessarily support binary frames, so if the echo does not arrive, report
+        // unverified and carry on. Send a TypedArray directly, no need to wrap it in a Blob
+        // yourself: the JS side wraps it for you
         const bytes = new Uint8Array([1, 2, 3, 4, 5]);
         ws.send(bytes).then(
           () => { assert('二进制发得出去', true, true); afterBinarySent(); },
@@ -150,14 +168,13 @@ export function stepWebSocket(ctx) {
   });
 
   function finish() {
-    // Once the connection has dropped there is no "clean close" to speak of: close was sent long
-    // ago
+    // If the connection is already gone there is no "clean close" to speak of: close was sent
+    // long before
     if (log.includes('error')) {
       console.log('  ! 连接中途断了（服务端掐的），干净关闭这一组未验证');
       assert('断开也会发 close 事件', log.includes('close'), true);
       assert('断开后是 CLOSED', ws.readyState, WebSocket.CLOSED);
-      // 1006 is the "abnormal closure" defined by RFC 6455, which only an endpoint itself can
-      // generate
+      // 1006 is RFC 6455's "abnormal closure", which can only be generated by the endpoint itself
       assert('异常断开的关闭码是 1006', closeEvent.code, 1006);
       assert('异常断开不是干净关闭', closeEvent.wasClean, false);
       console.log('--- WebSocket：以上异步断言跑完 ---');

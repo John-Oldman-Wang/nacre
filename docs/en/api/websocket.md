@@ -15,7 +15,7 @@ The URL scheme is `wss:` (encrypted) or `ws:` (unencrypted).
 
 **Inheritance**: [`EventTarget`](event-target.md) → `WebSocket`
 
-`WebSocket` cannot be subclassed; see [Native classes](native-classes.md). For how to keep a long-lived connection and send and receive different kinds of messages, see the guide [Sending and receiving messages with WebSocket](../guides/websocket.md).
+`WebSocket` can be subclassed: after `class Channel extends WebSocket {}`, `new Channel(url)` opens a connection as usual, and the object is also an instance of `WebSocket`. For how to keep a long-lived connection and send and receive different kinds of messages, see the guide [Sending and receiving messages with WebSocket](../guides/websocket.md).
 
 ## Constructor
 

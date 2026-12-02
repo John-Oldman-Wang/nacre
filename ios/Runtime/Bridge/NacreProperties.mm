@@ -55,6 +55,7 @@ static void DispatchWrite(id object, NSString* key, id value, std::string* error
   if (WriteAnimationProperty(object, key, value, error)) return;
   if (WriteDisplayLinkProperty(object, key, value, error)) return;
   if (WriteWebSocketProperty(object, key, value, error)) return;
+  if (WriteResourceProperty(object, key, value, error)) return;
   if (WriteTraitProperty(object, key, value, error)) return;
   if (WriteScrollProperty(object, key, value, error)) return;
   if (WriteViewProperty(object, key, value, error)) return;

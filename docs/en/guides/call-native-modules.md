@@ -108,7 +108,7 @@ const tags = new Map([['a', 1]]);
 example.call('echo', { at: when.getTime(), tags: Array.from(tags) });
 ```
 
-**Effect**: Native code receives `{ at: milliseconds, tags: [['a', 1]] }`. Passing `when` or `tags` directly throws `TypeError` on the spot, and the native method isn't called.
+**Effect**: Native code receives `{ at: milliseconds, tags: [['a', 1]] }`. Passing `when` or `tags` directly throws `DataCloneError` on the spot, and the native method isn't called.
 
 ## Listening for events and stopping
 

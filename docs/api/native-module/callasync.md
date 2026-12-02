@@ -43,7 +43,10 @@ callAsync(method, ...args)
 - 没给方法名：`callAsync: a method name is required`。
 - 模块没有这个方法：`callAsync: native module "example" has no method "nope"; sync methods: …; async methods: …`。
 - 这个方法是同步的：`callAsync: "add" is a sync method of native module "example"; use call("add", …) instead`。
-- 参数里有不能传的值，报错的写法和 [`call()`](call.md#异常) 相同。
+
+**[`DOMException`](../dom-exception.md)，`name` 是 `'DataCloneError'`**
+
+参数里有不能传的值：当场抛，不返回 Promise，原生那一侧的方法没有被调用。报错的写法和 [`call()`](call.md#异常) 相同。
 
 ## 说明
 

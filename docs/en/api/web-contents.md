@@ -99,7 +99,7 @@ After you call [`close()`](web-contents/close.md), every method other than `clos
 
 ## How values are passed
 
-The result of `executeJavaScript()`, message arguments, and the return value of `invoke` are all passed as JSON.
+The result of `executeJavaScript()`, the arguments of messages from the page, and the return value of `invoke` are all passed as JSON.
 
 | Value | After passing |
 | --- | --- |
@@ -108,9 +108,11 @@ The result of `executeJavaScript()`, message arguments, and the return value of 
 | `undefined` | Stays `undefined` as a standalone value; the member disappears inside an object; becomes `null` inside an array |
 | Dates | Strings, such as `'1970-01-01T00:00:00.000Z'` |
 | `NaN`, `Infinity` | `null` |
-| Functions | A message containing a function throws `TypeError` immediately; an `executeJavaScript` result that is a function is rejected; when the result is an object with a function member, that member disappears |
+| Functions | A message from the page containing a function throws `TypeError` immediately; an `executeJavaScript` result that is a function is rejected; when the result is an object with a function member, that member disappears |
 | `Map` | Empty object `{}` |
 | DOM nodes | An `executeJavaScript` result that is a DOM node is rejected |
+
+Arguments the app sends to the page with [`send()`](web-contents/send.md) aren't converted by this table: they're checked before sending and can only be `null`, strings, finite numbers, booleans, arrays, and plain objects; values such as dates, `Map`, `NaN`, and functions throw `DataCloneError` immediately.
 
 ## Limits of local web pages
 

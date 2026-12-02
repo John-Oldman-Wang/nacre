@@ -4,18 +4,18 @@
 export function stepFetch(ctx) {
   const { assert } = ctx;
   // ===== fetch =====
-  // Runs against the public httpbin.org, so no local server is needed. The cost is that these
-  // assertions depend on the internet: without a network, or with httpbin down, they all fail; that
-  // is expected and not a runtime problem.
-  // Also, the timings include real RTT (measured at about 1.5 s per request), so do not use them to
-  // measure bridge overhead.
+  // Runs against the public httpbin.org; no local server needed. The cost is that these assertions
+  // depend on the internet: with no network, or with httpbin down, it all fails, which is expected
+  // and not a runtime problem.
+  // The timings also include real RTT now (measured about 1.5 s per request); don't use them to
+  // gauge the bridge's overhead.
   (async () => {
     const base = 'https://httpbin.org';
     console.log('  --- fetch ---');
     try {
       // /response-headers echoes the query parameters back as response headers, really sending two
-      // headers with the same name, which is just right for checking that "multiple values of the
-      // same name are joined with ', '"
+      // for the same name, which is just right for checking that "multiple values of one name are
+      // joined with ', '"
       const res = await fetch(base + '/response-headers?x-multi=one&x-multi=two');
       assert('status', res.status, 200);
       assert('ok', res.ok, true);
@@ -33,12 +33,13 @@ export function stepFetch(ctx) {
       const t = await (await fetch(base + '/range/16')).text();
       assert('text()', t, 'abcdefghijklmnop');
 
-      // 404 is not a network error: fetch still fulfills, only ok is false
+      // 404 isn't a network error: fetch still resolves, only ok is false
       const r404 = await fetch(base + '/status/404');
       assert('404 不拒绝，只是 ok=false', r404.ok, false);
       assert('404 的 status', r404.status, 404);
 
-      // arrayBuffer takes the zero-copy path. /range/N is a fixed a-z cycle, not random bytes
+      // arrayBuffer takes the zero-copy path. /range/N is a deterministic a-z cycle, not random
+      // bytes
       const buf = await (await fetch(base + '/range/256')).arrayBuffer();
       assert('arrayBuffer 是 ArrayBuffer', buf instanceof ArrayBuffer, true);
       assert('arrayBuffer 长度', buf.byteLength, 256);
@@ -56,7 +57,7 @@ export function stepFetch(ctx) {
       assert('POST 的 body 到了服务器（含中文）', echo.json.来自, 'nacre');
       assert('自定义首部到了服务器', echo.headers['Content-Type'], 'application/json');
 
-      // Only a network-level failure rejects
+      // Only network-layer failures reject
       try {
         await fetch('http://127.0.0.1:1/nope');
         console.log('  ✗ 连不上居然没拒绝');
@@ -66,14 +67,31 @@ export function stepFetch(ctx) {
       try { await fetch('/相对路径'); console.log('  ✗ 相对 URL 居然通过'); }
       catch (err) { assert('相对 URL 被拒（没有 base）', err.constructor.name, 'TypeError'); }
 
-      // --- Blob: the bytes do not enter the V8 heap ---
+      // --- Blob: the bytes don't enter the V8 heap ---
       const blob = await (await fetch(base + '/range/256')).blob();
       assert('blob() 返回 Blob', blob instanceof Blob, true);
       assert('blob.size', blob.size, 256);
+      // Per the Web, blob()'s type is the response's Content-Type: parsed, normalized (spaces and
+      // quotes removed), then lowercased like a Blob's type; an empty string if it can't be parsed
+      assert('blob() 的 type 是响应的 Content-Type', blob.type, 'application/octet-stream');
+      const typed = await (await fetch(base + '/response-headers?Content-Type=' +
+                                       encodeURIComponent('Text/Plain; Charset="UTF-8"'))).blob();
+      assert('blob() 的 type：规范化、转小写', typed.type, 'text/plain;charset=utf-8');
+      // An unparseable Content-Type is tested with a self-built Response: httpbin replaces nonsense
+      // with text/plain; charset=utf-8
+      const untyped = await new Response('x', { headers: { 'Content-Type': 'nonsense' } }).blob();
+      assert('blob() 的 type：Content-Type 认不出来是空串', untyped.type, '');
       const blobBuf = await blob.arrayBuffer();
       assert('Blob 能取出字节', new Uint8Array(blobBuf)[255], 118);
       const textBlob = new Blob(['前缀-', '后缀'], { type: 'text/plain' });
       assert('new Blob 拼字符串', await textBlob.text(), '前缀-后缀');
+      // Invalid UTF-8 is replaced with U+FFFD per the Web; the rest decodes as usual
+      assert('Blob 的 text()：非法字节换成 U+FFFD',
+             await new Blob([new Uint8Array([0x61, 0xff, 0x62])]).text(), 'a\uFFFDb');
+      assert('Blob 的 text()：末尾截断的多字节字符换成一个 U+FFFD',
+             await new Blob([new Uint8Array([0x61, 0xe4, 0xb8])]).text(), 'a\uFFFD');
+      // /base64/ decodes the base64 in the path and echoes it back: Yf9i is 61 FF 62
+      assert('响应的 text()：非法字节换成 U+FFFD', await (await fetch(base + '/base64/Yf9i')).text(), 'a\uFFFDb');
       assert('new Blob 的 type', textBlob.type, 'text/plain');
       assert('new Blob 的 size（UTF-8 字节数）', textBlob.size, 13);  // 6+1+6
       const bytesBlob = new Blob([new Uint8Array([1, 2, 3])]);
@@ -84,7 +102,7 @@ export function stepFetch(ctx) {
       assert('signal 初始未中止', ctrl.signal.aborted, false);
       let gotAbortEvent = false;
       ctrl.signal.addEventListener('abort', () => { gotAbortEvent = true; });
-      // /delay/5 takes 5 seconds to respond, enough to cancel it before it comes back
+      // /delay/5 takes 5 seconds to respond, plenty of time to cancel it before it comes back
       const slowRequest = fetch(base + '/delay/5', { signal: ctrl.signal });
       setTimeout(() => ctrl.abort(), 200);
       try {
@@ -96,22 +114,21 @@ export function stepFetch(ctx) {
       }
       assert('abort 事件派发了', gotAbortEvent, true);
       assert('中止后 aborted', ctrl.signal.aborted, true);
-      // The type of reason is unknown: any value can be an abort reason; those are the Web's
-      // semantics
+      // reason's type is unknown: any value can be an abort reason; those are the Web's semantics
       assert('reason 默认是 AbortError',
            /** @type {Error} */ (ctrl.signal.reason).name, 'AbortError');
       assert('reason 默认是 DOMException', ctrl.signal.reason instanceof DOMException, true);
       ctrl.abort();   // aborting again is a no-op and must not dispatch again
       assert('重复 abort 不出错', ctrl.signal.aborted, true);
 
-      // With an already aborted signal, the request must not be sent at all
+      // With an already-aborted signal, the request should never be sent
       try {
         await fetch(base + '/get', { signal: AbortSignal.abort() });
         console.log('  ✗ 已中止的 signal 居然还发请求');
       } catch (err) {
         assert('已中止的 signal 直接拒绝', err.name, 'AbortError');
       }
-      // Timeout: relies on timers
+      // Timeout: only possible now that there are timers
       try {
         await fetch(base + '/delay/5', { signal: AbortSignal.timeout(300) });
         console.log('  ✗ 超时了居然还成功');
@@ -243,15 +260,15 @@ export function stepFetch(ctx) {
     }
   })();
 
-  // ===== Local bodies: Request / Response we construct (regression) =====
+  // ===== Local body: self-constructed Request / Response (regression) =====
   //
-  // `new Request(url, { body: 'hello' }).text()` and `new Response('hello').text()` must not be
-  // rejected: if reading only recognized the id of a network request, constructed ones would have
-  // none, and a Response constructor that did not store the body would have nothing to read. The
-  // body is always stored as a Blob, and both reading and sending go through it.
+  // `new Request(url, { body: 'hello' }).text()` and `new Response('hello').text()` used to both be
+  // rejected: reading only recognized a network request's id, which self-constructed ones don't
+  // have, and Response's constructor didn't store body at all. Now body is always stored as a Blob,
+  // and both reading and sending go through it.
   (async () => {
     /**
-     * The result of a read, or the reason it was rejected. Keeps one failure from interrupting the
+     * The result of the read, or the rejection reason. Keeps one failure from interrupting the
      * assertions after it
      * @param {() => Promise<unknown>} read
      */
@@ -289,12 +306,20 @@ export function stepFetch(ctx) {
              await outcome(async () => bytesOf(await new Response('AB').arrayBuffer())), '65,66');
       assert('Response：blob() 的大小',
              await outcome(async () => (await new Response('hello').blob()).size), 5);
+      assert('Response：blob() 的 type 是 Content-Type（字符串默认 text/plain，转小写）',
+             await outcome(async () => (await new Response('hello').blob()).type), 'text/plain;charset=utf-8');
+      assert('Response：自己写的 Content-Type 照它，不照 body 的',
+             await outcome(async () => (await new Response(new Blob(['x'], { type: 'image/png' }),
+               { headers: { 'Content-Type': 'Application/JSON' } }).blob()).type), 'application/json');
+      assert('Request：blob() 的 type 是 Content-Type',
+             await outcome(async () => (await new Request('https://example.com/', { method: 'POST', body: 'hi' }).blob()).type),
+             'text/plain;charset=utf-8');
       const res = new Response('once');
       await outcome(() => res.text());
       assert('Response：读之后 bodyUsed', res.bodyUsed, true);
       assert('Response：第二次读被拒', await outcome(() => res.arrayBuffer()), 'rejected: TypeError');
 
-      // --- Binary bodies ---
+      // --- Binary body ---
       const raw = new Uint8Array([0, 255, 16, 128]);
       assert('Response：body 是类型数组',
              await outcome(async () => bytesOf(await new Response(raw).arrayBuffer())), '0,255,16,128');
@@ -311,11 +336,10 @@ export function stepFetch(ctx) {
                return bytesOf(await (await sent.blob()).arrayBuffer());
              }), '0,255,16,128');
 
-      // --- String parts of a Blob are encoded as UTF-8, content as is, a leading U+FEFF is kept
-      // too ---
-      // CSV exported for Excel is often written new Blob(['﻿' + csv]); without those three bytes
-      // Chinese text is garbled.
-      // Compare bytes only: text() decodes UTF-8 per the Web and strips a leading BOM
+      // --- String parts of a Blob are encoded as UTF-8 as is, keeping a leading U+FEFF ---
+      // CSV exported for Excel is often written as new Blob(['﻿' + csv]); without these three bytes
+      // Chinese text comes out garbled.
+      // Only bytes are compared: text() decodes UTF-8 per the Web and strips a leading BOM
       assert('Blob：字符串开头的 U+FEFF 留着',
              await outcome(async () => bytesOf(await new Blob(['﻿abc']).arrayBuffer())), '239,187,191,97,98,99');
       assert('Blob：开头的 U+FEFF 算 3 个字节', new Blob(['﻿abc']).size, 6);
@@ -334,12 +358,12 @@ export function stepFetch(ctx) {
       assert('Response：字符串 body 开头的 U+FEFF 留着',
              await outcome(async () => bytesOf(await new Response('﻿abc').arrayBuffer())), '239,187,191,97,98,99');
 
-      // --- Empty string: there is a body, it just has length 0 ---
+      // --- Empty string: there is a body, just of length 0 ---
       const emptyText = new Response('');
       assert('空串：text()', await outcome(() => emptyText.text()), '');
       assert('空串：也算读过', emptyText.bodyUsed, true);
 
-      // --- No body: per the Web, empty content, does not count as read, can be read repeatedly ---
+      // --- No body: empty content per the Web, not counted as read, can be read repeatedly ---
       const none = new Response();
       assert('没有 body：text()', await outcome(() => none.text()), '');
       assert('没有 body：bodyUsed 保持 false', none.bodyUsed, false);
@@ -388,10 +412,11 @@ export function stepFetch(ctx) {
              (() => { try { original.clone(); return '没抛'; }
                       catch (err) { return /** @type {Error} */ (err).name; } })(), 'TypeError');
 
-      // --- signal: the abort signal carried on the Request ---
+      // --- signal: the cancellation signal is carried on the Request ---
       //
-      // This only checks "where it lives and how it is passed", without sending requests; real
-      // aborting is checked against the local test server in the streaming step.
+      // This only checks "where it's stored and how it's passed", without sending requests; real
+      // cancellation is checked against the local test server in the "reading while downloading"
+      // step.
       {
         /** @param {() => unknown} fn */
         const thrownName = (fn) => {
@@ -426,8 +451,8 @@ export function stepFetch(ctx) {
         owner.abort();
         assert('Request 的 signal：中止之后从 Request 上读到的也是中止的', carrying.signal.aborted, true);
         assert('Request 的 signal：去掉之后不跟着原来的中止', dropped.signal.aborted, false);
-        // A bad signal for fetch: as with other argument errors, a rejected Promise, not a throw on
-        // the spot
+        // A wrong signal for fetch: like any other argument error, it gives a rejected Promise
+        // rather than throwing on the spot
         assert('fetch 的 signal 不是 AbortSignal：返回被拒绝的 Promise（TypeError），不当场抛',
                await (async () => {
                  let promise;
@@ -440,7 +465,7 @@ export function stepFetch(ctx) {
 
       // --- Sending: what the server receives ---
       //
-      // httpbin's /post echoes the received body in data; bytes that are not valid UTF-8 are echoed
+      // httpbin's /post echoes the received body in data; bytes that aren't valid UTF-8 are echoed
       // as a data: URL (base64). The base64 of 0,255,16,128 is AP8QgA==
       const base = 'https://httpbin.org';
       /**
@@ -471,7 +496,7 @@ export function stepFetch(ctx) {
         assert('发送：Blob 的 type 成了 Content-Type', echo.headers['Content-Type'], 'application/x-nacre');
       });
       await post('ArrayBuffer body，不给 Content-Type', { body: raw.buffer }, (echo) => {
-        // In this case the Web sends no Content-Type. Measure what the system actually sends
+        // The Web sends no Content-Type in this case. This measures what the system actually sends
         console.log('  ✓ 实测：ArrayBuffer body 不给 Content-Type 时，服务器看到的是',
                     JSON.stringify(echo.headers['Content-Type']), '，data =', JSON.stringify(echo.data),
                     '，form =', JSON.stringify(echo.form));

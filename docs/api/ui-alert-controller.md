@@ -8,7 +8,7 @@ status: partial
 
 **`UIAlertController`** 表示一个系统弹窗：一段标题、一段说明文字，加上若干个按钮。弹窗盖在当前界面上面，用户点了其中一个按钮之后它才消失。弹窗有两种[样式](#两种样式)，创建时选定：屏幕中间的提示框，和底部菜单。在 iPhone 上，底部菜单从给定的来源弹出，比如用户点的那个按钮；没给来源时它也出现在屏幕中间。
 
-弹窗上的每个按钮是一个 [`UIAlertAction`](ui-alert-action.md)。用户点了哪个按钮，哪个按钮派发 [`click`](ui-alert-action/click-event.md) 事件；弹窗自己没有事件。
+弹窗上的每个按钮是一个 [`UIAlertAction`](ui-alert-action.md)。用户点了哪个按钮，哪个按钮派发 [`click`](ui-alert-action/click-event.md) 事件，弹窗本身不派发这个事件。
 
 弹窗是一个[页面](ui-view-controller.md)。它没有自己的「显示」方法，用页面的 [`presentViewController()`](ui-view-controller/presentviewcontroller.md) 弹出来。弹窗的外观由系统决定，App 只提供文字和按钮。
 
@@ -56,6 +56,7 @@ status: partial
 
 | 事件 | 什么时候派发 |
 | --- | --- |
+| [`beforeappear`](ui-view-controller/beforeappear-event.md)、[`appear`](ui-view-controller/appear-event.md)、[`beforedisappear`](ui-view-controller/beforedisappear-event.md)、[`disappear`](ui-view-controller/disappear-event.md) | 继承自 [`UIViewController`](ui-view-controller.md)：弹窗出现和消失。弹出时依次派发 `beforeappear`、`appear`，关掉时依次派发 `beforedisappear`、`disappear`，两种样式都是。用代码弹出、关掉的情况在 iPhone 上用 iOS 27.2 实测过；用户点按钮关掉时**未在模拟器验证** |
 | `traitchange` | 继承自 [`UIViewController`](ui-view-controller.md)：[外观特征](ui-trait-collection.md)变了。在弹窗上**未在模拟器验证** |
 
 页面的关闭事件 [`beforedismiss`](ui-view-controller/beforedismiss-event.md)、[`dismiss`](ui-view-controller/dismiss-event.md)、[`dismissattempt`](ui-view-controller/dismissattempt-event.md) 在弹窗上不会派发，两种样式都是：系统不让弹窗报告自己被关掉。监听它们不会报错，它们被当成自定义事件，只有自己用 `dispatchEvent()` 派发时才会触发。

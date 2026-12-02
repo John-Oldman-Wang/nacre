@@ -81,10 +81,28 @@ export function stepFetch(ctx) {
       const blob = await (await fetch(base + '/range/256')).blob();
       assert('blob() 返回 Blob', blob instanceof Blob, true);
       assert('blob.size', blob.size, 256);
+      // Per the Web, the type of blob() is the response's Content-Type: parsed and normalized
+      // (spaces and quotes removed), then lowercased like a Blob's type; an empty string if it
+      // cannot be recognized
+      assert('blob() 的 type 是响应的 Content-Type', blob.type, 'application/octet-stream');
+      const typed = await (await fetch(base + '/response-headers?Content-Type=' +
+                                       encodeURIComponent('Text/Plain; Charset="UTF-8"'))).blob();
+      assert('blob() 的 type：规范化、转小写', typed.type, 'text/plain;charset=utf-8');
+      // Unrecognizable Content-Type is tested with a Response we build: httpbin replaces nonsense
+      // with text/plain; charset=utf-8
+      const untyped = await new Response('x', { headers: { 'Content-Type': 'nonsense' } }).blob();
+      assert('blob() 的 type：Content-Type 认不出来是空串', untyped.type, '');
       const blobBuf = await blob.arrayBuffer();
       assert('Blob 能取出字节', new Uint8Array(blobBuf)[255], 118);
       const textBlob = new Blob(['前缀-', '后缀'], { type: 'text/plain' });
       assert('new Blob 拼字符串', await textBlob.text(), '前缀-后缀');
+      // Invalid UTF-8 is replaced with U+FFFD per the Web, and the rest is kept
+      assert('Blob 的 text()：非法字节换成 U+FFFD',
+             await new Blob([new Uint8Array([0x61, 0xff, 0x62])]).text(), 'a\uFFFDb');
+      assert('Blob 的 text()：末尾截断的多字节字符换成一个 U+FFFD',
+             await new Blob([new Uint8Array([0x61, 0xe4, 0xb8])]).text(), 'a\uFFFD');
+      // /base64/ decodes the base64 in the path and echoes it back: Yf9i is 61 FF 62
+      assert('响应的 text()：非法字节换成 U+FFFD', await (await fetch(base + '/base64/Yf9i')).text(), 'a\uFFFDb');
       assert('new Blob 的 type', textBlob.type, 'text/plain');
       assert('new Blob 的 size（UTF-8 字节数）', textBlob.size, 13);  // 6+1+6
       const bytesBlob = new Blob([new Uint8Array([1, 2, 3])]);
@@ -214,6 +232,14 @@ export function stepFetch(ctx) {
              await outcome(async () => bytesOf(await new Response('AB').arrayBuffer())), '65,66');
       assert('Response：blob() 的大小',
              await outcome(async () => (await new Response('hello').blob()).size), 5);
+      assert('Response：blob() 的 type 是 Content-Type（字符串默认 text/plain，转小写）',
+             await outcome(async () => (await new Response('hello').blob()).type), 'text/plain;charset=utf-8');
+      assert('Response：自己写的 Content-Type 照它，不照 body 的',
+             await outcome(async () => (await new Response(new Blob(['x'], { type: 'image/png' }),
+               { headers: { 'Content-Type': 'Application/JSON' } }).blob()).type), 'application/json');
+      assert('Request：blob() 的 type 是 Content-Type',
+             await outcome(async () => (await new Request('https://example.com/', { method: 'POST', body: 'hi' }).blob()).type),
+             'text/plain;charset=utf-8');
       const res = new Response('once');
       await outcome(() => res.text());
       assert('Response：读之后 bodyUsed', res.bodyUsed, true);

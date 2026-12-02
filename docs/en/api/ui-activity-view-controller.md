@@ -43,6 +43,7 @@ No methods of its own. Present it with [`presentViewController()`](ui-view-contr
 | Event | When it fires |
 | --- | --- |
 | [`complete`](ui-activity-view-controller/complete-event.md) | The share sheet has finished: the action the user chose is done, or the user closed the share sheet |
+| [`beforeappear`](ui-view-controller/beforeappear-event.md), [`appear`](ui-view-controller/appear-event.md), [`beforedisappear`](ui-view-controller/beforedisappear-event.md), [`disappear`](ui-view-controller/disappear-event.md) | Inherited from [`UIViewController`](ui-view-controller.md): the share sheet appears and disappears. Presenting it fires `beforeappear` then `appear`; dismissing it fires `beforedisappear` then `disappear`. Presenting and dismissing from code was tested on an iPhone with iOS 27.2; the user finishing a share or dragging the share sheet away is **not verified in the simulator** |
 | [`beforedismiss`](ui-view-controller/beforedismiss-event.md), [`dismiss`](ui-view-controller/dismiss-event.md), [`dismissattempt`](ui-view-controller/dismissattempt-event.md) | Inherited from [`UIViewController`](ui-view-controller.md): the view controller's dismissal events |
 
 Listening for names other than those in the table doesn't throw: such a name is treated as a custom event and only fires when you dispatch it yourself with `dispatchEvent()`.

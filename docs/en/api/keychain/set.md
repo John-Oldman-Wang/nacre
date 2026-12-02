@@ -27,7 +27,7 @@ The value, a string. Convert numbers, arrays, and objects to text first, for exa
 
 Optional. The item's access level, one of five strings, defaulting to `'whenUnlockedThisDeviceOnly'`. For the effect of each value, see [Access levels](../keychain.md#access-levels).
 
-It takes effect only when the item is first written: writing again to an existing key with a different `accessible` updates the value but keeps the access level, without an error (derived from reading the code; **not verified in the simulator**). To change the access level, call [`remove()`](remove.md) first, then `set()`.
+It takes effect on every write: writing again to an existing key replaces the access level with the one given this time; when omitted, the access level goes back to the default `'whenUnlockedThisDeviceOnly'`. The access level can't be read from JS; this comes from the code and is **not verified in the simulator**.
 
 ### Return value
 
@@ -35,7 +35,7 @@ A Promise that fulfills with `undefined` once writing is done.
 
 Rejection cases:
 
-- `accessible` is a string but not one of the five values: `name` is `'TypeMismatchError'`, and `message` is `accessible has no value "always"; expected one of: ` followed by the accepted values. The key isn't written.
+- `accessible` is a string but not one of the five values: rejects with `TypeError`, and `message` is `accessible has no value "always"; expected one of: ` followed by the accepted values. The key isn't written.
 - `accessible` is `'whenPasscodeSetThisDeviceOnly'` and the device has no passcode set: writing fails (**not verified in the simulator**).
 - Other failures; see [What you get on error](../keychain.md#what-you-get-on-error).
 

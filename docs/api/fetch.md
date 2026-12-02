@@ -79,8 +79,6 @@ load().catch((err) => {
 | 取消时抛出 `signal.reason`，默认是 `DOMException` | 抛出一个新的 [`DOMException`](dom-exception.md)，`name` 是 `'AbortError'`，不是 `signal.reason` |
 | `AbortSignal.timeout()` 到时间后 `fetch()` 抛出 `TimeoutError` | 抛出 `AbortError` |
 | `res.statusText` | `fetch()` 得到的响应上永远是空串 |
-| `res.text()` 按响应声明的编码解码，不合法的字节换成替换字符 | 一律按 UTF-8 解码，不合法时得到空串 |
-| `res.blob()` 的 `type` 取自 `Content-Type` | `type` 是空串 |
 | `res.formData()`、`res.clone()` | 没有 |
 | `req.body` | 没有。`Request` 的内容只能用四个读取方法读 |
 | `new Blob([blob])` | 抛 `TypeError` |

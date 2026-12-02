@@ -21,6 +21,7 @@ A number, one of the following four:
 - Read-only. Assigning to it throws `TypeError`.
 - A new connection is `0`.
 - It only moves in the direction `0` → `1` → `2` → `3` and never goes back. When the connection fails or drops partway through, it goes straight from `0` or `1` to `3`.
+- It changes only when an event fires or when `close()` is called. While a piece of code is running, the value it reads stays the same, even if the connection has already opened or dropped in the background.
 
 ### Observing changes
 

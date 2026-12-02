@@ -219,7 +219,7 @@ center.addEventListener('notificationclick', (event) => {
 
 **效果**：用户点这条通知，输出「打开订单 A1024」。
 
-`userInfo` 的值只能是字符串、有限的数、布尔、数组和普通对象。里面有 `null`、`Date`、函数时，赋值的那一行抛 `TypeError`，报错里写明是哪一个，比如 `userInfo.a.b must be a string, number, boolean, array or plain object, got null`。
+`userInfo` 的值只能是字符串、有限的数、布尔、数组和普通对象。里面有 `null`、`Date`、函数时，赋值的那一行抛 `DOMException`，`name` 是 `'DataCloneError'`，报错里写明是哪一个，比如 `userInfo.a.b: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`。
 
 ## 点了通知把 App 启动起来
 

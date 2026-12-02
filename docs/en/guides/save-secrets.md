@@ -22,7 +22,7 @@ Put only small data that must stay secret in the keychain. Settings and app data
 
 **Use `'whenUnlocked'` or `'afterFirstUnlock'` when users should stay signed in after switching phones.** The cost is that the token goes into the device's backups and appears on any device restored from such a backup.
 
-**Decide the accessibility level before the first write.** Changing it later requires removing the item and writing it again. For the effect of each value, see [Accessibility levels](../api/keychain.md#access-levels).
+**Pass the accessibility level you want on every write.** Writing an existing key again replaces its accessibility level with this write's; without `accessible`, it goes back to the default `'whenUnlockedThisDeviceOnly'`. For the effect of each value, see [Accessibility levels](../api/keychain.md#access-levels).
 
 **Convert structured data to JSON text before storing it.** Values can only be strings or bytes.
 
@@ -98,13 +98,12 @@ async function saveRefreshToken() {
 async function changeAccessible() {
   const current = await kc.get('refreshToken');
   if (current !== null) {
-    await kc.remove('refreshToken');
     await kc.set('refreshToken', current, { accessible: 'afterFirstUnlock' });
   }
 }
 ```
 
-**Result**: the item is removed and rewritten with the new accessibility level; the value is unchanged.
+**Result**: the item is rewritten with the new accessibility level; the value is unchanged. The accessibility level can't be read from JS, so this effect is **not verified in the simulator**.
 
 ## Saving a group of data
 

@@ -115,8 +115,6 @@ main();
 ## Differences from the web
 
 - On responses from `fetch()`, `statusText` is always the empty string.
-- `text()` always decodes as UTF-8, and gives an empty string when the bytes are invalid. The web decodes using the encoding the response declares, and replaces invalid bytes with the replacement character.
-- The `type` of the `Blob` from `blob()` is the empty string. On the web it comes from `Content-Type`.
 - `redirected` is always `false`, and `type` is always `'basic'`.
 - There is no `clone()` or `formData()`, and no static methods `Response.json()`, `Response.error()`, or `Response.redirect()`.
 

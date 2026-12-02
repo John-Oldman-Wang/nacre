@@ -188,7 +188,7 @@ When a view controller is covered by the next one, it fires `disappear`, but it 
 - On the same view controller, "will" comes before "did". The order between two view controllers was measured: when pushing, it is old will-disappear → new will-appear → old did-disappear → new did-appear; when switching tabs, it is new will-appear → old will-disappear → old did-disappear → new did-appear. Do not depend on the order between two view controllers.
 - A view controller that has never been shown on screen fires nothing.
 - When the user swipes back halfway and then slides back before letting go (cancelling the pop), the view controller that was about to be popped fires `beforedisappear` when the gesture starts, then `beforeappear` → `appear` after the cancel, and no `disappear` (measured). What the previous view controller fires in that case is **not verified in the simulator**.
-- These four events cannot be listened for on system alerts ([`UIAlertController`](ui-alert-controller.md)) or the share sheet.
+- These four events also fire on system alerts ([`UIAlertController`](ui-alert-controller.md)) and the share sheet ([`UIActivityViewController`](ui-activity-view-controller.md)): `beforeappear` → `appear` when presented, `beforedisappear` → `disappear` when dismissed (measured when presenting and dismissing from code).
 
 `viewDidLoad` has no corresponding event. The view controller and its view are both created by the app, so just keep writing after creating them.
 

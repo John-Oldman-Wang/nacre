@@ -210,6 +210,7 @@
     'EventTarget', 'Event',
     'URL', 'URLSearchParams', 'Headers', 'Request', 'Response', 'AbortController',
     'TextEncoder', 'TextDecoder', 'Crypto', 'Performance',
+    'ReadableStream', 'ReadableStreamDefaultReader',
   ];
   // Looked up by name only on first use: a few classes in the list are defined by later parts and
   // by capability packages, and do not exist yet when this part runs

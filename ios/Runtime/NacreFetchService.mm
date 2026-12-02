@@ -45,7 +45,7 @@ static const NSUInteger kStreamHighWaterMark = 1 << 20;
 @property(nonatomic) int requestId;
 @property(nonatomic, strong) NSURLSessionDataTask* task;
 @property(nonatomic, strong) NSMutableData* body;
-@property(nonatomic) BOOL completed;      // body finished downloading (success or failure)
+@property(nonatomic) BOOL completed;      // the body finished downloading (success or failure)
 // The response headers have been handed to JS. From this moment JS has a Response, which is
 // responsible for cleaning up this record (it comes to fetchRelease when collected); requests that
 // end before this have nobody to clean them up
@@ -296,13 +296,16 @@ static const NSUInteger kStreamHighWaterMark = 1 << 20;
     [self rejectCall:callId withError:entry.error];
     return;
   }
-  NSData* data = [entry.body copy];
+  // This is only reached once the download is complete, and nobody appends to this buffer
+  // afterwards: take it over directly without making a copy, the same as the chunk-read path
+  NSData* data = entry.body;
+  entry.body = [NSMutableData data];
   dispatch_async(_workQueue, ^{
     if ([kind isEqualToString:@"text"]) {
-      // UTF-8 decoding: this is real CPU work, which is why it needs the concurrent queue
-      NSString* text = [[NSString alloc] initWithData:data
-                                             encoding:NSUTF8StringEncoding]
-                           ?: @"";
+      // UTF-8 decoding: real CPU work, which is why the concurrent queue is needed. Per the Web:
+      // invalid bytes become U+FFFD and a leading BOM is removed (the system decoder would turn the
+      // whole text into an empty string if a single byte were invalid)
+      NSString* text = NacreDecodeUtf8(data);
       const std::string json = EncodeJSON(text);
       dispatch_async(dispatch_get_main_queue(), ^{
         if (*engine) (*engine)->SettleJSON(callId, json);
@@ -405,8 +408,8 @@ static const NSUInteger kStreamHighWaterMark = 1 << 20;
       return;
     }
     if ([kind isEqualToString:@"chunk"]) {
-      // Reading in chunks. On the first call, what accumulated before (possibly already
-      // the whole body) is handed over at once
+      // Chunk read. On the first call, everything accumulated before (possibly already the whole
+      // body) is given at once
       entry.streaming = YES;
       if (entry.body.length > 0 || entry.completed) {
         [self deliverChunk:entry callId:callId];
@@ -419,7 +422,7 @@ static const NSUInteger kStreamHighWaterMark = 1 << 20;
     if (entry.completed) {
       [self deliverBody:entry kind:kind callId:callId];
     } else {
-      // The body is still downloading; record the call and hand it over when finished
+      // The body is still downloading; record it and deliver on completion
       entry.pendingBodyCallId = callId;
       entry.pendingBodyKind = kind;
     }
@@ -447,8 +450,8 @@ static const NSUInteger kStreamHighWaterMark = 1 << 20;
   dispatch_async(_fetchQueue, ^{
     NacreFetchTask* entry = self->_fetchTasks[@(requestId)];
     if (!entry) return;
-    // Nobody wants it before the download finished: stop the download, otherwise it would
-    // finish in the background and then be thrown away whole
+    // Nobody wants it before the download finishes: stop downloading, otherwise it would finish in
+    // the background only to be thrown away
     if (!entry.completed) [self stopTask:entry];
     if (entry.pendingBodyCallId != 0) {
       const int waiting = entry.pendingBodyCallId;

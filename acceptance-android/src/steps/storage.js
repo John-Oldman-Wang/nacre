@@ -101,7 +101,8 @@ export async function stepStorage(ctx) {
   assert('存储：set 成 null 等于删除', storage.has(P + 'string'), false);
   assert('存储：删一个没有的键不抛', thrownBy(() => storage.remove(P + 'never')), '没有抛');
 
-  // ---- Values that cannot be stored: throw TypeError on the spot, and the old value stays ----
+  // ---- Values that cannot be stored: throw DataCloneError on the spot (one check shared by all
+  // five entry points), and the old value stays ----
   const where = 'set("' + P + 'bad")';
   /** @type {Record<string, unknown>} */
   const circular = {};
@@ -110,21 +111,25 @@ export async function stepStorage(ctx) {
   /** @type {[string, unknown, string][]} */
   const bad = [
     ['undefined', undefined, 'TypeError: set: value is undefined; pass null to remove the key'],
-    ['NaN', NaN, 'TypeError: ' + where + ': NaN and Infinity cannot be stored'],
-    ['Infinity', Infinity, 'TypeError: ' + where + ': NaN and Infinity cannot be stored'],
-    ['函数', () => 1, 'TypeError: ' + where + ': function ' + only],
-    ['Symbol', Symbol('x'), 'TypeError: ' + where + ': symbol ' + only],
-    ['BigInt', 1n, 'TypeError: ' + where + ': bigint ' + only],
-    ['Date', new Date(0), 'TypeError: ' + where + ': only plain objects can be stored, got Date'],
-    ['数组里的 null', [1, null], 'TypeError: ' + where + '[1]: null ' + only],
-    ['对象里的 undefined', { a: undefined }, 'TypeError: ' + where + '.a: undefined ' + only],
-    ['自己引用自己', circular, 'TypeError: ' + where + '.self: circular structures cannot be stored'],
+    ['NaN', NaN, 'DataCloneError: ' + where + ': NaN and Infinity cannot be stored'],
+    ['Infinity', Infinity, 'DataCloneError: ' + where + ': NaN and Infinity cannot be stored'],
+    ['函数', () => 1, 'DataCloneError: ' + where + ': function ' + only],
+    ['Symbol', Symbol('x'), 'DataCloneError: ' + where + ': symbol ' + only],
+    ['BigInt', 1n, 'DataCloneError: ' + where + ': bigint ' + only],
+    ['Date', new Date(0), 'DataCloneError: ' + where + ': only plain objects can be stored, got Date'],
+    ['数组里的 null', [1, null], 'DataCloneError: ' + where + '[1]: null ' + only],
+    ['数组里的 undefined', [1, undefined], 'DataCloneError: ' + where + '[1]: undefined ' + only],
+    ['落单的代理项', 'a\ud800', 'DataCloneError: ' + where + ': strings with an unpaired surrogate cannot be stored'],
+    ['自己引用自己', circular, 'DataCloneError: ' + where + '.self: circular structures cannot be stored'],
   ];
   storage.set(P + 'bad', 'keep');
   for (const [name, value, message] of bad) {
     assert('存储：存' + name + '当场抛', thrownBy(() => storage.set(P + 'bad', value)), message);
   }
   assert('存储：存不了的值抛了之后，原来的值不变', storage.get(P + 'bad'), 'keep');
+  // Members of an object whose value is undefined count as not written
+  storage.set(P + 'bad', { a: undefined, b: 1 });
+  assert('存储：对象里值是 undefined 的成员视为没写', JSON.stringify(storage.get(P + 'bad')), '{"b":1}');
 
   // ---- Keys that are not strings ----
   /** @type {any} */

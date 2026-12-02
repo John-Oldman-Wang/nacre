@@ -147,13 +147,13 @@ web.webContents.addEventListener('did-finish-load', () => {
 
 - 网页加载完后，`<html>` 上多了 `data-theme="dark"`。
 - 网页还没加载、或者没配预加载脚本时，这条消息没人收，直接丢掉，不报错。所以要在 `did-finish-load` 之后再发。
-- 参数里有函数时，`send` 当场抛 `TypeError: send: functions cannot be sent`。
+- 参数里有函数时，`send` 当场抛 `DataCloneError`，比如 `send: argument 1: function cannot be sent; only null, strings, finite numbers, booleans, arrays and plain objects of those`。
 
 预加载脚本收到的消息也不能当作一定来自 App：网页的脚本可以冒充 App 往通道里塞消息。
 
 ## 消息里能带什么
 
-消息的参数、`invoke` 的结果都按 JSON 传：数、字符串、布尔、`null`、数组、普通对象原样到；日期变成字符串，`Map` 变成 `{}`，带了函数当场抛。全部规则见[值怎么传](../api/web-contents.md#值怎么传)。
+网页发来的消息的参数、`invoke` 的结果都按 JSON 传：数、字符串、布尔、`null`、数组、普通对象原样到；日期变成字符串，`Map` 变成 `{}`，带了函数当场抛。App 用 `send()` 发的参数只能是数、字符串、布尔、`null`、数组和普通对象，日期、`Map`、`NaN` 这类值当场抛 `DataCloneError`，要先自己转好，比如日期用 `getTime()` 转成毫秒数。全部规则见[值怎么传](../api/web-contents.md#值怎么传)。
 
 ## 参见
 

@@ -39,7 +39,7 @@ None (`undefined`).
 
 - After the call, [`readyState`](readystate.md) becomes `2` immediately. When closing completes, `close` fires and `readyState` becomes `3`; the event's `code` is the code given here, and `wasClean` is `true`.
 - Calling it again while the connection is closing or has ended does nothing and does not throw.
-- When called while the connection is still connecting, `readyState` becomes `2`. Which events fire after that is **not verified in the simulator**.
+- When called while the connection is still connecting, `readyState` becomes `2`. After that, `open` never fires, even if the handshake had in fact already finished; an `error` may fire first, and then `close` fires once and `readyState` becomes `3`.
 
 ## Examples
 

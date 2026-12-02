@@ -24,7 +24,7 @@ Creates empty content: the string fields are all empty strings, with no badge an
 
 ## Instance properties
 
-All are readable and writable. Written values are converted according to each property's rules, and invalid ones throw `TypeError`.
+All are readable and writable. Written values are converted according to each property's rules, and invalid ones throw `TypeError`; values inside `userInfo` that can't be stored throw `DataCloneError`.
 
 | Property | Description |
 | --- | --- |

@@ -60,13 +60,15 @@ Listen for events with the inherited `addEventListener()` and `removeEventListen
 
 | Can be stored | Cannot be stored |
 | --- | --- |
-| Strings | `undefined`, functions, Symbols |
+| Strings without an unpaired surrogate | `undefined`, functions, Symbols, BigInts |
 | Finite numbers | `NaN`, `Infinity` |
-| Booleans | `Date`, `Blob`, native objects (such as colors or views) |
-| Arrays whose elements are also storable values | `null` inside an array or object |
-| Plain objects whose property values are also storable values | Self-referencing structures |
+| Booleans | `Date`, `Map`, `Blob`, class instances, native objects (such as colors or views) |
+| Arrays whose elements are also storable values | `null` inside an array or object, `undefined` inside an array |
+| Plain objects whose keys and property values are also storable values | Self-referencing structures |
 
-Storing a value that cannot be stored makes [`set()`](storage/set.md) throw `TypeError` on the spot, and the key keeps its previous value.
+An object property whose value is `undefined` is treated as absent and isn't written: storing `{ a: undefined, b: 1 }` reads back `{ b: 1 }`. The same object can appear twice in a value; that doesn't count as self-referencing.
+
+Storing a value that cannot be stored makes [`set()`](storage/set.md) throw on the spot, and the key keeps its previous value: `TypeError` when `value` is `undefined`, and otherwise a [`DOMException`](dom-exception.md) whose `name` is `'DataCloneError'`.
 
 A value reads back with the same type it was stored with: store a number and read a number, store a boolean and read a boolean, store an object and read an object. Arrays and objects read back as a copy; modifying the copy does not change the value in storage, and you must call `set()` again to save it. When an object has more than two properties, whether they read back in the order they were written is **not verified in the simulator**.
 

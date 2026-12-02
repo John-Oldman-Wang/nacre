@@ -498,22 +498,60 @@ export function stepAlerts(ctx) {
     const only = UIAlertAction.actionWithTitle('好', { style: 'default' });
     only.addEventListener('click', () => { fired++; });
     shownAlert.addAction(only);
+    // Alerts and share sheets inherit the page's four appear/disappear events; these must actually
+    // arrive, not just be subscribable
+    /** @param {UIViewController} page */
+    const watchAppearance = (page) => {
+      /** @type {string[]} */
+      const seen = [];
+      for (const type of ['beforeappear', 'appear', 'beforedisappear', 'disappear']) {
+        page.addEventListener(type, () => { seen.push(type); });
+      }
+      return seen;
+    };
+    /** @param {string[]} seen */
+    const allFour = async (seen) => {
+      for (let waited = 0; seen.length < 4 && waited < 2000; waited += 50) await sleep(50);
+      return seen.join(',');
+    };
+    const APPEARANCE = 'beforeappear,appear,beforedisappear,disappear';
+    // An argument that is not a page: throws a TypeError on the spot, leaving the page already
+    // presented untouched (not V8's own error, not a fulfilled false that leaves a wrong ownership
+    // edge behind)
+    const presentError = (/** @type {any} */ arg) => {
+      try {
+        vc.presentViewController(arg);
+        return '没抛';
+      } catch (err) {
+        return /** @type {Error} */ (err).name + ': ' + /** @type {Error} */ (err).message;
+      }
+    };
+    assert('presentViewController(null) 抛 TypeError', presentError(null),
+           'TypeError: presentViewController: viewController must be a UIViewController; got null');
+    assert('presentViewController(视图) 抛 TypeError', presentError(new UIView()),
+           'TypeError: presentViewController: viewController must be a UIViewController; got UIView');
+    const alertSeen = watchAppearance(shownAlert);
     assert('提示框：present 兑现', await vc.presentViewController(shownAlert, { animated: false }), true);
     assert('提示框呈现中：presentedViewController 是它',
            vc.presentedViewController === shownAlert, true);
+    assert('呈现中传错参数：抛 TypeError', presentError(undefined).startsWith('TypeError: '), true);
+    assert('呈现中传错参数：呈现的那一页没变', vc.presentedViewController === shownAlert, true);
     assert('提示框：dismiss 兑现', await shownAlert.dismissViewController({ animated: false }), true);
     assert('提示框关掉之后 presentedViewController 清了', vc.presentedViewController, null);
+    assert('提示框：出现、消失四个事件按顺序都来', await allFour(alertSeen), APPEARANCE);
     assert('用代码关掉不算点了按钮：事件没有派发', fired, 0);
 
     const shownSheet = UIAlertController.alertControllerWithTitle('自动验收', {
       preferredStyle: 'actionSheet',
     });
     shownSheet.addAction(UIAlertAction.actionWithTitle('取消', { style: 'cancel' }));
+    const sheetSeen = watchAppearance(shownSheet);
     assert('底部菜单：present 兑现', await vc.presentViewController(shownSheet, { animated: false }), true);
     assert('底部菜单呈现中：presentedViewController 是它',
            vc.presentedViewController === shownSheet, true);
     assert('底部菜单：dismiss 兑现', await shownSheet.dismissViewController({ animated: false }), true);
     assert('底部菜单关掉之后 presentedViewController 清了', vc.presentedViewController, null);
+    assert('底部菜单：出现、消失四个事件按顺序都来', await allFour(sheetSeen), APPEARANCE);
 
     // The share sheet. There is no basis for whether the system calls the completion handler after
     // it is dismissed by code, so this check verifies the fields if it gets them, and reports
@@ -526,11 +564,13 @@ export function stepAlerts(ctx) {
       completions++;
       completion = /** @type {UIActivityViewControllerCompletionEvent} */ (e);
     });
+    const shareSeen = watchAppearance(shownShare);
     assert('分享面板：present 兑现', await vc.presentViewController(shownShare, { animated: false }), true);
     assert('分享面板呈现中：presentedViewController 是它',
            vc.presentedViewController === shownShare, true);
     assert('分享面板：dismiss 兑现', await shownShare.dismissViewController({ animated: false }), true);
     assert('分享面板关掉之后 presentedViewController 清了', vc.presentedViewController, null);
+    assert('分享面板：出现、消失四个事件按顺序都来', await allFour(shareSeen), APPEARANCE);
     for (let waited = 0; completion === null && waited < 3000; waited += 100) await sleep(100);
     const got = /** @type {UIActivityViewControllerCompletionEvent | null} */ (completion);
     if (got === null) {

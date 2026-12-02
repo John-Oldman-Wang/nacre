@@ -37,12 +37,17 @@ In the following cases the native method isn't called:
 - No method name: `call: a method name is required`.
 - The module has no such method: `call: native module "example" has no method "nope"; sync methods: …; async methods: …`, listing all method names.
 - The method is async: `call: "echoLater" is an async method of native module "example"; use callAsync("echoLater", …) instead`.
-- An argument contains a value that can't be passed; the message says which argument and where in it: `example.echo: argument 1.list[1].fn is a function; only null, booleans, finite numbers, strings, arrays, plain objects and ArrayBuffers (or views on them) can be passed to a native module`.
 - It isn't called on the module object (for example, `call` taken off and called on its own): `call: Illegal invocation`.
 
 After the native side has run:
 
 - The native side returned a value that can't be passed: `TypeError`.
+
+**A [`DOMException`](../dom-exception.md) whose `name` is `'DataCloneError'`**
+
+An argument contains a value that can't be passed. The native method isn't called. The message says which argument and where in it: `example.echo: argument 1.list[1].fn: function cannot be passed to a native module; only null, strings, finite numbers, booleans, arrays and plain objects of those, and ArrayBuffers (or views on them)`.
+
+For the other values that can't be passed, the explanation after the location is: `NaN and Infinity cannot be passed to a native module` (`NaN`, `Infinity`), `only plain objects can be passed to a native module, got Date` (an object that is not a plain object), `circular structures cannot be passed to a native module` (a self-referencing structure), or `strings with an unpaired surrogate cannot be passed to a native module` (a string or key containing an unpaired surrogate).
 
 **Errors from the native side**
 
@@ -70,7 +75,7 @@ try {
 }
 ```
 
-**Result**: Prints `TypeError: example.echo: argument 1.list[1].fn is a function; only null, booleans, finite numbers, strings, arrays, plain objects and ArrayBuffers (or views on them) can be passed to a native module`.
+**Result**: Prints `DataCloneError: example.echo: argument 1.list[1].fn: function cannot be passed to a native module; only null, strings, finite numbers, booleans, arrays and plain objects of those, and ArrayBuffers (or views on them)`.
 
 ### Native error
 

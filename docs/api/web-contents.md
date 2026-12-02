@@ -99,7 +99,7 @@ status: partial
 
 ## 值怎么传
 
-`executeJavaScript()` 的结果、消息的参数、`invoke` 的返回值，都按 JSON 传。
+`executeJavaScript()` 的结果、网页发来的消息的参数、`invoke` 的返回值，都按 JSON 传。
 
 | 值 | 传过去之后 |
 | --- | --- |
@@ -108,9 +108,11 @@ status: partial
 | `undefined` | 单独一个值时还是 `undefined`；在对象里的那个成员没有了；在数组里变成 `null` |
 | 日期 | 字符串，比如 `'1970-01-01T00:00:00.000Z'` |
 | `NaN`、`Infinity` | `null` |
-| 函数 | 消息里带了函数当场抛 `TypeError`；`executeJavaScript` 的结果是函数时被拒绝；结果是对象、里面有函数成员时，那个成员没有了 |
+| 函数 | 网页发的消息里带了函数当场抛 `TypeError`；`executeJavaScript` 的结果是函数时被拒绝；结果是对象、里面有函数成员时，那个成员没有了 |
 | `Map` | 空对象 `{}` |
 | DOM 节点 | `executeJavaScript` 的结果是 DOM 节点时被拒绝 |
+
+App 用 [`send()`](web-contents/send.md) 发给网页的参数不按这张表转换：发之前先检查，只能是 `null`、字符串、有限的数、布尔、数组和普通对象，日期、`Map`、`NaN`、函数这类值当场抛 `DataCloneError`。
 
 ## 本地网页的限制
 

@@ -21,7 +21,8 @@ blob()
 
 `Promise`。内容全部下载完之后完成，得到 [`Blob`](../blob.md)。
 
-- `Blob` 的 [`type`](../blob/type.md) 是空串，不取响应头里的 `Content-Type`。
+- `Blob` 的 [`type`](../blob/type.md) 是响应头 `Content-Type` 里的类型：去掉空白和不需要的引号，同名的参数只留第一个，再整个转成小写。比如 `Text/Plain; Charset="UTF-8"` 得到 `'text/plain;charset=utf-8'`。没有 `Content-Type`，或者它认不出来（比如 `nonsense`）时是空串。
+- 自己创建的 `Response` 也一样：`new Response('hello')` 的 `Content-Type` 是 `text/plain;charset=UTF-8`，得到的 `type` 是 `'text/plain;charset=utf-8'`；写了 `Content-Type` 的，照写的那个，不照内容本身的类型。
 - 没有内容的响应得到 `size` 为 0 的 `Blob`。
 
 ### 异常
@@ -62,7 +63,7 @@ main();
 
 ## 和 Web 的差别
 
-Web 里得到的 `Blob` 的 `type` 取自 `Content-Type`。Nacre 里是空串。
+和 Web 相同。
 
 ## 参见
 

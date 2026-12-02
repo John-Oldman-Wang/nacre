@@ -108,7 +108,7 @@ const tags = new Map([['a', 1]]);
 example.call('echo', { at: when.getTime(), tags: Array.from(tags) });
 ```
 
-**效果**：原生收到 `{ at: 毫秒数, tags: [['a', 1]] }`。直接传 `when` 或 `tags` 会当场抛 `TypeError`，原生的方法不会被调用。
+**效果**：原生收到 `{ at: 毫秒数, tags: [['a', 1]] }`。直接传 `when` 或 `tags` 会当场抛 `DataCloneError`，原生的方法不会被调用。
 
 ## 听事件和不再听
 

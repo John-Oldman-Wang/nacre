@@ -8,8 +8,8 @@ import { intlRunCase } from './intl-number-cases.js';
 import { webGlobalsCases, WEB_GLOBALS_OURS } from './web-globals-cases.js';
 import { compareWithWebPage } from './intl-compare.js';
 
-// Bytes are written in hexadecimal ('e4 bd a0'), strings as hexadecimal code units ('4f60 597d'):
-// U+FFFD, a BOM and a lone surrogate cannot be told apart by looking at them
+// Bytes are written as hex ('e4 bd a0') and strings as hex code units ('4f60 597d'): U+FFFD, a BOM
+// and a lone surrogate cannot be told apart by looking
 const hex = (/** @type {ArrayLike<number>} */ bytes) =>
   Array.from(bytes, (b) => (b + 0x100).toString(16).slice(1)).join(' ');
 const units = (/** @type {string} */ s) =>
@@ -30,8 +30,7 @@ export function stepWebGlobals(ctx) {
   host.addSubview(status);
 
   // The expected values are defined by the standards (WHATWG Encoding, HTML's forgiving-base64 and
-  // structured cloning) and do not vary by system.
-  // Exceptions are written as "抛 <name>" (throws <name>).
+  // structured clone) and do not change with the system. Throwing is written as "throws <name>".
   const literal = (/** @type {string} */ label, /** @type {() => unknown} */ fn,
                    /** @type {string} */ expected) => assert(label, intlRunCase(fn), expected);
   // The error that was thrown: its name, whether it is an Error, whether its message contains a
@@ -61,11 +60,11 @@ export function stepWebGlobals(ctx) {
   literal('encode 每次返回一个新的数组', () => encoder.encode('a') !== encoder.encode('a'), 'true');
   literal('encode 不给参数是空的', () => encoder.encode().length, '0');
   literal('encode(undefined) 也是空的', () => encoder.encode(undefined).length, '0');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('encode(null) 按字符串转成 "null"', () => hex(encoder.encode(null)), '6e 75 6c 6c');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('encode 给数字，按字符串转', () => hex(encoder.encode(12.5)), '31 32 2e 35');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('encode 给 Symbol 抛 TypeError', () => encoder.encode(Symbol('s')), '抛 TypeError');
   literal('encode：落单的高位代理项换成 U+FFFD 的三个字节', () => hex(encoder.encode('\ud800')), 'ef bf bd');
   literal('encode：落单的低位代理项也换成 U+FFFD', () => hex(encoder.encode('\udc00')), 'ef bf bd');
@@ -94,15 +93,15 @@ export function stepWebGlobals(ctx) {
   }, '1,3|aa aa e4 bd a0 aa aa aa');
   literal('encodeInto 返回的对象只有 read 和 written',
           () => Object.keys(encoder.encodeInto('a', new Uint8Array(1))).join(','), 'read,written');
-  // @ts-expect-error the destination must be a Uint8Array
+  // @ts-expect-error the target must be a Uint8Array
   literal('encodeInto 的目标是 Uint8ClampedArray：抛 TypeError', () => encoder.encodeInto('a', new Uint8ClampedArray(4)), '抛 TypeError');
-  // @ts-expect-error the destination must be a Uint8Array
+  // @ts-expect-error the target must be a Uint8Array
   literal('encodeInto 的目标是 ArrayBuffer：抛 TypeError', () => encoder.encodeInto('a', new ArrayBuffer(4)), '抛 TypeError');
-  // @ts-expect-error the destination must be a Uint8Array
+  // @ts-expect-error the target must be a Uint8Array
   literal('encodeInto 的目标是 DataView：抛 TypeError', () => encoder.encodeInto('a', new DataView(new ArrayBuffer(4))), '抛 TypeError');
-  // @ts-expect-error the destination must be a Uint8Array
+  // @ts-expect-error the target must be a Uint8Array
   literal('encodeInto 的目标是普通数组：抛 TypeError', () => encoder.encodeInto('a', [0, 0]), '抛 TypeError');
-  // @ts-expect-error the destination is missing
+  // @ts-expect-error missing target
   literal('encodeInto 不给目标：抛 TypeError', () => encoder.encodeInto('a'), '抛 TypeError');
   literal('encode 在别的对象上调用：抛 TypeError', () => TextEncoder.prototype.encode.call({}, 'a'), '抛 TypeError');
 
@@ -131,26 +130,26 @@ export function stepWebGlobals(ctx) {
     assert('不支持的编码：报错里写了它的名字', error.message.includes('gbk'), true);
     assert('不支持的编码：报错里列出了支持的', error.message.includes('utf-8'), true);
   }
-  // @ts-expect-error the label should be a string
+  // @ts-expect-error the label must be a string
   literal('标签给 null：按字符串转成 "null"，不认，抛 RangeError', () => new TextDecoder(null), '抛 RangeError');
   literal('标签给 undefined：用默认的 utf-8', () => new TextDecoder(undefined).encoding, 'utf-8');
   literal('fatal 和 ignoreBOM 都给 true',
           () => { const d = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }); return d.fatal + ' ' + d.ignoreBOM; },
           'true true');
-  // @ts-expect-error the option should be a boolean
+  // @ts-expect-error the option must be a boolean
   literal('fatal 按布尔转换：1 是 true', () => new TextDecoder('utf-8', { fatal: 1 }).fatal, 'true');
-  // @ts-expect-error the option should be a boolean
+  // @ts-expect-error the option must be a boolean
   literal('fatal 按布尔转换：字符串 "false" 是 true', () => new TextDecoder('utf-8', { fatal: 'false' }).fatal, 'true');
-  // @ts-expect-error the option should be a boolean
+  // @ts-expect-error the option must be a boolean
   literal('ignoreBOM 按布尔转换：0 是 false', () => new TextDecoder('utf-8', { ignoreBOM: 0 }).ignoreBOM, 'false');
   literal('fatal 给 undefined 视为没带', () => new TextDecoder('utf-8', { fatal: undefined }).fatal, 'false');
-  // @ts-expect-error options cannot be null (by type); at run time it counts as an empty object
+  // @ts-expect-error options cannot be null (by type); at runtime it is treated as an empty object
   literal('构造的 options 给 null 视为空对象', () => new TextDecoder('utf-8', null).fatal, 'false');
-  // @ts-expect-error options should be an object
+  // @ts-expect-error options must be an object
   literal('构造的 options 给数字：抛 TypeError', () => new TextDecoder('utf-8', 5), '抛 TypeError');
 
   // =====================================================================
-  // 3. TextDecoder.decode: the various input types
+  // 3. TextDecoder.decode: various input types
   const sample = bytes(0x41, 0xe4, 0xbd, 0xa0, 0xf0, 0x9f, 0x98, 0x80, 0x5a);   // A你😀Z
   literal('decode：Uint8Array', () => decoder.decode(sample), 'A你😀Z');
   literal('decode：ArrayBuffer', () => decoder.decode(sample.buffer), 'A你😀Z');
@@ -164,17 +163,17 @@ export function stepWebGlobals(ctx) {
   literal('decode 不给参数是空串', () => decoder.decode().length, '0');
   literal('decode(undefined) 也是空串', () => decoder.decode(undefined).length, '0');
   literal('decode：空的数组', () => decoder.decode(new Uint8Array(0)).length, '0');
-  // @ts-expect-error the input should be a buffer or a view
+  // @ts-expect-error input must be a buffer or a view
   literal('decode 给字符串：抛 TypeError', () => decoder.decode('abc'), '抛 TypeError');
-  // @ts-expect-error the input should be a buffer or a view
+  // @ts-expect-error input must be a buffer or a view
   literal('decode 给数字：抛 TypeError', () => decoder.decode(65), '抛 TypeError');
-  // @ts-expect-error the input should be a buffer or a view
+  // @ts-expect-error input must be a buffer or a view
   literal('decode 给普通数组：抛 TypeError', () => decoder.decode([65, 66]), '抛 TypeError');
-  // @ts-expect-error the input should be a buffer or a view
+  // @ts-expect-error input must be a buffer or a view
   literal('decode 给 null：抛 TypeError', () => decoder.decode(null), '抛 TypeError');
-  // @ts-expect-error options should be an object
+  // @ts-expect-error options must be an object
   literal('decode 的 options 给数字：抛 TypeError', () => decoder.decode(sample, 5), '抛 TypeError');
-  // @ts-expect-error options cannot be null (by type); at run time it counts as an empty object
+  // @ts-expect-error options cannot be null (by type); at runtime it is treated as an empty object
   literal('decode 的 options 给 null 视为空对象', () => decoder.decode(sample, null), 'A你😀Z');
   literal('decode 在别的对象上调用：抛 TypeError', () => TextDecoder.prototype.decode.call({}), '抛 TypeError');
   if (typeof SharedArrayBuffer === 'function') {
@@ -190,8 +189,8 @@ export function stepWebGlobals(ctx) {
           'ef bb bf 41 ff');
 
   // =====================================================================
-  // 4. TextDecoder.decode: invalid byte sequences are replaced with U+FFFD, how many follows the
-  //    WHATWG algorithm
+  // 4. TextDecoder.decode: invalid byte sequences are replaced with U+FFFD, how many per the
+  // WHATWG algorithm
   const decoded = (/** @type {number[]} */ ...list) => units(decoder.decode(bytes(...list)));
   literal('从来不合法的字节 ff：一个 U+FFFD', () => decoded(0xff), 'fffd');
   literal('落单的后续字节 80：一个 U+FFFD', () => decoded(0x41, 0x80, 0x42), '41 fffd 42');
@@ -232,7 +231,7 @@ export function stepWebGlobals(ctx) {
   literal('同一个解码器解两次：每次都去 BOM',
           () => decoded(0xef, 0xbb, 0xbf, 0x41) + '|' + decoded(0xef, 0xbb, 0xbf, 0x42), '41|42');
 
-  // Streaming
+  // In pieces
   literal('stream：一个字切成两段，第一段不出字、第二段出', () => {
     const d = new TextDecoder();
     return units(d.decode(bytes(0xe4, 0xbd), { stream: true })) + '/' + units(d.decode(bytes(0xa0), { stream: true }));
@@ -288,7 +287,7 @@ export function stepWebGlobals(ctx) {
     const first = units(d.decode(bytes(0x41, 0xe4, 0xbd), { stream: true }));
     return first + '/' + intlRunCase(() => d.decode());
   }, '41/抛 TypeError');
-  // @ts-expect-error the option should be a boolean
+  // @ts-expect-error the option must be a boolean
   literal('stream 按布尔转换', () => { const d = new TextDecoder(); return units(d.decode(bytes(0xe4), { stream: 1 })); }, '');
   literal('编码再解码，原样回来', () => units(decoder.decode(encoder.encode('aé你😀\u0000￿'))), '61 e9 4f60 d83d de00 0 ffff');
 
@@ -302,16 +301,16 @@ export function stepWebGlobals(ctx) {
   literal('btoa：空串', () => btoa('').length, '0');
   literal('btoa：0 到 255 的字符都能编', () => btoa('\u0000ÿûï'), 'AP/77w==');
   literal('btoa：用到 + 和 / 的那两个值', () => btoa('ûÿþ'), '+//+');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('btoa(null) 按字符串转成 "null"', () => btoa(null), 'bnVsbA==');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('btoa 给数字，按字符串转', () => btoa(12.5), 'MTIuNQ==');
   literal('btoa：有超过 0xFF 的字符，抛 InvalidCharacterError', () => btoa('你好'), '抛 InvalidCharacterError');
   literal('btoa：刚好超过的 U+0100 也抛', () => btoa('aĀ'), '抛 InvalidCharacterError');
   literal('btoa：表情抛 InvalidCharacterError', () => btoa('😀'), '抛 InvalidCharacterError');
-  // @ts-expect-error the argument is missing
+  // @ts-expect-error missing argument
   literal('btoa 不给参数：抛 TypeError', () => btoa(), '抛 TypeError');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('btoa 给 Symbol：抛 TypeError', () => btoa(Symbol('s')), '抛 TypeError');
   {
     const error = failure(() => btoa('你'));
@@ -340,9 +339,9 @@ export function stepWebGlobals(ctx) {
   literal('atob：不间断空格不算空白，抛', () => atob(' YQ=='), '抛 InvalidCharacterError');
   literal('atob：纵向制表符不算空白，抛', () => atob('YQ\u000b=='), '抛 InvalidCharacterError');
   literal('atob：汉字，抛', () => atob('你好'), '抛 InvalidCharacterError');
-  // @ts-expect-error the argument should be a string
+  // @ts-expect-error the argument must be a string
   literal('atob(null) 按字符串转成 "null"，正好是合法的四个字符', () => decodedBase64(null), '9e e9 65');
-  // @ts-expect-error the argument is missing
+  // @ts-expect-error missing argument
   literal('atob 不给参数：抛 TypeError', () => atob(), '抛 TypeError');
   {
     const error = failure(() => atob('!'));
@@ -424,7 +423,7 @@ export function stepWebGlobals(ctx) {
     return (copy instanceof Uint16Array) + ' ' + copy.byteOffset + ' ' + copy.length + ' ' + copy.buffer.byteLength + ' ' +
            hex(new Uint8Array(copy.buffer)) + ' ' + (copy.buffer !== view.buffer);
   }, 'true 2 2 8 01 02 03 04 05 06 07 08 true');
-  // Names do not rely on digits to tell them apart (the baseline replaces all digits with #)
+  // Names are not told apart by digits (the baseline replaces all digits with #)
   const viewTypes = /** @type {const} */ ([
     [Int8Array, '八位有符号整数'], [Uint8Array, '八位无符号整数'], [Uint8ClampedArray, '八位无符号整数（截断的那种）'],
     [Int16Array, '十六位有符号整数'], [Int32Array, '三十二位有符号整数'], [Uint32Array, '三十二位无符号整数'],
@@ -534,6 +533,12 @@ export function stepWebGlobals(ctx) {
   literal('克隆 WeakSet：抛 DataCloneError', () => structuredClone(new WeakSet()), '抛 DataCloneError');
   literal('克隆 WeakRef：抛 DataCloneError', () => structuredClone(new WeakRef({})), '抛 DataCloneError');
   literal('克隆 Promise：抛 DataCloneError', () => structuredClone(Promise.resolve(1)), '抛 DataCloneError');
+  // Pure-JS Web classes cannot be cloned either, including these two stream classes (they must not
+  // come out as an empty plain object)
+  literal('克隆 response.body（ReadableStream）：抛 DataCloneError',
+          () => structuredClone(new Response('x').body), '抛 DataCloneError');
+  literal('克隆流的 reader：抛 DataCloneError',
+          () => structuredClone(/** @type {ReadableStream} */ (new Response('x').body).getReader()), '抛 DataCloneError');
   literal('克隆 Proxy：抛 DataCloneError', () => structuredClone(new Proxy({}, {})), '抛 DataCloneError');
   literal('克隆已经转移走的 ArrayBuffer：抛 DataCloneError', () => {
     const buffer = new ArrayBuffer(8);
@@ -576,25 +581,25 @@ export function stepWebGlobals(ctx) {
   literal('options 给空对象：照常', () => structuredClone(1, {}), '1');
   literal('options.transfer 给空数组：照常', () => structuredClone(1, { transfer: [] }), '1');
   literal('options 给 undefined：照常', () => structuredClone(1, undefined), '1');
-  // @ts-expect-error options cannot be null (by type); at run time it counts as an empty object
+  // @ts-expect-error options cannot be null (by type); at runtime it is treated as an empty object
   literal('options 给 null：照常', () => structuredClone(1, null), '1');
-  // @ts-expect-error transfer is not supported yet; by type only an empty array is allowed
+  // @ts-expect-error transfer is not supported yet; the type only allows an empty array
   literal('options.transfer 给了 ArrayBuffer：抛 DataCloneError（还不支持）', () => structuredClone(1, { transfer: [new ArrayBuffer(8)] }),
           '抛 DataCloneError');
   assert('transfer 的报错里写明了是 transfer 还不支持',
-         // @ts-expect-error transfer is not supported yet; by type only an empty array is allowed
+         // @ts-expect-error transfer is not supported yet; the type only allows an empty array
          failure(() => structuredClone(1, { transfer: [new ArrayBuffer(8)] })).message.includes('transfer'), true);
   literal('transfer 没成，那个 ArrayBuffer 还能用', () => {
     const buffer = new ArrayBuffer(8);
-    // @ts-expect-error transfer is not supported yet; by type only an empty array is allowed
+    // @ts-expect-error transfer is not supported yet; the type only allows an empty array
     try { structuredClone(buffer, { transfer: [buffer] }); } catch { /* expected to throw */ }
     return buffer.byteLength + ' ' + buffer.detached;
   }, '8 false');
-  // @ts-expect-error options should be an object
+  // @ts-expect-error options must be an object
   literal('options 给数字：抛 TypeError', () => structuredClone(1, 5), '抛 TypeError');
-  // @ts-expect-error transfer should be an array
+  // @ts-expect-error transfer must be an array
   literal('options.transfer 给数字：抛 TypeError', () => structuredClone(1, { transfer: 5 }), '抛 TypeError');
-  // @ts-expect-error the argument is missing
+  // @ts-expect-error missing argument
   literal('structuredClone 不给参数：抛 TypeError', () => structuredClone(), '抛 TypeError');
 
   // =====================================================================

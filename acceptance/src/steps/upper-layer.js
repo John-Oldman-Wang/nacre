@@ -6,15 +6,6 @@
 // directly from EventTarget, those that do not inherit from nothing. Lower-layer classes still
 // inherit from NSObject.
 
-/** @param {() => void} fn */
-function thrown(fn) {
-  try {
-    fn();
-    return '没抛';
-  } catch (err) {
-    return err instanceof Error ? err.name : String(err);
-  }
-}
 
 /** @param {import("../main.js").StepContext} ctx */
 export function stepUpperLayer(ctx) {
@@ -53,12 +44,20 @@ export function stepUpperLayer(ctx) {
     assert('上层：' + name + ' 没有 addEventListener',
            typeof /** @type {any} */ (instance).addEventListener, 'undefined');
   }
-  // Native classes may not be subclassed. That is normally blocked in NSObject's constructor;
-  // WebSocket doesn't go through it, so it has to block it itself
-  class MySocket extends WebSocket {}
-  assert('上层：继承 WebSocket 在 new 时抛', thrown(() => new MySocket('wss://echo.websocket.org')), 'TypeError');
-  class MyBlob extends Blob {}
-  assert('上层：继承 Blob 在 new 时抛', thrown(() => new MyBlob(['x'])), 'TypeError');
+  // Upper-layer Web classes can be subclassed as on the Web; the "native classes are final" rule
+  // does not apply to them (Android and the Web do not block it either)
+  class MySocket extends WebSocket { kind() { return 'mine'; } }
+  const subSocket = new MySocket('wss://127.0.0.1:1');
+  assert('上层：继承 WebSocket 能 new，是子类也是 WebSocket',
+         [subSocket instanceof MySocket, subSocket instanceof WebSocket, subSocket.kind(), subSocket.readyState].join(' '),
+         'true true mine 0');
+  subSocket.close();
+  class MyBlob extends Blob { kind() { return 'mine'; } }
+  const mine = new MyBlob(['xyz'], { type: 'text/plain' });
+  assert('上层：继承 Blob 能 new，size 和 type 照常',
+         [mine instanceof MyBlob, mine instanceof Blob, mine.kind(), mine.size, mine.type].join(' '),
+         'true true mine 3 text/plain');
+  mine.text().then((text) => assert('上层：继承 Blob 读得出内容', text, 'xyz'));
   // Blob no longer goes through NSObject's construction; its own behavior is unchanged: it can be
   // created and its content read
   const blob = new Blob(['hello'], { type: 'text/plain' });

@@ -35,7 +35,8 @@ export function stepPopover(ctx) {
   const host = ctx.section('从按钮弹出的菜单（点这些按钮，再点菜单外面）', 44);
 
   /**
-   * Asserts that a piece of code throws a TypeError whose message contains the given text.
+   * Asserts that a piece of code throws a TypeError, and that the error message contains the given
+   * text.
    *
    * @param {string} label
    * @param {() => unknown} fn
@@ -69,11 +70,11 @@ export function stepPopover(ctx) {
   // ===== Neither class can be new'd =====
 
   rejects('UIPopoverPresentationController 不能 new',
-          // @ts-expect-error the constructor is not public
+          // @ts-expect-error the constructor isn't public
           () => new UIPopoverPresentationController(),
           'popoverPresentationController');
   rejects('UIPresentationController 不能 new',
-          // @ts-expect-error the constructor is not public
+          // @ts-expect-error the constructor isn't public
           () => new UIPresentationController(),
           'UIPresentationController');
 
@@ -225,7 +226,7 @@ export function stepPopover(ctx) {
       arrows.permittedArrowDirections = ['any'];
     }, () => arrows.permittedArrowDirections), ENUM_IGNORED);
     rejects('箭头方向给的不是数组',
-            // @ts-expect-error an array is required
+            // @ts-expect-error requires an array
             () => { arrows.permittedArrowDirections = 'up'; },
             'permittedArrowDirections');
   }
@@ -257,7 +258,7 @@ export function stepPopover(ctx) {
 
   popover.canOverlapSourceViewRect = true;
   assert('canOverlapSourceViewRect 写得进去', popover.canOverlapSourceViewRect, true);
-  // @ts-expect-error a boolean in the types; at run time it is converted per Web IDL
+  // @ts-expect-error the type is boolean; at runtime it's converted per Web IDL
   popover.canOverlapSourceViewRect = 0;
   assert('canOverlapSourceViewRect = 0 转成 false', popover.canOverlapSourceViewRect, false);
 
@@ -279,7 +280,7 @@ export function stepPopover(ctx) {
           () => { popover.passthroughViews = [left, UIColor.redColor]; },
           'passthroughViews');
   rejects('passthroughViews 给的不是数组',
-          // @ts-expect-error an array or null is required
+          // @ts-expect-error requires an array or null
           () => { popover.passthroughViews = left; },
           'passthroughViews');
   assert('被拒之后还是空的', popover.passthroughViews.length, 0);
@@ -290,11 +291,11 @@ export function stepPopover(ctx) {
   assert('backgroundColor 写得进去，读回原来的写法', popover.backgroundColor, '#ff0000');
   popover.backgroundColor = 'systemIndigo';
   assert('backgroundColor 写颜色名', popover.backgroundColor, 'systemIndigo');
-  // An invalid color doesn't throw: it logs a warning and keeps the old value (the same rule as
+  // An invalid color doesn't throw: a warning is logged and the old value is kept (the same rule as
   // backgroundColor)
   popover.backgroundColor = 'no-such-color';
   assert('不认识的颜色：保留旧值', popover.backgroundColor, 'systemIndigo');
-  // @ts-expect-error the color is a string
+  // @ts-expect-error colors are strings
   popover.backgroundColor = 5;
   assert('颜色给数字：保留旧值', popover.backgroundColor, 'systemIndigo');
   popover.backgroundColor = null;
@@ -498,8 +499,14 @@ export function stepPopover(ctx) {
       console.log('  实测：按钮 ' + JSON.stringify(a) + '，菜单 ' + JSON.stringify(anchored.frame));
 
       const still = await measure('不带动画', (where) => { where.sourceView = anchor; }, false);
+      // Without animation UIKit picks above or below itself: below when this step runs alone, above
+      // when it runs together with the web page step (measured), so only assert that the menu is
+      // against the button, and log which side
       const under = still.frame.minY - a.maxY;
-      assert('实测：不带动画弹出，菜单在按钮下面（0～20 pt）', under >= 0 && under <= 20, true);
+      const over = a.minY - still.frame.maxY;
+      console.log('  实测：不带动画弹出，菜单在按钮' + (under >= 0 ? '下面' : '上面') + ' ' + JSON.stringify(still.frame));
+      assert('不带动画弹出，菜单贴着按钮（上面或下面，0～20 pt）',
+             (under >= 0 && under <= 20) || (over >= 0 && over <= 20), true);
 
       const below = await measure('只许箭头朝上', (where) => {
         where.sourceView = anchor;
@@ -542,7 +549,7 @@ export function stepPopover(ctx) {
       }
       await barNav.dismissViewController({ animated: false });
 
-      // GC regression for the ownership edges
+      // GC regression for the ownership edge
       const ran = await collectGarbage();
       const kept = keeper.popoverPresentationController;
       if (!ran) {

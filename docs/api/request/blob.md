@@ -19,7 +19,7 @@ blob()
 
 ### 返回值
 
-`Promise`，完成时得到 [`Blob`](../blob.md)。没有请求体时得到 `size` 为 0 的 `Blob`。
+`Promise`，完成时得到 [`Blob`](../blob.md)。没有请求体时得到 `size` 为 0 的 `Blob`。`Blob` 的 [`type`](../blob/type.md) 是请求的 `Content-Type` 里的类型，转换的规则和 [`Response` 的 `blob()`](../response/blob.md) 相同：字符串请求体得到 `'text/plain;charset=utf-8'`。
 
 ### 异常
 
@@ -44,7 +44,7 @@ main();
 
 ## 和 Web 的差别
 
-Web 里得到的 `Blob` 的 `type` 取自请求的 `Content-Type`。Nacre 里：请求体是 `Blob` 时得到的就是那个 `Blob`，`type` 是它自己的；其它请求体得到的 `Blob` 的 `type` 是空串。**来自代码，未在模拟器验证。**
+和 Web 相同。
 
 ## 参见
 

@@ -19,7 +19,7 @@ None.
 
 ### Return value
 
-A `Promise` that fulfills with a [`Blob`](../blob.md). When there's no body, it's a `Blob` whose `size` is 0.
+A `Promise` that fulfills with a [`Blob`](../blob.md). When there's no body, it's a `Blob` whose `size` is 0. The `Blob`'s [`type`](../blob/type.md) is the type in the request's `Content-Type`, converted by the same rules as [`blob()` of `Response`](../response/blob.md): a string body gives `'text/plain;charset=utf-8'`.
 
 ### Exceptions
 
@@ -44,7 +44,7 @@ main();
 
 ## Differences from the web
 
-On the web, the resulting `Blob`'s `type` comes from the request's `Content-Type`. In Nacre: when the body is a `Blob`, you get that same `Blob`, with its own `type`; for any other body, the resulting `Blob`'s `type` is an empty string. **From the code; not verified in the simulator.**
+Same as the web.
 
 ## See also
 

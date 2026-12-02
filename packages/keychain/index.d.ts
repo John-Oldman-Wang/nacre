@@ -55,8 +55,7 @@ interface KeychainWriteOptions {
  * `cause.domain` is `'NSOSStatusErrorDomain'`.
  */
 interface KeychainError extends DOMException {
-  readonly name: 'NotAllowedError' | 'SecurityError' | 'TypeMismatchError'
-      | 'InvalidModificationError' | 'OperationError';
+  readonly name: 'NotAllowedError' | 'SecurityError' | 'InvalidModificationError' | 'OperationError';
   readonly cause?: NSError;
 }
 

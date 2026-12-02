@@ -39,7 +39,7 @@ close(code, reason)
 
 - 调用后 [`readyState`](readystate.md) 立刻变成 `2`。关闭完成后派发 `close`，`readyState` 变成 `3`，事件的 `code` 是这里给的码，`wasClean` 是 `true`。
 - 连接正在关闭或已经结束时再调，什么也不做，不报错。
-- 连接还在连接中时调用，`readyState` 变成 `2`。之后派发哪些事件，**未在模拟器验证**。
+- 连接还在连接中时调用，`readyState` 变成 `2`。之后不再派发 `open`，即使这时握手其实已经完成；可能先派发一次 `error`，最后派发一次 `close`，`readyState` 变成 `3`。
 
 ## 示例
 

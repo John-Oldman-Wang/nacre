@@ -29,7 +29,7 @@ Optional. The access level, same as for [`set()`](set.md), defaulting to `'whenU
 
 ### Return value
 
-A Promise that fulfills with `undefined` once writing is done. Rejects with `name` `'TypeMismatchError'` when `accessible` isn't one of the five values. For other failures, see [What you get on error](../keychain.md#what-you-get-on-error).
+A Promise that fulfills with `undefined` once writing is done. Rejects with `TypeError` when `accessible` isn't one of the five values. For other failures, see [What you get on error](../keychain.md#what-you-get-on-error).
 
 ### Exceptions
 

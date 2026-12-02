@@ -77,7 +77,7 @@ console.log(binary.length, again[2]);
 - Native objects: `UIView`, `UIColor`, `UIImage`, `Blob`, and instances of every other native class.
 - Structs: `CGRect`, `CGPoint`, and so on.
 - Events and event targets: `Event`, `EventTarget`, `application`.
-- Instances of the runtime's own classes such as `URL`, `Headers`, `Request`, and `Response`.
+- Instances of the runtime's own classes such as `URL`, `Headers`, `Request`, `Response`, `ReadableStream` (`response.body`), and `ReadableStreamDefaultReader`.
 - `WeakMap`, `WeakSet`, `WeakRef`, `Promise`.
 
 If the object being copied contains any one of these anywhere, the whole call throws; it never returns a half-copied result.

@@ -1,19 +1,19 @@
-// Local storage: application.storage, whose class is SharedPreferences. The native side is
-// StorageDomain.kt.
+// Local storage: application.storage, whose class is SharedPreferences. The native side
+// is StorageDomain.kt.
 //
 // Values are encoded as JSON and stored in the runtime's own file, and read back with the same type
 // they were stored with. The values that can be stored are the same as on iOS: strings, finite
-// numbers, booleans, arrays and plain objects, checked level by level here; what cannot be stored
-// throws TypeError on the spot, and the old value stays. Without the check, JSON.stringify would
-// silently turn functions and undefined into null or drop them.
+// numbers, booleans, arrays and plain objects, checked before storing (core's 07-plain-data.js, the
+// single check for arbitrary data handed to native); what cannot be stored throws DataCloneError on
+// the spot, and the old value stays. Object members whose value is undefined count as not written.
 // Reads and writes are synchronous: when set returns, memory has already been updated, and the
-// system writes to disk in the background.
-// The change event carries key (null when cleared) and is dispatched on the next turn.
+// system writes to disk in the background. The change event carries key (null when cleared) and is
+// dispatched on the next turn.
 //
 // This is one part of the built-in scripts: the whole file is a single function expression; the
 // runtime compiles and runs the parts in file name order, and calls each resulting function once
-// with the shared ctx.
-// Members are added to the existing Application (21-application.js), without changing that file.
+// with the shared ctx. Members are added to the existing Application (21-application.js), without
+// changing that file.
 (function (ctx) {
   'use strict';
 
@@ -28,38 +28,6 @@
     nativeOnly,
     subscribeNative,
   } = ctx;
-
-  // Follows iOS's 18-storage.js: the error messages are word for word the same
-  function storableValue(value, path, seen) {
-    const t = typeof value;
-    if (t === 'string' || t === 'boolean') return;
-    if (t === 'number') {
-      if (!Number.isFinite(value)) {
-        throw new TypeError(path + ': NaN and Infinity cannot be stored');
-      }
-      return;
-    }
-    if (value !== null && t === 'object') {
-      if (seen.has(value)) throw new TypeError(path + ': circular structures cannot be stored');
-      seen.add(value);
-      if (Array.isArray(value)) {
-        for (let i = 0; i < value.length; i++) storableValue(value[i], path + '[' + i + ']', seen);
-      } else {
-        const proto = Object.getPrototypeOf(value);
-        if (proto !== Object.prototype && proto !== null) {
-          const what = (value.constructor && value.constructor.name) || 'an object';
-          throw new TypeError(path + ': only plain objects can be stored, got ' + what);
-        }
-        for (const k of Object.keys(value)) storableValue(value[k], path + '.' + k, seen);
-      }
-      seen.delete(value);
-      return;
-    }
-    const what = value === null ? 'null' : t;
-    throw new TypeError(
-      path + ': ' + what + ' cannot be stored; only strings, finite numbers, booleans, ' +
-      'arrays and plain objects of those');
-  }
 
   function storageKey(key, what) {
     if (typeof key !== 'string') {
@@ -99,7 +67,7 @@
       if (value === undefined) {
         throw new TypeError('set: value is undefined; pass null to remove the key');
       }
-      storableValue(value, 'set(' + JSON.stringify(k) + ')', new Set());
+      ctx.checkPlainData(value, 'set(' + JSON.stringify(k) + ')', { verb: 'stored' });
       nativeCall(this, 'set', [k, JSON.stringify(value)]);
     }
     remove(key) {

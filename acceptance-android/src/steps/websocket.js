@@ -20,6 +20,20 @@ export function stepWebSocket(ctx) {
   assert('CLOSING', WebSocket.CLOSING, 2);
   assert('CLOSED', WebSocket.CLOSED, 3);
 
+  // Upper-layer Web classes can be subclassed as on the Web, the same on both platforms
+  class MySocket extends WebSocket { kind() { return 'mine'; } }
+  const socket = new MySocket('wss://127.0.0.1:1');
+  assert('继承 WebSocket 能 new，是子类也是 WebSocket',
+         [socket instanceof MySocket, socket instanceof WebSocket, socket.kind(), socket.readyState].join(' '),
+         'true true mine 0');
+  socket.close();
+  class MyBlob extends Blob { kind() { return 'mine'; } }
+  const mine = new MyBlob(['xyz'], { type: 'text/plain' });
+  assert('继承 Blob 能 new，size 和 type 照常',
+         [mine instanceof MyBlob, mine instanceof Blob, mine.kind(), mine.size, mine.type].join(' '),
+         'true true mine 3 text/plain');
+  mine.text().then((text) => assert('继承 Blob 读得出内容', text, 'xyz'));
+
   const idle = new WebSocket('wss://echo.websocket.org');
   assert('建完是 CONNECTING', idle.readyState, WebSocket.CONNECTING);
   assert('url 读得回来', idle.url, 'wss://echo.websocket.org');
@@ -32,6 +46,25 @@ export function stepWebSocket(ctx) {
   // Unknown event names are not rejected; they are treated as custom events (as with EventTarget in
   // browsers)
   assert('WebSocket：不认识的事件名当自定义事件', customEventWorks(idle, 'not-a-real-event'), '收到一次');
+
+  // State only changes on the main thread (the system networking thread does not change it
+  // directly): while the main thread is busy, readyState is not changed in the background, and if
+  // close() is called after the handshake completed but before open was dispatched, open never
+  // arrives afterwards and close comes only once
+  const busy = new WebSocket('wss://echo.websocket.org');
+  /** @type {string[]} */
+  const busyLog = [];
+  for (const type of /** @type {const} */ (['open', 'error', 'close'])) busy.addEventListener(type, () => { busyLog.push(type); });
+  const busyUntil = Date.now() + 2500;
+  while (Date.now() < busyUntil && busy.readyState === WebSocket.CONNECTING) { /* hold the main thread while the handshake finishes in the background */ }
+  assert('主线程忙着时 readyState 不被后台改掉', busy.readyState, WebSocket.CONNECTING);
+  busy.close();
+  assert('CONNECTING 时 close()：变成 CLOSING', busy.readyState, WebSocket.CLOSING);
+  setTimeout(() => {
+    assert('CONNECTING 时 close()：不再收到 open，close 只来一次',
+           busyLog.filter((type) => type !== 'error').join(','), 'close');
+    assert('CONNECTING 时 close()：最后是 CLOSED', busy.readyState, WebSocket.CLOSED);
+  }, 3000);
 
   // Sending before open must be rejected. This one does not touch the network: readyState is still
   // CONNECTING

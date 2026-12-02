@@ -369,7 +369,8 @@
     // is dropped
     send(channel, ...args) {
       const standIn = forAction(this, 'send');
-      const argsText = stringifyForIPC(args, 'send');
+      checkSendArgs(args);
+      const argsText = JSON.stringify(args);
       nativeCall(standIn, '@ipcPost', ['{"kind":"deliver","channel":' + JSON.stringify(toText(channel)) +
                                        ',"args":' + argsText + '}']);
     }
@@ -446,6 +447,15 @@
   });
 
   // ---- Messaging (part two) ----
+
+  // Arguments to webContents.send(): first go through the single check for arbitrary data handed to
+  // native (core's 07-plain-data.js). Checking only functions and Symbols is not enough: JSON would
+  // silently turn a Date into a string and NaN into null, and replace objects that have toJSON
+  function checkSendArgs(args) {
+    for (let i = 0; i < args.length; i++) {
+      ctx.checkPlainData(args[i], 'send: argument ' + (i + 1), { verb: 'sent', nulls: true });
+    }
+  }
 
   // Values crossing the message channel are always passed as JSON. JSON.stringify silently drops
   // functions, so check them here, as on iOS

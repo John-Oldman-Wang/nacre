@@ -79,7 +79,7 @@ When writing, you can give an item an access level with the `accessible` option.
 All five values can be written and read back in the simulator. The "When it can be read" and "After moving to a new phone" columns come from the iOS definitions and are **not verified in the simulator**: verifying them requires locking a real device and switching devices.
 
 - **Without `accessible`, it is `'whenUnlockedThisDeviceOnly'`.** After the user moves to a new phone, the item can't be read, and the app has to have the user sign in again.
-- **The access level is fixed when an item is first written and can't be changed afterward.** Calling `set` again on an existing key with a different `accessible` updates the value but keeps the access level, without an error (derived from reading the code; **not verified in the simulator**). To change the access level, `remove` first, then `set`.
+- **Every write sets the access level from that write's `accessible`.** Calling `set` again on an existing key replaces both the value and the access level with this call's; without `accessible`, the access level goes back to the default `'whenUnlockedThisDeviceOnly'`. So when you update an item stored with another access level, pass the same `accessible` again. The access level can't be read from JS; this comes from the code and is **not verified in the simulator**.
 - **Reading an item that requires unlocking while the device is locked** rejects the Promise with `name` `'NotAllowedError'` (from the mapping in the code; **not verified in the simulator**).
 
 ## How long data is kept
@@ -99,24 +99,23 @@ Keychain operations run one after another in call order. Calling `set` twice on 
 
 ## What you get on error
 
-When an operation fails, the Promise rejects with a [`DOMException`](dom-exception.md) (called `KeychainError` in the type definitions). An argument of the wrong type throws `TypeError` on the spot; see each method's page.
+When an operation fails, the Promise rejects with a [`DOMException`](dom-exception.md) (called `KeychainError` in the type definitions). Invalid arguments give a `TypeError`: an argument of the wrong type throws it on the spot; an unrecognized `accessible` value, or arguments the system considers invalid, reject the Promise with it. See each method's page.
 
 | Property | Type | Meaning |
 | --- | --- | --- |
 | `name` | `string` | The error category; values in the table below. Use it to tell what went wrong |
 | `message` | `string` | A description |
 | `code` | `number` | The legacy web numeric code for `name`; see [`DOMException`](dom-exception.md#names-the-runtime-gives) |
-| `cause` | [`NSError`](ns-error.md) or `undefined` | The system's original error: `cause.domain` is `'NSOSStatusErrorDomain'`, and `cause.code` is the system's error code (`OSStatus`). There is no `cause` when the `accessible` value isn't recognized (from the code; **not verified on a device**) |
+| `cause` | [`NSError`](ns-error.md) or `undefined` | The system's original error: `cause.domain` is `'NSOSStatusErrorDomain'`, and `cause.code` is the system's error code (`OSStatus`) |
 
 | `name` | When |
 | --- | --- |
 | `'NotAllowedError'` | Reading or writing an item that requires unlocking while the device is locked; authentication failed |
 | `'SecurityError'` | The app lacks the entitlement needed to access the keychain |
-| `'TypeMismatchError'` | Invalid arguments, including an unrecognized `accessible` value |
 | `'InvalidModificationError'` | An item conflict |
 | `'OperationError'` | None of the above. Use `cause.code` to tell them apart |
 
-Only the row "an unrecognized `accessible` value gives `'TypeMismatchError'`" has been verified in the simulator; the other rows come from the mapping in the code and are **not verified in the simulator**.
+The rows of this table come from the mapping in the code and are **not verified in the simulator**.
 
 ## Examples
 

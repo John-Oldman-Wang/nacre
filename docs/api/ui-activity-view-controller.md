@@ -43,6 +43,7 @@ status: partial
 | 事件 | 什么时候派发 |
 | --- | --- |
 | [`complete`](ui-activity-view-controller/complete-event.md) | 面板结束了：用户选的动作做完了，或者用户把面板关了 |
+| [`beforeappear`](ui-view-controller/beforeappear-event.md)、[`appear`](ui-view-controller/appear-event.md)、[`beforedisappear`](ui-view-controller/beforedisappear-event.md)、[`disappear`](ui-view-controller/disappear-event.md) | 继承自 [`UIViewController`](ui-view-controller.md)：面板出现和消失。弹出时依次派发 `beforeappear`、`appear`，关掉时依次派发 `beforedisappear`、`disappear`。用代码弹出、关掉的情况在 iPhone 上用 iOS 27.2 实测过；用户分享完或者把面板拖走时**未在模拟器验证** |
 | [`beforedismiss`](ui-view-controller/beforedismiss-event.md)、[`dismiss`](ui-view-controller/dismiss-event.md)、[`dismissattempt`](ui-view-controller/dismissattempt-event.md) | 继承自 [`UIViewController`](ui-view-controller.md)：页面的关闭事件 |
 
 监听上表以外的名字不会报错：它被当成自定义事件，只有自己用 `dispatchEvent()` 派发时才会触发。

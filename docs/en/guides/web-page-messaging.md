@@ -147,13 +147,13 @@ web.webContents.addEventListener('did-finish-load', () => {
 
 - After the page finishes loading, `<html>` gets `data-theme="dark"`.
 - If the page hasn't loaded yet, or no preload script is configured, nobody receives the message; it's dropped without an error. So send it after `did-finish-load`.
-- If the arguments contain a function, `send` throws on the spot: `TypeError: send: functions cannot be sent`.
+- If the arguments contain a function, `send` throws `DataCloneError` on the spot, for example `send: argument 1: function cannot be sent; only null, strings, finite numbers, booleans, arrays and plain objects of those`.
 
 Messages the preload script receives can't be assumed to come from the app either: the page's scripts can impersonate the app and push messages into the channel.
 
 ## What messages can carry
 
-Message arguments and `invoke` results are passed as JSON: numbers, strings, booleans, `null`, arrays, and plain objects arrive unchanged; dates become strings, `Map` becomes `{}`, and functions throw on the spot. For the full rules, see [How values are passed](../api/web-contents.md#how-values-are-passed).
+Arguments of messages from the page and `invoke` results are passed as JSON: numbers, strings, booleans, `null`, arrays, and plain objects arrive unchanged; dates become strings, `Map` becomes `{}`, and functions throw on the spot. Arguments the app sends with `send()` can only be numbers, strings, booleans, `null`, arrays, and plain objects; values such as dates, `Map`, and `NaN` throw `DataCloneError` on the spot, so convert them first, for example a date to milliseconds with `getTime()`. For the full rules, see [How values are passed](../api/web-contents.md#how-values-are-passed).
 
 ## See also
 

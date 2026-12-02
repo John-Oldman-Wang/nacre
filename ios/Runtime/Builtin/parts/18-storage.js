@@ -17,41 +17,12 @@
 
   // ---------- Local storage ----------
   //
-  // NSUserDefaults stores plist values. The JS side validates them level by level before they cross
-  // the bridge: without it JSON.stringify would silently turn functions and undefined into null,
-  // and null here means "delete", so one wrong type would **silently delete a key**. The native
-  // side has a second check (NSPropertyListSerialization), because storing a non-plist object in
-  // ObjC throws an NSException, which for us is a crash.
-  function plistValue(value, path, seen) {
-    const t = typeof value;
-    if (t === 'string' || t === 'boolean') return;
-    if (t === 'number') {
-      if (!Number.isFinite(value)) {
-        throw new TypeError(path + ': NaN and Infinity cannot be stored');
-      }
-      return;
-    }
-    if (value !== null && t === 'object') {
-      if (seen.has(value)) throw new TypeError(path + ': circular structures cannot be stored');
-      seen.add(value);
-      if (Array.isArray(value)) {
-        for (let i = 0; i < value.length; i++) plistValue(value[i], path + '[' + i + ']', seen);
-      } else {
-        const proto = Object.getPrototypeOf(value);
-        if (proto !== Object.prototype && proto !== null) {
-          const what = (value.constructor && value.constructor.name) || 'an object';
-          throw new TypeError(path + ': only plain objects can be stored, got ' + what);
-        }
-        for (const k of Object.keys(value)) plistValue(value[k], path + '.' + k, seen);
-      }
-      seen.delete(value);
-      return;
-    }
-    const what = value === null ? 'null' : t;
-    throw new TypeError(
-      path + ': ' + what + ' cannot be stored; only strings, finite numbers, booleans, ' +
-      'arrays and plain objects of those');
-  }
+  // NSUserDefaults stores plist values. Values are checked on the JS side first (core's
+  // 07-plain-data.js, the single check for arbitrary data handed to native): without it
+  // JSON.stringify would silently turn functions and undefined into null, and null here means
+  // "delete", so one wrong type would **silently delete a key**. The native side has a second check
+  // (NSPropertyListSerialization), because storing a non-plist object in ObjC throws an
+  // NSException, which for us is a crash.
 
   function storageKey(key, what) {
     if (typeof key !== 'string') {
@@ -77,7 +48,9 @@
       if (value === undefined) {
         throw new TypeError('set: value is undefined; pass null to remove the key');
       }
-      plistValue(value, 'set(' + JSON.stringify(k) + ')', new Set());
+      // The single check for arbitrary data handed to native (core's 07-plain-data.js): underneath
+      // is a property list, which has no null
+      ctx.checkPlainData(value, 'set(' + JSON.stringify(k) + ')', { verb: 'stored' });
       nativeCall(this, 'setObject:forKey:', [value, k]);
     }
     remove(key) {
@@ -95,7 +68,7 @@
       if (table === null || typeof table !== 'object' || Array.isArray(table)) {
         throw new TypeError('registerDefaults: needs a plain object');
       }
-      plistValue(table, 'registerDefaults', new Set());
+      ctx.checkPlainData(table, 'registerDefaults', { verb: 'stored' });
       nativeCall(this, 'registerDefaults:', [table]);
     }
 

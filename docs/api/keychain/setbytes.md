@@ -29,7 +29,7 @@ setBytes(key, blob[, { accessible }])
 
 ### 返回值
 
-Promise，写好后兑现为 `undefined`。`accessible` 不是五个取值之一时被拒绝，`name` 是 `'TypeMismatchError'`。其他失败见[出错时得到什么](../keychain.md#出错时得到什么)。
+Promise，写好后兑现为 `undefined`。`accessible` 不是五个取值之一时以 `TypeError` 被拒绝。其他失败见[出错时得到什么](../keychain.md#出错时得到什么)。
 
 ### 异常
 

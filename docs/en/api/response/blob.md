@@ -21,7 +21,8 @@ None.
 
 A `Promise` that fulfills with a [`Blob`](../blob.md) once the whole body has downloaded.
 
-- The `Blob`'s [`type`](../blob/type.md) is the empty string; it isn't taken from the `Content-Type` response header.
+- The `Blob`'s [`type`](../blob/type.md) is the type in the `Content-Type` response header: whitespace and unneeded quotes are removed, only the first parameter of each name is kept, and then the whole value is lowercased. For example, `Text/Plain; Charset="UTF-8"` gives `'text/plain;charset=utf-8'`. It's the empty string when there is no `Content-Type` or it can't be parsed (such as `nonsense`).
+- A `Response` you create yourself works the same way: the `Content-Type` of `new Response('hello')` is `text/plain;charset=UTF-8`, so the `type` is `'text/plain;charset=utf-8'`; when you write a `Content-Type`, the one you wrote is used, not the type of the body itself.
 - A response without a body gives a `Blob` whose `size` is 0.
 
 ### Exceptions
@@ -62,7 +63,7 @@ main();
 
 ## Differences from the web
 
-On the web, the resulting `Blob`'s `type` comes from `Content-Type`. In Nacre it is the empty string.
+Same as the web.
 
 ## See also
 

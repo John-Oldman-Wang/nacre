@@ -188,7 +188,7 @@ status: partial
 - 同一个页面上「将」排在「已」前面。两个页面之间的先后是实测的：推入一页时是旧页将消失 → 新页将出现 → 旧页已消失 → 新页已出现；切换标签时是新页将出现 → 旧页将消失 → 旧页已消失 → 新页已出现。不要依赖两个页面之间的先后。
 - 没有在屏幕上显示过的页面不派发。
 - 用户左滑返回到一半又滑回去松手（取消返回）时，要被弹出的那一页在手势一开始派发 `beforedisappear`，取消之后派发 `beforeappear` → `appear`，不派发 `disappear`（实测）。上一页这时怎么派发，**未在模拟器验证**。
-- 系统弹窗（[`UIAlertController`](ui-alert-controller.md)）和分享面板上不能监听这四个事件。
+- 系统弹窗（[`UIAlertController`](ui-alert-controller.md)）和分享面板（[`UIActivityViewController`](ui-activity-view-controller.md)）上也派发这四个事件：弹出时 `beforeappear` → `appear`，关掉时 `beforedisappear` → `disappear`（用代码弹出、关掉时实测）。
 
 `viewDidLoad` 没有对应的事件。页面和它的视图都是 App 自己建的，建完接着写就行。
 

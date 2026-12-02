@@ -70,7 +70,7 @@ status: partial
 | `Uint8Array`、`DataView` 等视图 | 可以，传它覆盖的那一段字节 | 交回来的是 `ArrayBuffer`，不是视图 |
 | `undefined` | 作参数或数组元素时变成 `null`；作对象的成员时等于没写这个成员 | 不会出现 |
 
-别的值都不能传：函数、`NaN`、`Infinity`、`BigInt`、`Symbol`、`Date`、`Map`、`Set`、正则、`Error`、`Promise`、类的实例、原生对象（视图、颜色、`Blob` 等）、自己引用自己的结构、含有不成对代理项的字符串。传了当场抛 `TypeError`，原生那一侧的方法不会被调用，报错原文见 [`call()`](native-module/call.md#异常)。
+别的值都不能传：函数、`NaN`、`Infinity`、`BigInt`、`Symbol`、`Date`、`Map`、`Set`、正则、`Error`、`Promise`、类的实例、原生对象（视图、颜色、`Blob` 等）、自己引用自己的结构、含有不成对代理项的字符串。传了当场抛 [`DOMException`](dom-exception.md)，`name` 是 `'DataCloneError'`，原生那一侧的方法不会被调用，报错原文见 [`call()`](native-module/call.md#异常)。
 
 - **对象成员的顺序不保证。** 传过去再交回来的对象，成员的先后可能和写的时候不一样。
 - **整数超过 `Number.MAX_SAFE_INTEGER` 会丢精度。** 原生那一侧的 64 位整数交回来是 JS 的数。大整数让原生写成字符串。

@@ -24,7 +24,7 @@ status: partial
 
 ## 实例属性
 
-全部可读可写，写入时按各自的规则转换，写错的抛 `TypeError`。
+全部可读可写，写入时按各自的规则转换，写错的抛 `TypeError`；`userInfo` 里面的值存不下时抛 `DataCloneError`。
 
 | 属性 | 说明 |
 | --- | --- |

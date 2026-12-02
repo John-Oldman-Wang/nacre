@@ -200,7 +200,7 @@ void NacreSetScriptsDirectory(NSURL* directory);
   }                                                                           \
   BOOL FuncName##FromNames(id value, Type* out, id* bad) {                    \
     *bad = nil;                                                               \
-    /* "Not an array" and "unknown name" are two different errors, reported separately */                        \
+    /* "not an array" and "unknown name" are different errors, reported separately */                        \
     if (![value isKindOfClass:NSArray.class]) return NO;                      \
     NSDictionary<NSString*, NSNumber*>* table = FuncName##Table();            \
     Type mask = (Type)0;                                                      \
@@ -528,6 +528,12 @@ void WriteViewObjectProperty(id object, const std::string& name, id value,
                              std::string* error);
 
 id ReadResourceProperty(id object, NSString* key);
+bool WriteResourceProperty(id object, NSString* key, id value, std::string* error);
+
+// Decode a run of bytes as UTF-8 text the way the Web does (Blob and the response's text()):
+// invalid bytes become U+FFFD and a leading BOM is removed.
+// Uses core/engine's TextCodec, the same decoder as TextDecoder
+NSString* NacreDecodeUtf8(NSData* data);
 void ReadResourceObjectArray(id object, const std::string& name, std::vector<nacre::NativeObjectRef>& refs);
 
 // ---- Animated images (NacreAnimatedImage.mm) ----

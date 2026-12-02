@@ -256,7 +256,7 @@ async function getText() {
 
 **Result**: Prints `abcdefghijklmnop`.
 
-`text()` always decodes as UTF-8, ignoring the encoding declared in the response headers. When the content is not valid UTF-8, it gives an empty string `''`, with no error. For text in other encodings, read the bytes with `arrayBuffer()` and decode them yourself.
+`text()` always decodes as UTF-8, ignoring the encoding declared in the response headers. When the content is not valid UTF-8, there is no error; invalid bytes are replaced with the replacement character U+FFFD. For text in other encodings, read the bytes with `arrayBuffer()` and decode them yourself.
 
 ## Downloading and displaying an image
 

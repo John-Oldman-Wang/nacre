@@ -280,6 +280,16 @@ static bool AlertsConstruct(const std::string& className, const NacreArgs& args,
 }
 
 // ---- Subscriptions ----
+
+// The four page appear / disappear events belong to the core's appearance domain (it replaces
+// UIViewController's methods, which alerts and the share sheet also go through). They are passed
+// through to it here: answering "unknown" in the alert branch would stop dispatch here, so the
+// subscription would succeed but the events would never come (the camera package NacreCamera.mm
+// passes them through too)
+static BOOL IsAppearanceEventName(NSString* type) {
+  return [@[@"beforeappear", @"appear", @"beforedisappear", @"disappear"] containsObject:type];
+}
+
 static NacreSubscribed AlertsSetSubscription(id object, NSString* type, BOOL on, std::string* error) {
   if ([object isKindOfClass:UIAlertAction.class]) {
     if (![type isEqualToString:kAlertActionEventName]) {
@@ -298,9 +308,9 @@ static NacreSubscribed AlertsSetSubscription(id object, NSString* type, BOOL on,
   if ([object isKindOfClass:UIActivityViewController.class]) {
     // The completion callback was installed at construction; there's nothing to switch here
     if ([type isEqualToString:kActivityEventName]) return true;
-    // It is a page too: the three modal events (and the runtime's own @dismissed subscription)
-    // belong to the core
-    if ([type hasPrefix:@"@"] || IsPresentationEventName(type)) return false;
+    // It is a page too: the three modal events (and the runtime's own @dismissed subscription) and the
+    // four appear / disappear events belong to the core
+    if ([type hasPrefix:@"@"] || IsPresentationEventName(type) || IsAppearanceEventName(type)) return false;
     return NacreSubscribed::UnknownEvent;
   }
   if ([object isKindOfClass:UIAlertController.class]) {
@@ -316,6 +326,9 @@ static NacreSubscribed AlertsSetSubscription(id object, NSString* type, BOOL on,
     // @dismissed: claimed, does nothing. When the system dismisses the alert, the button's handler
     // reports it (see NotifyDismissedBySystem).
     if ([type isEqualToString:@"@dismissed"]) return true;
+    // The four appear / disappear events are passed through to the core's appearance domain: it replaces
+    // the page's methods and doesn't touch the presentation delegate
+    if (IsAppearanceEventName(type)) return false;
     // Every other name is rejected, including the page's beforedismiss / dismiss / dismissattempt: they
     // depend on that very delegate. Measured, the delegate can be changed on an action sheet that isn't
     // presented, but whether a really presented one on iPhone uses the same presentation controller

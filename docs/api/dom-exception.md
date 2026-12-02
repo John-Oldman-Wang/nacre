@@ -65,11 +65,11 @@ web: DOMException
 | `'InvalidModificationError'` | 13 | 文件读写：目标位置已经有文件；钥匙串：条目冲突 |
 | `'QuotaExceededError'` | 22 | 设备存储空间已满；[`crypto.getRandomValues()`](crypto/getrandomvalues.md) 一次要的超过 65536 字节 |
 | `'NoModificationAllowedError'` | 7 | 文件读写：所在的存储只读 |
-| `'TypeMismatchError'` | 17 | 文件读写：文件名不合法；钥匙串：参数不对；`crypto.getRandomValues()` 传了浮点数组或 `DataView` |
+| `'TypeMismatchError'` | 17 | 文件读写：文件名不合法；`crypto.getRandomValues()` 传了浮点数组或 `DataView` |
 | `'SecurityError'` | 18 | 钥匙串：App 缺少访问钥匙串所需的权限声明 |
 | `'OperationError'` | 0 | 文件读写、钥匙串里没有更具体的名字可给的失败；系统的随机数来源失败 |
 | `'InvalidCharacterError'` | 5 | [`atob()`、`btoa()`](web-globals.md) 遇到不能处理的字符 |
-| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) 遇到不能复制的值 |
+| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) 遇到不能复制的值；把数据交给系统的几处遇到交不过去的值：[`application.storage`](storage.md) 的 `set()`、[`webContents.send()`](web-contents/send.md)、[原生模块](native-module.md)的 `call()` 和 `callAsync()`、[`UISceneSession`](ui-scene-session.md) 和[通知内容](un-mutable-notification-content.md)的 `userInfo` |
 
 每个名字具体在哪种情况下出现，以及 `message` 的原文，写在各个 API 的页面上。
 

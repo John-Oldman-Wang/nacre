@@ -23,10 +23,13 @@ native: UNMutableNotificationContent.userInfo
 
 - 写 `null` 或 `undefined` 等于写 `{}`。
 - 值是 `undefined` 的键被略过。
-- 不是普通对象时抛 `TypeError`：`userInfo must be a plain object, got "A1024"`。
-- 里面有 `null`、`Date`、函数时抛 `TypeError`，报错里写明是哪一个：`userInfo.a.b must be a string, number, boolean, array or plain object, got null`。
-- 里面有 `NaN`、`Infinity` 时抛 `TypeError`：`userInfo.a must be a finite number, got NaN`。
-- 对象引用了包含它的对象（循环）时抛 `TypeError`。
+- 不是对象（字符串、数字等），或者是数组时抛 `TypeError`：`userInfo must be a plain object, got "A1024"`。
+- 别的存不下的值抛 [`DOMException`](../dom-exception.md)，`name` 是 `'DataCloneError'`，报错里写明是哪一个：
+  - `Date`、类的实例这类不是普通对象的对象：`userInfo.a: only plain objects can be stored, got Date`。
+  - 里面的 `null`：`userInfo.a.b: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`。函数、Symbol、BigInt、数组里的 `undefined` 也是这样，报错里的 `null` 换成 `function`、`symbol`、`bigint`、`undefined`。
+  - 里面的 `NaN`、`Infinity`：`userInfo.a: NaN and Infinity cannot be stored`。
+  - 对象引用了包含它的对象（循环）：`userInfo.self: circular structures cannot be stored`。
+  - 含有不成对代理项的字符串或键：`userInfo.a: strings with an unpaired surrogate cannot be stored`。
 
 ## 示例
 

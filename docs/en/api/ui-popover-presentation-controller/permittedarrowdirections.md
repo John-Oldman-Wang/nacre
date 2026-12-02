@@ -19,7 +19,7 @@ An array of strings, each one of these directions:
 | `'right'` | The arrow points right; the popover is to the left of the source |
 
 - Readable and writable.
-- The default is all four directions. When presented with animation, the system first places the popover above the source, and switches to another direction if it doesn't fit; when presented without animation, it places the popover below the source.
+- The default is all four directions. When presented with animation, the system first places the popover above the source, and switches to another direction if it doesn't fit; when presented without animation, the system picks above or below the source, and both have been observed.
 - Once a navigation bar button has been written into [`sourceItem`](sourceitem.md), it reads as an empty array, and later writes have no effect, even after `sourceItem` is cleared.
 - It always reads back in the order `'up'`, `'down'`, `'left'`, `'right'`, regardless of the order written.
 - An empty array means no arrow: the popover covers the source.

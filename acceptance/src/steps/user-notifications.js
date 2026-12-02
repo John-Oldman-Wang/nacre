@@ -38,7 +38,7 @@ const SETTING_FIELDS = /** @type {const} */ ([
 ]);
 
 /**
- * Awaits a Promise; gives 'timeout' if it hasn't settled by the deadline.
+ * Wait for a Promise; if it has not settled in time, give 'timeout'.
  *
  * @template T
  * @param {Promise<T>} promise
@@ -104,24 +104,24 @@ export function stepUserNotifications(ctx) {
   /** @param {string} label @param {unknown} actual @param {unknown} expected */
   const assert = (label, actual, expected) => ctx.assert('通知：' + label, actual, expected);
 
-  // Expect a TypeError with needle in the message. Goes through the assertion function and counts
-  // toward the assertion total
-  /** @param {string} label @param {() => void} fn @param {string} needle */
-  const throws = (label, fn, needle) => {
+  // Expect it to throw name (default TypeError) with needle in the message. Goes through the
+  // assertion function and counts toward the assertion total
+  /** @param {string} label @param {() => void} fn @param {string} needle @param {string} [name] */
+  const throws = (label, fn, needle, name = 'TypeError') => {
     let outcome = '没抛';
     try {
       fn();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      outcome = err instanceof TypeError && message.includes(needle)
-        ? 'TypeError，信息里有 ' + needle
+      outcome = err instanceof Error && err.name === name && message.includes(needle)
+        ? name + '，信息里有 ' + needle
         : (err instanceof Error ? err.name : typeof err) + '：' + message;
     }
-    assert(label, outcome, 'TypeError，信息里有 ' + needle);
+    assert(label, outcome, name + '，信息里有 ' + needle);
   };
 
-  // If a group of assertions throws midway (say, the capability package isn't bound yet), only that
-  // group is lost, not the ones after it
+  // If a group of assertions throws partway through (say the capability package is not bound yet),
+  // only that group is lost; the ones after it are unaffected
   /** @param {string} name @param {() => void} fn */
   const group = (name, fn) => {
     try {
@@ -244,15 +244,15 @@ export function stepUserNotifications(ctx) {
       center.foregroundPresentationOptions = ['alert'];
     }, () => center.foregroundPresentationOptions), ENUM_IGNORED);
     throws('不是数组被拒：字符串', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.foregroundPresentationOptions = 'banner';
     }, 'foregroundPresentationOptions');
     throws('不是数组被拒：null', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.foregroundPresentationOptions = null;
     }, 'foregroundPresentationOptions');
     throws('不是数组被拒：undefined', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.foregroundPresentationOptions = undefined;
     }, 'foregroundPresentationOptions');
     assert('写错之后原值不动', center.foregroundPresentationOptions.join(','),
@@ -269,7 +269,7 @@ export function stepUserNotifications(ctx) {
       center.requestAuthorizationWithOptions();
     }, 'requestAuthorizationWithOptions');
     throws('选项不是数组被拒', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.requestAuthorizationWithOptions('alert');
     }, 'requestAuthorizationWithOptions');
     throws('不认识的选项被拒，并列出可选的', () => {
@@ -324,7 +324,7 @@ export function stepUserNotifications(ctx) {
     // @ts-expect-error typed as string
     content.title = 5;
     assert("title 写 5 读回 '5'", content.title, '5');
-    // @ts-expect-error the type requires a string
+    // @ts-expect-error typed as string
     content.title = null;
     assert('title 写 null 读回空串', content.title, '');
 
@@ -339,7 +339,7 @@ export function stepUserNotifications(ctx) {
     assert('badge 写 0 读回 0（把角标去掉）', content.badge, 0);
     throws('badge 写负数被拒', () => { content.badge = -1; }, 'badge');
     throws('badge 写转不出数的被拒', () => {
-      // @ts-expect-error a number is required
+      // @ts-expect-error expects a number
       content.badge = 'many';
     }, 'badge');
     assert('badge 写错之后原值不动', content.badge, 0);
@@ -369,22 +369,30 @@ export function stepUserNotifications(ctx) {
       /** @type {any} */ (content.userInfo).nested.deep = 1;
     }, 'deep');
     throws('userInfo 写字符串被拒', () => {
-      // @ts-expect-error an object is required
+      // @ts-expect-error expects an object
       content.userInfo = 'A1024';
     }, 'userInfo');
     throws('userInfo 写数组被拒', () => {
-      // @ts-expect-error an object is required
+      // @ts-expect-error expects an object
       content.userInfo = [1, 2];
     }, 'userInfo');
+    // Values inside go through the single check for arbitrary data handed to native, which
+    // throws DataCloneError
     throws('userInfo 里有 null 被拒', () => {
       content.userInfo = { a: { b: null } };
-    }, 'userInfo.a.b');
+    }, 'userInfo.a.b', 'DataCloneError');
     throws('userInfo 里有转不成 JSON 的数被拒', () => {
       content.userInfo = { n: NaN };
-    }, 'userInfo.n');
+    }, 'userInfo.n', 'DataCloneError');
+    // There is only one check for arbitrary data handed to native: an invalid value
+    // throws DataCloneError
+    let userInfoError = '没抛';
+    try { content.userInfo = { d: /** @type {any} */ (new Date(0)) }; }
+    catch (err) { userInfoError = err instanceof Error ? err.name : String(err); }
+    assert('userInfo 里的值不对抛 DataCloneError', userInfoError, 'DataCloneError');
     const loop = /** @type {any} */ ({});
     loop.self = loop;
-    throws('userInfo 里有环被拒', () => { content.userInfo = loop; }, 'userInfo');
+    throws('userInfo 里有环被拒', () => { content.userInfo = loop; }, 'userInfo', 'DataCloneError');
     assert('userInfo 写错之后原值不动', content.userInfo.orderId, 'A1024');
     // @ts-expect-error typed as object
     content.userInfo = null;
@@ -412,7 +420,7 @@ export function stepUserNotifications(ctx) {
     const every = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(60, { repeats: true });
     assert('重复的：repeats 是 true', every.repeats, true);
     assert('重复的：timeInterval 是 60', every.timeInterval, 60);
-    // @ts-expect-error the type requires numbers; at runtime it's converted per the Web's rules
+    // @ts-expect-error typed as number; at runtime it is converted by the Web rules
     const converted = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval('90', { repeats: 1 });
     assert("'90' 按数转", converted.timeInterval, 90);
     assert('repeats 写 1 按布尔转', converted.repeats, true);
@@ -423,7 +431,7 @@ export function stepUserNotifications(ctx) {
       UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(-3);
     }, 'greater than 0');
     throws('间隔转不出数被拒', () => {
-      // @ts-expect-error a number is required
+      // @ts-expect-error expects a number
       UNTimeIntervalNotificationTrigger.triggerWithTimeInterval('soon');
     }, 'timeInterval');
     throws('不带间隔被拒', () => {
@@ -493,7 +501,7 @@ export function stepUserNotifications(ctx) {
     });
     assert('十五个分量都认', Object.keys(all.dateComponents).length, 15);
     const converted = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
-      // @ts-expect-error the type requires numbers; at runtime it's converted per the Web's rules
+      // @ts-expect-error typed as number; at runtime it is converted by the Web rules
       { hour: '21', minute: 59.9, second: null });
     assert("分量写 '21' 按数转", converted.dateComponents.hour, 21);
     assert('分量写 59.9 向零取整成 59', converted.dateComponents.minute, 59);
@@ -510,11 +518,11 @@ export function stepUserNotifications(ctx) {
     }, 'weekday');
     throws('分量转不出数被拒', () => {
       UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
-        // @ts-expect-error a number is required
+        // @ts-expect-error expects a number
         { hour: 'eight' });
     }, 'hour');
     throws('分量不是对象被拒', () => {
-      // @ts-expect-error an object is required
+      // @ts-expect-error expects an object
       UNCalendarNotificationTrigger.triggerWithDateMatchingComponents('08:30');
     }, 'dateComponents');
     throws('不带分量被拒', () => {
@@ -565,7 +573,7 @@ export function stepUserNotifications(ctx) {
     assert('不带 trigger 是 null（立刻送达）', now.trigger, null);
     const explicit = UNNotificationRequest.requestWithIdentifier('now', { content, trigger: null });
     assert('trigger 写 null 也是 null', explicit.trigger, null);
-    // @ts-expect-error the type requires a string
+    // @ts-expect-error typed as string
     const numbered = UNNotificationRequest.requestWithIdentifier(42, { content });
     assert("identifier 写 42 读回 '42'", numbered.identifier, '42');
     // Read-only content (taken from another request) can also be used to create a request again
@@ -629,15 +637,15 @@ export function stepUserNotifications(ctx) {
       center.addNotificationRequest(new UNMutableNotificationContent());
     }, 'UNNotificationRequest');
     throws('removePendingNotificationRequestsWithIdentifiers 不带参数被拒', () => {
-      // @ts-expect-error missing identifier
+      // @ts-expect-error missing identifiers
       center.removePendingNotificationRequestsWithIdentifiers();
     }, 'identifiers');
     throws('removePendingNotificationRequestsWithIdentifiers 给字符串被拒', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.removePendingNotificationRequestsWithIdentifiers('order-1');
     }, 'identifiers');
     throws('removeDeliveredNotificationsWithIdentifiers 给字符串被拒', () => {
-      // @ts-expect-error an array is required
+      // @ts-expect-error expects an array
       center.removeDeliveredNotificationsWithIdentifiers('order-1');
     }, 'identifiers');
     throws('setBadgeCount 不带参数被拒', () => {
@@ -645,7 +653,7 @@ export function stepUserNotifications(ctx) {
       center.setBadgeCount();
     }, 'setBadgeCount');
     throws('setBadgeCount 给转不出数的被拒', () => {
-      // @ts-expect-error a number is required
+      // @ts-expect-error expects a number
       center.setBadgeCount('many');
     }, 'setBadgeCount');
     throws('setBadgeCount 给负数被拒', () => { center.setBadgeCount(-1); }, 'setBadgeCount');

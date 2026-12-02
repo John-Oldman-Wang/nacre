@@ -256,7 +256,7 @@ async function getText() {
 
 **结果**：输出 `abcdefghijklmnop`。
 
-`text()` 一律按 UTF-8 解码，不看响应头里声明的编码。内容不是合法的 UTF-8 时得到空串 `''`，不报错。其它编码的文本用 `arrayBuffer()` 读出字节，自己解码。
+`text()` 一律按 UTF-8 解码，不看响应头里声明的编码。内容不是合法的 UTF-8 时不报错，不合法的字节换成替换字符 U+FFFD。其它编码的文本用 `arrayBuffer()` 读出字节，自己解码。
 
 ## 下载一张图片并显示
 

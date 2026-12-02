@@ -22,7 +22,8 @@ None.
 A `Promise` that fulfills with a string once the whole body has downloaded.
 
 - It always decodes as UTF-8, ignoring the encoding declared in the response headers. For text in other encodings, read the bytes with [`arrayBuffer()`](arraybuffer.md) and decode them yourself.
-- When the content isn't valid UTF-8, it gives the empty string `''` without an error.
+- Content that isn't valid UTF-8 doesn't cause an error: invalid bytes are replaced with the replacement character U+FFFD (`'\uFFFD'`), an incomplete multi-byte character at the end becomes a single U+FFFD, and the rest decodes as usual.
+- A leading BOM (U+FEFF) is removed.
 - A response without a body gives the empty string.
 
 ### Exceptions
@@ -62,7 +63,7 @@ main();
 
 ## Differences from the web
 
-The web decodes using the encoding the response declares and replaces invalid bytes with the replacement character. Nacre always decodes as UTF-8 and gives an empty string when the bytes are invalid.
+Same as the web.
 
 ## See also
 

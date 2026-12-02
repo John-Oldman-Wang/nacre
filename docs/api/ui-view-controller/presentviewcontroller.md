@@ -34,11 +34,10 @@ presentViewController(viewController, { animated })
 
 **`TypeError`**
 
-第一个参数是还没有绑定场景的窗口（`new UIWindow()` 不传参数得到的对象）：`presentViewController: UIWindow has no native object yet, so it cannot be passed as an argument`。
+`viewController` 不是 `UIViewController`，比如 `null`、`undefined`、数字、视图、窗口：`presentViewController: viewController must be a UIViewController; got UIView`。`got` 后面是收到的值：`null`、`undefined`；别的原始值写它的类型，比如 `number`；对象写它的类名，比如 `UIView`、`UIWindow`、`Object`。这时什么都不弹出，这个页面的 [`presentedViewController`](presentedviewcontroller.md) 不变。
 
 下面几种情况的结果**未在模拟器验证**，不要依赖它：
 
-- 第一个参数传别的值（`null`、数字、普通对象、不是页面的原生对象）。
 - 被弹出的页面已经显示在别处，比如它是窗口的根页面，或者已经被弹出。
 - 这个页面已经弹出了一个模态页，还没关闭就再弹一个。
 

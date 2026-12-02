@@ -528,6 +528,12 @@ export function stepWebGlobals(ctx) {
   literal('克隆 WeakSet：抛 DataCloneError', () => structuredClone(new WeakSet()), '抛 DataCloneError');
   literal('克隆 WeakRef：抛 DataCloneError', () => structuredClone(new WeakRef({})), '抛 DataCloneError');
   literal('克隆 Promise：抛 DataCloneError', () => structuredClone(Promise.resolve(1)), '抛 DataCloneError');
+  // Pure-JS Web classes cannot be cloned either, including these two stream classes (when they were
+  // missed, cloning produced an empty plain object)
+  literal('克隆 response.body（ReadableStream）：抛 DataCloneError',
+          () => structuredClone(new Response('x').body), '抛 DataCloneError');
+  literal('克隆流的 reader：抛 DataCloneError',
+          () => structuredClone(/** @type {ReadableStream} */ (new Response('x').body).getReader()), '抛 DataCloneError');
   literal('克隆 Proxy：抛 DataCloneError', () => structuredClone(new Proxy({}, {})), '抛 DataCloneError');
   literal('克隆已经转移走的 ArrayBuffer：抛 DataCloneError', () => {
     const buffer = new ArrayBuffer(8);

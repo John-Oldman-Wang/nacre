@@ -12,10 +12,10 @@
     URLSearchParams,
     define,
     defineNativeClass,
-    finalCheck,
     has,
     kHandle,
     nativeGet,
+    nativeSet,
     requireNative,
     native,
   } = ctx;
@@ -25,7 +25,8 @@
   // check from NSObject's constructor; it handles that itself
   const Blob = defineNativeClass('Blob', class Blob {
     constructor(parts, options) {
-      finalCheck(new.target);
+      // Can be subclassed, as on the Web: upper-layer Web classes are not covered by the "native
+      // classes are always final" rule
       const list = parts === undefined || parts === null ? [] : Array.from(parts);
       const o = options === undefined || options === null ? {} : options;
       const type = has(o, 'type') ? String(o.type) : '';
@@ -444,6 +445,63 @@
   // Same as the Web: these two names are the same function
   define(ReadableStream.prototype, Symbol.asyncIterator, ReadableStream.prototype.values);
 
+  // ---- Reading Content-Type as a Blob's type ----
+  //
+  // Follows WHATWG's "parse a MIME type" and "serialize a MIME type": type, subtype and parameter
+  // names are lowercased, extra whitespace removed, parameter values unquoted when possible, only
+  // the first of duplicate parameters kept; anything unrecognized gives an empty string. Finally,
+  // as Blob's type requires, it is lowercased, and anything with characters outside visible ASCII
+  // also gives an empty string
+  const MIME_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+  const isHttpSpace = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r';
+  function mimeTypeOf(headers) {
+    const header = headers.get('content-type');
+    if (header === null) return '';
+    const input = header.replace(/^[\t\n\r ]+|[\t\n\r ]+$/g, '');
+    const slash = input.indexOf('/');
+    if (slash <= 0) return '';
+    const type = input.slice(0, slash);
+    const rest = input.slice(slash + 1);
+    let pos = rest.indexOf(';');
+    if (pos === -1) pos = rest.length;
+    const subtype = rest.slice(0, pos).replace(/[\t\n\r ]+$/, '');
+    if (!MIME_TOKEN.test(type) || subtype === '' || !MIME_TOKEN.test(subtype)) return '';
+    let out = type + '/' + subtype;
+    const seen = new Set();
+    while (pos < rest.length) {
+      pos++;   // skip ;
+      while (pos < rest.length && isHttpSpace(rest[pos])) pos++;
+      let end = pos;
+      while (end < rest.length && rest[end] !== ';' && rest[end] !== '=') end++;
+      const name = rest.slice(pos, end).toLowerCase();
+      pos = end;
+      if (pos >= rest.length) break;
+      if (rest[pos] === ';') continue;
+      pos++;   // skip =
+      let value = '';
+      if (rest[pos] === '"') {
+        pos++;
+        while (pos < rest.length && rest[pos] !== '"') {
+          if (rest[pos] === '\\' && pos + 1 < rest.length) pos++;
+          value += rest[pos];
+          pos++;
+        }
+        while (pos < rest.length && rest[pos] !== ';') pos++;
+      } else {
+        let stop = rest.indexOf(';', pos);
+        if (stop === -1) stop = rest.length;
+        value = rest.slice(pos, stop).replace(/[\t\n\r ]+$/, '');
+        pos = stop;
+        if (value === '') continue;
+      }
+      if (name === '' || !MIME_TOKEN.test(name) || seen.has(name)) continue;
+      seen.add(name);
+      out += ';' + name + '=' +
+        (value !== '' && MIME_TOKEN.test(value) ? value : '"' + value.replace(/(["\\])/g, '\\$1') + '"');
+    }
+    return /[^\x20-\x7e]/.test(out) ? '' : out.toLowerCase();
+  }
+
   // Reading in full, shared by the four methods. Following the Web: reject if the stream is locked
   // or has been read; otherwise lock it, mark it as read, and take the non-stream path
   // (arrayBuffer() stays zero-copy)
@@ -453,7 +511,7 @@
       // No body: following the Web, give empty content, and it does not count as read, so it can be
       // read again
       if (kind === 'text') return Promise.resolve('');
-      if (kind === 'blob') return Promise.resolve(new Blob([]));
+      if (kind === 'blob') return Promise.resolve(new Blob([], { type: mimeTypeOf(target.headers) }));
       return Promise.resolve(new ArrayBuffer(0));
     }
     if (body.disturbed) {
@@ -468,9 +526,14 @@
     body.locked = true;
     body.whole = true;
     if (body.requestId === 0) {
-      // A Request / Response constructed in JS: the content is right there in its Blob.
-      // Blobs are immutable, so blob() gives the same one
-      if (kind === 'blob') return Promise.resolve(body.blob);
+      // A Request / Response constructed in JS: the content is right there in its Blob. Blobs are
+      // immutable, so when the type equals the Content-Type blob() gives the same one; otherwise,
+      // following the Web, it gives a new Blob whose type is the Content-Type (copying the bytes)
+      if (kind === 'blob') {
+        const type = mimeTypeOf(target.headers);
+        if (body.blob.type === type) return Promise.resolve(body.blob);
+        return body.blob.arrayBuffer().then((bytes) => new Blob([bytes], { type }));
+      }
       return kind === 'text' ? body.blob.text() : body.blob.arrayBuffer();
     }
     const result = native.fetchReadBody(body.requestId, kind);
@@ -479,6 +542,17 @@
     // Handle both branches: nobody holds this derived Promise, so a rejection left unhandled on it
     // would be reported as an unhandled rejection. The caller still gets result itself
     result.then(done, done);
+    if (kind === 'blob') {
+      // Native created a new Blob with an empty type; following the Web, write the Content-Type
+      // into it
+      const type = mimeTypeOf(target.headers);
+      if (type !== '') {
+        return result.then((blob) => {
+          nativeSet(blob, 'type', type);
+          return blob;
+        });
+      }
+    }
     return result;
   }
 
@@ -623,6 +697,9 @@
     let req;
     try { req = new Request(input, init); }
     catch (err) { return Promise.reject(err); }
+    // The signal has already aborted: following the Web, reject right away without creating a
+    // native request (rather than creating it and then canceling)
+    if (req[kSignal] !== null && req[kSignal].aborted) return Promise.reject(req[kSignal].reason);
 
     const headerPairs = [];
     for (const [k, v] of req.headers) headerPairs.push([k, v]);
@@ -647,14 +724,6 @@
     // native data from ever being released)
     let bodyRef = null;
     if (signal !== null) {
-      if (signal.aborted) {
-        native.fetchCancel(requestId);
-        // The internal promise is also rejected by the native layer (canceled), but it never
-        // reaches the caller; unless it is handled here it becomes an unhandled rejection, which
-        // the acceptance tests actually reported
-        promise.catch(() => {});
-        return Promise.reject(signal.reason);
-      }
       signal.addEventListener('abort', () => {
         native.fetchCancel(requestId);
         const body = bodyRef === null ? undefined : bodyRef.deref();

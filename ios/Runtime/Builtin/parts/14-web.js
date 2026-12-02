@@ -80,6 +80,16 @@
     }
   }
 
+  // Arguments to webContents.send(): first apply the single check used for arbitrary data handed to
+  // native (core's 07-plain-data.js).
+  // Blocking only functions and Symbols would let JSON silently turn a Date into a string, NaN into
+  // null, and replace objects that have toJSON
+  function checkSendArgs(args) {
+    for (let i = 0; i < args.length; i++) {
+      ctx.checkPlainData(args[i], 'send: argument ' + (i + 1), { verb: 'sent', nulls: true });
+    }
+  }
+
   // Values crossing the message channel are always passed as JSON. JSON.stringify **silently
   // drops** functions, so check first: whatever can't be carried throws right away, instead of the
   // other side receiving a value with parts missing
@@ -403,7 +413,8 @@
      * page hasn't started loading) it is dropped
      */
     send(channel, ...args) {
-      nativeCall(this, 'send', [toText(channel), stringifyForIPC(args, 'send')]);
+      checkSendArgs(args);
+      nativeCall(this, 'send', [toText(channel), JSON.stringify(args)]);
     }
     /** The Session this page's data is stored in. Pages in the same partition get the same one */
     get session() { return sessionFor(nativeCall(this, 'getPartition', [])); }
@@ -717,6 +728,6 @@
   }));
 
 
-  // What this part provides
+  // What this part provides to the others
   Object.assign(ctx, { WebContentsClass, answerInvoke, preloadPaths, sessionCookies });
 })

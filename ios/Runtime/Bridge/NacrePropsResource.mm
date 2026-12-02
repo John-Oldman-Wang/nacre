@@ -7,6 +7,19 @@
 
 namespace nacre_bridge {
 
+// A Blob's type is written only by the runtime itself: after response.blob() gets the new Blob
+// built natively, it writes the response's Content-Type into it (core/builtin/parts/23-fetch.js).
+// The JS Blob class only has a getter
+bool WriteResourceProperty(id object, NSString* key, id value, std::string* error) {
+  if (![object isKindOfClass:NacreBlob.class] || ![key isEqualToString:@"type"]) return false;
+  if (![value isKindOfClass:NSString.class]) {
+    *error = "Blob type must be a string";
+    return true;
+  }
+  ((NacreBlob*)object).type = value;
+  return true;
+}
+
 id ReadResourceProperty(id object, NSString* key) {
   id value = nil;
   if (value == nil && [object isKindOfClass:UIImage.class]) {

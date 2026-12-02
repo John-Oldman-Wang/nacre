@@ -85,6 +85,20 @@ export function stepStorage() {
   const loop = /** @type {any} */ ({});
   loop.self = loop;
   throws('循环结构抛', () => storage.set('x', loop), 'circular structures cannot be stored');
+  // There's only one check for arbitrary data handed to native: values that can't be stored throw
+  // DataCloneError, lone surrogates are rejected too, and object members whose value is undefined
+  // count as not written
+  /** @param {() => void} fn */
+  const errorName = (fn) => {
+    try { fn(); return '没抛'; } catch (err) { return err instanceof Error ? err.name : String(err); }
+  };
+  assert('存不下的值抛 DataCloneError', errorName(() => storage.set('x', NaN)), 'DataCloneError');
+  assert('嵌套里存不下的值也抛 DataCloneError',
+         errorName(() => storage.set('x', /** @type {any} */ ({ a: [new Date()] }))), 'DataCloneError');
+  throws('落单的代理项抛', () => storage.set('x', 'a\ud800'), 'strings with an unpaired surrogate cannot be stored');
+  storage.set('undefined-member', /** @type {any} */ ({ a: undefined, b: 1 }));
+  assert('对象里值是 undefined 的成员视为没写', JSON.stringify(storage.get('undefined-member')), '{"b":1}');
+  storage.remove('undefined-member');
   throws('键不是字符串抛', () => storage.get(/** @type {any} */ (1)), 'key must be a string');
   assert('抛过之后那个键还是空的', storage.has('x'), false);
 

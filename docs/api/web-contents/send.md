@@ -21,7 +21,7 @@ send(channel, ...args)
 
 **`args`**
 
-任意个参数，按 JSON 传，见[值怎么传](../web-contents.md#值怎么传)。
+任意个参数。每一个只能是 `null`、字符串、有限的数、布尔、数组和普通对象，可以嵌套。对象里值是 `undefined` 的属性当作没有；参数或数组的元素是 `undefined` 时，网页收到 `null`。
 
 ### 返回值
 
@@ -31,8 +31,14 @@ send(channel, ...args)
 
 **`TypeError`**
 
-- 参数里有函数：`send: functions cannot be sent`。参数里有 symbol 时是 `send: symbols cannot be sent`。
-- 网页已经销毁：`Object has been destroyed`。
+网页已经销毁：`Object has been destroyed`。
+
+**[`DOMException`](../dom-exception.md)，`name` 是 `'DataCloneError'`**
+
+参数里有不能发的值：函数、Symbol、BigInt、`NaN`、`Infinity`、`Date` 和 `Map` 这类不是普通对象的对象、带 `toJSON` 方法的对象（这个方法是一个函数成员）、自己引用自己的结构、含有不成对代理项的字符串。报错里写明是第几个参数的哪个位置：
+
+- `send: argument 1: function cannot be sent; only null, strings, finite numbers, booleans, arrays and plain objects of those`
+- `send: argument 2: only plain objects can be sent, got Date`
 
 ## 说明
 
@@ -62,7 +68,7 @@ ipcRenderer.on('theme', (event, name) => {
 
 ## 和 Electron 的差别
 
-和 Electron 的 `contents.send(channel, ...args)` 相同。参数按 JSON 传，不是 Electron 的结构化克隆，带了函数当场抛。
+和 Electron 的 `contents.send(channel, ...args)` 相同。Electron 按结构化克隆发，能发 `Date`、`Map`、`Set` 和二进制；这里只能发上面那几种纯数据，这些值当场抛 `DataCloneError`。
 
 对应的 iOS 原生写法是用 `evaluateJavaScript:` 调网页里的一个函数，由运行时代做。
 

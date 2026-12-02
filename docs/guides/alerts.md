@@ -9,7 +9,7 @@
 - **会删东西的按钮用 `'destructive'` 样式。** 系统把它的标题显示成红色。**未在模拟器验证。**
 - **一句话的提示用提示框，几个操作里选一个用底部菜单。** 输入框只能加在提示框上。
 - **底部菜单写上来源。** 在 iPhone 上，没给来源的底部菜单出现在屏幕中间，样子和提示框一样。把用户点的那个按钮写进 [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md)，菜单就从那个按钮弹出，见[从按钮弹出菜单](#从按钮弹出菜单)。
-- **在按钮上监听，不要在弹窗上监听。** 弹窗自己没有事件。每个按钮各自派发自己的 [`click`](../api/ui-alert-action/click-event.md)，回调里不用再判断是哪一个。
+- **在按钮上监听，不要在弹窗上监听。** 用户点了按钮时，弹窗本身不派发事件。每个按钮各自派发自己的 [`click`](../api/ui-alert-action/click-event.md)，回调里不用再判断是哪一个。
 - **不要用页面的关闭事件来得知弹窗关了。** [`dismiss`](../api/ui-view-controller/dismiss-event.md) 这一组事件在弹窗上不会派发，监听它们不报错，只是收不到。弹窗只有两种关法：用户点了某个按钮，这时那个按钮派发事件；或者代码调了 [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md)，这时等它返回的 Promise。
 
 ## 第一个弹窗
@@ -175,7 +175,7 @@ more.addEventListener('click', () => {
 
 - 点「更多」，菜单出现在按钮正上方，一个小箭头指着按钮。背景不变暗。
 - 菜单里是「存到相册」和红色的「删除」，没有「取消」。用户点菜单外面把它关掉，等于点了「取消」，「取消」派发 `click`。没加取消样式的按钮时，点外面照样关掉，但不派发任何事件。
-- 按钮上面放不下时，菜单换到按钮下面或者旁边。不带动画弹出（`animated: false`）时，菜单在按钮下面。
+- 按钮上面放不下时，菜单换到按钮下面或者旁边。不带动画弹出（`animated: false`）时，菜单在按钮上面还是下面由系统挑，两种都实测到过。
 
 按钮在导航条上时，写进 [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md)：
 

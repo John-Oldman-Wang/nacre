@@ -771,7 +771,14 @@ export function stepWebView(ctx) {
     assert('contents.send：网页的 ipcRenderer.on 收到了，once 只收一次',
            await run1('JSON.stringify(window.received)'), '[[1,{"x":[2]}],["once","a"]]');
     assert('contents.send 带了函数：当场抛',
-           thrown(() => bridged.send('to-page', () => 1)), 'TypeError: send: functions cannot be sent');
+           thrown(() => bridged.send('to-page', () => 1)),
+           'DataCloneError: send: argument 1: function cannot be sent; only null, strings, finite numbers, ' +
+           'booleans, arrays and plain objects of those');
+  // A Date throws on the spot rather than silently turning into a string via JSON (one check shared
+  // by all five entry points)
+  assert('contents.send 带了 Date：当场抛',
+         thrown(() => bridged.send('to-page', 1, new Date(0))),
+         'DataCloneError: send: argument 2: only plain objects can be sent, got Date');
     // The listener that the preload script turned off received nothing (it is absent from the
     // result above); after removeAllListeners the whole channel receives nothing
     await run1('window.app.mute()');

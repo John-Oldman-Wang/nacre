@@ -27,7 +27,7 @@ set(key, value[, { accessible }])
 
 可选。条目的访问级别，五个字符串之一，默认 `'whenUnlockedThisDeviceOnly'`。各取值的效果见[访问级别](../keychain.md#访问级别)。
 
-只在条目第一次写入时生效：对一个已经存在的键再次写入并带上不同的 `accessible`，值会更新，访问级别保持原样，也不报错（读代码得出，**未在模拟器验证**）。要改访问级别，先 [`remove()`](remove.md) 再 `set()`。
+每次写入都生效：对一个已经存在的键再次写入，访问级别换成这一次给的；不写时换回默认的 `'whenUnlockedThisDeviceOnly'`。访问级别从 JS 里读不出来，这一条来自代码，**未在模拟器验证**。
 
 ### 返回值
 
@@ -35,7 +35,7 @@ Promise，写好后兑现为 `undefined`。
 
 拒绝的情况：
 
-- `accessible` 是字符串但不是五个取值之一：`name` 是 `'TypeMismatchError'`，`message` 是 `accessible has no value "always"; expected one of: ` 加上可用的取值。这个键不会被写入。
+- `accessible` 是字符串但不是五个取值之一：以 `TypeError` 被拒绝，`message` 是 `accessible has no value "always"; expected one of: ` 加上可用的取值。这个键不会被写入。
 - `accessible` 是 `'whenPasscodeSetThisDeviceOnly'` 而设备没有设锁屏密码：写入失败（**未在模拟器验证**）。
 - 其他失败，见[出错时得到什么](../keychain.md#出错时得到什么)。
 

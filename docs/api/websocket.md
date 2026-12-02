@@ -15,7 +15,7 @@ status: partial
 
 **继承关系**：[`EventTarget`](event-target.md) → `WebSocket`
 
-`WebSocket` 不能被继承，见[原生类](native-classes.md)。怎么保持一条长期使用的连接、收发各种消息，见指南[用 WebSocket 收发消息](../guides/websocket.md)。
+`WebSocket` 可以被继承：`class Channel extends WebSocket {}` 之后 `new Channel(url)` 照常建立连接，得到的对象也是 `WebSocket` 的实例。怎么保持一条长期使用的连接、收发各种消息，见指南[用 WebSocket 收发消息](../guides/websocket.md)。
 
 ## 构造函数
 

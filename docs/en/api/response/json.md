@@ -62,7 +62,7 @@ main();
 
 ## Differences from the web
 
-Content is always decoded as UTF-8. Invalid UTF-8 decodes to an empty string, so it rejects with `SyntaxError`.
+Same as the web.
 
 ## See also
 

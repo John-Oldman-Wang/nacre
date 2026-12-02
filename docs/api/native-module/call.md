@@ -37,12 +37,17 @@ call(method, ...args)
 - 没给方法名：`call: a method name is required`。
 - 模块没有这个方法：`call: native module "example" has no method "nope"; sync methods: …; async methods: …`，列出全部方法名。
 - 这个方法是异步的：`call: "echoLater" is an async method of native module "example"; use callAsync("echoLater", …) instead`。
-- 参数里有不能传的值，报错里写明是第几个参数的哪个位置：`example.echo: argument 1.list[1].fn is a function; only null, booleans, finite numbers, strings, arrays, plain objects and ArrayBuffers (or views on them) can be passed to a native module`。
 - 不是在模块对象上调的（比如把 `call` 取下来单独调）：`call: Illegal invocation`。
 
 原生已经执行之后：
 
 - 原生交回了不能传的值：`TypeError`。
+
+**[`DOMException`](../dom-exception.md)，`name` 是 `'DataCloneError'`**
+
+参数里有不能传的值。原生那一侧的方法没有被调用。报错里写明是第几个参数的哪个位置：`example.echo: argument 1.list[1].fn: function cannot be passed to a native module; only null, strings, finite numbers, booleans, arrays and plain objects of those, and ArrayBuffers (or views on them)`。
+
+别的几种不能传的值，位置后面的说明分别是：`NaN and Infinity cannot be passed to a native module`（`NaN`、`Infinity`）、`only plain objects can be passed to a native module, got Date`（不是普通对象的对象）、`circular structures cannot be passed to a native module`（自己引用自己的结构）、`strings with an unpaired surrogate cannot be passed to a native module`（含有不成对代理项的字符串或键）。
 
 **原生给的错误**
 
@@ -70,7 +75,7 @@ try {
 }
 ```
 
-**结果**：输出 `TypeError: example.echo: argument 1.list[1].fn is a function; only null, booleans, finite numbers, strings, arrays, plain objects and ArrayBuffers (or views on them) can be passed to a native module`。
+**结果**：输出 `DataCloneError: example.echo: argument 1.list[1].fn: function cannot be passed to a native module; only null, strings, finite numbers, booleans, arrays and plain objects of those, and ArrayBuffers (or views on them)`。
 
 ### 原生报错
 

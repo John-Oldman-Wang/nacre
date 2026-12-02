@@ -43,7 +43,10 @@ The following cases **throw immediately** instead of returning a Promise, and th
 - No method name: `callAsync: a method name is required`.
 - The module has no such method: `callAsync: native module "example" has no method "nope"; sync methods: …; async methods: …`.
 - The method is sync: `callAsync: "add" is a sync method of native module "example"; use call("add", …) instead`.
-- An argument contains a value that can't be passed; the message is written the same way as in [`call()`](call.md#exceptions).
+
+**A [`DOMException`](../dom-exception.md) whose `name` is `'DataCloneError'`**
+
+An argument contains a value that can't be passed: it **throws immediately** instead of returning a Promise, and the native method isn't called. The message is written the same way as in [`call()`](call.md#exceptions).
 
 ## Description
 

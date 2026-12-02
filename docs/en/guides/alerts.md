@@ -9,7 +9,7 @@ This guide shows how to use the system alert controller [`UIAlertController`](..
 - **Use the `'destructive'` style for buttons that delete things.** The system shows its title in red. **Not verified in the simulator.**
 - **Use an alert for a one-sentence message and an action sheet for choosing among several actions.** Text fields can only be added to alerts.
 - **Give action sheets a source.** On iPhone, an action sheet without a source appears in the middle of the screen, looking the same as an alert. Write the button the user tapped into [`popoverPresentationController`](../api/ui-view-controller/popoverpresentationcontroller.md), and the sheet pops out from that button; see [Pop a menu out of a button](#pop-a-menu-out-of-a-button).
-- **Listen on the buttons, not on the alert controller.** The alert controller itself has no events. Each button fires its own [`click`](../api/ui-alert-action/click-event.md), so the callback does not need to check which one it was.
+- **Listen on the buttons, not on the alert controller.** When the user taps a button, the alert controller itself fires no event. Each button fires its own [`click`](../api/ui-alert-action/click-event.md), so the callback does not need to check which one it was.
 - **Do not use the view controller dismissal events to learn that an alert closed.** The [`dismiss`](../api/ui-view-controller/dismiss-event.md) group of events never fires on alert controllers; listening for them does not throw, but nothing arrives. An alert closes in only two ways: the user taps a button, in which case that button fires its event; or code calls [`dismissViewController()`](../api/ui-view-controller/dismissviewcontroller.md), in which case await the promise it returns.
 
 ## First alert
@@ -175,7 +175,7 @@ more.addEventListener('click', () => {
 
 - Tapping "More" shows the menu right above the button, with a small arrow pointing at the button. The background isn't dimmed.
 - The menu contains "Save to Photos" and a red "Delete", but no "Cancel". The user closes it by tapping outside the menu, which is the same as tapping "Cancel": "Cancel" fires `click`. Without a cancel-style button, tapping outside still closes the menu, but no event fires.
-- If there isn't room above the button, the menu moves below or beside it. When presented without animation (`animated: false`), the menu is below the button.
+- If there isn't room above the button, the menu moves below or beside it. When presented without animation (`animated: false`), the system picks whether the menu goes above or below the button, and both have been observed.
 
 If the button is on the navigation bar, write it into [`sourceItem`](../api/ui-popover-presentation-controller/sourceitem.md):
 

@@ -8,7 +8,7 @@ status: partial
 
 **`UIAlertController`** represents a system alert: a title, a message, and some buttons. The alert covers the current UI and disappears only after the user taps one of its buttons. An alert has two [styles](#the-two-styles), chosen at creation: an alert box in the middle of the screen, and a bottom menu. On iPhone, a bottom menu pops out from a given source, such as the button the user tapped; without a source, it also appears in the middle of the screen.
 
-Each button on the alert is a [`UIAlertAction`](ui-alert-action.md). Whichever button the user taps fires a [`click`](ui-alert-action/click-event.md) event; the alert itself has no events.
+Each button on the alert is a [`UIAlertAction`](ui-alert-action.md). Whichever button the user taps fires a [`click`](ui-alert-action/click-event.md) event; the alert itself doesn't fire it.
 
 An alert is a [view controller](ui-view-controller.md). It has no "show" method of its own; present it with the view controller's [`presentViewController()`](ui-view-controller/presentviewcontroller.md). The alert's appearance is decided by the system; the App only provides the text and the buttons.
 
@@ -56,6 +56,7 @@ The alert has no events of its own. To find out which button the user tapped, li
 
 | Event | When it fires |
 | --- | --- |
+| [`beforeappear`](ui-view-controller/beforeappear-event.md), [`appear`](ui-view-controller/appear-event.md), [`beforedisappear`](ui-view-controller/beforedisappear-event.md), [`disappear`](ui-view-controller/disappear-event.md) | Inherited from [`UIViewController`](ui-view-controller.md): the alert appears and disappears. Presenting it fires `beforeappear` then `appear`; dismissing it fires `beforedisappear` then `disappear`, in either style. Presenting and dismissing from code was tested on an iPhone with iOS 27.2; dismissal by the user tapping a button is **not verified in the simulator** |
 | `traitchange` | Inherited from [`UIViewController`](ui-view-controller.md): the [appearance traits](ui-trait-collection.md) changed. **Not verified in the simulator** on an alert |
 
 The view controller dismissal events [`beforedismiss`](ui-view-controller/beforedismiss-event.md), [`dismiss`](ui-view-controller/dismiss-event.md), and [`dismissattempt`](ui-view-controller/dismissattempt-event.md) never fire on an alert, in either style: the system doesn't let an alert report that it was dismissed. Listening for them doesn't throw; they are treated as custom events and only fire when you dispatch them yourself with `dispatchEvent()`.

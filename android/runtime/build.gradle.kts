@@ -76,6 +76,7 @@ val corePartsInUse = listOf(
     "05-dom-exception.js",
     "05-events.js",
     "06-websocket.js",
+    "07-plain-data.js",
     "22-url.js",
     "23-fetch.js",
     "24-timer.js",

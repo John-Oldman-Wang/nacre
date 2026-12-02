@@ -111,8 +111,8 @@ NSString* KeychainErrorName(OSStatus status) {
       return @"NotAllowedError";
     case errSecMissingEntitlement:
       return @"SecurityError";
-    case errSecParam:
-      return @"TypeMismatchError";
+    case errSecParam:   // Bad arguments: TypeError, per the rule
+      return @"TypeError";
     case errSecDuplicateItem:
       return @"InvalidModificationError";
     default:
@@ -155,11 +155,16 @@ NSMutableDictionary* BaseQuery(NSString* account) {
   return query;
 }
 
-// Write: try update first, add if missing. errSecDuplicateItem is invisible to the caller
+// Write: try update first, add if missing. errSecDuplicateItem is invisible to the caller.
+// Writing an existing key also changes its access level to this write's (the default if not
+// given): the update includes the access level, not only the content, so the old one doesn't stay
 NacreAsyncResult* WriteItem(NSString* account, NSData* data,
                             NacreKeychainAccessible accessible) {
   NSMutableDictionary* query = BaseQuery(account);
-  NSDictionary* changes = @{(__bridge id)kSecValueData: data};
+  NSDictionary* changes = @{
+    (__bridge id)kSecValueData: data,
+    (__bridge id)kSecAttrAccessible: (__bridge id)AccessibleConstant(accessible),
+  };
   OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query,
                                   (__bridge CFDictionaryRef)changes);
   if (status == errSecItemNotFound) {
@@ -211,7 +216,7 @@ bool KeychainCallAsync(id object, const std::string& name, const std::string& ar
   if (accessibleName != nil && !KeychainAccessibleFromName(accessibleName, &accessible)) {
     NacreAsyncResult* r = [NacreAsyncResult new];
     r.isError = YES;
-    r.errorName = @"TypeMismatchError";
+    r.errorName = @"TypeError";   // Wrong options are a TypeError, per the rule
     // EnumError gives a std::string; an NSString is needed here
     r.errorMessage = @(EnumError(@"accessible", accessibleName,
                                  NamesForKeychainAccessible()).c_str());

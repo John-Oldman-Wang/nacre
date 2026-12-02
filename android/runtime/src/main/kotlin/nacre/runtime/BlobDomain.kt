@@ -14,4 +14,13 @@ internal class BlobDomain(host: DomainHost) : Domain(host) {
         target is NacreBlob && name == "type" -> JSONObject.quote(target.type)
         else -> null
     }
+
+    // type is only written by the runtime itself: after response.blob() gets the new Blob native
+    // created, it writes the response's Content-Type into it (core/builtin/parts/23-fetch.js). The
+    // JS Blob class only has the getter
+    override fun write(target: Any, name: String, value: Any?): Boolean {
+        if (target !is NacreBlob || name != "type") return false
+        target.type = value as? String ?: throw NacreTypeError("Blob type must be a string")
+        return true
+    }
 }

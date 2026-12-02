@@ -219,7 +219,7 @@ center.addEventListener('notificationclick', (event) => {
 
 **Effect**: When the user taps this notification, it prints "Open order A1024".
 
-`userInfo` values can only be strings, finite numbers, booleans, arrays, and plain objects. If it contains `null`, a `Date`, or a function, the assignment line throws `TypeError`, and the error says which one, for example `userInfo.a.b must be a string, number, boolean, array or plain object, got null`.
+`userInfo` values can only be strings, finite numbers, booleans, arrays, and plain objects. If it contains `null`, a `Date`, or a function, the assignment line throws a `DOMException` whose `name` is `'DataCloneError'`, and the error says which one, for example `userInfo.a.b: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`.
 
 ## When tapping a notification launches the app
 

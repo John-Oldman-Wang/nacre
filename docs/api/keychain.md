@@ -79,7 +79,7 @@ npm install @nacrejs/keychain
 五个取值在模拟器上都能写入并读回。「什么时候能读」和「换新手机后」两列的内容来自 iOS 的定义，**未在模拟器验证**：验证它们需要锁定真机和更换设备。
 
 - **不写 `accessible` 时是 `'whenUnlockedThisDeviceOnly'`。** 用户换新手机后读不到这个条目，App 要让用户重新登录。
-- **访问级别在条目第一次写入时确定，之后不能修改。** 对一个已经存在的键再次 `set` 并带上不同的 `accessible`，值会更新，访问级别保持原样，也不报错（读代码得出，**未在模拟器验证**）。要改访问级别，先 `remove` 再 `set`。
+- **每次写入都按这一次的 `accessible` 设访问级别。** 对一个已经存在的键再次 `set`，值和访问级别都换成这一次的；没写 `accessible` 时换回默认的 `'whenUnlockedThisDeviceOnly'`。所以更新一个用别的访问级别存的条目时，要再带上同一个 `accessible`。访问级别从 JS 里读不出来，这一条来自代码，**未在模拟器验证**。
 - **设备锁定时读一个要求解锁的条目**，Promise 被拒绝，`name` 是 `'NotAllowedError'`（来自代码里的对应关系，**未在模拟器验证**）。
 
 ## 数据保留到什么时候
@@ -99,24 +99,23 @@ npm install @nacrejs/keychain
 
 ## 出错时得到什么
 
-操作失败时 Promise 被拒绝，拒绝的值是一个 [`DOMException`](dom-exception.md)（类型定义里叫 `KeychainError`）。参数的类型不对时当场抛 `TypeError`，见各方法的页面。
+操作失败时 Promise 被拒绝，拒绝的值是一个 [`DOMException`](dom-exception.md)（类型定义里叫 `KeychainError`）。参数不对时是 `TypeError`：参数的类型不对时当场抛；`accessible` 写了不认识的值，或者系统认为参数不对时，Promise 以 `TypeError` 被拒绝。见各方法的页面。
 
 | 属性 | 类型 | 含义 |
 | --- | --- | --- |
 | `name` | `string` | 错误的类别，取值见下表。用它判断出了什么错 |
 | `message` | `string` | 说明文字 |
 | `code` | `number` | `name` 对应的 Web 老数字码，见 [`DOMException`](dom-exception.md#运行时给出的名字) |
-| `cause` | [`NSError`](ns-error.md) 或 `undefined` | 系统给的原值：`cause.domain` 是 `'NSOSStatusErrorDomain'`，`cause.code` 是系统的错误码（`OSStatus`）。`accessible` 取值不认识时没有 `cause`（照代码，**未在真机验证**） |
+| `cause` | [`NSError`](ns-error.md) 或 `undefined` | 系统给的原值：`cause.domain` 是 `'NSOSStatusErrorDomain'`，`cause.code` 是系统的错误码（`OSStatus`） |
 
 | `name` | 什么时候 |
 | --- | --- |
 | `'NotAllowedError'` | 设备锁定时读写要求解锁的条目；认证失败 |
 | `'SecurityError'` | App 缺少访问钥匙串所需的权限声明 |
-| `'TypeMismatchError'` | 参数不对，包括 `accessible` 写了不认识的值 |
 | `'InvalidModificationError'` | 条目冲突 |
 | `'OperationError'` | 以上都不是。这时用 `cause.code` 区分 |
 
-这张表里只有「`accessible` 写了不认识的值得到 `'TypeMismatchError'`」在模拟器验证过，其余各行来自代码里的对应关系，**未在模拟器验证**。
+这张表里各行来自代码里的对应关系，**未在模拟器验证**。
 
 ## 示例
 

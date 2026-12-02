@@ -123,7 +123,9 @@ export async function stepArgValues(ctx) {
       // rule is not the argument channel's business
       let refused = '没抛';
       try { mod.call('echo', 'a' + HALF); } catch (err) { refused = /** @type {any} */ (err).name; }
-      assert('原生模块：落单的代理项照旧被拒', refused, 'TypeError');
+      // All arbitrary data handed to native goes through one check, which rejects with
+      // DataCloneError
+      assert('原生模块：落单的代理项照旧被拒', refused, 'DataCloneError');
       const nested = /** @type {any} */ (mod.call('echo', { [BOM + 'k']: [BOM + 'v'] }));
       assert('原生模块：嵌在对象和数组里的也一样',
              nested && units(Object.keys(nested)[0]) + ' / ' + units(nested[BOM + 'k'] && nested[BOM + 'k'][0]),
@@ -176,12 +178,11 @@ export async function stepArgValues(ctx) {
     assert('options 里值是 undefined 的成员视为没带', thrown, '没抛');
   });
 
-  await group('toJSON', () => {
-    // A value written to userInfo goes through the serializer as is, and what is read back is what
-    // native stored. The serializer follows JSON.stringify: if an object or BigInt has toJSON, its
-    // return value is used; it is called with the key (an empty string at the top level, the index
-    // inside an array), and only once; members for which it returns undefined are left out. The
-    // expected values are the results of JSON.stringify in node
+  await group('userInfo 的检查', () => {
+    // userInfo is first checked by the storage rules (all arbitrary data handed to native goes
+    // through one check). Unchecked, it would go to the serializer as is: functions silently
+    // dropped, a Date turned into a string, toJSON called. Instead these throw DataCloneError on
+    // the spot, and the serializer only receives checked values
     const session = ctx.scene.session;
     const saved = session.userInfo;
     /** Sorts the keys before writing JSON: a native dictionary does not guarantee key order
@@ -200,31 +201,23 @@ export async function stepArgValues(ctx) {
         return '抛了 ' + (err instanceof Error ? err.name : String(err));
       }
     };
-    const bigIntProto = /** @type {any} */ (BigInt.prototype);
     try {
-      assert('toJSON 返回 this：只调一次，按对象本身写',
-             roundTrip({ v: { x: 1, toJSON() { return this; } } }), '{"v":{"x":1}}');
-      assert('toJSON 返回 undefined：这个成员不带',
-             roundTrip({ a: { toJSON() { return undefined; } }, b: 1 }), '{"b":1}');
-      assert('toJSON 收到对象成员的键名',
-             roundTrip({ k: { toJSON(/** @type {unknown} */ key) { return 'key=' + key; } } }), '{"k":"key=k"}');
-      assert('toJSON 在数组里收到下标的字符串',
-             roundTrip({ list: [{ toJSON(/** @type {unknown} */ key) { return typeof key + ':' + key; } }] }),
-             '{"list":["string:0"]}');
-      assert('toJSON 在顶层收到空串',
-             roundTrip({ toJSON(/** @type {unknown} */ key) { return { top: typeof key + ':' + key }; } }),
-             '{"top":"string:"}');
-      assert('toJSON 返回的对象不再调它自己的 toJSON',
-             roundTrip({ d: { toJSON() { return new Date(0); } } }), '{"d":{}}');
-      assert('Date 照旧用它的 toJSON 写成字符串（对照）',
-             roundTrip({ when: new Date(0) }), '{"when":"1970-01-01T00:00:00.000Z"}');
-      bigIntProto.toJSON = function () { return this.toString(); };
-      assert('BigInt 有 toJSON 时用它的返回值',
-             roundTrip({ n: BigInt(10) }), '{"n":"10"}');
-      delete bigIntProto.toJSON;
-      assert('写不出来的值抛 TypeError，不再被吞：没有 toJSON 的 BigInt', roundTrip({ n: BigInt(10) }), '抛了 TypeError');
+      assert('普通对象写得进去、读得回来',
+             roundTrip({ a: 1, b: ['x', true], c: { d: 2.5 } }), '{"a":1,"b":["x",true],"c":{"d":2.5}}');
+      assert('对象里值是 undefined 的成员视为没写', roundTrip({ a: undefined, b: 1 }), '{"b":1}');
+      assert('带 toJSON 方法的对象：有函数成员，抛 DataCloneError',
+             roundTrip({ v: { x: 1, toJSON() { return this; } } }), '抛了 DataCloneError');
+      assert('Date：不是普通对象，抛 DataCloneError', roundTrip({ when: new Date(0) }), '抛了 DataCloneError');
+      assert('BigInt：抛 DataCloneError', roundTrip({ n: BigInt(10) }), '抛了 DataCloneError');
+      assert('NaN：抛 DataCloneError', roundTrip({ n: NaN }), '抛了 DataCloneError');
+      assert('值里的 null：属性列表没有 null，抛 DataCloneError', roundTrip({ n: null }), '抛了 DataCloneError');
+      assert('顶层不是对象：抛 TypeError（原来悄悄清掉）', roundTrip('x'), '抛了 TypeError');
+      assert('顶层是数组：抛 TypeError', roundTrip([1]), '抛了 TypeError');
+      roundTrip({ keep: 1 });
+      roundTrip({ bad: () => 1 });
+      assert('写错之后原来的值不变', sortedJSON(session.userInfo), '{"keep":1}');
+      assert('写 null 清除', roundTrip(null), 'null');
     } finally {
-      delete bigIntProto.toJSON;
       session.userInfo = saved;
     }
   });

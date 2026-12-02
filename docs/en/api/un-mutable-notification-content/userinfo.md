@@ -23,10 +23,13 @@ An object.
 
 - Writing `null` or `undefined` is the same as writing `{}`.
 - Keys whose value is `undefined` are skipped.
-- A value that is not a plain object throws `TypeError`: `userInfo must be a plain object, got "A1024"`.
-- `null`, a `Date`, or a function inside it throws `TypeError`, and the message says which one: `userInfo.a.b must be a string, number, boolean, array or plain object, got null`.
-- `NaN` or `Infinity` inside it throws `TypeError`: `userInfo.a must be a finite number, got NaN`.
-- An object that references an object containing it (a cycle) throws `TypeError`.
+- A value that is not an object (a string, a number, and so on), or is an array, throws `TypeError`: `userInfo must be a plain object, got "A1024"`.
+- Other values that can't be stored throw a [`DOMException`](../dom-exception.md) whose `name` is `'DataCloneError'`, and the message says which one:
+  - An object that is not a plain object, such as a `Date` or a class instance: `userInfo.a: only plain objects can be stored, got Date`.
+  - `null` inside it: `userInfo.a.b: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`. Functions, Symbols, BigInts, and `undefined` inside an array work the same way, with `null` in the message replaced by `function`, `symbol`, `bigint`, or `undefined`.
+  - `NaN` or `Infinity` inside it: `userInfo.a: NaN and Infinity cannot be stored`.
+  - An object that references an object containing it (a cycle): `userInfo.self: circular structures cannot be stored`.
+  - A string or key containing an unpaired surrogate: `userInfo.a: strings with an unpaired surrogate cannot be stored`.
 
 ## Examples
 

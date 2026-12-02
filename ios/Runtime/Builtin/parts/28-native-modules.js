@@ -21,7 +21,6 @@
     define,
     defineNativeClass,
     internalEventHandlers,
-    kHandle,
     kSubscribe,
     nativeCall,
     nativeCallAsync,
@@ -80,59 +79,20 @@
 
   // ---------- Values: JS -> native ----------
   //
-  // Only what JSON can represent gets across, plus binary data. **Checked before crossing the
-  // bridge**: JSON.stringify would write NaN as null, drop functions and undefined outright and
-  // call toJSON on Dates, and by the time it reaches native there would be no telling what it was.
-  // So this walks the value itself and throws on anything that can't get across, instead of
-  // replacing it.
+  // Only plain data gets across, plus binary data. **Checked before crossing the bridge** with the
+  // single check for arbitrary data handed to native (core's 07-plain-data.js, shared by five entry
+  // points): JSON.stringify would write NaN as null, drop functions and call toJSON on Dates, and
+  // by the time it reaches native there would be no telling what it was. This entry point accepts
+  // null and binary data; object members whose value is undefined count as absent, and array
+  // elements and arguments that are undefined count as null.
   //
-  // Binary data is split off: its position in the tree is left as null,
-  // and an entry [position, base64] is added to bytes. Native uses that table to put the NSData
-  // back.
+  // Encoding only happens after the check. Binary data is split off: its position in the tree is
+  // left as null, and an entry [position, base64] is added to bytes. Native uses that table to put
+  // the NSData back.
 
-  // The location used in error messages: argument 1.items[2]
-  function describePath(path) {
-    let text = 'argument ' + (path[0] + 1);
-    for (let i = 1; i < path.length; i++) {
-      text += typeof path[i] === 'number' ? '[' + path[i] + ']' : '.' + path[i];
-    }
-    return text;
-  }
-
-  function describeKind(value) {
-    if (typeof value === 'function') return 'a function';
-    if (typeof value === 'symbol') return 'a symbol';
-    if (typeof value === 'bigint') return 'a BigInt';
-    if (typeof value === 'number') return String(value);
-    if (typeof value === 'string') return 'a string with an unpaired surrogate';
-    const name = value.constructor && value.constructor.name;
-    return typeof name === 'string' && name !== '' && name !== 'Object'
-      ? 'an instance of ' + name : 'an object that is not a plain object';
-  }
-
-  function reject(where, path, value, why) {
-    throw new TypeError(
-      where + ': ' + describePath(path) + ' is ' + (why || describeKind(value)) +
-      '; only null, booleans, finite numbers, strings, arrays, plain objects and ' +
-      'ArrayBuffers (or views on them) can be passed to a native module');
-  }
-
-  function encode(value, path, bytes, ancestors, where) {
+  function encode(value, path, bytes) {
     if (value === null || value === undefined) return null;
-    const type = typeof value;
-    if (type === 'boolean') return value;
-    if (type === 'number') {
-      if (!Number.isFinite(value)) reject(where, path, value);
-      return value;
-    }
-    if (type === 'string') {
-      // A lone surrogate can't be encoded as UTF-8, and the native side would fail to decode the
-      // whole thing
-      if (!value.isWellFormed()) reject(where, path, value);
-      return value;
-    }
-    if (type !== 'object') reject(where, path, value);
-
+    if (typeof value !== 'object') return value;
     if (value instanceof ArrayBuffer) {
       bytes.push([path.slice(), encodeBase64(new Uint8Array(value))]);
       return null;
@@ -143,53 +103,39 @@
                   encodeBase64(new Uint8Array(value.buffer, value.byteOffset, value.byteLength))]);
       return null;
     }
-    if (value[kHandle] !== undefined || value instanceof EventTarget) {
-      reject(where, path, value, 'a native object');
-    }
-    const isArray = Array.isArray(value);
-    if (!isArray) {
-      const proto = Object.getPrototypeOf(value);
-      if (proto !== Object.prototype && proto !== null) reject(where, path, value);
-    }
-    // Cycle: this object is its own ancestor. The same object appearing in two places isn't a cycle
-    // and can be passed
-    if (ancestors.has(value)) reject(where, path, value, 'part of a cycle');
-    ancestors.add(value);
-    let out;
-    if (isArray) {
-      out = new Array(value.length);
+    if (Array.isArray(value)) {
+      const out = new Array(value.length);
       for (let i = 0; i < value.length; i++) {
         path.push(i);
-        out[i] = encode(value[i], path, bytes, ancestors, where);
+        out[i] = encode(value[i], path, bytes);
         path.pop();
       }
-    } else {
-      out = {};
-      for (const key of Object.keys(value)) {
-        const item = value[key];
-        // Members whose value is undefined count as absent
-        if (item === undefined) continue;
-        path.push(key);
-        if (!key.isWellFormed()) reject(where, path, key);
-        // defineProperty, because a key may be called __proto__
-        Object.defineProperty(out, key, {
-          value: encode(item, path, bytes, ancestors, where),
-          writable: true, enumerable: true, configurable: true,
-        });
-        path.pop();
-      }
+      return out;
     }
-    ancestors.delete(value);
+    const out = {};
+    for (const key of Object.keys(value)) {
+      const item = value[key];
+      // Members whose value is undefined count as absent
+      if (item === undefined) continue;
+      path.push(key);
+      // defineProperty, because a key may be called __proto__
+      Object.defineProperty(out, key, {
+        value: encode(item, path, bytes),
+        writable: true, enumerable: true, configurable: true,
+      });
+      path.pop();
+    }
     return out;
   }
 
   function encodeArguments(args, where) {
     const bytes = [];
     const tree = new Array(args.length);
-    const ancestors = new Set();
     for (let i = 0; i < args.length; i++) {
-      tree[i] = encode(args[i], [i], bytes, ancestors, where);
+      ctx.checkPlainData(args[i], where + ': argument ' + (i + 1),
+                         { verb: 'passed to a native module', nulls: true, binary: true });
     }
+    for (let i = 0; i < args.length; i++) tree[i] = encode(args[i], [i], bytes);
     return { tree, bytes };
   }
 

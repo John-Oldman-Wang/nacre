@@ -9,7 +9,6 @@
     EventTarget,
     constructNative,
     defineNativeClass,
-    finalCheck,
     kSubscribe,
     nativeCall,
     nativeCallAsync,
@@ -24,11 +23,12 @@
 
   const WebSocketClass = defineNativeClass('WebSocket', class WebSocket extends EventTarget {
     constructor(url, options) {
-      // Upper-layer classes don't extend NSObject, so "native classes may not be subclassed" has to
-      // be enforced here
-      finalCheck(new.target);
       super();
-      constructNative(this, new.target, 'WebSocket', [String(url), options || {}]);
+      // Can be subclassed, as on the Web: upper-layer Web classes are not covered by the "native
+      // classes are always final" rule. The native object is built as a WebSocket, not from
+      // new.target (a subclass is not a registered native class, and building from it would build
+      // nothing)
+      constructNative(this, WebSocket, 'WebSocket', [String(url), options || {}]);
       // Until the connection is closed, the system's network session holds it and sends it
       // messages. It has no parent object, so application holds it; released after the close event
       // arrives (see the event funnel)

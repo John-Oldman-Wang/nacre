@@ -118,7 +118,7 @@ export function stepKeychain() {
     await rejects('认不出的访问级别被拒',
                   // @ts-expect-error deliberately a nonexistent value
                   () => kc.set('x', 'v', { accessible: 'always' }),
-                  'TypeMismatchError');
+                  'TypeError');
     try {
       // @ts-expect-error same as above
       await kc.set('x', 'v', { accessible: 'always' });

@@ -127,8 +127,10 @@ static BOOL IsAppFacingScene(UIScene* scene) {
   // background.
   dispatch_async(_fetchWorkQueue, ^{
     if ([kind isEqualToString:@"text"]) {
-      NSString* text =
-          [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+      // UTF-8 decoding as on the Web (the TextCodec in core/engine, the same one TextDecoder uses):
+      // invalid bytes become U+FFFD and a leading BOM is removed. The system decoder turns the
+      // whole string into an empty string if a single byte is invalid
+      NSString* text = NacreDecodeUtf8(data);
       const std::string json = EncodeJSON(text);
       dispatch_async(dispatch_get_main_queue(), ^{
         if (*engine) (*engine)->SettleJSON(callId, json);
@@ -186,7 +188,7 @@ nacre::NativeObjectRef CreateBlob(
     }
     size_t offset = 0;
     for (const auto& part : parts) {
-      // The pointer of a zero-length part may be null
+      // The pointer of a zero-length segment may be null
       if (part.second > 0) memcpy(bytes + offset, part.first, part.second);
       offset += part.second;
     }
@@ -873,7 +875,7 @@ nacre::NativeObjectRef CreateBlob(
   // Invalidate old appointments every time: the generation changes, so a previously queued block
   // wakes up, finds itself stale and returns.
   const uint64_t generation = ++_wakeupGeneration;
-  if (delayMs < 0) return;  // the heap is empty: only invalidate, do not schedule a new one
+  if (delayMs < 0) return;  // heap is empty: only invalidate, schedule nothing new
 
   auto engine = _engine;
   __weak NacreRuntime* weakSelf = self;

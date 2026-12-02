@@ -9,7 +9,12 @@ import java.nio.charset.CodingErrorAction
 internal fun outOfMemoryText(e: OutOfMemoryError): String =
     "out of memory: ${e.message ?: "the Java heap is full"}"
 
-internal class NacreBlob(val data: ByteArray, val type: String) {
+// type is only changed by the runtime itself: after response.blob() gets the new Blob it writes the
+// response's Content-Type into it (BlobDomain)
+internal class NacreBlob(val data: ByteArray, type: String) {
+    var type: String = type
+        internal set
+
     companion object {
         // UTF-8 decoding, following the Web's TextDecoder: a leading BOM is removed and invalid
         // bytes are replaced with U+FFFD

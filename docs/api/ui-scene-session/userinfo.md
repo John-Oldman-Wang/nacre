@@ -13,11 +13,19 @@ native: UISceneSession.userInfo
 
 - 可读，可写。
 - 默认值**未在模拟器验证**。
-- 写 `null` 或者不是普通对象的值时清除。
-- 值只能是字符串、数字、布尔、数组和普通对象。值里带 `null` 时系统怎么处理，**未在模拟器验证**。
+- 写 `null` 或 `undefined` 时清除，之后读到 `null`。
+- 值只能是字符串、有限的数、布尔、数组和普通对象，可以嵌套。对象里值是 `undefined` 的属性当作没有，不写进去。
 - 写入之后在同一次运行里读，读到写入的内容。
 - 场景断开再接入、App 被终止后重新打开，是否还在，**未在模拟器验证**。
 - 变化时不派发事件：只有 App 的代码会改它。
+
+### 写错时
+
+写错时抛错，原来的值不变。
+
+- 不是对象，或者是数组时抛 `TypeError`：`userInfo must be a plain object or null, got string`。`got` 后面是值的类型，数组是 `an array`。
+- 里面有存不下的值时抛 [`DOMException`](../dom-exception.md)，`name` 是 `'DataCloneError'`。哪些值存不下、报错的写法和 [`application.storage` 的 `set()`](../storage/set.md#异常) 相同，报错开头是 `userInfo`：比如 `userInfo.when: only plain objects can be stored, got Date`、`userInfo.n: null cannot be stored; only strings, finite numbers, booleans, arrays and plain objects of those`。
+- 带 `toJSON` 方法的对象也存不下：这个方法是一个函数成员。
 
 ## 示例
 

@@ -70,7 +70,7 @@ Arguments, return values, and an event's `detail` can only be the following type
 | Views such as `Uint8Array` and `DataView` | Allowed; the bytes the view covers are passed | Comes back as an `ArrayBuffer`, not a view |
 | `undefined` | Becomes `null` as an argument or array element; as an object member it's the same as omitting the member | Never appears |
 
-No other values can be passed: functions, `NaN`, `Infinity`, `BigInt`, `Symbol`, `Date`, `Map`, `Set`, regular expressions, `Error`, `Promise`, class instances, native objects (views, colors, `Blob`, and so on), self-referencing structures, and strings containing lone surrogates. Passing one throws a `TypeError` immediately and the native method isn't called. For the exact error messages, see [`call()`](native-module/call.md#exceptions).
+No other values can be passed: functions, `NaN`, `Infinity`, `BigInt`, `Symbol`, `Date`, `Map`, `Set`, regular expressions, `Error`, `Promise`, class instances, native objects (views, colors, `Blob`, and so on), self-referencing structures, and strings containing lone surrogates. Passing one immediately throws a [`DOMException`](dom-exception.md) whose `name` is `'DataCloneError'`, and the native method isn't called. For the exact error messages, see [`call()`](native-module/call.md#exceptions).
 
 - **The order of object members isn't guaranteed.** An object sent over and returned may have its members in a different order than when it was written.
 - **Integers beyond `Number.MAX_SAFE_INTEGER` lose precision.** A 64-bit integer from the native side comes back as a JS number. Have the native side send large integers as strings.

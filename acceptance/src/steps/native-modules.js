@@ -314,10 +314,13 @@ export function stepNativeModules(ctx) {
 
   // Arguments containing values that can't be passed. The type definitions catch the first two; the
   // rest go through any to see the runtime directly
+  // Values that can't be passed throw DataCloneError (the five entry points share one check)
+  /** @param {unknown} err */
+  const nameOf = (err) => (err instanceof Error ? err.name : String(err));
   // @ts-expect-error functions can't be passed
-  assert('参数是函数：抛 TypeError', thrown(() => mod.call('echo', () => 1)) instanceof TypeError, true);
+  assert('参数是函数：抛 DataCloneError', nameOf(thrown(() => mod.call('echo', () => 1))), 'DataCloneError');
   // @ts-expect-error native objects can't be passed
-  assert('参数是原生对象：抛 TypeError', thrown(() => mod.call('echo', application.storage)) instanceof TypeError, true);
+  assert('参数是原生对象：抛 DataCloneError', nameOf(thrown(() => mod.call('echo', application.storage))), 'DataCloneError');
   /** @type {[string, any][]} */
   const unsupported = [
     ['NaN', NaN],
@@ -340,24 +343,24 @@ export function stepNativeModules(ctx) {
     ['键是落单的代理项', { '\udc00': 1 }],
   ];
   for (const [what, value] of unsupported) {
-    assert('参数是' + what + '：抛 TypeError', thrown(() => mod.call('echo', value)) instanceof TypeError, true);
+    assert('参数是' + what + '：抛 DataCloneError', nameOf(thrown(() => mod.call('echo', value))), 'DataCloneError');
   }
   {
     /** @type {any} */
     const loop = { name: 'loop' };
     loop.self = loop;
-    assert('参数是带环的对象：抛 TypeError', thrown(() => mod.call('echo', loop)) instanceof TypeError, true);
+    assert('参数是带环的对象：抛 DataCloneError', nameOf(thrown(() => mod.call('echo', loop))), 'DataCloneError');
     /** @type {any[]} */
     const ring = [1];
     ring.push([ring]);
-    assert('参数是带环的数组：抛 TypeError', thrown(() => mod.call('echo', ring)) instanceof TypeError, true);
+    assert('参数是带环的数组：抛 DataCloneError', nameOf(thrown(() => mod.call('echo', ring))), 'DataCloneError');
   }
   {
     const err = thrown(() => mod.call('echo', /** @type {any} */ ({ list: [1, { fn() {} }] })));
     assert('报错里说了是哪个参数的哪个位置', String(err && err.message).includes('list[1].fn'), true);
   }
-  assert('异步方法的参数也一样查：当场抛 TypeError',
-         thrown(() => mod.callAsync('echoAsync', /** @type {any} */ (() => 1))) instanceof TypeError, true);
+  assert('异步方法的参数也一样查：当场抛 DataCloneError',
+         nameOf(thrown(() => mod.callAsync('echoAsync', /** @type {any} */ (() => 1)))), 'DataCloneError');
   assert('用错之后模块照常能用', mod.call('echo', 7), 7);
 
   // ===================================================================

@@ -96,45 +96,20 @@
                           'userInfo'];
   const EMPTY_INFO = Object.freeze({});
 
-  // userInfo: stores a copy. Values are limited to the kinds the system can store (strings, finite
-  // numbers, booleans, arrays, plain objects); anything else throws on the spot, naming which one.
-  // null is not accepted either: the system requires property-list types here, and property lists
-  // have no "empty"
-  function copyInfo(value, path, seen) {
-    if (typeof value === 'string' || typeof value === 'boolean') return value;
-    if (typeof value === 'number') {
-      if (!Number.isFinite(value)) {
-        throw new TypeError(path + ' must be a finite number, got ' + describeValue(value));
-      }
-      return value;
+  // userInfo: stores a copy. Values first go through the check shared for arbitrary data handed to
+  // native code (core's 07-plain-data.js, shared by five entry points): only strings, finite
+  // numbers, booleans, arrays and plain objects are accepted, and not null either, because the
+  // system requires property-list types here and property lists have no "empty". Members whose
+  // value is undefined are treated as absent
+  function copyInfo(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return Object.freeze(value.map(copyInfo));
+    const out = {};
+    for (const key of Object.keys(value)) {
+      if (value[key] === undefined) continue;
+      out[key] = copyInfo(value[key]);
     }
-    if (value !== null && typeof value === 'object') {
-      if (seen.includes(value)) {
-        throw new TypeError(path + ' refers back to an object that contains it; userInfo ' +
-                            'cannot contain cycles');
-      }
-      seen.push(value);
-      let out;
-      if (Array.isArray(value)) {
-        out = value.map((item, i) => copyInfo(item, path + '[' + i + ']', seen));
-      } else {
-        const proto = Object.getPrototypeOf(value);
-        if (proto !== Object.prototype && proto !== null) {
-          throw new TypeError(path + ' must be a string, number, boolean, array or plain ' +
-                              'object, got ' + describeValue(value));
-        }
-        out = {};
-        for (const key of Object.keys(value)) {
-          // Following the options rule: a member whose value is undefined counts as absent
-          if (value[key] === undefined) continue;
-          out[key] = copyInfo(value[key], path + '.' + key, seen);
-        }
-      }
-      seen.pop();
-      return Object.freeze(out);
-    }
-    throw new TypeError(path + ' must be a string, number, boolean, array or plain object, ' +
-                        'got ' + describeValue(value));
+    return Object.freeze(out);
   }
 
   const convertContent = {
@@ -164,7 +139,8 @@
       if (typeof value !== 'object' || Array.isArray(value)) {
         throw new TypeError('userInfo must be a plain object, got ' + describeValue(value));
       }
-      return copyInfo(value, 'userInfo', []);
+      ctx.checkPlainData(value, 'userInfo', { verb: 'stored' });
+      return copyInfo(value);
     },
   };
 

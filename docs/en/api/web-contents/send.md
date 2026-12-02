@@ -21,7 +21,7 @@ The channel name, a string. Non-strings are converted with `String()`.
 
 **`args`**
 
-Any number of arguments, passed as JSON; see [How values are passed](../web-contents.md#how-values-are-passed).
+Any number of arguments. Each one can only be `null`, a string, a finite number, a boolean, an array, or a plain object, nested in any way. An object property whose value is `undefined` is treated as absent; when an argument or an array element is `undefined`, the page receives `null`.
 
 ### Return value
 
@@ -31,8 +31,14 @@ None (`undefined`). The app isn't told whether the page received it.
 
 **`TypeError`**
 
-- The arguments contain a function: `send: functions cannot be sent`. With a symbol in the arguments it is `send: symbols cannot be sent`.
-- The page has been destroyed: `Object has been destroyed`.
+The page has been destroyed: `Object has been destroyed`.
+
+**A [`DOMException`](../dom-exception.md) whose `name` is `'DataCloneError'`**
+
+The arguments contain a value that can't be sent: a function, a Symbol, a BigInt, `NaN`, `Infinity`, an object that is not a plain object such as a `Date` or a `Map`, an object with a `toJSON` method (the method is a function member), a self-referencing structure, or a string containing an unpaired surrogate. The message says which argument and where in it:
+
+- `send: argument 1: function cannot be sent; only null, strings, finite numbers, booleans, arrays and plain objects of those`
+- `send: argument 2: only plain objects can be sent, got Date`
 
 ## Description
 
@@ -62,7 +68,7 @@ ipcRenderer.on('theme', (event, name) => {
 
 ## Differences from Electron
 
-Same as Electron's `contents.send(channel, ...args)`. Arguments are passed as JSON, not with Electron's structured clone, and a function in the arguments throws immediately.
+Same as Electron's `contents.send(channel, ...args)`. Electron sends with structured clone and can send `Date`, `Map`, `Set`, and binary data; here only the plain data listed above can be sent, and those values throw `DataCloneError` immediately.
 
 The native iOS equivalent is calling a function in the page with `evaluateJavaScript:`, which the runtime does for you.
 

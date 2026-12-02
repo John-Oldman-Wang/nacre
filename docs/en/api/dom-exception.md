@@ -65,11 +65,11 @@ The `DOMException`s the runtime gives use only these names:
 | `'InvalidModificationError'` | 13 | File access: a file already exists at the destination; keychain: an item conflict |
 | `'QuotaExceededError'` | 22 | Device storage is full; [`crypto.getRandomValues()`](crypto/getrandomvalues.md) asked for more than 65536 bytes at once |
 | `'NoModificationAllowedError'` | 7 | File access: the storage is read-only |
-| `'TypeMismatchError'` | 17 | File access: an invalid file name; keychain: an invalid argument; `crypto.getRandomValues()` given a float array or a `DataView` |
+| `'TypeMismatchError'` | 17 | File access: an invalid file name; `crypto.getRandomValues()` given a float array or a `DataView` |
 | `'SecurityError'` | 18 | Keychain: the app lacks the entitlement needed to access the keychain |
 | `'OperationError'` | 0 | File access and keychain failures with no more specific name; the system random source failing |
 | `'InvalidCharacterError'` | 5 | [`atob()` and `btoa()`](web-globals.md) meeting a character they can't handle |
-| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) meeting a value it can't copy |
+| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) meeting a value it can't copy; the places that hand data to the system meeting a value that can't be handed over: `set()` of [`application.storage`](storage.md), [`webContents.send()`](web-contents/send.md), `call()` and `callAsync()` of a [native module](native-module.md), and `userInfo` of [`UISceneSession`](ui-scene-session.md) and of [notification content](un-mutable-notification-content.md) |
 
 Exactly when each name occurs, and the text of each `message`, is on each API's page.
 

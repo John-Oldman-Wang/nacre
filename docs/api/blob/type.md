@@ -13,7 +13,7 @@ web: Blob.type
 
 - 只读。给它赋值抛 `TypeError`。
 - 用 [`new Blob()`](constructor.md) 创建时是 `options.type`，默认空串。
-- [`res.blob()`](../response/blob.md) 得到的 `Blob` 上是空串，不取响应头里的 `Content-Type`。
+- [`res.blob()`](../response/blob.md) 和 [`req.blob()`](../request/blob.md) 得到的 `Blob` 上是 `Content-Type` 头里的类型，规范化之后转成小写，比如 `Text/Plain; Charset="UTF-8"` 得到 `'text/plain;charset=utf-8'`。没有 `Content-Type` 或者它认不出来时是空串。
 - 把 `Blob` 当 [`fetch()`](../fetch/fetch.md) 的请求体时，`type` 不是空串、又没写 `Content-Type`，它会成为请求的 `Content-Type`。
 
 ## 示例
@@ -33,7 +33,7 @@ main();
 
 ## 和 Web 的差别
 
-`res.blob()` 得到的 `Blob` 上是空串。Web 里取自 `Content-Type`。
+`res.blob()` 和 `req.blob()` 得到的 `Blob` 上的 `type` 和 Web 相同。
 
 ## 参见
 

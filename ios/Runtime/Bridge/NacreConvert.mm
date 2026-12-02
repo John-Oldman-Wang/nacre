@@ -3,6 +3,8 @@
 
 #import "NacreBridge.h"
 
+#include "TextCodec.h"   // core/engine/
+
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -239,6 +241,15 @@ static void AppendJSONValue(id node, std::string* out, int depth) {
   } else {
     out->append("null");
   }
+}
+
+NSString* NacreDecodeUtf8(NSData* data) {
+  nacre::Utf8StreamState state;
+  nacre::Utf8DecodeOptions options;   // not fatal, strip leading BOM, this chunk is all the input
+  std::u16string out;
+  nacre::DecodeUtf8(static_cast<const uint8_t*>(data.bytes), data.length, options, &state, &out);
+  return [[NSString alloc] initWithCharacters:reinterpret_cast<const unichar*>(out.data())
+                                       length:out.size()];
 }
 
 std::string EncodeJSON(id value) {
