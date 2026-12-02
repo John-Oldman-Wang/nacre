@@ -458,6 +458,7 @@ When the configuration has an error, generation stops before changing any file. 
 | `platform` is invalid | `"platform" in nacre.config.json must be "ios" or "android"; got "web"` |
 | The layout of 0.0.2 and earlier: options wrapped in `"ios": { … }` | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform. The "ios" section is gone: add "platform": "ios" and move the keys inside "ios" (urlSchemes, infoPlist) to the top level` |
 | A key from the other platform (`applicationId`, `minSdk` and so on) | `"applicationId" is an Android key; on iOS the bundle identifier is "bundleId"` |
+| An icon file from the other platform (`icon-foreground.png`, `icon-background.png`, `icon-monochrome.png`) | `icon-foreground.png is an Android file; on iOS the app icon is icon.png (1024×1024) or icon.icon` |
 | `name` written as an object | `"name" in nacre.config.json must be a string: it names the project and the product. For the name shown under the icon use displayName, which can be written per language` |
 | `languages` is not an array, or is empty | `languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
 | A language code does not look like one | `languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |

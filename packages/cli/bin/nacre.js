@@ -22,7 +22,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, isPlainObject, checkOtherPlatformKeys } = require('../lib/common.js');
+const { fail, isPlainObject, checkOtherPlatformKeys, checkOtherPlatformFiles } = require('../lib/common.js');
 
 const PLATFORMS = ['ios', 'android'];
 
@@ -48,6 +48,7 @@ function readConfig(projectDir) {
     fail('"ios" in nacre.config.json is no longer a section: ' + moveKeys + ', next to "platform"');
   }
   checkOtherPlatformKeys(config);
+  checkOtherPlatformFiles(projectDir, config);
   return config;
 }
 

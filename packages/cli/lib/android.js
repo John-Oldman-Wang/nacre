@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail, isPlainObject, copyDir, loadPlatformPackage } = require('./common.js');
+const iconLaunch = require('./android-icon-launch.js');
 
 // The largest versionCode Google Play accepts
 const MAX_VERSION_CODE = 2100000000;
@@ -32,7 +33,7 @@ const NOT_CUSTOM_SCHEMES = ['http', 'https', 'file', 'content', 'intent', 'andro
 // Keys both platforms will have that Android has not implemented yet. Unknown keys are normally
 // ignored, but writing these without any effect would make people think they worked, so they are
 // an error
-const NOT_YET = ['launchScreen', 'languages'];
+const NOT_YET = ['languages'];
 
 // Characters not allowed in a Gradle project name
 const GRADLE_NAME_FORBIDDEN = /[/\\:<>"?*|\u0000-\u001f]/;
@@ -202,12 +203,14 @@ function readCleartextDomains(config) {
   return list;
 }
 
-function readProjectConfig(config, manifest) {
+function readProjectConfig(projectDir, config, manifest) {
   for (const key of NOT_YET) {
     if (config[key] !== undefined) fail('"' + key + '" is not supported on Android yet');
   }
   const name = readName(config);
   return {
+    icon: iconLaunch.findIcon(projectDir, config),
+    launch: iconLaunch.findLaunchScreen(projectDir, config),
     name,
     applicationId: readApplicationId(config),
     displayName: readDisplayName(config, name),
@@ -330,6 +333,7 @@ android {
 
 dependencies {
     implementation(${kotlinString(manifest.runtime + ':' + manifest.runtimeVersion)})
+${manifest.appDependencies.map((dependency) => '    implementation(' + kotlinString(dependency) + ')').join('\n')}
 }
 `;
 }
@@ -342,10 +346,14 @@ function androidManifest(project, manifest) {
   const pad = '        ';
   const application = attributes(manifest.application, pad);
   application.push(pad + 'android:label="@string/app_name"');
+  if (project.icon !== null) application.push(pad + 'android:icon="@mipmap/' + iconLaunch.ICON + '"');
   if (project.cleartextDomains.length > 0) {
     application.push(pad + 'android:networkSecurityConfig="@xml/network_security_config"');
   }
   const activity = attributes(manifest.activity, pad + '    ');
+  // The splash screen theme is attached only to this activity: third-party SDKs' own activities
+  // added later are unaffected
+  activity.push(pad + '    android:theme="@style/' + iconLaunch.LAUNCH_THEME + '"');
   if (project.screenOrientation) {
     activity.push(pad + '    android:screenOrientation="' + project.screenOrientation + '"');
   }
@@ -403,7 +411,7 @@ function networkSecurityConfig(project) {
 function generate(projectDir, config, options) {
   const { dir: pkgDir, manifest } = loadPlatformPackage(projectDir, 'android');
   const runtime = readRuntime(options);
-  const project = readProjectConfig(config, manifest);
+  const project = readProjectConfig(projectDir, config, manifest);
 
   // All config has been checked by now; start writing. The main.js written by the bundler and
   // Gradle outputs (build/, .gradle/) are left alone
@@ -430,6 +438,8 @@ function generate(projectDir, config, options) {
   fs.writeFileSync(path.join(mainDir, 'AndroidManifest.xml'), androidManifest(project, manifest));
   fs.mkdirSync(path.join(mainDir, 'res', 'values'), { recursive: true });
   fs.writeFileSync(path.join(mainDir, 'res', 'values', 'strings.xml'), stringsXml(project));
+  iconLaunch.write(project.icon, project.launch, path.join(mainDir, 'res'),
+                   manifest.application['android:theme'], GENERATED);
   if (project.cleartextDomains.length > 0) {
     fs.mkdirSync(path.join(mainDir, 'res', 'xml'), { recursive: true });
     fs.writeFileSync(path.join(mainDir, 'res', 'xml', 'network_security_config.xml'),

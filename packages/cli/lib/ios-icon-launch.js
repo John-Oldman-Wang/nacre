@@ -5,7 +5,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, isPlainObject, copyDir } = require('./common.js');
+const { fail, copyDir, pngSize, readLaunchColor } = require('./common.js');
 
 // ---- App icon ----
 //
@@ -63,22 +63,6 @@ function findIcon(projectDir) {
   }
 
   return null;
-}
-
-// Width and height of a PNG, null if not a PNG. A PNG starts with an 8-byte signature, immediately
-// followed by the first chunk, which is always IHDR, starting with width and height as two 32-bit
-// integers
-function pngSize(file) {
-  const head = Buffer.alloc(24);
-  const fd = fs.openSync(file, 'r');
-  const read = fs.readSync(fd, head, 0, 24, 0);
-  fs.closeSync(fd);
-  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  if (read < 24 || !head.subarray(0, 8).equals(signature) ||
-      head.toString('latin1', 12, 16) !== 'IHDR') {
-    return null;
-  }
-  return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
 }
 
 // Write the icon into the generated project (App/ was just laid down fresh; the previous icon is
@@ -149,35 +133,7 @@ const LAUNCH_IMAGE_SCALE = 3;
 // the range measured as fine, with a margin
 const LAUNCH_IMAGE_MAX_PIXELS = 4000000;
 
-// A color value: # plus 6 or 3 hex digits, case-insensitive. Returns [red, green, blue], 0–255;
-// returns null if not recognized. The runtime's colors also accept 4 and 8 digits (with alpha) and
-// color names, but these aren't accepted here: there is nothing behind the launch screen's
-// background to show through, and the system's semantic color needn't be written (it is what you
-// get without a background color)
-function parseLaunchColor(value) {
-  if (typeof value !== 'string' || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) return null;
-  const hex = value.length === 4 ? value.slice(1).replace(/./g, '$&$&') : value.slice(1);
-  return [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16));
-}
-
-// The background color from the config. Returns { light, dark }, where dark being null means both
-// appearances use the same color; returns null if not set.
-//
-// A value that can't be recognized also returns null and is treated as not set, without an error:
-// the result of a mistake is visible on screen (the background is the system default), so
-// generation doesn't block it. Only two forms are recognized: one color value, or an object whose
-// light and dark are both color values (extra keys are ignored)
-function readLaunchColor(config) {
-  const value = config.launchScreen;
-  if (typeof value === 'string') {
-    const light = parseLaunchColor(value);
-    return light === null ? null : { light, dark: null };
-  }
-  if (!isPlainObject(value)) return null;
-  const light = parseLaunchColor(value.light);
-  const dark = parseLaunchColor(value.dark);
-  return light === null || dark === null ? null : { light, dark };
-}
+// How the color is read (readLaunchColor) is in common.js: Android uses the same notation
 
 // Find the project's splash screen. null if nothing given.
 //   { kind: 'storyboard', from }       the user's own launch.storyboard

@@ -22,13 +22,18 @@ const IOS_PKG = path.resolve(__dirname, '..', '..', 'ios');
  * Create a project and run the command once.
  * @param {object} config the content of nacre.config.json
  * @param {{ ios?: boolean }} [installed] which platform packages are installed (default: @nacrejs/ios installed)
+ * @param {Record<string, string>} [files] extra files in the project (directories in the path are created)
  */
-function generate(config, installed = { ios: true }) {
+function generate(config, installed = { ios: true }, files = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-test-'));
   if (installed.ios) {
     const at = path.join(dir, 'node_modules', '@nacrejs', 'ios');
     fs.mkdirSync(path.dirname(at), { recursive: true });
     fs.symlinkSync(IOS_PKG, at, 'dir');
+  }
+  for (const [file, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), content);
   }
   fs.writeFileSync(path.join(dir, 'package.json'), '{}');
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
@@ -168,6 +173,7 @@ for (const [key, value, hint] of [
   ['screenOrientation', 'portrait', /"orientations"/],
   ['permissions', [], /"infoPlist"/],
   ['cleartextDomains', [], /NSAppTransportSecurity/],
+  ['iconBackground', '#FFFFFF', /icon\.png/],
 ]) {
   test('iOS project with the Android key ' + key + ': error gives the iOS name', () => {
     const out = generate({ ...IOS, [key]: value });
@@ -176,3 +182,36 @@ for (const [key, value, hint] of [
     assert.match(out.stderr, hint);
   });
 }
+
+// Same for icon and splash screen files: putting the other platform's ones is an error in both
+// directions, saying what this platform expects. Also reported before checking whether the platform
+// package is installed (file names compared exactly, a different case does not count, same as when
+// finding the icon)
+for (const [file, content, hint] of [
+  ['icon.png', 'png', /icon-foreground\.png/],
+  ['icon.icon/icon.json', '{}', /icon-foreground\.png/],
+  ['launch.storyboard', '<document/>', /"launchScreen"/],
+]) {
+  const name = file.split('/')[0];
+  test('android project with the iOS file ' + name + ': error says what to use on Android', () => {
+    const out = generate(ANDROID, { ios: false }, { [file]: content });
+    assertRejected(out);
+    assert.match(out.stderr, new RegExp(name.replace('.', '\\.') + ' is an iOS file'));
+    assert.match(out.stderr, hint);
+    assert.doesNotMatch(out.stderr, /not installed/);
+  });
+}
+
+for (const file of ['icon-foreground.png', 'icon-background.png', 'icon-monochrome.png']) {
+  test('iOS project with the Android file ' + file + ': error says what to use on iOS', () => {
+    const out = generate(IOS, { ios: true }, { [file]: 'png' });
+    assertRejected(out);
+    assert.match(out.stderr, new RegExp(file.replace('.', '\\.') + ' is an Android file'));
+    assert.match(out.stderr, /icon\.png/);
+  });
+}
+
+test('a file name in the wrong case does not count as the other platform: Icon.png in an Android project is not reported', () => {
+  const out = generate(ANDROID, { ios: false }, { 'Icon.png': 'png' });
+  assert.doesNotMatch(out.stderr, /is an iOS file/);
+});

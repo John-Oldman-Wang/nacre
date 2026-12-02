@@ -13,6 +13,9 @@
   "abis": ["arm64-v8a"],
   "javaVersion": 17,
 
+  "//appDependencies": "Libraries the host shell itself needs, added to the app module's dependencies (the runtime's own libraries come with nacre:runtime and aren't listed here). core-splashscreen: gives Android 11 the same launch screen as Android 12 and later; the template's activity installs it",
+  "appDependencies": ["androidx.core:core-splashscreen:1.2.0"],
+
   "//namespace": "The app module's namespace, which is also the Kotlin package of the template's host shell. It is fixed and doesn't follow the app's package name (applicationId)",
   "namespace": "nacre.app",
 

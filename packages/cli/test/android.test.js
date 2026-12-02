@@ -393,7 +393,6 @@ const REJECTED = [
   ['cleartextDomains includes a scheme', { cleartextDomains: ['http://localhost'] }, /cleartextDomains/],
   ['cleartextDomains includes a port', { cleartextDomains: ['127.0.0.1:47831'] }, /cleartextDomains/],
   ['cleartextDomains contains an empty string', { cleartextDomains: [''] }, /cleartextDomains/],
-  ['launchScreen (not supported in this version)', { launchScreen: '#ffffff' }, /launchScreen/],
   ['languages (not supported in this version)', { languages: ['en'] }, /languages/],
 ];
 

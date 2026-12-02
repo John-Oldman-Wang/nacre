@@ -458,6 +458,7 @@ xcrun simctl openurl booted 'myapp://orders/42'
 | `platform` 写错了 | `"platform" in nacre.config.json must be "ios" or "android"; got "web"` |
 | 还是 0.0.2 及以前的写法：配置包在 `"ios": { … }` 里 | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform. The "ios" section is gone: add "platform": "ios" and move the keys inside "ios" (urlSchemes, infoPlist) to the top level` |
 | 写了另一个平台的键（`applicationId`、`minSdk` 这些） | `"applicationId" is an Android key; on iOS the bundle identifier is "bundleId"` |
+| 放了另一个平台的图标文件（`icon-foreground.png`、`icon-background.png`、`icon-monochrome.png`） | `icon-foreground.png is an Android file; on iOS the app icon is icon.png (1024×1024) or icon.icon` |
 | `name` 写成了对象 | `"name" in nacre.config.json must be a string: it names the project and the product. For the name shown under the icon use displayName, which can be written per language` |
 | `languages` 不是数组，或者是空的 | `languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
 | 语言代码不像语言代码 | `languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |
