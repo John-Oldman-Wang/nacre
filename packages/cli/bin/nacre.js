@@ -14,10 +14,11 @@
 // "ios": { … } is gone, and the old form is not kept.
 //
 // **This package contains only the command, nothing that goes into the project.** The runtime, the
-// host shell and the manifest are in the platform package the project installs itself
-// (<project>/node_modules/@nacrejs/<platform>), and the command looks there. That way the command
-// belongs to no platform, and each platform's files travel with the platform package, at the same
-// version as the runtime. Each platform's generation lives in its own file under lib/.
+// host shell and the manifest are in the platform package the project installs itself (found the
+// Node way, walking up from the project directory to node_modules/@nacrejs/<platform>), and the
+// command looks there. That way the command belongs to no platform, and each platform's files
+// travel with the platform package, at the same version as the runtime. Each platform's generation
+// lives in its own file under lib/.
 'use strict';
 
 const fs = require('fs');

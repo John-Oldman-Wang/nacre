@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, copyDir, loadPlatformPackage, readLanguages, localized } = require('./common.js');
+const { fail, copyDir, loadPlatformPackage, readLanguages, localized, relativePath } = require('./common.js');
 const iconLaunch = require('./android-icon-launch.js');
 
 // The largest versionCode Google Play accepts
@@ -281,8 +281,6 @@ function readRuntime(options, pkgDir, manifest) {
 
 // ---- Writing files ----
 
-const relative = (from, to) => path.relative(from, to).split(path.sep).join('/');
-
 function settingsGradle(project, runtime, androidDir, manifest) {
   const head = `// ${GENERATED}
 pluginManagement {
@@ -302,7 +300,7 @@ include(":app")
     // runtime comes only from the package; the second time for the rest, so dependency libraries
     // come from the package first, and versions the package lacks (the user's own dependencies
     // needing a higher version) and Android's build tools come from google(), mavenCentral()
-    const maven = kotlinString(relative(androidDir, runtime.maven));
+    const maven = kotlinString(relativePath(androidDir, runtime.maven));
     return head + `
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -329,7 +327,7 @@ dependencyResolutionManagement {
 }
 ` + tail;
   }
-  const includeFrom = relative(androidDir, runtime.src);
+  const includeFrom = relativePath(androidDir, runtime.src);
   return head + `
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

@@ -216,11 +216,54 @@ function localized(value, languages, where) {
   return { fallback, byLanguage: value };
 }
 
+// Find an installed package the way Node finds modules: walk up from fromDir looking for
+// node_modules/<package name>; the nearest wins, null if none. Also works when npm or yarn
+// workspaces hoist dependencies to a parent directory. Symlinks are not resolved: the returned path
+// is the one in node_modules, which is what the generated project records, so moving the whole
+// project does not break it
+function findPackage(fromDir, name) {
+  let dir = path.resolve(fromDir);
+  for (;;) {
+    const candidate = path.join(dir, 'node_modules', ...name.split('/'));
+    if (fs.existsSync(candidate)) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
+// The real location of a path (symlinks resolved). If the path does not exist yet, resolve the part
+// that exists and append the rest
+function realLocation(p) {
+  const rest = [];
+  let at = path.resolve(p);
+  while (!fs.existsSync(at)) {
+    rest.unshift(path.basename(at));
+    const parent = path.dirname(at);
+    if (parent === at) break;
+    at = parent;
+  }
+  return path.join(fs.realpathSync(at), ...rest);
+}
+
+// Relative path (slash-separated) written into the generated project: from fromDir to to. Gradle
+// and XcodeGen both resolve it from the real location of fromDir, so when the literally computed
+// path resolves to the wrong real location (passing through a symlink, e.g. macOS's /var links to
+// /private/var, so counting up literally ends shallower than the real location), compute from both
+// real locations instead
+function relativePath(fromDir, to) {
+  const literal = path.relative(fromDir, to);
+  const fromReal = realLocation(fromDir);
+  const target = realLocation(to);
+  const chosen = realLocation(path.resolve(fromReal, literal)) === target ? literal : path.relative(fromReal, target);
+  return chosen.split(path.sep).join('/');
+}
+
 // Find the @nacrejs/<platform> the project installed and read its manifest. Read only, writes
 // nothing
 function loadPlatformPackage(projectDir, platform) {
   const name = '@nacrejs/' + platform;
-  const dir = path.join(projectDir, 'node_modules', '@nacrejs', platform);
+  const dir = findPackage(projectDir, name) || path.join(projectDir, 'node_modules', '@nacrejs', platform);
   const manifestPath = path.join(dir, 'nacre-' + platform + '.json');
   if (!fs.existsSync(manifestPath)) {
     fail(name + ' is not installed in ' + projectDir +
@@ -238,5 +281,5 @@ function loadPlatformPackage(projectDir, platform) {
 
 module.exports = {
   MANIFEST_VERSION, fail, isPlainObject, copyDir, checkOtherPlatformKeys, checkOtherPlatformFiles,
-  loadPlatformPackage, pngSize, parseColor, readLaunchColor, readLanguages, localized,
+  loadPlatformPackage, pngSize, parseColor, readLaunchColor, readLanguages, localized, findPackage, relativePath,
 };
