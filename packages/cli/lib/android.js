@@ -6,9 +6,11 @@
 // project-specific ones (settings.gradle.kts, app/build.gradle.kts, AndroidManifest.xml, res/) are
 // written in full here from the manifest and config, never by editing the template's contents.
 //
-// This version only has source mode: the generated settings.gradle.kts uses includeBuild to
-// reference the repository's android/, replacing nacre:runtime with its :runtime.
-// app/build.gradle.kts is the same in both modes.
+// Two modes (as on iOS): framework (the default, what users do) references the prebuilt runtime in
+// the package: the package's maven/ is a local Maven repository with nacre:runtime and the
+// libraries it and the host shell depend on; source (for our own development) uses includeBuild to
+// reference the repository's android/, replacing nacre:runtime with its :runtime. The two modes
+// differ only in settings.gradle.kts; app/build.gradle.kts is the same.
 'use strict';
 
 const fs = require('fs');
@@ -250,12 +252,23 @@ function readProjectConfig(projectDir, config, manifest) {
   };
 }
 
+// framework mode: the package's maven/ must contain the runtime at the version the manifest states
+// (built by build-maven.sh).
 // source mode: the runtime source directory (android/ in the repository), containing
 // settings.gradle.kts and runtime/
-function readRuntime(options) {
-  if (options.runtime !== 'source') {
-    fail('--runtime=' + options.runtime + ' is not supported on Android yet: the compiled runtime is not ' +
-         'packaged. Inside the Nacre repository, use --runtime=source');
+function readRuntime(options, pkgDir, manifest) {
+  if (options.runtime === 'framework') {
+    const maven = path.join(pkgDir, 'maven');
+    const [group, name] = manifest.runtime.split(':');
+    const version = manifest.runtimeVersion;
+    const dir = [...group.split('.'), name, version].join('/');
+    for (const ext of ['aar', 'pom', 'module']) {
+      if (!fs.existsSync(path.join(maven, ...dir.split('/'), name + '-' + version + '.' + ext))) {
+        fail('@nacrejs/android: the compiled runtime maven/' + dir + ' is missing from ' + pkgDir +
+             '. The package is incomplete; reinstall it');
+      }
+    }
+    return { mode: 'framework', maven, group };
   }
   const src = path.resolve(options.runtimePath || path.join(__dirname, '..', '..', '..', 'android'));
   if (!fs.existsSync(path.join(src, 'settings.gradle.kts')) ||
@@ -268,9 +281,10 @@ function readRuntime(options) {
 
 // ---- Writing files ----
 
+const relative = (from, to) => path.relative(from, to).split(path.sep).join('/');
+
 function settingsGradle(project, runtime, androidDir, manifest) {
-  const includeFrom = path.relative(androidDir, runtime.src).split(path.sep).join('/');
-  return `// ${GENERATED}
+  const head = `// ${GENERATED}
 pluginManagement {
     repositories {
         google()
@@ -278,7 +292,45 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-
+`;
+  const tail = `
+rootProject.name = ${kotlinString(project.name)}
+include(":app")
+`;
+  if (runtime.mode === 'framework') {
+    // The package's maven/ is listed twice: the first time only for the runtime group, so the
+    // runtime comes only from the package; the second time for the rest, so dependency libraries
+    // come from the package first, and versions the package lacks (the user's own dependencies
+    // needing a higher version) and Android's build tools come from google(), mavenCentral()
+    const maven = kotlinString(relative(androidDir, runtime.maven));
+    return head + `
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        // The Nacre runtime comes only from @nacrejs/android.
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = "nacreRuntime"
+                    url = uri(${maven})
+                }
+            }
+            filter { includeGroup(${kotlinString(runtime.group)}) }
+        }
+        // The libraries the runtime and the app shell depend on, as shipped in @nacrejs/android.
+        // Versions it does not have come from the repositories below.
+        maven {
+            name = "nacreLibraries"
+            url = uri(${maven})
+        }
+        google()
+        mavenCentral()
+    }
+}
+` + tail;
+  }
+  const includeFrom = relative(androidDir, runtime.src);
+  return head + `
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
@@ -286,10 +338,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
-rootProject.name = ${kotlinString(project.name)}
-include(":app")
-
+` + tail + `
 // The runtime is built from source (nacre generate --runtime=source): Gradle swaps
 // ${manifest.runtime} for the :runtime project of the build below.
 includeBuild(${kotlinString(includeFrom)}) {
@@ -465,7 +514,7 @@ function networkSecurityConfig(project) {
 
 function generate(projectDir, config, options) {
   const { dir: pkgDir, manifest } = loadPlatformPackage(projectDir, 'android');
-  const runtime = readRuntime(options);
+  const runtime = readRuntime(options, pkgDir, manifest);
   const project = readProjectConfig(projectDir, config, manifest);
 
   // All config has been checked by now; start writing. The main.js written by the bundler and

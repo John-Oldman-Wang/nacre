@@ -1,5 +1,9 @@
 plugins {
     id("com.android.library")
+    // Delivery: android/scripts/build-maven.sh publishes the runtime into @nacrejs/android's
+    // maven/ (a local Maven repository) with coordinates nacre:runtime, versioned per
+    // runtimeVersion in packages/android/nacre-android.json
+    `maven-publish`
 }
 
 android {
@@ -37,6 +41,29 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    publishing {
+        singleVariant("release")
+    }
+}
+
+// Where to publish and which version are passed in with -P by build-maven.sh; normal runtime builds
+// do not use them
+publishing {
+    publications {
+        register<MavenPublication>("release") {
+            groupId = "nacre"
+            artifactId = "runtime"
+            version = providers.gradleProperty("nacre.version").getOrElse("0.0.0-dev")
+            afterEvaluate { from(components["release"]) }
+        }
+    }
+    repositories {
+        maven {
+            name = "nacre"
+            url = uri(providers.gradleProperty("nacre.mavenDir").getOrElse(layout.buildDirectory.dir("maven").get().asFile.path))
+        }
     }
 }
 

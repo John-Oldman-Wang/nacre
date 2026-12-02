@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion, tagFor,
+  checkAndroid, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion, tagFor,
 } from '../release.mjs';
 
 const LICENSE = 'the license text\n';
@@ -153,6 +153,22 @@ test('set version: updates every package version, the dependencies between packa
                'a:\n        MARKETING_VERSION: "0.0.2"\n        NACRE_VERSION: "0.0.2-beta.3"\nb:\n        MARKETING_VERSION: "0.0.2"\n');
 });
 
+// The Android manifest holds the runtime's version (the generated project fetches nacre:runtime
+// from the package's maven/ by it). The manifest has comments and blank lines; only this one value
+// changes, everything else stays as it was
+const ANDROID_MANIFEST = '{\n  "//": "notes",\n  "manifestVersion": 1,\n  "runtimeVersion": "0.0.1",\n\n  "runtime": "nacre:runtime"\n}\n';
+
+test('set version: updates runtimeVersion in the Android manifest and leaves everything else untouched', () => {
+  const root = repo({
+    types: good('@nacrejs/types', 'types'),
+    android: { pkg: { name: '@nacrejs/android', version: '0.0.1', private: true },
+               files: { 'nacre-android.json': ANDROID_MANIFEST } },
+  });
+  setVersion(root, '0.0.2-beta.3');
+  assert.equal(fs.readFileSync(path.join(root, 'packages', 'android', 'nacre-android.json'), 'utf8'),
+               ANDROID_MANIFEST.replace('"runtimeVersion": "0.0.1"', '"runtimeVersion": "0.0.2-beta.3"'));
+});
+
 test('set version: rejects something that is not a version number and changes nothing', () => {
   const root = repo({ types: good('@nacrejs/types', 'types') });
   assert.throws(() => setVersion(root, 'next'), /version number/);
@@ -181,4 +197,69 @@ test('pending packages: those already on npm at this version are skipped, order 
 test('pending packages: empty when everything is published', () => {
   const root = repo({ types: good('@nacrejs/types', 'types') });
   assert.deepEqual(pendingPackages(root, () => true), []);
+});
+
+// ---------------------------------------------------------------- Android's prebuilt runtime
+
+/**
+ * A @nacrejs/android: the manifest has runtimeVersion, maven/ holds the given coordinates (poms
+ * only), and the third-party notices list the noticed coordinates
+ */
+function androidRepo({ runtimeVersion = '0.0.1', runtime = true, coordinates = [], noticed = coordinates } = {}) {
+  const files = {
+    'nacre-android.json': ANDROID_MANIFEST.replace('"0.0.1"', JSON.stringify(runtimeVersion)),
+    'THIRD-PARTY-NOTICES.md': '# Third-Party Notices\n\n| Library | License |\n| --- | --- |\n' +
+      noticed.map((c) => '| `' + c + '` | Apache-2.0 |\n').join(''),
+  };
+  if (runtime) {
+    for (const ext of ['aar', 'pom', 'module']) files['maven/nacre/runtime/0.0.1/runtime-0.0.1.' + ext] = ext;
+  }
+  for (const c of coordinates) {
+    const [group, name, version] = c.split(':');
+    files['maven/' + group.split('.').join('/') + '/' + name + '/' + version + '/' + name + '-' + version + '.pom'] =
+      '<project/>';
+  }
+  return repo({ android: { pkg: { name: '@nacrejs/android', version: '0.0.1', private: true }, files } });
+}
+
+const LIBS = ['com.squareup.okhttp3:okhttp:5.5.1', 'androidx.core:core:1.13.0'];
+
+test('Android: manifest runtimeVersion matches the version, no problems', () => {
+  assert.deepEqual(checkAndroid(androidRepo(), '0.0.1', { built: false }), []);
+});
+
+test('Android: a wrong manifest runtimeVersion is reported whether or not it was built', () => {
+  const problems = checkAndroid(androidRepo({ runtimeVersion: '0.1.0' }), '0.0.1', { built: false });
+  assert.equal(problems.length, 1, JSON.stringify(problems));
+  assert.match(problems[0], /runtimeVersion/);
+  assert.match(problems[0], /0\.1\.0/);
+});
+
+test('Android built package: runtime present, every coordinate in the third-party notices, no problems', () => {
+  assert.deepEqual(checkAndroid(androidRepo({ coordinates: LIBS }), '0.0.1', { built: true }), []);
+});
+
+test('Android built package: no runtime of this version in maven/, says to run the build script first', () => {
+  const problems = checkAndroid(androidRepo({ runtime: false, coordinates: LIBS }), '0.0.1', { built: true });
+  assert.equal(problems.length, 1, JSON.stringify(problems));
+  assert.match(problems[0], /nacre\/runtime\/0\.0\.1/);
+  assert.match(problems[0], /build-maven\.sh/);
+});
+
+test('Android built package: a coordinate in maven/ but not in the third-party notices is reported', () => {
+  const problems = checkAndroid(androidRepo({ coordinates: LIBS, noticed: [LIBS[0]] }), '0.0.1', { built: true });
+  assert.equal(problems.length, 1, JSON.stringify(problems));
+  assert.match(problems[0], /androidx\.core:core:1\.13\.0/);
+  assert.match(problems[0], /THIRD-PARTY-NOTICES/);
+});
+
+test('Android built package: a coordinate in the third-party notices but not in maven/ is reported too', () => {
+  const problems = checkAndroid(androidRepo({ coordinates: [LIBS[0]], noticed: LIBS }), '0.0.1', { built: true });
+  assert.equal(problems.length, 1, JSON.stringify(problems));
+  assert.match(problems[0], /androidx\.core:core:1\.13\.0/);
+});
+
+test('Android not built: maven/ and the third-party notices are not checked', () => {
+  assert.deepEqual(checkAndroid(androidRepo({ runtime: false, coordinates: LIBS, noticed: [] }), '0.0.1',
+                                { built: false }), []);
 });

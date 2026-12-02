@@ -56,8 +56,47 @@ jobs:
             echo "needed=false" >> "$GITHUB_OUTPUT"
           fi
 
-  publish:
+  # The prebuilt runtime of @nacrejs/android (packages/android/maven/) is built on Linux, the user's
+  # workflow is rehearsed with it, and it is handed to the publish job below. @nacrejs/android is
+  # still marked private and not published; for now this job only proves the pipeline works
+  android:
     needs: pending
+    if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Versions follow the build files under android/: compileSdk 37, NDK r29 (the prebuilt V8
+      # library was built with r29), CMake 4.1.2
+      - name: Install SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-37.0' 'ndk;29.0.14206865' 'cmake;4.1.2' > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: android/Vendor/.v8-cache
+          key: android-v8-${{ hashFiles('android/scripts/fetch-v8.sh') }}
+      - name: Build the prebuilt runtime for @nacrejs/android
+        run: bash android/scripts/build-maven.sh
+      - name: 'Smoke test: install only the built packages, generate in framework mode and build'
+        run: bash scripts/smoke-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-maven
+          path: packages/android/maven
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [pending, android]
     if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     permissions:
@@ -101,6 +140,10 @@ jobs:
         run: |
           built="$(for f in packages/*/*.xcframework; do [ -d "$f" ] && echo "$(basename "$f") $(du -sh "$f" | cut -f1)"; done | tr '\n' ';')"
           echo "::notice::$(xcodebuild -version | tr '\n' ' ') | frameworks built: ${built:-none}"
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-maven
+          path: packages/android/maven
       - name: Check that every package is complete
         run: node scripts/release.mjs check
       - name: 'Smoke test: install only the built packages, generate the project and build'

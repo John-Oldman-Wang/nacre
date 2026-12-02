@@ -2,8 +2,9 @@
 //
 //   node --test packages/cli/test/
 //
-// This step only has source mode: the generated project uses includeBuild to reference the
-// repository's android/, replacing nacre:runtime with its :runtime. Template files are copied as
+// These cases all use source mode: the generated project uses includeBuild to reference the
+// repository's android/, replacing nacre:runtime with its :runtime. framework mode (referencing the
+// prebuilt runtime in the package) is in android-framework.test.js. Template files are copied as
 // is; project-specific files are written in full by the command from the manifest and config. Each
 // case creates a minimal project in a temporary directory, installs the repository's
 // packages/android, and runs the command once.
@@ -158,13 +159,6 @@ test('--runtime-path is not a runtime source directory: error says what is expec
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-runtime-'));
   const out = generate(SHOP, { args: ['--runtime=source', '--runtime-path=' + empty] });
   assertRejected(out, /--runtime-path/);
-});
-
-test('framework mode (the default) is not supported in this version yet: error, nothing generated', () => {
-  const out = generate(SHOP, { args: [] });
-  assertRejected(out, /framework/);
-  const explicit = generate(SHOP, { args: ['--runtime=framework'] });
-  assertRejected(explicit, /framework/);
 });
 
 test('app/build.gradle.kts: application ID, SDK, ABI, depends on nacre:runtime, version from the manifest', () => {

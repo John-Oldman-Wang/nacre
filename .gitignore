@@ -3,5 +3,7 @@ dist/
 build/
 DerivedData/
 *.xcframework/
+# The local Maven repository built into the platform packages (android/scripts/build-maven.sh)
+packages/*/maven/
 .DS_Store
 *.log

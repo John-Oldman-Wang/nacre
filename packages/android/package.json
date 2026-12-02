@@ -2,7 +2,7 @@
   "name": "@nacrejs/android",
   "version": "0.0.2",
   "private": true,
-  "description": "Nacre's Android deliverable: the project template and the manifest, with the prebuilt runtime to come later. Read by @nacrejs/cli",
+  "description": "Nacre's Android deliverable: the project template, the manifest and the prebuilt runtime (a local Maven repository). Read by @nacrejs/cli",
   "license": "FSL-1.1-MIT",
   "repository": {
     "type": "git",
@@ -11,7 +11,9 @@
   },
   "files": [
     "template",
-    "nacre-android.json"
+    "nacre-android.json",
+    "maven",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "publishConfig": {
     "access": "public",

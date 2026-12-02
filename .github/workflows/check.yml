@@ -3,7 +3,8 @@
 #           on Linux: Mac runners are often unavailable (on the first PR both jobs were
 #           canceled because no machine could be assigned), and this job should not wait on them
 #   docs    Builds the docs site, without deploying. Also on Linux
-#   android Builds the Android runtime and host shell without running them. Also on Linux
+#   android Builds the Android runtime and host shell without running them; then builds the
+#           prebuilt runtime for @nacrejs/android and rehearses the user's workflow. Also on Linux
 #   build   Three-way check; builds the runtime and capability packages from source with
 #           Xcode 26, then rehearses the user's workflow. Mac only
 #
@@ -54,6 +55,8 @@ jobs:
         run: npm test
       - name: Release script tests
         run: node --test scripts/test/*.test.mjs
+      - name: Android packaging tool tests
+        run: node --test android/scripts/test/*.test.mjs
       - name: Doc links
         run: bash docs/check-links.sh
       # A $variable directly followed by a Chinese character in a shell script: the bash 3.2 that
@@ -145,6 +148,15 @@ jobs:
         run: |
           built="$(for f in acceptance-android/android/app/build/outputs/apk/*/*.apk; do [ -f "$f" ] && echo "$(basename "$f") $(du -h "$f" | cut -f1)"; done | tr '\n' ';')"
           echo "::notice::APKs built: ${built:-none}"
+      # The prebuilt runtime: the runtime's Release AAR plus the libraries the runtime and host
+      # shell depend on, placed in packages/android/maven/
+      - name: Build the prebuilt runtime for @nacrejs/android
+        run: bash android/scripts/build-maven.sh
+      # Outside the repository, installs only the packed @nacrejs/cli and @nacrejs/android,
+      # generates in framework mode and builds Debug and Release. The app's libraries may only come
+      # from the package, so if one is missing the build fails
+      - name: 'Smoke test: install only the built packages, generate in framework mode and build'
+        run: bash scripts/smoke-android.sh
 
   build:
     runs-on: macos-26

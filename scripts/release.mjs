@@ -36,8 +36,9 @@ const REGISTRY = 'https://registry.npmjs.org/';
 const SCOPE = '@nacrejs/';
 // Packages that are deliberately not published. They must be marked private; every other package
 // must not be. Listing them explicitly is what tells "forgot to remove private" apart from "never
-// meant to be published". @nacrejs/android has only the template and manifest for now; it is
-// published once the prebuilt runtime (framework mode) is done
+// meant to be published". The prebuilt runtime of @nacrejs/android (framework mode) can already be
+// built (android/scripts/build-maven.sh); its first version is published once the types and the
+// public docs are done
 const UNPUBLISHED = ['@nacrejs/example-module', '@nacrejs/android'];
 // Other packages depend on these, so they are published first
 const FIRST = ['@nacrejs/types', '@nacrejs/ios', '@nacrejs/cli'];
@@ -196,6 +197,75 @@ function checkFrameworkVersions(root, version) {
   return problems;
 }
 
+// ---- Android's prebuilt runtime ----
+//
+// The maven/ of @nacrejs/android is a local Maven repository (built by build-maven.sh, not
+// committed): nacre:runtime, plus the libraries the runtime and the host shell depend on, stored
+// unchanged. runtimeVersion in the manifest nacre-android.json is the runtime's version; the
+// generated project fetches the runtime by it.
+
+const ANDROID_DIR = 'android';
+const RUNTIME_VERSION = /("runtimeVersion":\s*)"[^"]*"/;
+
+/** Every coordinate in maven/ (group:name:version), derived from the directory each pom is in */
+function mavenCoordinates(maven) {
+  const found = [];
+  const walk = (dir, parts) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        walk(path.join(dir, entry.name), [...parts, entry.name]);
+      } else if (entry.name.endsWith('.pom') && parts.length >= 3) {
+        const version = parts[parts.length - 1];
+        const name = parts[parts.length - 2];
+        if (entry.name === name + '-' + version + '.pom') {
+          found.push(parts.slice(0, -2).join('.') + ':' + name + ':' + version);
+        }
+      }
+    }
+  };
+  walk(maven, []);
+  return found.sort();
+}
+
+/**
+ * Whether the Android runtime is complete. Returns a list of problems.
+ * The manifest's runtimeVersion is always checked; when built (about to publish, or a dry run) it
+ * also checks that maven/ has the runtime at this version, that every library in maven/ is listed
+ * in the third-party notices, and that the notices list nothing extra
+ * @param {string} root
+ * @param {string} version the version every package should have
+ * @param {{ built: boolean }} options
+ */
+export function checkAndroid(root, version, { built }) {
+  const at = path.join(root, 'packages', ANDROID_DIR);
+  const problems = [];
+  const add = (text) => problems.push('@nacrejs/android: ' + text);
+  const manifest = JSON.parse(fs.readFileSync(path.join(at, 'nacre-android.json'), 'utf8'));
+  if (manifest.runtimeVersion !== version) {
+    add('nacre-android.json has runtimeVersion ' + manifest.runtimeVersion + ', expected ' + version +
+        ' (scripts/release.mjs version updates it too)');
+  }
+  if (!built) return problems;
+
+  const maven = path.join(at, 'maven');
+  const runtime = 'nacre/runtime/' + version;
+  for (const ext of ['aar', 'pom', 'module']) {
+    if (!fs.existsSync(path.join(maven, runtime, 'runtime-' + version + '.' + ext))) {
+      add('maven/ has no ' + runtime + '/runtime-' + version + '.' + ext + ', run android/scripts/build-maven.sh first');
+      return problems;
+    }
+  }
+  const libraries = mavenCoordinates(maven).filter((c) => !c.startsWith('nacre:runtime:'));
+  const notices = path.join(at, 'THIRD-PARTY-NOTICES.md');
+  const text = fs.existsSync(notices) ? fs.readFileSync(notices, 'utf8') : '';
+  const noticed = new Set([...text.matchAll(/`([\w.-]+:[\w.-]+:[\w.+-]+)`/g)].map((m) => m[1]));
+  const missing = libraries.filter((c) => !noticed.has(c));
+  const extra = [...noticed].filter((c) => !libraries.includes(c)).sort();
+  if (missing.length > 0) add('in maven/ but not in THIRD-PARTY-NOTICES.md: ' + missing.join(', '));
+  if (extra.length > 0) add('in THIRD-PARTY-NOTICES.md but not in maven/: ' + extra.join(', '));
+  return problems;
+}
+
 /**
  * Change the version. Everything is read and computed first, then written together, so an error
  * midway does not leave a half-changed state
@@ -219,6 +289,14 @@ export function setVersion(root, version) {
   writes.push([project, fs.readFileSync(project, 'utf8')
     .replace(/(MARKETING_VERSION: )"[^"]*"/g, '$1"' + core + '"')
     .replace(/(NACRE_VERSION: )"[^"]*"/g, '$1"' + version + '"')]);
+  // The runtime version in the Android manifest. The manifest has comments and blank lines, so only
+  // this one value is replaced
+  const androidManifest = path.join(root, 'packages', ANDROID_DIR, 'nacre-android.json');
+  if (fs.existsSync(androidManifest)) {
+    const text = fs.readFileSync(androidManifest, 'utf8');
+    if (!RUNTIME_VERSION.test(text)) throw new Error(androidManifest + ' has no runtimeVersion');
+    writes.push([androidManifest, text.replace(RUNTIME_VERSION, '$1' + JSON.stringify(version))]);
+  }
   for (const [file, text] of writes) fs.writeFileSync(file, text);
   return writes.length;
 }
@@ -232,9 +310,13 @@ function currentVersion(root) {
 function checkAll(root) {
   const version = currentVersion(root);
   parseVersion(version);
+  // Only check what @nacrejs/android has built when it is to be published; otherwise only check the
+  // manifest's version
+  const android = readPackages(root).find((p) => p.dir === ANDROID_DIR);
   return [
     ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version)),
     ...checkFrameworkVersions(root, version),
+    ...(android ? checkAndroid(root, version, { built: android.pkg.private !== true }) : []),
   ];
 }
 
@@ -261,7 +343,7 @@ function main(argv) {
     if (rest.length !== 1) { console.error('usage: release.mjs version <version>'); process.exit(1); }
     const count = setVersion(root, rest[0]);
     console.log('Version set to ' + rest[0] + ' (frameworks get ' + frameworkVersion(rest[0]) + '), ' + count + ' files changed');
-    console.log('If the framework version changed, rerun ios/scripts/build-xcframework.sh');
+    console.log('If the framework version changed, rerun ios/scripts/build-xcframework.sh; for Android, rerun android/scripts/build-maven.sh');
     return;
   }
 
@@ -272,6 +354,16 @@ function main(argv) {
     console.log(problems.length === 0
       ? 'Complete: ' + publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
       : 'Found ' + problems.length + ' problem(s)');
+    process.exit(problems.length === 0 ? 0 : 1);
+  }
+
+  // Only check what @nacrejs/android has built (it is not published yet, so check does not check
+  // these): used by scripts/smoke-android.sh
+  if (command === 'check-android') {
+    const version = currentVersion(root);
+    const problems = checkAndroid(root, version, { built: true });
+    for (const problem of problems) { console.log('  - ' + problem); annotate(problem); }
+    console.log(problems.length === 0 ? '@nacrejs/android complete: version ' + version : 'Found ' + problems.length + ' problem(s)');
     process.exit(problems.length === 0 ? 0 : 1);
   }
 
@@ -325,7 +417,7 @@ function main(argv) {
     return;
   }
 
-  console.error('usage: release.mjs version <version> | check | pack [dir] | pending | publish [--dry-run]');
+  console.error('usage: release.mjs version <version> | check | check-android | pack [dir] | pending | publish [--dry-run]');
   process.exit(1);
 }
 
