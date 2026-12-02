@@ -21,8 +21,8 @@
 // package already has this version and skips those that do. If it stops halfway, running it again
 // publishes the rest. CI also relies on pending to decide whether a merge should publish.
 //
-// Unpublished packages (those marked private; currently only the example module) still get their
-// version bumped, but are not checked, packed or published.
+// Unpublished packages (those marked private: the example module and the unfinished
+// @nacrejs/android) still get their version bumped, but are not checked, packed or published.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,8 +36,9 @@ const REGISTRY = 'https://registry.npmjs.org/';
 const SCOPE = '@nacrejs/';
 // Packages that are deliberately not published. They must be marked private; every other package
 // must not be. Listing them explicitly is what tells "forgot to remove private" apart from "never
-// meant to be published"
-const UNPUBLISHED = ['@nacrejs/example-module'];
+// meant to be published". @nacrejs/android has only the template and manifest for now; it is
+// published once the prebuilt runtime (framework mode) is done
+const UNPUBLISHED = ['@nacrejs/example-module', '@nacrejs/android'];
 // Other packages depend on these, so they are published first
 const FIRST = ['@nacrejs/types', '@nacrejs/ios', '@nacrejs/cli'];
 

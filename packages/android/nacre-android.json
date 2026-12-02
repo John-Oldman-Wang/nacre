@@ -1,0 +1,45 @@
+{
+  "//": "What the host project must satisfy. The CLI reads this manifest to generate android/. It is data rather than documentation, because the CLI can't read prose.",
+  "//manifestVersion": "The format version of this manifest. Bump it when the format changes (a key is renamed or changes meaning); @nacrejs/cli stops on a version it doesn't know instead of guessing.",
+  "manifestVersion": 1,
+  "runtimeVersion": "0.1.0",
+
+  "//runtime": "The runtime's Maven coordinates (group:name); the version is runtimeVersion. In source mode Gradle substitutes :runtime from android/ in the repository",
+  "runtime": "nacre:runtime",
+
+  "sdk": { "min": 30, "compile": 37, "target": 37 },
+  "//ndkVersion": "The NDK version the runtime's .so is built with; packaging also uses it to strip debug symbols",
+  "ndkVersion": "29.0.14206865",
+  "abis": ["arm64-v8a"],
+  "javaVersion": 17,
+
+  "//namespace": "The app module's namespace, which is also the Kotlin package of the template's host shell. It is fixed and doesn't follow the app's package name (applicationId)",
+  "namespace": "nacre.app",
+
+  "//application": "Attributes the manifest's <application> must have, written as is. The theme is the one that ships with AOSP, without vendor styling",
+  "application": {
+    "android:name": ".MainApplication",
+    "android:supportsRtl": "true",
+    "android:theme": "@android:style/Theme.Material.Light.NoActionBar"
+  },
+
+  "//activity": "Attributes the host shell's activity must have. configChanges: a configuration change doesn't recreate the activity; JS gets an event instead. singleTask: opening the app from a link returns to the same activity",
+  "activity": {
+    "android:name": ".MainActivity",
+    "android:exported": "true",
+    "android:launchMode": "singleTask",
+    "android:configChanges": "orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|mcc|mnc|touchscreen|colorMode|fontWeightAdjustment|grammaticalGender|assetsPaths"
+  },
+
+  "js": {
+    "//": "How the JS is bundled and where it goes. format and platform are hard requirements: the runtime compiles classic scripts, so an ESM import throws; platform must not inject process / Buffer polyfills. The project's assets/ is copied to assetsTo, and the runtime reads it from /android_asset/app.",
+    "entry": "src/main.js",
+    "outfile": "android/app/src/main/assets/main.js",
+    "assets": "assets",
+    "assetsTo": "android/app/src/main/assets/app",
+    "format": "iife",
+    "platform": "neutral",
+    "charset": "utf8",
+    "minify": false
+  }
+}

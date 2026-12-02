@@ -429,7 +429,8 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
 
     companion object {
         // Location of the project's assets/ in the package (same as the text group's
-        // Typeface.createFromAsset, see android/shell/build.gradle.kts)
+        // Typeface.createFromAsset; the CLI copies them here, see js.assetsTo in
+        // packages/android/nacre-android.json)
         const val PROJECT_ASSETS = "app"
 
         // ARGB_8888 -> argb8888, RGBA_F16 -> rgbaF16, SRC_ATOP -> srcAtop: first segment lowercase,

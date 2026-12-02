@@ -32,6 +32,49 @@ function copyDir(from, to) {
   }
 }
 
+// The other platform's keys. With platform settings flattened to the top level, the easiest mistake
+// is writing the other platform's key (bundleId in an Android project). Recognized ones are errors
+// in both directions, saying what it is called on this platform; other unknown keys are still
+// ignored
+const OTHER_PLATFORM_KEYS = {
+  // iOS keys in an Android project
+  android: {
+    owner: 'an iOS key',
+    keys: {
+      bundleId: 'the package name is "applicationId"',
+      version: 'the version shown to users is "versionName"',
+      buildNumber: 'the build number is "versionCode", an integer',
+      deploymentTarget: 'the lowest supported system is "minSdk", an API level',
+      orientations: 'the orientation is "screenOrientation", one value',
+      infoPlist: 'there is no Info.plist; permissions go in "permissions"',
+      entitlements: 'there are no entitlements',
+    },
+  },
+  // Android keys in an iOS project
+  ios: {
+    owner: 'an Android key',
+    keys: {
+      applicationId: 'the bundle identifier is "bundleId"',
+      versionName: 'the version shown to users is "version"',
+      versionCode: 'the build number is "buildNumber", a string',
+      minSdk: 'the lowest supported system is "deploymentTarget", an iOS version such as "26.0"',
+      screenOrientation: 'the allowed orientations are "orientations", a list',
+      permissions: 'there is no permission list; usage descriptions for permissions go in "infoPlist"',
+      cleartextDomains: 'plain HTTP is allowed per domain with NSAppTransportSecurity in "infoPlist"',
+    },
+  },
+};
+const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' };
+
+function checkOtherPlatformKeys(config) {
+  const { owner, keys } = OTHER_PLATFORM_KEYS[config.platform];
+  for (const [key, hint] of Object.entries(keys)) {
+    if (config[key] !== undefined) {
+      fail('"' + key + '" is ' + owner + '; on ' + PLATFORM_NAMES[config.platform] + ' ' + hint);
+    }
+  }
+}
+
 // Find the @nacrejs/<platform> the project installed and read its manifest. Read only, writes
 // nothing
 function loadPlatformPackage(projectDir, platform) {
@@ -52,4 +95,4 @@ function loadPlatformPackage(projectDir, platform) {
   return { dir, manifest };
 }
 
-module.exports = { MANIFEST_VERSION, fail, isPlainObject, copyDir, loadPlatformPackage };
+module.exports = { MANIFEST_VERSION, fail, isPlainObject, copyDir, checkOtherPlatformKeys, loadPlatformPackage };

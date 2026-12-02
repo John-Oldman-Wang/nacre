@@ -273,8 +273,8 @@ internal class TextDomain(host: DomainHost) : Domain(host) {
     }
 
     companion object {
-        // Location of the project's assets/ in the package (the development host shell puts them
-        // here, see android/shell/build.gradle.kts)
+        // Location of the project's assets/ in the package (the CLI copies them here, see
+        // js.assetsTo in packages/android/nacre-android.json)
         const val PROJECT_ASSETS = "app"
     }
 }

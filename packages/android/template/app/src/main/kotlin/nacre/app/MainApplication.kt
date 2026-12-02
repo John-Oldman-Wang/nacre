@@ -1,13 +1,12 @@
-// The minimal host shell for development: as soon as the process starts it creates the runtime and
-// runs the main.js in the package. The runtime lives and dies with the App's process; the runtime
-// tells JS as activities come and go, and the shell stays out of it. Once there is a CLI, this
-// moves into the CLI's template.
-package nacre.shell
+// The app's process: as soon as it starts, create the runtime and run main.js from the package. The
+// runtime lives and dies with the app's process; activities coming and going are reported to JS by
+// the runtime through events (activitycreate / activitydestroy on application), not handled here
+package nacre.app
 
 import android.app.Application
 import nacre.runtime.NacreRuntime
 
-class ShellApplication : Application() {
+class MainApplication : Application() {
     // One per process; it only goes away with the process, never closed
     private lateinit var runtime: NacreRuntime
 

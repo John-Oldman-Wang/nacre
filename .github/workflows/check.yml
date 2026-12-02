@@ -86,12 +86,12 @@ jobs:
           npm ci
           npm run build
 
-  # Builds the Android runtime and the development host shell (Debug and Release); the shell
-  # contains the main.js bundled from the acceptance suite. Build only, no run: acceptance tests
-  # need a connected phone and run locally. Versions follow the build files under android/:
-  # compileSdk 37, NDK r29 (the prebuilt V8 library was built with r29; with a different major
-  # version the libc++ ABI does not match), CMake 4.1.2. The Gradle plugin installs build-tools
-  # itself
+  # Generates the Android acceptance suite's project with the CLI (source mode, referencing the
+  # runtime in the repository) and builds Debug and Release: the runtime, the template and the build
+  # files the CLI writes are checked together. Build only, no run: acceptance tests need a connected
+  # phone and run locally. Versions follow the build files under android/: compileSdk 37, NDK r29
+  # (the prebuilt V8 library was built with r29; with a different major version the libc++ ABI does
+  # not match), CMake 4.1.2. The Gradle plugin installs build-tools itself
   android:
     runs-on: ubuntu-latest
     steps:
@@ -107,6 +107,9 @@ jobs:
           cache-dependency-path: |
             android/**/*.gradle.kts
             android/gradle/wrapper/gradle-wrapper.properties
+            packages/android/template/**/*.gradle.kts
+            packages/android/template/gradle/wrapper/gradle-wrapper.properties
+            packages/android/nacre-android.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -126,18 +129,21 @@ jobs:
         run: |
           bash android/scripts/fetch-v8.sh
           bash android/scripts/fetch-ada.sh
-      - name: Bundle the acceptance suite
+      - name: Generate the acceptance suite project and bundle
         working-directory: acceptance-android
         run: |
           npm ci
+          node ../packages/cli/bin/nacre.js generate . --runtime=source
           npm run build
-      - name: Build the shell (Debug and Release)
-        working-directory: android
-        run: ./gradlew --no-daemon :shell:assembleDebug :shell:assembleRelease "-PnacreMainJs=$GITHUB_WORKSPACE/acceptance-android/build/main.js"
+      # No signing config is given for Release, so the output is an unsigned package; this only
+      # checks that it builds
+      - name: Build the acceptance suite project (Debug and Release)
+        working-directory: acceptance-android/android
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
       - name: What was built
         if: always()
         run: |
-          built="$(for f in android/shell/build/outputs/apk/*/*.apk; do [ -f "$f" ] && echo "$(basename "$f") $(du -h "$f" | cut -f1)"; done | tr '\n' ';')"
+          built="$(for f in acceptance-android/android/app/build/outputs/apk/*/*.apk; do [ -f "$f" ] && echo "$(basename "$f") $(du -h "$f" | cut -f1)"; done | tr '\n' ';')"
           echo "::notice::APKs built: ${built:-none}"
 
   build:

@@ -136,3 +136,43 @@ test('an invalid platform is reported first, whether or not the platform package
   assert.match(out.stderr, /"platform"/);
   assert.doesNotMatch(out.stderr, /not installed/);
 });
+
+// After flattening, the easiest mistake is writing the other platform's key (e.g. bundleId in an
+// Android project). Errors in both directions, saying what it is called on this platform; reported
+// before checking whether the platform package is installed
+const ANDROID = { platform: 'android', name: 'Shop', applicationId: 'com.example.shop' };
+
+for (const [key, value, hint] of [
+  ['bundleId', 'com.example.shop', /"applicationId"/],
+  ['version', '1.0', /"versionName"/],
+  ['buildNumber', '1', /"versionCode"/],
+  ['deploymentTarget', '26.0', /"minSdk"/],
+  ['orientations', ['portrait'], /"screenOrientation"/],
+  ['infoPlist', {}, /"permissions"/],
+  ['entitlements', {}, /entitlements/],
+]) {
+  test('android project with the iOS key ' + key + ': error gives the Android name', () => {
+    const out = generate({ ...ANDROID, [key]: value }, { ios: false });
+    assertRejected(out);
+    assert.match(out.stderr, new RegExp('"' + key + '" is an iOS key'));
+    assert.match(out.stderr, hint);
+    assert.doesNotMatch(out.stderr, /not installed/);
+  });
+}
+
+for (const [key, value, hint] of [
+  ['applicationId', 'com.example.shop', /"bundleId"/],
+  ['versionName', '1.0', /"version"/],
+  ['versionCode', 1, /"buildNumber"/],
+  ['minSdk', 30, /"deploymentTarget"/],
+  ['screenOrientation', 'portrait', /"orientations"/],
+  ['permissions', [], /"infoPlist"/],
+  ['cleartextDomains', [], /NSAppTransportSecurity/],
+]) {
+  test('iOS project with the Android key ' + key + ': error gives the iOS name', () => {
+    const out = generate({ ...IOS, [key]: value });
+    assertRejected(out);
+    assert.match(out.stderr, new RegExp('"' + key + '" is an Android key'));
+    assert.match(out.stderr, hint);
+  });
+}

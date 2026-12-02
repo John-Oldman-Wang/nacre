@@ -1,0 +1,20 @@
+{
+  "name": "@nacrejs/android",
+  "version": "0.0.2",
+  "private": true,
+  "description": "Nacre's Android deliverable: the project template and the manifest, with the prebuilt runtime to come later. Read by @nacrejs/cli",
+  "license": "FSL-1.1-MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "directory": "packages/android"
+  },
+  "files": [
+    "template",
+    "nacre-android.json"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
