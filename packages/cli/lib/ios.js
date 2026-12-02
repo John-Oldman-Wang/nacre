@@ -11,7 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, isPlainObject, copyDir, loadPlatformPackage } = require('./common.js');
+const { fail, isPlainObject, copyDir, loadPlatformPackage, readLanguages, localized } = require('./common.js');
 const { ICON_NAME, LAUNCH_STORYBOARD, findIcon, writeIcon, findLaunchScreen, writeLaunchScreen } =
   require('./ios-icon-launch.js');
 
@@ -236,61 +236,6 @@ function stringsLine(key, text) {
   return '"' + key + '" = "' + escaped + '";\n';
 }
 
-// The languages the App supports. The first one is the default language.
-//
-// Why declare them: measured, an App that declares no language gets system-provided text (error
-// messages, the system's built-in buttons) always in English, not following the phone's language;
-// only when declared does it follow. This is unrelated to whether there are permission strings
-function readLanguages(config) {
-  if (config.languages === undefined) return [];
-  const list = config.languages;
-  if (!Array.isArray(list) || list.length === 0 || !list.every((item) => typeof item === 'string')) {
-    fail('languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]');
-  }
-  for (const code of list) {
-    // Localization directory names the system recognizes: en, zh-Hans, pt-BR and the like
-    if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code)) {
-      fail('languages: ' + JSON.stringify(code) + ' does not look like a language code (e.g. en, zh-Hans, pt-BR)');
-    }
-    if (list.indexOf(code) !== list.lastIndexOf(code)) {
-      fail('languages: ' + code + ' is listed twice');
-    }
-  }
-  return list;
-}
-
-// Whether a value is "text written per language": an object, all values strings, at least one key a
-// declared language. An object with no language among its keys is an ordinary dictionary (like
-// NSAppTransportSecurity). If so, returns { the default language's text, per-language texts },
-// checking three kinds of mistakes along the way
-function localized(value, languages, where) {
-  if (!isPlainObject(value)) return null;
-  const keys = Object.keys(value);
-  const allText = keys.length > 0 && keys.every((key) => typeof value[key] === 'string');
-  if (!allText) return null;
-  if (languages.length === 0) {
-    // No language declared. If it looks like per-language text (all keys look like language codes),
-    // report an error so it is not silently written into Info.plist as a dictionary
-    const looksLocalized = keys.every((key) => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(key));
-    if (looksLocalized) {
-      fail(where + ' is written per language, but the app does not declare its languages. Add languages, e.g. ' +
-           JSON.stringify(keys));
-    }
-    return null;
-  }
-  if (!keys.some((key) => languages.includes(key))) return null;
-  const unknown = keys.filter((key) => !languages.includes(key));
-  if (unknown.length > 0) {
-    fail(where + ': ' + unknown.join(', ') + ' is not in languages (' +
-         languages.join(', ') + '). Is the language code misspelled, or missing from languages?');
-  }
-  const fallback = value[languages[0]];
-  if (fallback === undefined || fallback.trim() === '') {
-    fail(where + ' has no text for the default language ' + languages[0]);
-  }
-  return { fallback, byLanguage: value };
-}
-
 // These keys each have a dedicated config option; writing them in infoPlist would conflict with it
 const RESERVED_INFO_KEYS = {
   CFBundleIdentifier: 'bundleId',
@@ -387,6 +332,9 @@ function readProjectConfig(config, capabilities) {
     fail('"name" in nacre.config.json must be a string: it names the project and the product. ' +
          'For the name shown under the icon use displayName, which can be written per language');
   }
+  // Why iOS has to declare languages: in practice, for an app declaring no language, text from the
+  // system (errors, built-in system buttons) is always English, not following the phone's language;
+  // only declared ones follow it. This has nothing to do with whether there is usage text
   const languages = readLanguages(config);
   const info = {};
   const strings = {};

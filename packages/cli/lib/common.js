@@ -161,6 +161,61 @@ function readLaunchColor(config) {
   return light === null || dark === null ? null : { light, dark };
 }
 
+// Languages the app supports. The first is the default language. Written the same way on both
+// platforms (BCP 47: en, zh-Hans, pt-BR), and each converts it to its own form: localization
+// directories on iOS (why iOS has to declare them is explained where ios.js uses it), resource
+// qualifiers on Android (android.js)
+function readLanguages(config) {
+  if (config.languages === undefined) return [];
+  const list = config.languages;
+  if (!Array.isArray(list) || list.length === 0 || !list.every((item) => typeof item === 'string')) {
+    fail('languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]');
+  }
+  for (const code of list) {
+    // Language code: like en, zh-Hans, pt-BR. Only the format is checked; whether the language is
+    // known is up to the system
+    if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(code)) {
+      fail('languages: ' + JSON.stringify(code) + ' does not look like a language code (e.g. en, zh-Hans, pt-BR)');
+    }
+    if (list.indexOf(code) !== list.lastIndexOf(code)) {
+      fail('languages: ' + code + ' is listed twice');
+    }
+  }
+  return list;
+}
+
+// Whether a value is "text written per language": an object, all values strings, at least one key a
+// declared language. An object with no language among its keys is an ordinary dictionary (like
+// NSAppTransportSecurity). If so, returns { the default language's text, per-language texts },
+// checking three kinds of mistakes along the way
+function localized(value, languages, where) {
+  if (!isPlainObject(value)) return null;
+  const keys = Object.keys(value);
+  const allText = keys.length > 0 && keys.every((key) => typeof value[key] === 'string');
+  if (!allText) return null;
+  if (languages.length === 0) {
+    // No language declared. If it looks like per-language text (all keys look like language codes),
+    // report an error so it is not silently written into Info.plist as a dictionary
+    const looksLocalized = keys.every((key) => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(key));
+    if (looksLocalized) {
+      fail(where + ' is written per language, but the app does not declare its languages. Add languages, e.g. ' +
+           JSON.stringify(keys));
+    }
+    return null;
+  }
+  if (!keys.some((key) => languages.includes(key))) return null;
+  const unknown = keys.filter((key) => !languages.includes(key));
+  if (unknown.length > 0) {
+    fail(where + ': ' + unknown.join(', ') + ' is not in languages (' +
+         languages.join(', ') + '). Is the language code misspelled, or missing from languages?');
+  }
+  const fallback = value[languages[0]];
+  if (fallback === undefined || fallback.trim() === '') {
+    fail(where + ' has no text for the default language ' + languages[0]);
+  }
+  return { fallback, byLanguage: value };
+}
+
 // Find the @nacrejs/<platform> the project installed and read its manifest. Read only, writes
 // nothing
 function loadPlatformPackage(projectDir, platform) {
@@ -183,5 +238,5 @@ function loadPlatformPackage(projectDir, platform) {
 
 module.exports = {
   MANIFEST_VERSION, fail, isPlainObject, copyDir, checkOtherPlatformKeys, checkOtherPlatformFiles,
-  loadPlatformPackage, pngSize, parseColor, readLaunchColor,
+  loadPlatformPackage, pngSize, parseColor, readLaunchColor, readLanguages, localized,
 };

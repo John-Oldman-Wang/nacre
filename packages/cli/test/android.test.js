@@ -364,7 +364,6 @@ const REJECTED = [
   ['applicationId has a segment starting with a digit', { applicationId: 'com.1shop' }, /applicationId/],
   ['applicationId contains -', { applicationId: 'com.my-shop' }, /applicationId/],
   ['displayName is not a string', { displayName: 5 }, /displayName/],
-  ['displayName per language (not supported in this version)', { displayName: { en: 'Shop' } }, /displayName/],
   ['versionName is not a string', { versionName: 1 }, /versionName/],
   ['versionName is an empty string', { versionName: '' }, /versionName/],
   ['versionCode is 0', { versionCode: 0 }, /versionCode/],
@@ -393,7 +392,6 @@ const REJECTED = [
   ['cleartextDomains includes a scheme', { cleartextDomains: ['http://localhost'] }, /cleartextDomains/],
   ['cleartextDomains includes a port', { cleartextDomains: ['127.0.0.1:47831'] }, /cleartextDomains/],
   ['cleartextDomains contains an empty string', { cleartextDomains: [''] }, /cleartextDomains/],
-  ['languages (not supported in this version)', { languages: ['en'] }, /languages/],
 ];
 
 for (const [what, patch, pattern] of REJECTED) {
