@@ -54,7 +54,7 @@ cat > package.json <<'EOF'
 }
 EOF
 cat > nacre.config.json <<'EOF'
-{ "name": "Smoke", "bundleId": "com.example.smoke" }
+{ "platform": "ios", "name": "Smoke", "bundleId": "com.example.smoke" }
 EOF
 cat > tsconfig.json <<'EOF'
 {
@@ -126,9 +126,10 @@ cat "$WORK/generate-missing.log"
 step "Add the usage description, generate the project"
 cat > nacre.config.json <<'EOF'
 {
+  "platform": "ios",
   "name": "Smoke",
   "bundleId": "com.example.smoke",
-  "ios": { "infoPlist": { "NSFaceIDUsageDescription": "Unlock your saved login with Face ID." } }
+  "infoPlist": { "NSFaceIDUsageDescription": "Unlock your saved login with Face ID." }
 }
 EOF
 npx nacre generate .

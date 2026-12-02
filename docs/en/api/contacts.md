@@ -47,7 +47,7 @@ Then add a line at the top of your entry file to bring in the types:
 
 **Effect**: Classes such as `CNContactPickerViewController` and `CNContact` get completion and checking in the editor.
 
-Nothing needs to be added to `nacre.config.json`. Capability packages that need permissions require the project to write a usage description in [`ios.infoPlist`](../guides/project-config.md#writing-usage-descriptions); this package doesn't, so there is also no "generation fails if it's missing" step.
+Nothing needs to be added to `nacre.config.json`. Capability packages that need permissions require the project to write a usage description in [`infoPlist`](../guides/project-config.md#writing-usage-descriptions); this package doesn't, so there is also no "generation fails if it's missing" step.
 
 ## Constructor
 

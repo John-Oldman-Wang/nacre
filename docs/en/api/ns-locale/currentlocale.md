@@ -12,10 +12,10 @@ The **`currentLocale`** static property is the locale the app uses at the moment
 [`NSLocale`](../ns-locale.md).
 
 - Read-only. Assigning to it throws `TypeError`, and the value stays unchanged.
-- The language is the one the user most prefers among the languages the app declares it supports. An app that does not set `ios.languages` is in English. On the iPhone Air simulator (iOS 27.2, system language Simplified Chinese, region China), the acceptance app has only English and reads `en_CN`: language English, region China, currency `CNY`.
+- The language is the one the user most prefers among the languages the app declares it supports. An app that does not set `languages` is in English. On the iPhone Air simulator (iOS 27.2, system language Simplified Chinese, region China), the acceptance app has only English and reads `en_CN`: language English, region China, currency `CNY`.
 - The object read does not follow the settings: if the user later changes the region settings, the object keeps the values from the moment it was read. For the latest values, read it again in the [`localechange`](../application/localechange-event.md) event, or use [`autoupdatingCurrentLocale`](autoupdatingcurrentlocale.md).
 
-The languages an app supports are declared in `ios.languages` in `nacre.config.json`; see [Configuring the app: name, languages, usage descriptions](../../guides/project-config.md).
+The languages an app supports are declared in `languages` in `nacre.config.json`; see [Configuring the app: name, languages, usage descriptions](../../guides/project-config.md).
 
 ## Examples
 

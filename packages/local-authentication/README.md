@@ -25,10 +25,8 @@ npm install @nacrejs/local-authentication
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSFaceIDUsageDescription": "Used to unlock your account"
-    }
+  "infoPlist": {
+    "NSFaceIDUsageDescription": "Used to unlock your account"
   }
 }
 ```

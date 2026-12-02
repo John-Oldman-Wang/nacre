@@ -9,7 +9,7 @@ npm install @nacrejs/push
 Installing the package is what adds `application.remoteNotifications` to your app. It needs the `aps-environment` entitlement: put it in `nacre.config.json`, and sign with a provisioning profile that has Push Notifications enabled.
 
 ```json
-{ "ios": { "entitlements": { "aps-environment": "development" } } }
+{ "entitlements": { "aps-environment": "development" } }
 ```
 
 ```js

@@ -162,5 +162,5 @@ console.log(pickLanguage());
 
 - [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md): write numbers and dates as text for a locale
 - [`localechange`](application/localechange-event.md): the user changed the region settings
-- [Configuring the app: name, languages, usage descriptions](../guides/project-config.md): `ios.languages` declares which languages the app supports
+- [Configuring the app: name, languages, usage descriptions](../guides/project-config.md): `languages` declares which languages the app supports
 - [`application.layoutDirection`](application/layoutdirection.md): whether the interface runs left to right or right to left

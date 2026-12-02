@@ -86,15 +86,14 @@ npm install @nacrejs/push
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.app",
-  "ios": {
-    "entitlements": { "aps-environment": "development" }
-  }
+  "entitlements": { "aps-environment": "development" }
 }
 ```
 
-**效果**：生成的 App 带上这条 entitlement。装了包而没写它，生成时报错：`nacre: @nacrejs/push needs the entitlement aps-environment. Put it in ios.entitlements in nacre.config.json`。
+**效果**：生成的 App 带上这条 entitlement。装了包而没写它，生成时报错：`nacre: @nacrejs/push needs the entitlement aps-environment. Put it in entitlements in nacre.config.json`。
 
 | 取值 | 用在什么时候 | 令牌对应 Apple 的哪个推送服务器 |
 | --- | --- | --- |
@@ -239,10 +238,8 @@ async function enablePush() {
 
 ```json
 {
-  "ios": {
-    "entitlements": { "aps-environment": "development" },
-    "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
-  }
+  "entitlements": { "aps-environment": "development" },
+  "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
 }
 ```
 
@@ -295,4 +292,4 @@ Apple 的文档建议只在很少的情况下这样做，比如 App 的新版本
 - [`PushEvent`](../api/push-event.md)：静默推送的事件对象和结果
 - [`UNUserNotificationCenter`](../api/un-user-notification-center.md)：申请授权，能看见的推送到了、被点了
 - [发本地通知](local-notifications.md)：App 开着时怎么显示、点了通知打开对应的页面
-- [配置 App](project-config.md)：`ios.entitlements` 和 `ios.infoPlist` 的写法
+- [配置 App](project-config.md)：`entitlements` 和 `infoPlist` 的写法

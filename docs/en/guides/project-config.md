@@ -10,24 +10,23 @@ After changing `nacre.config.json`, or replacing the icon or the launch screen i
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
   "displayName": { "en": "Shop", "zh-Hans": "小店" },
   "version": "1.2.0",
   "buildNumber": "34",
   "launchScreen": { "light": "#FFFFFF", "dark": "#101826" },
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "urlSchemes": ["myapp"],
-    "infoPlist": {
-      "NSFaceIDUsageDescription": {
-        "en": "Confirm orders with Face ID",
-        "zh-Hans": "用面容 ID 确认下单"
-      }
-    },
-    "entitlements": {
-      "com.apple.developer.associated-domains": ["applinks:example.com"]
+  "languages": ["en", "zh-Hans"],
+  "urlSchemes": ["myapp"],
+  "infoPlist": {
+    "NSFaceIDUsageDescription": {
+      "en": "Confirm orders with Face ID",
+      "zh-Hans": "用面容 ID 确认下单"
     }
+  },
+  "entitlements": {
+    "com.apple.developer.associated-domains": ["applinks:example.com"]
   }
 }
 ```
@@ -36,18 +35,19 @@ After changing `nacre.config.json`, or replacing the icon or the launch screen i
 
 | Option | Required | Type | Meaning |
 | --- | --- | --- | --- |
+| `platform` | Yes | String | Which platform this project's app is for: `"ios"`. Generation creates `ios/` |
 | `name` | Yes | String | The name of the project and build product. Not shown to the user; must be a single string |
 | `bundleId` | Yes | String | The bundle ID, the app's unique identifier in the system |
 | `displayName` | No | String, or an object keyed by language | The name shown under the icon. Defaults to `name` |
 | `version` | No | String | The version number shown to users. Defaults to `"0.1.0"` |
 | `buildNumber` | No | String | The build number. Defaults to `"1"` |
 | `deploymentTarget` | No | String | The minimum supported iOS version. Defaults to the lowest version the runtime supports |
-| `launchScreen` | No | Color string, or `{ light, dark }` | The background color of the [launch screen](#launch-screen). Written at the top level, not under `ios` |
-| `ios.languages` | No | Array of language codes | Which languages the app supports. The first is the default language |
-| `ios.urlSchemes` | No | Array of scheme names | Which custom schemes (`myapp://…`) can open this app |
-| `ios.orientations` | No | Array of orientation names | [The orientations the app allows](#declaring-the-orientations-the-app-allows). Defaults to portrait only |
-| `ios.infoPlist` | No | Object | Keys and values written into Info.plist. Usage descriptions go here |
-| `ios.entitlements` | No | Object | The app's entitlements |
+| `launchScreen` | No | Color string, or `{ light, dark }` | The background color of the [launch screen](#launch-screen) |
+| `languages` | No | Array of language codes | Which languages the app supports. The first is the default language |
+| `urlSchemes` | No | Array of scheme names | Which custom schemes (`myapp://…`) can open this app |
+| `orientations` | No | Array of orientation names | [The orientations the app allows](#declaring-the-orientations-the-app-allows). Defaults to portrait only |
+| `infoPlist` | No | Object | Keys and values written into Info.plist. Usage descriptions go here |
+| `entitlements` | No | Object | The app's entitlements |
 
 Info.plist is a configuration file inside an iOS app bundle, from which the system reads the app's name, version, and various declarations. An entitlement is a special capability the app requests from the system (push notifications, associated domains), written into the app at signing.
 
@@ -55,9 +55,10 @@ Info.plist is a configuration file inside an iOS app bundle, from which the syst
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "languages": ["en", "zh-Hans"] }
+  "languages": ["en", "zh-Hans"]
 }
 ```
 
@@ -65,7 +66,7 @@ Info.plist is a configuration file inside an iOS app bundle, from which the syst
 
 "Text provided by the system" means text you did not write, such as descriptions in system errors and the fixed buttons in system alerts. The system error when reading a nonexistent file, measured:
 
-| `ios.languages` | Phone language | Error text |
+| `languages` | Phone language | Error text |
 | --- | --- | --- |
 | Not set | Simplified Chinese | `The file “missing.txt” couldn’t be opened because there is no such file.` |
 | `["en", "zh-Hans"]` | Simplified Chinese | `未能打开文件“missing.txt”，因为它不存在。` |
@@ -73,7 +74,7 @@ Info.plist is a configuration file inside an iOS app bundle, from which the syst
 
 Rules:
 
-- **Without `ios.languages`, system text is always English** and does not follow the phone's language.
+- **Without `languages`, system text is always English** and does not follow the phone's language.
 - If the phone's language is in the list, that language is used; if not, the first in the list is used.
 - Language codes use the system's spelling: `en`, `zh-Hans` (Simplified Chinese), `zh-Hant` (Traditional Chinese), `ja`, `pt-BR`.
 - It does not affect the results of [`Intl`](../api/intl.md). Numbers and dates follow the phone's language and region, regardless of which languages are listed here (verified by testing).
@@ -87,7 +88,7 @@ Text in your own UI is not governed by this option. Which translation approach t
 ```json
 {
   "displayName": { "en": "Shop", "zh-Hans": "小店" },
-  "ios": { "languages": ["en", "zh-Hans"] }
+  "languages": ["en", "zh-Hans"]
 }
 ```
 
@@ -170,6 +171,7 @@ The launch screen is what the system shows after the user opens the app and befo
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
   "launchScreen": "#0A84FF"
@@ -218,7 +220,6 @@ Or one for each mode:
 - A color value is `#` followed by 6 hex digits; 3 digits also work (`#08F` equals `#0088FF`). Letters can be upper or lower case.
 - Forms with transparency (4 or 8 digits), color names, and `rgb()` are not recognized.
 - When split by mode, both `light` and `dark` are required. Other keys are ignored.
-- `launchScreen` goes at the top level of `nacre.config.json`, not under `ios`.
 
 > **Note:** When `launchScreen` cannot be recognized (one of the three rules above is not met), generation reports no error and gives no hint, and treats it as not set: the launch screen background is the system default, white in light mode and black in dark mode. If the launch screen background is not the color you wrote, check how this option is written first.
 
@@ -272,14 +273,12 @@ Testing used a hand-written storyboard; a launch screen file created and saved i
 
 ## Writing usage descriptions
 
-The first time an app uses a capability such as the camera, Face ID, or location, the system shows an alert asking whether the user agrees, containing a sentence you wrote explaining why it is needed. This sentence goes in `ios.infoPlist`, under a key name defined by the system.
+The first time an app uses a capability such as the camera, Face ID, or location, the system shows an alert asking whether the user agrees, containing a sentence you wrote explaining why it is needed. This sentence goes in `infoPlist`, under a key name defined by the system.
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Scan the QR code on a payment page"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Scan the QR code on a payment page"
   }
 }
 ```
@@ -290,13 +289,11 @@ To write it per language, make the value an object:
 
 ```json
 {
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "infoPlist": {
-      "NSCameraUsageDescription": {
-        "en": "Scan the QR code on a payment page",
-        "zh-Hans": "扫描付款页上的二维码"
-      }
+  "languages": ["en", "zh-Hans"],
+  "infoPlist": {
+    "NSCameraUsageDescription": {
+      "en": "Scan the QR code on a payment page",
+      "zh-Hans": "扫描付款页上的二维码"
     }
   }
 }
@@ -305,15 +302,15 @@ To write it per language, make the value an object:
 **Effect**: the sentence in the alert follows the phone's language. Testing shows that in the generated app bundle, the default language's sentence is in Info.plist and each language has its own copy. How the alert looks on screen is **not verified in the simulator**.
 
 - If a language is missing, that language shows the default language's sentence. Generation prints a one-line hint; it is not an error.
-- The sentence for the default language (the first in `ios.languages`) is required.
-- Every language in the object must be in `ios.languages`.
+- The sentence for the default language (the first in `languages`) is required.
+- Every language in the object must be in `languages`.
 
 ### Installing a capability package without writing the usage description
 
 Capabilities that need permissions are separate packages. A package declares which usage description it needs; if you install the package without writing it, generation reports an error and stops:
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 Without this check, the app would compile and run normally, then crash the first time the user uses the feature, or be rejected when uploaded to the App Store.
@@ -324,9 +321,10 @@ A custom scheme is an address prefix the app makes up for itself. Once `myapp` i
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "urlSchemes": ["myapp"] }
+  "urlSchemes": ["myapp"]
 }
 ```
 
@@ -354,14 +352,12 @@ A universal link is an ordinary `https://` address. Once configured, when the us
 
 **This whole section is not verified**: it needs a real domain and a signature with the Associated Domains capability. The configuration below comes from Apple's documentation.
 
-First, on the app side, write the associated domains in `ios.entitlements`, each starting with `applinks:`:
+First, on the app side, write the associated domains in `entitlements`, each starting with `applinks:`:
 
 ```json
 {
-  "ios": {
-    "entitlements": {
-      "com.apple.developer.associated-domains": ["applinks:shop.example.com"]
-    }
+  "entitlements": {
+    "com.apple.developer.associated-domains": ["applinks:shop.example.com"]
   }
 }
 ```
@@ -397,13 +393,14 @@ Once both are configured, on the JS side you listen for [`openurl`](open-links.m
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "orientations": ["portrait", "landscape"] }
+  "orientations": ["portrait", "landscape"]
 }
 ```
 
-**Effect**: the app allows portrait and both landscape orientations. Without `ios.orientations`, only portrait is allowed.
+**Effect**: the app allows portrait and both landscape orientations. Without `orientations`, only portrait is allowed.
 
 The names you can use are the same as for a view controller's [`supportedInterfaceOrientations`](../api/ui-view-controller/supportedinterfaceorientations.md): `portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, plus three combined names: `landscape`, `all`, and `allButUpsideDown`.
 
@@ -411,15 +408,13 @@ This declares the **most** orientations the app allows. Which view controllers c
 
 ## Writing other Info.plist keys
 
-Values in `ios.infoPlist` are not limited to usage descriptions; arrays, booleans, numbers, and nested objects all work:
+Values in `infoPlist` are not limited to usage descriptions; arrays, booleans, numbers, and nested objects all work:
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "LSApplicationQueriesSchemes": ["maps", "tel"],
-      "ITSAppUsesNonExemptEncryption": false
-    }
+  "infoPlist": {
+    "LSApplicationQueriesSchemes": ["maps", "tel"],
+    "ITSAppUsesNonExemptEncryption": false
   }
 }
 ```
@@ -434,8 +429,8 @@ Nine keys cannot be written here; writing them makes generation report an error:
 | `CFBundleDisplayName` | `displayName` |
 | `CFBundleShortVersionString` | `version` |
 | `CFBundleVersion` | `buildNumber` |
-| `CFBundleURLTypes` | `ios.urlSchemes` |
-| `UISupportedInterfaceOrientations` | `ios.orientations` |
+| `CFBundleURLTypes` | `urlSchemes` |
+| `UISupportedInterfaceOrientations` | `orientations` |
 | `UILaunchScreen`, `UILaunchStoryboardName` | `launchScreen` and `launch.png`; see [Launch screen](#launch-screen) |
 | `UIApplicationSceneManifest` | Cannot be changed; it is determined by the startup code |
 
@@ -443,10 +438,8 @@ Nine keys cannot be written here; writing them makes generation report an error:
 
 ```json
 {
-  "ios": {
-    "entitlements": {
-      "aps-environment": "development"
-    }
+  "entitlements": {
+    "aps-environment": "development"
   }
 }
 ```
@@ -461,21 +454,24 @@ When the configuration has an error, generation stops before changing any file. 
 
 | Situation | Error |
 | --- | --- |
+| `platform` is missing | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform` |
+| `platform` is invalid | `"platform" in nacre.config.json must be "ios" or "android"; got "web"` |
+| The layout of 0.0.2 and earlier: options wrapped in `"ios": { … }` | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform. The "ios" section is gone: add "platform": "ios" and move the keys inside "ios" (urlSchemes, infoPlist) to the top level` |
 | `name` written as an object | `"name" in nacre.config.json must be a string: it names the project and the product. For the name shown under the icon use displayName, which can be written per language` |
-| `ios.languages` is not an array, or is empty | `ios.languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
-| A language code does not look like one | `ios.languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |
-| Written per language without `ios.languages` | `ios.infoPlist.NSCameraUsageDescription is written per language, but the app does not declare its languages. Add ios.languages, e.g. ["en","zh-Hans"]` |
-| A language not in `ios.languages` appears | `ios.infoPlist.NSCameraUsageDescription: zh-CN is not in ios.languages (en, zh-Hans). Is the language code misspelled, or missing from ios.languages?` |
-| The default language's sentence is missing | `ios.infoPlist.NSCameraUsageDescription has no text for the default language en` |
-| `ios.urlSchemes` is not an array | `ios.urlSchemes must be a list of scheme names (without ://), e.g. ["myapp"]` |
-| An invalid scheme name | `ios.urlSchemes: "myapp://" is not a scheme name. It must start with a letter, followed only by letters, digits, +, - and . (no ://)` |
-| A scheme name listed twice | `ios.urlSchemes: MyApp is listed twice (scheme names are case-insensitive)` |
-| `ios.orientations` is not an array | `ios.orientations must be a list of orientation names, e.g. ["portrait", "landscape"]` |
-| `ios.orientations` is empty | `ios.orientations needs at least one orientation; expected some of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
-| An invalid orientation name | `ios.orientations has no value "sideways"; expected one of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
-| A system scheme listed | `ios.urlSchemes: https is a system scheme; an app that declares it never receives it. To open the app from https links, set up universal links (associated domains), not this` |
-| `CFBundleURLTypes` written in `ios.infoPlist` | `ios.infoPlist.CFBundleURLTypes: this key is controlled by ios.urlSchemes in nacre.config.json; change that instead` |
-| A key governed by another option | `ios.infoPlist.CFBundleIdentifier: this key is controlled by bundleId in nacre.config.json; change that instead` |
+| `languages` is not an array, or is empty | `languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
+| A language code does not look like one | `languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |
+| Written per language without `languages` | `infoPlist.NSCameraUsageDescription is written per language, but the app does not declare its languages. Add languages, e.g. ["en","zh-Hans"]` |
+| A language not in `languages` appears | `infoPlist.NSCameraUsageDescription: zh-CN is not in languages (en, zh-Hans). Is the language code misspelled, or missing from languages?` |
+| The default language's sentence is missing | `infoPlist.NSCameraUsageDescription has no text for the default language en` |
+| `urlSchemes` is not an array | `urlSchemes must be a list of scheme names (without ://), e.g. ["myapp"]` |
+| An invalid scheme name | `urlSchemes: "myapp://" is not a scheme name. It must start with a letter, followed only by letters, digits, +, - and . (no ://)` |
+| A scheme name listed twice | `urlSchemes: MyApp is listed twice (scheme names are case-insensitive)` |
+| `orientations` is not an array | `orientations must be a list of orientation names, e.g. ["portrait", "landscape"]` |
+| `orientations` is empty | `orientations needs at least one orientation; expected some of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
+| An invalid orientation name | `orientations has no value "sideways"; expected one of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
+| A system scheme listed | `urlSchemes: https is a system scheme; an app that declares it never receives it. To open the app from https links, set up universal links (associated domains), not this` |
+| `CFBundleURLTypes` written in `infoPlist` | `infoPlist.CFBundleURLTypes: this key is controlled by urlSchemes in nacre.config.json; change that instead` |
+| A key governed by another option | `infoPlist.CFBundleIdentifier: this key is controlled by bundleId in nacre.config.json; change that instead` |
 | `icon.png` is not 1024×1024 pixels | `icon.png is 512×512. The app icon must be a 1024×1024 PNG` |
 | `icon.png` is not a PNG (a JPEG with its extension changed, for example) | `icon.png is not a PNG file (bad file signature). The app icon must be a 1024×1024 PNG` |
 | `icon.png` is a directory | `icon.png is a directory. The app icon must be a 1024×1024 PNG` |

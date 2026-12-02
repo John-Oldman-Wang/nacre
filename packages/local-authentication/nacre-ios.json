@@ -7,7 +7,7 @@
     "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
     "runtimeVersion": "0.1.0",
 
-    "//infoPlist": "The key the project must write in ios.infoPlist in nacre.config.json. The system shows this text in its prompt the first time Face ID is used; without it, the system terminates the app the moment it calls for authentication.",
+    "//infoPlist": "The key the project must write in the infoPlist of nacre.config.json. The system shows this text in its prompt the first time Face ID is used; without it, the system terminates the app the moment it calls for authentication.",
     "infoPlist": ["NSFaceIDUsageDescription"]
   },
 

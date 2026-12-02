@@ -19,7 +19,7 @@ The reason for the split lies with the app's users: for capabilities such as loc
 | `@nacrejs/local-authentication` | `LAContext`: Face ID and Touch ID authentication | `NSFaceIDUsageDescription` | [`LAContext`](la-context.md) |
 | `@nacrejs/core-location` | `CLLocationManager`, `CLLocation`: location while the app is in use | `NSLocationWhenInUseUsageDescription` | [Location](cl-location-manager.md) |
 | `@nacrejs/user-notifications` | `UNUserNotificationCenter`: sending local notifications, learning when a notification arrives or is tapped | Nothing | [Notifications](un-user-notification-center.md) |
-| `@nacrejs/push` | `application.remoteNotifications`: registering for remote notifications, getting the device token, receiving silent pushes | `aps-environment` in `ios.entitlements` | [Remote notifications](remote-notifications.md) |
+| `@nacrejs/push` | `application.remoteNotifications`: registering for remote notifications, getting the device token, receiving silent pushes | `aps-environment` in `entitlements` | [Remote notifications](remote-notifications.md) |
 | `@nacrejs/camera` | `UIImagePickerController`: taking photos with the system interface | `NSCameraUsageDescription` | [Taking photos](ui-image-picker-controller.md) |
 | `@nacrejs/av-capture` | `AVCaptureSession`, `AVCaptureDevice`, `AVCaptureMetadataOutput`, `AVCaptureVideoPreviewLayer`: showing the camera feed on a page, and recognizing QR codes, barcodes, and faces in real time | `NSCameraUsageDescription` | [Capture and scanning](av-capture-session.md) |
 | `@nacrejs/photos` | `PHPickerViewController` for picking images, `PHPhotoLibrary` for saving images to the photo library | `NSPhotoLibraryAddUsageDescription` | [Photo library](photos.md) |
@@ -55,10 +55,8 @@ npm install @nacrejs/core-location
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSLocationWhenInUseUsageDescription": "Used to show stores near you"
-    }
+  "infoPlist": {
+    "NSLocationWhenInUseUsageDescription": "Used to show stores near you"
   }
 }
 ```
@@ -92,7 +90,7 @@ if (typeof CLLocationManager === 'undefined') {
 Generating `ios/` reports an error and stops; the error says which package needs which key:
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 Write the sentence as the error says and generate again.

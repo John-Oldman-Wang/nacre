@@ -12,7 +12,8 @@
     "nacre": "./bin/nacre.js"
   },
   "files": [
-    "bin"
+    "bin",
+    "lib"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"

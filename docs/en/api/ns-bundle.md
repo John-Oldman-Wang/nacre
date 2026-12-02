@@ -72,7 +72,7 @@ console.log(JSON.stringify(main.localizations));
 console.log(main.preferredLocalizations[0]);
 ```
 
-**Result**: When running the acceptance app on the iPhone Air simulator (iOS 27.2) (system language Simplified Chinese; the acceptance app does not set `ios.languages`), prints `["en"]`, then `en`: the app only supports English, so the system uses English.
+**Result**: When running the acceptance app on the iPhone Air simulator (iOS 27.2) (system language Simplified Chinese; the acceptance app does not set `languages`), prints `["en"]`, then `en`: the app only supports English, so the system uses English.
 
 For an app with `"languages": ["en", "zh-Hans"]` in `nacre.config.json`, on a phone whose system language is Simplified Chinese, the first line shows both languages and the second line is `zh-Hans`. **Not verified in the simulator.**
 

@@ -1,4 +1,5 @@
 {
+  "platform": "ios",
   "name": "Hello",
   "bundleId": "com.example.hello",
   "launchScreen": "#101826"

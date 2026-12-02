@@ -101,10 +101,8 @@ During development, to request an `http://` service on this machine or the local
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
-    }
+  "infoPlist": {
+    "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
   }
 }
 ```

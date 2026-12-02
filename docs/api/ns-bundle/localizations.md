@@ -12,7 +12,7 @@ native: NSBundle.localizations
 字符串数组，形如 `['en', 'zh-Hans']`。
 
 - 只读。给它赋值抛 `TypeError`。
-- 就是 `nacre.config.json` 里 `ios.languages` 写的那几种。在 iPhone Air 模拟器（iOS 27.2）上运行验收 App 时（没写 `ios.languages`）是 `['en']`。
+- 就是 `nacre.config.json` 里 `languages` 写的那几种。在 iPhone Air 模拟器（iOS 27.2）上运行验收 App 时（没写 `languages`）是 `['en']`。
 
 ## 示例
 

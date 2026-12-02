@@ -254,7 +254,7 @@ application.addEventListener('sceneconnect', (e) => {
 | `scene:openURLContexts:` | `application.addEventListener('openurl', …)` |
 | `scene:continueUserActivity:`，活动类型是 `NSUserActivityTypeBrowsingWeb` | `application.addEventListener('openurl', …)` |
 | `scene:willConnectToSession:options:` 里 `connectionOptions` 的 `URLContexts` 和 `userActivities` | 同一个 `openurl`，在 `sceneconnect` 之后派发 |
-| Info.plist 的 `CFBundleURLTypes` | `nacre.config.json` 的 `ios.urlSchemes` |
+| Info.plist 的 `CFBundleURLTypes` | `nacre.config.json` 的 `urlSchemes` |
 | `UIApplicationDidBecomeActiveNotification` | `application.addEventListener('active', …)` |
 | `UIApplicationWillResignActiveNotification` | `application.addEventListener('inactive', …)` |
 | `UIApplicationDidEnterBackgroundNotification` | `application.addEventListener('background', …)` |

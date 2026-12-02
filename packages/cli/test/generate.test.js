@@ -70,7 +70,7 @@ function generate(config, capabilities = {}, files = {}) {
   return { ok, stdout, stderr, read, exists, dir, yaml: read('project.yml') || '' };
 }
 
-const BASE = { name: 'Shop', bundleId: 'com.example.shop' };
+const BASE = { platform: 'ios', name: 'Shop', bundleId: 'com.example.shop' };
 /** The manifest of a fake capability package */
 const capability = (requires) => ({
   capability: 'fake', target: 'NacreFake', xcframework: 'NacreFake.xcframework',
@@ -79,7 +79,7 @@ const capability = (requires) => ({
 
 // ---------------------------------------------------------------- no new settings
 
-test('no ios: as before, no localization directories and no entitlements', () => {
+test('only the required keys: as before, no localization folders, no entitlement', () => {
   const out = generate(BASE);
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /CFBundleDisplayName: "Shop"/);
@@ -97,8 +97,8 @@ test('displayName is a string: written into Info.plist as before', () => {
 
 // ---------------------------------------------------------------- languages
 
-test('ios.languages: one localization directory per language, the first is the default language', () => {
-  const out = generate({ ...BASE, ios: { languages: ['en', 'zh-Hans'] } });
+test('languages: one localization folder per language, the first is the default language', () => {
+  const out = generate({ ...BASE, languages: ['en', 'zh-Hans'] });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /developmentLanguage: "en"/);
   assert.match(out.yaml, /CFBundleLocalizations: \["en", "zh-Hans"\]/);
@@ -112,7 +112,7 @@ test('displayName per language', () => {
   const out = generate({
     ...BASE,
     displayName: { en: 'Shop', 'zh-Hans': '小店' },
-    ios: { languages: ['en', 'zh-Hans'] },
+    languages: ['en', 'zh-Hans'],
   });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /CFBundleDisplayName: "Shop"/);   // Info.plist has the default language's
@@ -127,22 +127,22 @@ test('a language removed before generating again: its folder is not kept', () =>
     fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
     execFileSync('node', [CLI, 'generate', dir, '--runtime=source'], { stdio: 'ignore' });
   };
-  run({ ...BASE, ios: { languages: ['en', 'ja'] } });
+  run({ ...BASE, languages: ['en', 'ja'] });
   assert.equal(fs.existsSync(path.join(dir, 'ios/App/ja.lproj')), true);
-  run({ ...BASE, ios: { languages: ['en'] } });
+  run({ ...BASE, languages: ['en'] });
   assert.equal(fs.existsSync(path.join(dir, 'ios/App/ja.lproj')), false);
   assert.equal(fs.existsSync(path.join(dir, 'ios/App/en.lproj')), true);
 });
 
 for (const [what, languages, expected] of [
-  ['is not an array', 'en', /ios\.languages/],
-  ['is an empty array', [], /ios\.languages/],
-  ['has a duplicate', ['en', 'en'], /ios\.languages.*en/],
+  ['is not an array', 'en', /languages/],
+  ['is an empty array', [], /languages/],
+  ['has a duplicate', ['en', 'en'], /languages.*en/],
   ['has an item that does not look like a language code', ['english!'], /english!/],
-  ['has an item that is not a string', [1], /ios\.languages/],
+  ['has an item that is not a string', [1], /languages/],
 ]) {
-  test('ios.languages ' + what + ': error', () => {
-    const out = generate({ ...BASE, ios: { languages } });
+  test('languages ' + what + ': error', () => {
+    const out = generate({ ...BASE, languages });
     assert.equal(out.ok, false);
     assert.match(out.stderr, expected);
   });
@@ -150,10 +150,10 @@ for (const [what, languages, expected] of [
 
 // ---------------------------------------------------------------- Info.plist
 
-test('ios.infoPlist with one string: every language uses it', () => {
+test('infoPlist with a single string: every language uses it', () => {
   const out = generate({
     ...BASE,
-    ios: { languages: ['en', 'zh-Hans'], infoPlist: { NSCameraUsageDescription: 'Scan codes' } },
+    languages: ['en', 'zh-Hans'], infoPlist: { NSCameraUsageDescription: 'Scan codes' },
   });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /NSCameraUsageDescription: "Scan codes"/);
@@ -161,14 +161,12 @@ test('ios.infoPlist with one string: every language uses it', () => {
   assert.doesNotMatch(out.read('App/zh-Hans.lproj/InfoPlist.strings'), /NSCameraUsageDescription/);
 });
 
-test('ios.infoPlist per language: the default language goes into Info.plist, each language into its own file', () => {
+test('infoPlist per language: the default language goes into Info.plist, each language into its own file', () => {
   const out = generate({
     ...BASE,
-    ios: {
-      languages: ['en', 'zh-Hans'],
-      infoPlist: {
-        NSFaceIDUsageDescription: { en: 'Confirm orders with Face ID', 'zh-Hans': '用面容 ID 确认下单' },
-      },
+    languages: ['en', 'zh-Hans'],
+    infoPlist: {
+      NSFaceIDUsageDescription: { en: 'Confirm orders with Face ID', 'zh-Hans': '用面容 ID 确认下单' },
     },
   });
   assert.equal(out.ok, true, out.stderr);
@@ -182,10 +180,8 @@ test('ios.infoPlist per language: the default language goes into Info.plist, eac
 test('a language missing a string: falls back to the default language, noted during generation, not an error', () => {
   const out = generate({
     ...BASE,
-    ios: {
-      languages: ['en', 'zh-Hans', 'ja'],
-      infoPlist: { NSFaceIDUsageDescription: { en: 'Confirm orders', 'zh-Hans': '确认下单' } },
-    },
+    languages: ['en', 'zh-Hans', 'ja'],
+    infoPlist: { NSFaceIDUsageDescription: { en: 'Confirm orders', 'zh-Hans': '确认下单' } },
   });
   assert.equal(out.ok, true, out.stderr);
   assert.doesNotMatch(out.read('App/ja.lproj/InfoPlist.strings'), /NSFaceIDUsageDescription/);
@@ -195,10 +191,8 @@ test('a language missing a string: falls back to the default language, noted dur
 test('quotes, backslashes and newlines in the text are escaped', () => {
   const out = generate({
     ...BASE,
-    ios: {
-      languages: ['en', 'fr'],
-      infoPlist: { NSCameraUsageDescription: { en: 'Scan', fr: 'Pour "scanner"\\ici\nsuite' } },
-    },
+    languages: ['en', 'fr'],
+    infoPlist: { NSCameraUsageDescription: { en: 'Scan', fr: 'Pour "scanner"\\ici\nsuite' } },
   });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.read('App/fr.lproj/InfoPlist.strings'),
@@ -212,8 +206,8 @@ test('no orientations: portrait only', () => {
   assert.doesNotMatch(out.yaml, /UIInterfaceOrientationLandscape/);
 });
 
-test('ios.orientations: names as in JS, combined names expanded when written into Info.plist', () => {
-  const out = generate({ ...BASE, ios: { orientations: ['portrait', 'landscape'] } });
+test('orientations: same names as in JS, combined names expanded in Info.plist', () => {
+  const out = generate({ ...BASE, orientations: ['portrait', 'landscape'] });
   assert.equal(out.ok, true, out.stderr);
   assert.equal(out.yaml.match(/UISupportedInterfaceOrientations/g).length, 1);
   assert.match(out.yaml, /UIInterfaceOrientationPortrait/);
@@ -223,33 +217,31 @@ test('ios.orientations: names as in JS, combined names expanded when written int
 });
 
 for (const [what, orientations, expected] of [
-  ['is not an array', 'portrait', /ios\.orientations must be a list/],
+  ['is not an array', 'portrait', /orientations must be a list/],
   ['is an empty array', [], /at least one/],
   ['has a misspelled name', ['sideways'], /"sideways".*portrait.*landscapeRight/s],
 ]) {
-  test('ios.orientations ' + what + ': error', () => {
-    const out = generate({ ...BASE, ios: { orientations } });
+  test('orientations ' + what + ': error', () => {
+    const out = generate({ ...BASE, orientations });
     assert.equal(out.ok, false);
     assert.match(out.stderr, expected);
   });
 }
 
-test('UISupportedInterfaceOrientations in ios.infoPlist: error, use ios.orientations instead', () => {
-  const out = generate({ ...BASE, ios: { infoPlist: { UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'] } } });
+test('UISupportedInterfaceOrientations in infoPlist: error says to use orientations', () => {
+  const out = generate({ ...BASE, infoPlist: { UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'] } });
   assert.equal(out.ok, false);
-  assert.match(out.stderr, /ios\.orientations/);
+  assert.match(out.stderr, /orientations/);
 });
 
-test('ios.infoPlist values that are not text are carried over as is: arrays, booleans, numbers, dictionaries', () => {
+test('non-text values in infoPlist are passed through as is: arrays, booleans, numbers, dictionaries', () => {
   const out = generate({
     ...BASE,
-    ios: {
-      infoPlist: {
-        LSApplicationQueriesSchemes: ['maps', 'tel'],
-        ITSAppUsesNonExemptEncryption: false,
-        MyNumber: 3,
-        NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
-      },
+    infoPlist: {
+      LSApplicationQueriesSchemes: ['maps', 'tel'],
+      ITSAppUsesNonExemptEncryption: false,
+      MyNumber: 3,
+      NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
     },
   });
   assert.equal(out.ok, true, out.stderr);
@@ -262,42 +254,40 @@ test('ios.infoPlist values that are not text are carried over as is: arrays, boo
 test('dictionary keys that are not languages: treated as a plain dictionary, not as per-language text', () => {
   const out = generate({
     ...BASE,
-    ios: { languages: ['en', 'zh-Hans'], infoPlist: { MyDict: { a: 'x', b: 'y' } } },
+    languages: ['en', 'zh-Hans'], infoPlist: { MyDict: { a: 'x', b: 'y' } },
   });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /MyDict: \{"a": "x", "b": "y"\}/);
 });
 
 for (const [what, config, expected] of [
-  ['written per language, but ios.languages is not declared',
-   { ...BASE, ios: { infoPlist: { NSCameraUsageDescription: { en: 'a', 'zh-Hans': 'b' } } } },
+  ['written per language, but languages is not declared',
+   { ...BASE, infoPlist: { NSCameraUsageDescription: { en: 'a', 'zh-Hans': 'b' } } },
    /MyDict|NSCameraUsageDescription/],
-  ['a language not listed in ios.languages appears',
-   { ...BASE, ios: { languages: ['en', 'zh-Hans'],
-                     infoPlist: { NSCameraUsageDescription: { en: 'a', 'zh-CN': 'b' } } } },
+  ['has a language not listed in languages',
+   { ...BASE, languages: ['en', 'zh-Hans'], infoPlist: { NSCameraUsageDescription: { en: 'a', 'zh-CN': 'b' } } },
    /NSCameraUsageDescription.*zh-CN/],
   ['is missing the default language text',
-   { ...BASE, ios: { languages: ['en', 'zh-Hans'],
-                     infoPlist: { NSCameraUsageDescription: { 'zh-Hans': '扫码' } } } },
+   { ...BASE, languages: ['en', 'zh-Hans'], infoPlist: { NSCameraUsageDescription: { 'zh-Hans': '扫码' } } },
    /NSCameraUsageDescription.*en/],
   ['with displayName in an unlisted language',
-   { ...BASE, displayName: { en: 'Shop', de: 'Laden' }, ios: { languages: ['en'] } },
+   { ...BASE, displayName: { en: 'Shop', de: 'Laden' }, languages: ['en'] },
    /displayName.*de/],
   ['has a null value',
-   { ...BASE, ios: { infoPlist: { Something: null } } },
+   { ...BASE, infoPlist: { Something: null } },
    /Something/],
-  ['ios.infoPlist is not an object',
-   { ...BASE, ios: { infoPlist: ['x'] } },
-   /ios\.infoPlist/],
+  ['is not an object',
+   { ...BASE, infoPlist: ['x'] },
+   /infoPlist/],
 ]) {
-  test('ios.infoPlist ' + what + ': error', () => {
+  test('infoPlist ' + what + ': error', () => {
     const out = generate(config);
     assert.equal(out.ok, false, 'expected an error, but generation succeeded');
     assert.match(out.stderr, expected);
   });
 }
 
-// These keys are managed by other config options; writing them in ios.infoPlist would conflict with
+// These keys are managed by other config options; writing them in infoPlist would conflict with
 // them
 for (const [key, use] of [
   ['CFBundleIdentifier', /bundleId/],
@@ -305,10 +295,10 @@ for (const [key, use] of [
   ['CFBundleShortVersionString', /version/],
   ['CFBundleVersion', /buildNumber/],
   ['UIApplicationSceneManifest', /UIApplicationSceneManifest/],
-  ['CFBundleURLTypes', /ios\.urlSchemes/],
+  ['CFBundleURLTypes', /urlSchemes/],
 ]) {
-  test('ios.infoPlist with ' + key + ': error points to the setting to use instead', () => {
-    const out = generate({ ...BASE, ios: { infoPlist: { [key]: 'x' } } });
+  test(key + ' in infoPlist: error points to the setting to use instead', () => {
+    const out = generate({ ...BASE, infoPlist: { [key]: 'x' } });
     assert.equal(out.ok, false);
     assert.match(out.stderr, new RegExp(key));
     assert.match(out.stderr, use);
@@ -316,50 +306,50 @@ for (const [key, use] of [
 }
 
 test('name as a per-language object: error points to displayName', () => {
-  const out = generate({ name: { en: 'Shop' }, bundleId: 'com.example.shop' });
+  const out = generate({ platform: 'ios', name: { en: 'Shop' }, bundleId: 'com.example.shop' });
   assert.equal(out.ok, false);
   assert.match(out.stderr, /displayName/);
 });
 
 // ---------------------------------------------------------------- custom schemes
 
-test('no ios.urlSchemes: Info.plist has no CFBundleURLTypes', () => {
+test('no urlSchemes: no CFBundleURLTypes in Info.plist', () => {
   const out = generate(BASE);
   assert.equal(out.ok, true, out.stderr);
   assert.doesNotMatch(out.yaml, /CFBundleURLTypes/);
 });
 
-test('ios.urlSchemes: written as CFBundleURLTypes in Info.plist', () => {
-  const out = generate({ ...BASE, ios: { urlSchemes: ['myapp'] } });
+test('urlSchemes: written as CFBundleURLTypes in Info.plist', () => {
+  const out = generate({ ...BASE, urlSchemes: ['myapp'] });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /CFBundleURLTypes: \[\{.*"CFBundleURLSchemes": \["myapp"\].*\}\]/);
   // This group of schemes is identified by the app's bundle id
   assert.match(out.yaml, /CFBundleURLTypes: \[\{.*"CFBundleURLName": "com\.example\.shop".*\}\]/);
 });
 
-test('two ios.urlSchemes: both in the same group, in the order written', () => {
-  const out = generate({ ...BASE, ios: { urlSchemes: ['myapp', 'myapp-dev'] } });
+test('two urlSchemes: both in the same group, in the order given', () => {
+  const out = generate({ ...BASE, urlSchemes: ['myapp', 'myapp-dev'] });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /"CFBundleURLSchemes": \["myapp", "myapp-dev"\]/);
   assert.equal(out.yaml.match(/CFBundleURLName/g).length, 1);
 });
 
 test('scheme names may contain digits, plus signs, hyphens and dots', () => {
-  const out = generate({ ...BASE, ios: { urlSchemes: ['com.example.shop', 'a1+b-c'] } });
+  const out = generate({ ...BASE, urlSchemes: ['com.example.shop', 'a1+b-c'] });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /"CFBundleURLSchemes": \["com\.example\.shop", "a1\+b-c"\]/);
 });
 
-test('ios.urlSchemes is an empty array: same as not writing it', () => {
-  const out = generate({ ...BASE, ios: { urlSchemes: [] } });
+test('urlSchemes is an empty array: same as not set', () => {
+  const out = generate({ ...BASE, urlSchemes: [] });
   assert.equal(out.ok, true, out.stderr);
   assert.doesNotMatch(out.yaml, /CFBundleURLTypes/);
 });
 
-test('ios.urlSchemes together with other Info.plist keys: they do not affect each other', () => {
+test('urlSchemes together with other Info.plist keys: they do not interfere', () => {
   const out = generate({
     ...BASE,
-    ios: { urlSchemes: ['myapp'], infoPlist: { LSApplicationQueriesSchemes: ['maps'] } },
+    urlSchemes: ['myapp'], infoPlist: { LSApplicationQueriesSchemes: ['maps'] },
   });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /"CFBundleURLSchemes": \["myapp"\]/);
@@ -367,29 +357,29 @@ test('ios.urlSchemes together with other Info.plist keys: they do not affect eac
 });
 
 for (const [what, urlSchemes, expected] of [
-  ['is not an array (a string)', 'myapp', /ios\.urlSchemes/],
-  ['is not an array (an object)', { myapp: true }, /ios\.urlSchemes/],
-  ['has an item that is not a string', ['myapp', 1], /ios\.urlSchemes/],
-  ['has a null item', [null], /ios\.urlSchemes/],
-  ['has an empty string', [''], /ios\.urlSchemes/],
-  ['has one starting with a digit', ['1app'], /ios\.urlSchemes.*"1app"/],
-  ['has one with a space', ['my app'], /ios\.urlSchemes.*"my app"/],
-  ['has one with an underscore', ['my_app'], /ios\.urlSchemes.*"my_app"/],
-  ['has one with ://', ['myapp://'], /ios\.urlSchemes.*"myapp:\/\/"/],
-  ['has one listed twice', ['myapp', 'myapp'], /ios\.urlSchemes.*myapp/],
-  ['has one listed twice in different case', ['myapp', 'MyApp'], /ios\.urlSchemes.*MyApp/],
-  ['has the system scheme https', ['https'], /ios\.urlSchemes.*https/],
-  ['has the system scheme tel', ['myapp', 'tel'], /ios\.urlSchemes.*tel/],
+  ['is not an array (a string)', 'myapp', /urlSchemes/],
+  ['is not an array (an object)', { myapp: true }, /urlSchemes/],
+  ['has an item that is not a string', ['myapp', 1], /urlSchemes/],
+  ['has a null item', [null], /urlSchemes/],
+  ['has an empty string', [''], /urlSchemes/],
+  ['has one starting with a digit', ['1app'], /urlSchemes.*"1app"/],
+  ['has one with a space', ['my app'], /urlSchemes.*"my app"/],
+  ['has one with an underscore', ['my_app'], /urlSchemes.*"my_app"/],
+  ['has one with ://', ['myapp://'], /urlSchemes.*"myapp:\/\/"/],
+  ['has one listed twice', ['myapp', 'myapp'], /urlSchemes.*myapp/],
+  ['has one listed twice in different case', ['myapp', 'MyApp'], /urlSchemes.*MyApp/],
+  ['has the system scheme https', ['https'], /urlSchemes.*https/],
+  ['has the system scheme tel', ['myapp', 'tel'], /urlSchemes.*tel/],
 ]) {
-  test('ios.urlSchemes ' + what + ': error', () => {
-    const out = generate({ ...BASE, ios: { urlSchemes } });
+  test('urlSchemes ' + what + ': error', () => {
+    const out = generate({ ...BASE, urlSchemes });
     assert.equal(out.ok, false, 'expected an error, but generation succeeded');
     assert.match(out.stderr, expected);
   });
 }
 
-test('a wrong ios.urlSchemes entry is named in the error', () => {
-  const out = generate({ ...BASE, ios: { urlSchemes: ['good', 'bad one', 'fine'] } });
+test('an invalid urlSchemes entry: the error names which one', () => {
+  const out = generate({ ...BASE, urlSchemes: ['good', 'bad one', 'fine'] });
   assert.equal(out.ok, false);
   assert.match(out.stderr, /"bad one"/);
   assert.doesNotMatch(out.stderr, /"good"|"fine"/);
@@ -397,14 +387,12 @@ test('a wrong ios.urlSchemes entry is named in the error', () => {
 
 // ---------------------------------------------------------------- entitlement
 
-test('ios.entitlements: written into the project', () => {
+test('entitlements: written into the project', () => {
   const out = generate({
     ...BASE,
-    ios: {
-      entitlements: {
-        'aps-environment': 'development',
-        'com.apple.developer.associated-domains': ['applinks:example.com'],
-      },
+    entitlements: {
+      'aps-environment': 'development',
+      'com.apple.developer.associated-domains': ['applinks:example.com'],
     },
   });
   assert.equal(out.ok, true, out.stderr);
@@ -413,10 +401,10 @@ test('ios.entitlements: written into the project', () => {
   assert.match(out.yaml, /"com\.apple\.developer\.associated-domains": \["applinks:example\.com"\]/);
 });
 
-test('ios.entitlements is not an object: error', () => {
-  const out = generate({ ...BASE, ios: { entitlements: 'push' } });
+test('entitlements is not an object: error', () => {
+  const out = generate({ ...BASE, entitlements: 'push' });
   assert.equal(out.ok, false);
-  assert.match(out.stderr, /ios\.entitlements/);
+  assert.match(out.stderr, /entitlements/);
 });
 
 // ---------------------------------------------------------------- capability package requirements
@@ -428,12 +416,12 @@ test('a capability package requires a usage description the project lacks: error
   assert.equal(out.ok, false, 'expected an error, but generation succeeded');
   assert.match(out.stderr, /fake-auth/);
   assert.match(out.stderr, /NSFaceIDUsageDescription/);
-  assert.match(out.stderr, /ios\.infoPlist/);
+  assert.match(out.stderr, /infoPlist/);
 });
 
 test('the usage description a capability package requires is present: passes', () => {
   const out = generate(
-    { ...BASE, ios: { infoPlist: { NSFaceIDUsageDescription: 'Confirm orders' } } },
+    { ...BASE, infoPlist: { NSFaceIDUsageDescription: 'Confirm orders' } },
     { 'fake-auth': capability({ infoPlist: ['NSFaceIDUsageDescription'] }) });
   assert.equal(out.ok, true, out.stderr);
   assert.match(out.yaml, /NSFaceIDUsageDescription: "Confirm orders"/);
@@ -441,7 +429,7 @@ test('the usage description a capability package requires is present: passes', (
 
 test('the usage description a capability package requires is blank: error', () => {
   const out = generate(
-    { ...BASE, ios: { infoPlist: { NSFaceIDUsageDescription: '  ' } } },
+    { ...BASE, infoPlist: { NSFaceIDUsageDescription: '  ' } },
     { 'fake-auth': capability({ infoPlist: ['NSFaceIDUsageDescription'] }) });
   assert.equal(out.ok, false);
   assert.match(out.stderr, /NSFaceIDUsageDescription/);
@@ -465,12 +453,12 @@ test('a capability package requires an entitlement the project lacks: error', ()
   assert.equal(out.ok, false);
   assert.match(out.stderr, /fake-push/);
   assert.match(out.stderr, /aps-environment/);
-  assert.match(out.stderr, /ios\.entitlements/);
+  assert.match(out.stderr, /entitlements/);
 });
 
 test('the entitlement a capability package requires is present: passes', () => {
   const out = generate(
-    { ...BASE, ios: { entitlements: { 'aps-environment': 'development' } } },
+    { ...BASE, entitlements: { 'aps-environment': 'development' } },
     { 'fake-push': capability({ entitlements: ['aps-environment'] }) });
   assert.equal(out.ok, true, out.stderr);
 });

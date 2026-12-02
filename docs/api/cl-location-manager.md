@@ -39,12 +39,11 @@ npm install @nacrejs/core-location
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSLocationWhenInUseUsageDescription": "Show stores near you"
-    }
+  "infoPlist": {
+    "NSLocationWhenInUseUsageDescription": "Show stores near you"
   }
 }
 ```
@@ -52,7 +51,7 @@ npm install @nacrejs/core-location
 **效果**：装了这个包却没写这一句，生成 `ios/` 时报错并停下：
 
 ```
-nacre: @nacrejs/core-location needs NSLocationWhenInUseUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/core-location needs NSLocationWhenInUseUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 按语言各写一句的写法见[配置 App](../guides/project-config.md#写权限文案)。

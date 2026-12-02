@@ -34,7 +34,7 @@ nacre generate <project-dir> [--runtime=framework|source] [--runtime-path=<dir>]
 | `--runtime=source` | The project builds the runtime from its source tree. Only for working on Nacre itself |
 | `--runtime-path=<dir>` | Where the runtime's source tree is, for `--runtime=source` |
 
-The project's settings (name, bundle ID, languages, orientations, usage descriptions, app icon, launch screen) are in `nacre.config.json`. See [Configuring the app](https://john-oldman-wang.github.io/nacre/guides/project-config).
+The project's settings (platform, name, bundle ID, languages, orientations, usage descriptions, app icon, launch screen) are in `nacre.config.json`. Its `"platform": "ios"` is required: it tells the command which folder to generate. See [Configuring the app](https://john-oldman-wang.github.io/nacre/guides/project-config).
 
 ## Capability packages
 

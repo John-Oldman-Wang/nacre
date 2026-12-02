@@ -29,7 +29,7 @@ application.remoteNotifications.addEventListener('push', (event) => { })
 
 ## 什么时候派发
 
-- 一条带 `"content-available": 1` 的推送到了时派发。App 要在 `nacre.config.json` 的 `ios.infoPlist` 里写 `"UIBackgroundModes": ["remote-notification"]`，见[静默推送](../../guides/push-notifications.md#静默推送)。
+- 一条带 `"content-available": 1` 的推送到了时派发。App 要在 `nacre.config.json` 的 `infoPlist` 里写 `"UIBackgroundModes": ["remote-notification"]`，见[静默推送](../../guides/push-notifications.md#静默推送)。
 - App 在后台时，系统唤醒它，再派发这个事件。App 没在运行时，系统在后台启动它，入口文件执行完之后派发。**未在真机验证。**
 - **监听器要在入口文件的顶层同步加上。** App 被一条静默推送启动时，监听器加晚了（写在 `sceneconnect` 里、写在某个 `await` 之后），这一条推送按「没有新数据」处理，之后加的监听器也收不到它。**未在真机验证。**
 - 没有监听器时不派发，系统得到「没有新数据」（实测）。

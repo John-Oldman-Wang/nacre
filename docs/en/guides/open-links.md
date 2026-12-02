@@ -17,7 +17,7 @@ The behavior in this guide is **not verified in the simulator**; registering lis
 First declare the scheme in `nacre.config.json`:
 
 ```json
-{ "ios": { "urlSchemes": ["myapp"] } }
+{ "urlSchemes": ["myapp"] }
 ```
 
 Then listen for `openurl` at the top level of `main.js`. `e.url` is a string; take it apart with [`URL`](../api/url.md):

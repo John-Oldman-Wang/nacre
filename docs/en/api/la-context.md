@@ -34,12 +34,11 @@ Step two: add a sentence to `nacre.config.json` telling the user why this app us
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSFaceIDUsageDescription": "Confirm payments with Face ID"
-    }
+  "infoPlist": {
+    "NSFaceIDUsageDescription": "Confirm payments with Face ID"
   }
 }
 ```
@@ -47,7 +46,7 @@ Step two: add a sentence to `nacre.config.json` telling the user why this app us
 **Effect**: The first time the app authenticates with Face ID, the system shows an alert asking the user whether to allow it, and the alert shows this sentence (**not verified in the simulator**). If the package is installed but this entry is missing, generating `ios/` reports an error and stops:
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 The sentence can be written once per language; for how, see [Configuring the app](../guides/project-config.md#writing-usage-descriptions).

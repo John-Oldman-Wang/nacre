@@ -40,7 +40,7 @@ requestGeometryUpdateWithPreferences(preferences)
 
 ## 说明
 
-能转过去的前提有两层：`nacre.config.json` 的 [`ios.orientations`](../../guides/project-config.md#声明-app-允许的方向) 声明了这个方向；最上面那个全屏页面的 [`supportedInterfaceOrientations`](../ui-view-controller/supportedinterfaceorientations.md) 也允许它。要转成横屏，先放开页面允许的方向，再请求。
+能转过去的前提有两层：`nacre.config.json` 的 [`orientations`](../../guides/project-config.md#声明-app-允许的方向) 声明了这个方向；最上面那个全屏页面的 [`supportedInterfaceOrientations`](../ui-view-controller/supportedinterfaceorientations.md) 也允许它。要转成横屏，先放开页面允许的方向，再请求。
 
 ## 示例
 

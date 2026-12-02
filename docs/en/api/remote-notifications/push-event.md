@@ -29,7 +29,7 @@ Not cancelable.
 
 ## When it fires
 
-- It fires when a push containing `"content-available": 1` arrives. The app must write `"UIBackgroundModes": ["remote-notification"]` in `ios.infoPlist` of `nacre.config.json`; see [Silent pushes](../../guides/push-notifications.md#silent-pushes).
+- It fires when a push containing `"content-available": 1` arrives. The app must write `"UIBackgroundModes": ["remote-notification"]` in `infoPlist` of `nacre.config.json`; see [Silent pushes](../../guides/push-notifications.md#silent-pushes).
 - When the app is in the background, the system wakes it and then this event fires. When the app isn't running, the system launches it in the background, and the event fires after the entry file has run. **Not verified on a device.**
 - **Add the listener synchronously at the top level of the entry file.** When the app is launched by a silent push and the listener is added too late (inside `sceneconnect`, or after some `await`), that push is handled as "no new data", and listeners added later don't receive it. **Not verified on a device.**
 - With no listener it doesn't fire, and the system gets "no new data" (measured).

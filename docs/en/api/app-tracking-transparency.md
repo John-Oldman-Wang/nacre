@@ -34,15 +34,14 @@ Step two: add a sentence to `nacre.config.json` telling the user why you want to
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "infoPlist": {
-      "NSUserTrackingUsageDescription": {
-        "en": "Your data is used to show you more relevant ads.",
-        "zh-Hans": "用于向你展示更相关的广告。"
-      }
+  "languages": ["en", "zh-Hans"],
+  "infoPlist": {
+    "NSUserTrackingUsageDescription": {
+      "en": "Your data is used to show you more relevant ads.",
+      "zh-Hans": "用于向你展示更相关的广告。"
     }
   }
 }
@@ -53,7 +52,7 @@ Step two: add a sentence to `nacre.config.json` telling the user why you want to
 This sentence is required. If the package is installed but the sentence is missing, generating `ios/` reports an error and stops; the measured error is:
 
 ```
-nacre: @nacrejs/app-tracking-transparency needs NSUserTrackingUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/app-tracking-transparency needs NSUserTrackingUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 When only one language is supported, the value can be written directly as a string. For the rules on writing it per language, see [Configuring the app](../guides/project-config.md#writing-usage-descriptions).
@@ -158,7 +157,7 @@ For more patterns, see the guide [Requesting tracking authorization](../guides/t
 | `ATTrackingManagerAuthorizationStatusDenied` | `'denied'` |
 | `ATTrackingManagerAuthorizationStatusAuthorized` | `'authorized'` |
 | `[ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) { … }]` | `ATTrackingManager.requestTrackingAuthorization().then((status) => { … })` |
-| `NSUserTrackingUsageDescription` in Info.plist | `ios.infoPlist.NSUserTrackingUsageDescription` in `nacre.config.json` |
+| `NSUserTrackingUsageDescription` in Info.plist | `infoPlist.NSUserTrackingUsageDescription` in `nacre.config.json` |
 
 ## See also
 

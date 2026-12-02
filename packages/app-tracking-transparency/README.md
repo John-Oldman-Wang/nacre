@@ -25,10 +25,8 @@ npm install @nacrejs/app-tracking-transparency
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSUserTrackingUsageDescription": "Used to show you more relevant ads"
-    }
+  "infoPlist": {
+    "NSUserTrackingUsageDescription": "Used to show you more relevant ads"
   }
 }
 ```

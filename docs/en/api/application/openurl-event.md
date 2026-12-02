@@ -29,7 +29,7 @@ application.addEventListener('openurl', (event) => { })
 
 There are two kinds of links that can open the app:
 
-- **Custom schemes**: addresses like `myapp://orders/42`. The scheme name (`myapp`) is declared in `ios.urlSchemes` in `nacre.config.json`; only after it's declared does the system hand such addresses to this app. The system doesn't hand undeclared schemes to this app, so there's no event for them.
+- **Custom schemes**: addresses like `myapp://orders/42`. The scheme name (`myapp`) is declared in `urlSchemes` in `nacre.config.json`; only after it's declared does the system hand such addresses to this app. The system doesn't hand undeclared schemes to this app, so there's no event for them.
 - **Universal links**: ordinary `https://` addresses. You declare the associated domain in the project and place a file on that domain's website; only after the system verifies it does it hand links under that domain to this app.
 
 For how to configure each, see [Configuring the app](../../guides/project-config.md#declaring-a-custom-scheme). On the JS side both arrive as `openurl`; tell them apart by the start of `url`.

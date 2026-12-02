@@ -101,10 +101,8 @@ load().catch((err) => {
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
-    }
+  "infoPlist": {
+    "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
   }
 }
 ```

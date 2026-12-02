@@ -766,9 +766,10 @@ interface OpenURLEventInit extends EventInit {
 /**
  * Another app or a link opened this app. Listen for `openurl` on application.
  *
- * Both sources produce it: custom schemes (`myapp://…`, declared in `ios.urlSchemes` in
+ * Both sources produce it: custom schemes (`myapp://…`, declared in `urlSchemes` in
  * nacre.config.json) and universal links (`https://…`, which require associated domains). If the
- * app was not running when it was opened, the event is dispatched after that scene's sceneconnect.
+ * app was not running when it was opened, the event is dispatched after that scene's
+ * sceneconnect.
  */
 declare class OpenURLEvent extends Event {
   constructor(type: string, options: OpenURLEventInit);

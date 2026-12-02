@@ -198,7 +198,7 @@ declare class CLLocationErrorEvent extends Event {
  * }
  * ```
  *
- * An app using it must write `NSLocationWhenInUseUsageDescription` in `ios.infoPlist` of
+ * An app using it must write `NSLocationWhenInUseUsageDescription` in `infoPlist` of
  * `nacre.config.json`; without it, generating the project reports an error.
  */
 declare class CLLocationManager extends NSObject {

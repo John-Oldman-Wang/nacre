@@ -25,10 +25,8 @@ npm install @nacrejs/core-location
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSLocationWhenInUseUsageDescription": "Used to show stores near you"
-    }
+  "infoPlist": {
+    "NSLocationWhenInUseUsageDescription": "Used to show stores near you"
   }
 }
 ```

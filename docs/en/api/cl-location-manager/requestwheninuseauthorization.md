@@ -35,7 +35,7 @@ When the Promise is rejected, you get a [`CLLocationError`](../cl-location-error
 
 The `message` of the two `'InvalidStateError'` cases:
 
-- `requestWhenInUseAuthorization: NSLocationWhenInUseUsageDescription is missing from Info.plist, so the system will not ask; add it under ios.infoPlist in nacre.config.json`
+- `requestWhenInUseAuthorization: NSLocationWhenInUseUsageDescription is missing from Info.plist, so the system will not ask; add it under infoPlist in nacre.config.json`
 - `requestWhenInUseAuthorization: the app is in the background, and the system only asks while the app is in use`
 
 ### Exceptions

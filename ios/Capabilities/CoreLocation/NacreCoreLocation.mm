@@ -349,7 +349,7 @@ bool CoreLocationCallAsync(id object, const std::string& name, const std::string
       done(Failure(@"InvalidStateError",
                    @"requestWhenInUseAuthorization: NSLocationWhenInUseUsageDescription is "
                    @"missing from Info.plist, so the system will not ask; add it under "
-                   @"ios.infoPlist in nacre.config.json",
+                   @"infoPlist in nacre.config.json",
                    0, @""));
       return true;
     }

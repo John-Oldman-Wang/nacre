@@ -32,12 +32,11 @@ npm install @nacrejs/av-capture
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.app",
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Scan the QR code on your order"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Scan the QR code on your order"
   }
 }
 ```
@@ -47,7 +46,7 @@ npm install @nacrejs/av-capture
 装了包却没写这一句，生成 `ios/` 时报错并停下：
 
 ```
-nacre: @nacrejs/av-capture needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/av-capture needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 **3. 让类型进来。** 在入口文件顶上加一行：

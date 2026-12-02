@@ -72,7 +72,7 @@ console.log(JSON.stringify(main.localizations));
 console.log(main.preferredLocalizations[0]);
 ```
 
-**结果**：在 iPhone Air 模拟器（iOS 27.2）上运行验收 App 时（系统语言简体中文，验收 App 没写 `ios.languages`），依次输出 `["en"]`、`en`：App 只支持英文，系统就用英文。
+**结果**：在 iPhone Air 模拟器（iOS 27.2）上运行验收 App 时（系统语言简体中文，验收 App 没写 `languages`），依次输出 `["en"]`、`en`：App 只支持英文，系统就用英文。
 
 `nacre.config.json` 里写了 `"languages": ["en", "zh-Hans"]` 的 App，在系统语言是简体中文的手机上，第一行是两种语言，第二行是 `zh-Hans`。**未在模拟器验证。**
 

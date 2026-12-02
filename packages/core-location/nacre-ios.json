@@ -7,7 +7,7 @@
     "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
     "runtimeVersion": "0.1.0",
 
-    "//infoPlist": "A project that installs this package must put this text in ios.infoPlist in nacre.config.json: the system shows it in the prompt that asks the user for location access. If it's missing, generation fails; otherwise the system would silently do nothing when authorization is requested, and App Store upload would be rejected.",
+    "//infoPlist": "A project that installs this package must put this text in the infoPlist of nacre.config.json: the system shows it in the prompt that asks the user for location access. If it's missing, generation fails; otherwise the system would silently do nothing when authorization is requested, and App Store upload would be rejected.",
     "infoPlist": ["NSLocationWhenInUseUsageDescription"]
   },
 

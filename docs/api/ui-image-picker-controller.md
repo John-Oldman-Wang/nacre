@@ -34,12 +34,11 @@ npm install @nacrejs/camera
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Take a photo of the item you want to sell"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Take a photo of the item you want to sell"
   }
 }
 ```
@@ -49,7 +48,7 @@ npm install @nacrejs/camera
 装了包却没写这一句，生成 `ios/` 时报错并停下（实测）：
 
 ```
-nacre: @nacrejs/camera needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/camera needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 **3. 让类型进来。** 在入口文件顶上加一行：

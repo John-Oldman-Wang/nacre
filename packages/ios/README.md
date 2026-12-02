@@ -49,7 +49,7 @@ my-app/
 `nacre.config.json` has two required entries:
 
 ```json
-{ "name": "MyApp", "bundleId": "com.example.myapp" }
+{ "platform": "ios", "name": "MyApp", "bundleId": "com.example.myapp" }
 ```
 
 The display name, supported languages, orientations, usage descriptions, URL schemes, entitlements, app icon and launch screen are all set in the project, not in Xcode. See [Configuring the app](https://john-oldman-wang.github.io/nacre/guides/project-config).

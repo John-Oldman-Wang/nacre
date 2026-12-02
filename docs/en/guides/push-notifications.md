@@ -86,15 +86,14 @@ Then write the `aps-environment` entitlement in `nacre.config.json`. An entitlem
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.app",
-  "ios": {
-    "entitlements": { "aps-environment": "development" }
-  }
+  "entitlements": { "aps-environment": "development" }
 }
 ```
 
-**Effect**: The generated app carries this entitlement. If the package is installed but this entry is missing, generation reports: `nacre: @nacrejs/push needs the entitlement aps-environment. Put it in ios.entitlements in nacre.config.json`.
+**Effect**: The generated app carries this entitlement. If the package is installed but this entry is missing, generation reports: `nacre: @nacrejs/push needs the entitlement aps-environment. Put it in entitlements in nacre.config.json`.
 
 | Value | When to use it | Which Apple push server the token belongs to |
 | --- | --- | --- |
@@ -239,10 +238,8 @@ A silent push shows nothing; the system wakes the app in the background to do on
 
 ```json
 {
-  "ios": {
-    "entitlements": { "aps-environment": "development" },
-    "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
-  }
+  "entitlements": { "aps-environment": "development" },
+  "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
 }
 ```
 
@@ -295,4 +292,4 @@ Apple's documentation recommends doing this only in rare cases, such as when a n
 - [`PushEvent`](../api/push-event.md): the event object of a silent push, and the result
 - [`UNUserNotificationCenter`](../api/un-user-notification-center.md): requesting authorization; visible pushes arriving and being tapped
 - [Sending local notifications](local-notifications.md): how notifications are shown while the app is open, opening the matching page after a tap
-- [Configuring the app](project-config.md): how to write `ios.entitlements` and `ios.infoPlist`
+- [Configuring the app](project-config.md): how to write `entitlements` and `infoPlist`

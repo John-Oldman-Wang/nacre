@@ -30,7 +30,7 @@ function linkPlatform(dir) {
   fs.mkdirSync(path.dirname(at), { recursive: true });
   fs.symlinkSync(IOS_PKG, at, 'dir');
 }
-const BASE = { name: 'Shop', bundleId: 'com.example.shop' };
+const BASE = { platform: 'ios', name: 'Shop', bundleId: 'com.example.shop' };
 
 /** A valid PNG: pure black, the given width and height */
 function png(width, height) {
@@ -424,15 +424,17 @@ test('launchScreen not recognized, launch.png valid: only the image, on the syst
   assert.match(out.text(STORYBOARD), /systemBackgroundColor/);
 });
 
-test('launchScreen under ios: not recognized, treated as not written', () => {
-  assertBlank(generate({ ios: { launchScreen: '#0A84FF' } }));
+test('launchScreen nested under ios (old format): error, not treated as absent', () => {
+  const out = generate({ ios: { launchScreen: '#0A84FF' } });
+  assert.equal(out.ok, false, 'expected an error, but generation succeeded');
+  assert.match(out.stderr, /"ios"/);
 });
 
 // ---------------------------------------------------------------- still reported
 
 for (const key of ['UILaunchScreen', 'UILaunchStoryboardName']) {
-  test('ios.infoPlist with ' + key + ': error points to launchScreen', () => {
-    const out = generate({ ios: { infoPlist: { [key]: 'x' } } });
+  test(key + ' in infoPlist: error points to launchScreen', () => {
+    const out = generate({ infoPlist: { [key]: 'x' } });
     assert.equal(out.ok, false, 'expected an error, but generation succeeded');
     assert.match(out.stderr, new RegExp(key));
     assert.match(out.stderr, /launchScreen/);

@@ -34,12 +34,11 @@ npm install @nacrejs/local-authentication
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSFaceIDUsageDescription": "Confirm payments with Face ID"
-    }
+  "infoPlist": {
+    "NSFaceIDUsageDescription": "Confirm payments with Face ID"
   }
 }
 ```
@@ -47,7 +46,7 @@ npm install @nacrejs/local-authentication
 **效果**：App 第一次用面容 ID 认证时，系统弹出提示框问用户是否允许，提示框里显示这句话（**未在模拟器验证**）。装了包而没写这一项，生成 `ios/` 时报错并停下：
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 这句话可以按语言各写一句，写法见[配置 App](../guides/project-config.md#写权限文案)。

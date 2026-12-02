@@ -169,7 +169,7 @@ static NacreAsyncResult* MissingUsageDescription() {
   if ([text isKindOfClass:NSString.class] && ((NSString*)text).length > 0) return nil;
   return Failure(@"InvalidStateError",
                  [NSString stringWithFormat:
-                               @"%@ is missing from Info.plist; add it under ios.infoPlist in "
+                               @"%@ is missing from Info.plist; add it under infoPlist in "
                                @"nacre.config.json",
                                kAddUsageKey],
                  0, @"");

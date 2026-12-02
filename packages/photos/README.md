@@ -27,10 +27,8 @@ npm install @nacrejs/photos
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSPhotoLibraryAddUsageDescription": "Used to save images to your photo library"
-    }
+  "infoPlist": {
+    "NSPhotoLibraryAddUsageDescription": "Used to save images to your photo library"
   }
 }
 ```

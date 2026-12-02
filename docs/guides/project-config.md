@@ -10,24 +10,23 @@ App 图标和启动屏上的图不写在这份文件里。它们是项目根目�
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
   "displayName": { "en": "Shop", "zh-Hans": "小店" },
   "version": "1.2.0",
   "buildNumber": "34",
   "launchScreen": { "light": "#FFFFFF", "dark": "#101826" },
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "urlSchemes": ["myapp"],
-    "infoPlist": {
-      "NSFaceIDUsageDescription": {
-        "en": "Confirm orders with Face ID",
-        "zh-Hans": "用面容 ID 确认下单"
-      }
-    },
-    "entitlements": {
-      "com.apple.developer.associated-domains": ["applinks:example.com"]
+  "languages": ["en", "zh-Hans"],
+  "urlSchemes": ["myapp"],
+  "infoPlist": {
+    "NSFaceIDUsageDescription": {
+      "en": "Confirm orders with Face ID",
+      "zh-Hans": "用面容 ID 确认下单"
     }
+  },
+  "entitlements": {
+    "com.apple.developer.associated-domains": ["applinks:example.com"]
   }
 }
 ```
@@ -36,18 +35,19 @@ App 图标和启动屏上的图不写在这份文件里。它们是项目根目�
 
 | 配置项 | 必填 | 类型 | 含义 |
 | --- | --- | --- | --- |
+| `platform` | 是 | 字符串 | 这个项目是哪个平台的 App，写 `"ios"`。生成的是 `ios/` |
 | `name` | 是 | 字符串 | 工程和产物的名字。不显示给用户，只能是一个字符串 |
 | `bundleId` | 是 | 字符串 | 包名，App 在系统里的唯一标识 |
 | `displayName` | 否 | 字符串，或按语言写的对象 | 图标下面显示的名字。不写就用 `name` |
 | `version` | 否 | 字符串 | 给用户看的版本号。默认 `"0.1.0"` |
 | `buildNumber` | 否 | 字符串 | 构建号。默认 `"1"` |
 | `deploymentTarget` | 否 | 字符串 | 最低支持的 iOS 版本。默认是运行时支持的最低版本 |
-| `launchScreen` | 否 | 色值字符串，或 `{ light, dark }` | [启动屏](#启动屏)的底色。写在最外层，不在 `ios` 下面 |
-| `ios.languages` | 否 | 语言代码的数组 | App 支持哪些语言。第一个是默认语言 |
-| `ios.urlSchemes` | 否 | 协议名的数组 | 哪些自定义协议（`myapp://…`）的链接能打开这个 App |
-| `ios.orientations` | 否 | 方向名的数组 | [App 允许的方向](#声明-app-允许的方向)。默认只有竖屏 |
-| `ios.infoPlist` | 否 | 对象 | 写进 Info.plist 的键值。权限文案写在这里 |
-| `ios.entitlements` | 否 | 对象 | App 的 entitlement |
+| `launchScreen` | 否 | 色值字符串，或 `{ light, dark }` | [启动屏](#启动屏)的底色 |
+| `languages` | 否 | 语言代码的数组 | App 支持哪些语言。第一个是默认语言 |
+| `urlSchemes` | 否 | 协议名的数组 | 哪些自定义协议（`myapp://…`）的链接能打开这个 App |
+| `orientations` | 否 | 方向名的数组 | [App 允许的方向](#声明-app-允许的方向)。默认只有竖屏 |
+| `infoPlist` | 否 | 对象 | 写进 Info.plist 的键值。权限文案写在这里 |
+| `entitlements` | 否 | 对象 | App 的 entitlement |
 
 Info.plist 是 iOS App 包里的一份配置文件，系统从里面读 App 的名字、版本和各种声明。entitlement 是 App 向系统申请的特殊能力（推送、关联域名），签名时写进 App。
 
@@ -55,9 +55,10 @@ Info.plist 是 iOS App 包里的一份配置文件，系统从里面读 App 的�
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "languages": ["en", "zh-Hans"] }
+  "languages": ["en", "zh-Hans"]
 }
 ```
 
@@ -65,7 +66,7 @@ Info.plist 是 iOS App 包里的一份配置文件，系统从里面读 App 的�
 
 「由系统提供的文字」指系统报错的说明、系统弹窗里的固定按钮这一类不是你写的文字。实测读一个不存在的文件时系统给的报错：
 
-| `ios.languages` | 手机语言 | 报错的文字 |
+| `languages` | 手机语言 | 报错的文字 |
 | --- | --- | --- |
 | 不写 | 简体中文 | `The file “missing.txt” couldn’t be opened because there is no such file.` |
 | `["en", "zh-Hans"]` | 简体中文 | `未能打开文件“missing.txt”，因为它不存在。` |
@@ -73,7 +74,7 @@ Info.plist 是 iOS App 包里的一份配置文件，系统从里面读 App 的�
 
 规则：
 
-- **不写 `ios.languages`，系统的文字一律是英文**，不跟手机的语言变。
+- **不写 `languages`，系统的文字一律是英文**，不跟手机的语言变。
 - 手机的语言在列表里，就用那种语言；不在，用列表里的第一个。
 - 语言代码用系统的写法：`en`、`zh-Hans`（简体中文）、`zh-Hant`（繁体中文）、`ja`、`pt-BR`。
 - 它不影响 [`Intl`](../api/intl.md) 的结果。数字和日期按手机的语言和地区写，和这里列了哪些语言无关（实测）。
@@ -87,7 +88,7 @@ Info.plist 是 iOS App 包里的一份配置文件，系统从里面读 App 的�
 ```json
 {
   "displayName": { "en": "Shop", "zh-Hans": "小店" },
-  "ios": { "languages": ["en", "zh-Hans"] }
+  "languages": ["en", "zh-Hans"]
 }
 ```
 
@@ -170,6 +171,7 @@ my-app/
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
   "launchScreen": "#0A84FF"
@@ -218,7 +220,6 @@ my-app/
 - 色值是 `#` 加 6 位十六进制数，也可以写 3 位（`#08F` 等于 `#0088FF`）。字母大写小写都可以。
 - 不认带透明度的写法（4 位、8 位）、颜色名和 `rgb()`。
 - 按模式分时 `light` 和 `dark` 都要写。别的键不看。
-- `launchScreen` 写在 `nacre.config.json` 的最外层，不在 `ios` 下面。
 
 > **注意**：`launchScreen` 写得认不出来时（上面三条有一条不符合），生成不报错，也不提示，按没写处理：启动屏的底色是系统默认的，浅色模式白、深色模式黑。启动屏的底色不是写的那个颜色时，先检查这一项的写法。
 
@@ -272,14 +273,12 @@ my-app/
 
 ## 写权限文案
 
-App 第一次用相机、面容 ID、定位这类能力时，系统弹出提示框问用户同不同意，提示框里有一句你写的话，说明为什么要用。这句话写在 `ios.infoPlist` 里，键名由系统规定。
+App 第一次用相机、面容 ID、定位这类能力时，系统弹出提示框问用户同不同意，提示框里有一句你写的话，说明为什么要用。这句话写在 `infoPlist` 里，键名由系统规定。
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Scan the QR code on a payment page"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Scan the QR code on a payment page"
   }
 }
 ```
@@ -290,13 +289,11 @@ App 第一次用相机、面容 ID、定位这类能力时，系统弹出提示�
 
 ```json
 {
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "infoPlist": {
-      "NSCameraUsageDescription": {
-        "en": "Scan the QR code on a payment page",
-        "zh-Hans": "扫描付款页上的二维码"
-      }
+  "languages": ["en", "zh-Hans"],
+  "infoPlist": {
+    "NSCameraUsageDescription": {
+      "en": "Scan the QR code on a payment page",
+      "zh-Hans": "扫描付款页上的二维码"
     }
   }
 }
@@ -305,15 +302,15 @@ App 第一次用相机、面容 ID、定位这类能力时，系统弹出提示�
 **效果**：提示框里的那句话跟着手机的语言变。实测生成的 App 包里，默认语言的那一句在 Info.plist 里，每种语言各有一份自己的。提示框在屏幕上的样子**未在模拟器验证**。
 
 - 某种语言没写，这种语言显示默认语言的那一句。生成时会提示一行，不算错。
-- 默认语言（`ios.languages` 的第一个）的那一句必须写。
-- 对象里的语言必须都在 `ios.languages` 里。
+- 默认语言（`languages` 的第一个）的那一句必须写。
+- 对象里的语言必须都在 `languages` 里。
 
 ### 装了能力包却没写文案
 
 需要权限的能力是单独的包。包会声明它要哪一句文案，你装了包而没写，生成时报错并停下：
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 不在这里拦的话，App 编译和运行都正常，要到用户第一次用这个功能时才崩溃，或者上传 App Store 时被拒。
@@ -324,9 +321,10 @@ nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plis
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "urlSchemes": ["myapp"] }
+  "urlSchemes": ["myapp"]
 }
 ```
 
@@ -354,14 +352,12 @@ xcrun simctl openurl booted 'myapp://orders/42'
 
 **这一节整个未验证**：它需要一个真实的域名，和带「关联域名」这项能力的签名。下面的写法来自 Apple 的文档。
 
-第一处，App 这边，在 `ios.entitlements` 里写关联的域名，每一项以 `applinks:` 开头：
+第一处，App 这边，在 `entitlements` 里写关联的域名，每一项以 `applinks:` 开头：
 
 ```json
 {
-  "ios": {
-    "entitlements": {
-      "com.apple.developer.associated-domains": ["applinks:shop.example.com"]
-    }
+  "entitlements": {
+    "com.apple.developer.associated-domains": ["applinks:shop.example.com"]
   }
 }
 ```
@@ -397,13 +393,14 @@ xcrun simctl openurl booted 'myapp://orders/42'
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": { "orientations": ["portrait", "landscape"] }
+  "orientations": ["portrait", "landscape"]
 }
 ```
 
-**效果**：App 允许竖屏和两种横屏。不写 `ios.orientations` 时只允许竖屏。
+**效果**：App 允许竖屏和两种横屏。不写 `orientations` 时只允许竖屏。
 
 可以写的名字和页面的 [`supportedInterfaceOrientations`](../api/ui-view-controller/supportedinterfaceorientations.md) 一样：`portrait`、`portraitUpsideDown`、`landscapeLeft`、`landscapeRight`，以及三个合称 `landscape`、`all`、`allButUpsideDown`。
 
@@ -411,15 +408,13 @@ xcrun simctl openurl booted 'myapp://orders/42'
 
 ## 写别的 Info.plist 键
 
-`ios.infoPlist` 里的值不限于文案，数组、布尔、数、嵌套的对象都可以：
+`infoPlist` 里的值不限于文案，数组、布尔、数、嵌套的对象都可以：
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "LSApplicationQueriesSchemes": ["maps", "tel"],
-      "ITSAppUsesNonExemptEncryption": false
-    }
+  "infoPlist": {
+    "LSApplicationQueriesSchemes": ["maps", "tel"],
+    "ITSAppUsesNonExemptEncryption": false
   }
 }
 ```
@@ -434,8 +429,8 @@ xcrun simctl openurl booted 'myapp://orders/42'
 | `CFBundleDisplayName` | `displayName` |
 | `CFBundleShortVersionString` | `version` |
 | `CFBundleVersion` | `buildNumber` |
-| `CFBundleURLTypes` | `ios.urlSchemes` |
-| `UISupportedInterfaceOrientations` | `ios.orientations` |
+| `CFBundleURLTypes` | `urlSchemes` |
+| `UISupportedInterfaceOrientations` | `orientations` |
 | `UILaunchScreen`、`UILaunchStoryboardName` | `launchScreen` 和 `launch.png`，见[启动屏](#启动屏) |
 | `UIApplicationSceneManifest` | 不能改，它由启动代码决定 |
 
@@ -443,10 +438,8 @@ xcrun simctl openurl booted 'myapp://orders/42'
 
 ```json
 {
-  "ios": {
-    "entitlements": {
-      "aps-environment": "development"
-    }
+  "entitlements": {
+    "aps-environment": "development"
   }
 }
 ```
@@ -461,21 +454,24 @@ xcrun simctl openurl booted 'myapp://orders/42'
 
 | 情况 | 报错 |
 | --- | --- |
+| 没写 `platform` | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform` |
+| `platform` 写错了 | `"platform" in nacre.config.json must be "ios" or "android"; got "web"` |
+| 还是 0.0.2 及以前的写法：配置包在 `"ios": { … }` 里 | `nacre.config.json needs "platform": "ios" or "android"; a project targets one platform. The "ios" section is gone: add "platform": "ios" and move the keys inside "ios" (urlSchemes, infoPlist) to the top level` |
 | `name` 写成了对象 | `"name" in nacre.config.json must be a string: it names the project and the product. For the name shown under the icon use displayName, which can be written per language` |
-| `ios.languages` 不是数组，或者是空的 | `ios.languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
-| 语言代码不像语言代码 | `ios.languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |
-| 按语言写了，但没写 `ios.languages` | `ios.infoPlist.NSCameraUsageDescription is written per language, but the app does not declare its languages. Add ios.languages, e.g. ["en","zh-Hans"]` |
-| 出现了 `ios.languages` 里没有的语言 | `ios.infoPlist.NSCameraUsageDescription: zh-CN is not in ios.languages (en, zh-Hans). Is the language code misspelled, or missing from ios.languages?` |
-| 默认语言的那一句没写 | `ios.infoPlist.NSCameraUsageDescription has no text for the default language en` |
-| `ios.urlSchemes` 不是数组 | `ios.urlSchemes must be a list of scheme names (without ://), e.g. ["myapp"]` |
-| 协议名写错了 | `ios.urlSchemes: "myapp://" is not a scheme name. It must start with a letter, followed only by letters, digits, +, - and . (no ://)` |
-| 协议名写了两次 | `ios.urlSchemes: MyApp is listed twice (scheme names are case-insensitive)` |
-| `ios.orientations` 不是数组 | `ios.orientations must be a list of orientation names, e.g. ["portrait", "landscape"]` |
-| `ios.orientations` 是空的 | `ios.orientations needs at least one orientation; expected some of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
-| 方向名写错了 | `ios.orientations has no value "sideways"; expected one of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
-| 写了系统自己的协议 | `ios.urlSchemes: https is a system scheme; an app that declares it never receives it. To open the app from https links, set up universal links (associated domains), not this` |
-| 在 `ios.infoPlist` 里写了 `CFBundleURLTypes` | `ios.infoPlist.CFBundleURLTypes: this key is controlled by ios.urlSchemes in nacre.config.json; change that instead` |
-| 写了由别的配置项管的键 | `ios.infoPlist.CFBundleIdentifier: this key is controlled by bundleId in nacre.config.json; change that instead` |
+| `languages` 不是数组，或者是空的 | `languages must be a list of language codes, the first one being the default, e.g. ["en", "zh-Hans"]` |
+| 语言代码不像语言代码 | `languages: "english!" does not look like a language code (e.g. en, zh-Hans, pt-BR)` |
+| 按语言写了，但没写 `languages` | `infoPlist.NSCameraUsageDescription is written per language, but the app does not declare its languages. Add languages, e.g. ["en","zh-Hans"]` |
+| 出现了 `languages` 里没有的语言 | `infoPlist.NSCameraUsageDescription: zh-CN is not in languages (en, zh-Hans). Is the language code misspelled, or missing from languages?` |
+| 默认语言的那一句没写 | `infoPlist.NSCameraUsageDescription has no text for the default language en` |
+| `urlSchemes` 不是数组 | `urlSchemes must be a list of scheme names (without ://), e.g. ["myapp"]` |
+| 协议名写错了 | `urlSchemes: "myapp://" is not a scheme name. It must start with a letter, followed only by letters, digits, +, - and . (no ://)` |
+| 协议名写了两次 | `urlSchemes: MyApp is listed twice (scheme names are case-insensitive)` |
+| `orientations` 不是数组 | `orientations must be a list of orientation names, e.g. ["portrait", "landscape"]` |
+| `orientations` 是空的 | `orientations needs at least one orientation; expected some of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
+| 方向名写错了 | `orientations has no value "sideways"; expected one of: portrait, portraitUpsideDown, landscapeLeft, landscapeRight, landscape, all, allButUpsideDown` |
+| 写了系统自己的协议 | `urlSchemes: https is a system scheme; an app that declares it never receives it. To open the app from https links, set up universal links (associated domains), not this` |
+| 在 `infoPlist` 里写了 `CFBundleURLTypes` | `infoPlist.CFBundleURLTypes: this key is controlled by urlSchemes in nacre.config.json; change that instead` |
+| 写了由别的配置项管的键 | `infoPlist.CFBundleIdentifier: this key is controlled by bundleId in nacre.config.json; change that instead` |
 | `icon.png` 不是 1024×1024 像素 | `icon.png is 512×512. The app icon must be a 1024×1024 PNG` |
 | `icon.png` 不是 PNG（比如把 JPEG 改了个扩展名） | `icon.png is not a PNG file (bad file signature). The app icon must be a 1024×1024 PNG` |
 | `icon.png` 是一个目录 | `icon.png is a directory. The app icon must be a 1024×1024 PNG` |

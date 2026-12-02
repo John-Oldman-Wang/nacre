@@ -207,7 +207,7 @@ declare class NSItemProvider extends NSObject {
 type PHPickerViewControllerEventType = 'pick';
 
 /**
- * Data carried by the `pick` event.
+ * The data carried by the `pick` event.
  */
 declare class PHPickerViewControllerFinishEvent extends Event {
   constructor(type: string, init?: EventInit & Partial<Pick<PHPickerViewControllerFinishEvent, 'results'>>);
@@ -258,8 +258,8 @@ declare class PHPickerViewController extends UIViewController {
     options?: AddEventListenerOptions,
   ): void;
   /**
-   * Other names are custom events: `dispatchEvent` is public API, and JS can dispatch its own
-   * events.
+   * Other names are treated as custom events: `dispatchEvent` is a public API, so JS can dispatch
+   * its own events.
    */
   addEventListener(type: string, callback: EventListener | null, options?: AddEventListenerOptions): void;
   removeEventListener<K extends keyof PHPickerViewControllerEventMap>(
@@ -326,7 +326,7 @@ interface PHPhotoLibraryChanges {
  * });
  * ```
  *
- * The project must set `NSPhotoLibraryAddUsageDescription` under `ios.infoPlist` in
+ * The project must set `NSPhotoLibraryAddUsageDescription` under `infoPlist` in
  * `nacre.config.json`.
  */
 declare class PHPhotoLibrary extends NSObject {

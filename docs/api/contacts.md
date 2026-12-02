@@ -47,7 +47,7 @@ npm install @nacrejs/contacts
 
 **效果**：编辑器里 `CNContactPickerViewController`、`CNContact` 这些类有了补全和检查。
 
-`nacre.config.json` 里什么都不用加。需要权限的能力包会要求项目在 [`ios.infoPlist`](../guides/project-config.md#写权限文案) 里写一句权限文案，这个包不要求，所以也没有「没写时生成报错」这一步。
+`nacre.config.json` 里什么都不用加。需要权限的能力包会要求项目在 [`infoPlist`](../guides/project-config.md#写权限文案) 里写一句权限文案，这个包不要求，所以也没有「没写时生成报错」这一步。
 
 ## 构造函数
 

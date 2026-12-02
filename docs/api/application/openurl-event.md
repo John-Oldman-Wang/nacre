@@ -29,7 +29,7 @@ application.addEventListener('openurl', (event) => { })
 
 能打开 App 的链接有两种：
 
-- **自定义协议**：`myapp://orders/42` 这样的地址。协议名（`myapp`）在 `nacre.config.json` 的 `ios.urlSchemes` 里声明，声明之后系统才把这种地址交给本 App。没声明的协议系统不会交给本 App，也就没有事件。
+- **自定义协议**：`myapp://orders/42` 这样的地址。协议名（`myapp`）在 `nacre.config.json` 的 `urlSchemes` 里声明，声明之后系统才把这种地址交给本 App。没声明的协议系统不会交给本 App，也就没有事件。
 - **通用链接**：普通的 `https://` 地址。要在项目里声明关联的域名，并在那个域名的网站上放一份文件；系统核对通过后，才把这个域名下的链接交给本 App。
 
 两种各自怎么配，见[配置 App](../../guides/project-config.md#声明自定义协议)。到了 JS 这边两种都是 `openurl`，按 `url` 的开头区分。

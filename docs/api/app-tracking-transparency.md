@@ -34,15 +34,14 @@ npm install @nacrejs/app-tracking-transparency
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "languages": ["en", "zh-Hans"],
-    "infoPlist": {
-      "NSUserTrackingUsageDescription": {
-        "en": "Your data is used to show you more relevant ads.",
-        "zh-Hans": "用于向你展示更相关的广告。"
-      }
+  "languages": ["en", "zh-Hans"],
+  "infoPlist": {
+    "NSUserTrackingUsageDescription": {
+      "en": "Your data is used to show you more relevant ads.",
+      "zh-Hans": "用于向你展示更相关的广告。"
     }
   }
 }
@@ -53,7 +52,7 @@ npm install @nacrejs/app-tracking-transparency
 这句话必须写。装了这个包而没有写它，生成 `ios/` 时报错并停下，实测的报错是：
 
 ```
-nacre: @nacrejs/app-tracking-transparency needs NSUserTrackingUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/app-tracking-transparency needs NSUserTrackingUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 只支持一种语言时，值可以直接写成一个字符串。按语言写的规则见[配置 App](../guides/project-config.md#写权限文案)。
@@ -158,7 +157,7 @@ application.addEventListener('sceneconnect', (e) => {
 | `ATTrackingManagerAuthorizationStatusDenied` | `'denied'` |
 | `ATTrackingManagerAuthorizationStatusAuthorized` | `'authorized'` |
 | `[ATTrackingManager requestTrackingAuthorizationWithCompletionHandler:^(ATTrackingManagerAuthorizationStatus status) { … }]` | `ATTrackingManager.requestTrackingAuthorization().then((status) => { … })` |
-| Info.plist 里的 `NSUserTrackingUsageDescription` | `nacre.config.json` 的 `ios.infoPlist.NSUserTrackingUsageDescription` |
+| Info.plist 里的 `NSUserTrackingUsageDescription` | `nacre.config.json` 的 `infoPlist.NSUserTrackingUsageDescription` |
 
 ## 参见
 

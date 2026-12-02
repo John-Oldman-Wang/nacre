@@ -61,12 +61,11 @@ npm install @nacrejs/photos
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSPhotoLibraryAddUsageDescription": "Save product photos to your photo library."
-    }
+  "infoPlist": {
+    "NSPhotoLibraryAddUsageDescription": "Save product photos to your photo library."
   }
 }
 ```
@@ -74,7 +73,7 @@ npm install @nacrejs/photos
 **Effect**: This sentence is written into the app's configuration when the project is generated. If it's missing, generation stops with an error:
 
 ```
-nacre: @nacrejs/photos needs NSPhotoLibraryAddUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/photos needs NSPhotoLibraryAddUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 Apps that only pick photos and never save them also need this sentence: when App Store review checks an uploaded build, it checks whether the build contains photo library functionality, not whether the code uses it. For how to write the description per language, see [Configuring the app](../guides/project-config.md#writing-usage-descriptions).

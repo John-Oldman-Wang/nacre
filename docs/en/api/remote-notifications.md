@@ -43,16 +43,14 @@ npm install @nacrejs/push
 
 ```json
 {
-  "ios": {
-    "entitlements": { "aps-environment": "development" }
-  }
+  "entitlements": { "aps-environment": "development" }
 }
 ```
 
 **Effect**: The generated app carries the `aps-environment` entitlement. Write `development` during development and `production` for the version you ship. If the package is installed but this entry is missing, generation stops with an error:
 
 ```
-nacre: @nacrejs/push needs the entitlement aps-environment. Put it in ios.entitlements in nacre.config.json
+nacre: @nacrejs/push needs the entitlement aps-environment. Put it in entitlements in nacre.config.json
 ```
 
 **3. Sign with a provisioning profile that has push enabled.** A provisioning profile is a file issued by Apple that specifies which bundle identifier's app can be installed on which devices and which capabilities it can use. If the profile used for signing doesn't include the push capability, [`register()`](remote-notifications/register.md) is rejected. For how to prepare one on the Apple Developer website, see [Signing with a provisioning profile that has push enabled](../guides/push-notifications.md#signing-with-a-provisioning-profile-that-has-push-enabled) in the guide.
@@ -141,4 +139,4 @@ This code hasn't been run as a whole. Every API it uses has been run in the acce
 - [`PushEvent`](push-event.md): the event object of `push`
 - [`UNUserNotificationCenter`](un-user-notification-center.md): visible pushes arriving and being tapped; requesting authorization to show notifications
 - [Core and capability packages](capabilities.md): which capabilities are installed separately
-- [Configuring the app](../guides/project-config.md#writing-entitlements): how to write `ios.entitlements`
+- [Configuring the app](../guides/project-config.md#writing-entitlements): how to write `entitlements`

@@ -34,12 +34,11 @@ npm install @nacrejs/camera
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Take a photo of the item you want to sell"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Take a photo of the item you want to sell"
   }
 }
 ```
@@ -49,7 +48,7 @@ npm install @nacrejs/camera
 If the package is installed but this sentence is missing, generating `ios/` reports an error and stops (verified by testing):
 
 ```
-nacre: @nacrejs/camera needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/camera needs NSCameraUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 **3. Bring in the types.** Add a line at the top of the entry file:

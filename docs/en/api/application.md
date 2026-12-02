@@ -254,7 +254,7 @@ This code hasn't been run as a whole in the simulator. Every API it uses has bee
 | `scene:openURLContexts:` | `application.addEventListener('openurl', …)` |
 | `scene:continueUserActivity:` with activity type `NSUserActivityTypeBrowsingWeb` | `application.addEventListener('openurl', …)` |
 | `URLContexts` and `userActivities` of `connectionOptions` in `scene:willConnectToSession:options:` | The same `openurl`, fired after `sceneconnect` |
-| `CFBundleURLTypes` in Info.plist | `ios.urlSchemes` in `nacre.config.json` |
+| `CFBundleURLTypes` in Info.plist | `urlSchemes` in `nacre.config.json` |
 | `UIApplicationDidBecomeActiveNotification` | `application.addEventListener('active', …)` |
 | `UIApplicationWillResignActiveNotification` | `application.addEventListener('inactive', …)` |
 | `UIApplicationDidEnterBackgroundNotification` | `application.addEventListener('background', …)` |

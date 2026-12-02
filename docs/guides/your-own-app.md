@@ -40,6 +40,7 @@ mkdir my-app && cd my-app && mkdir src
 
 ```json
 {
+  "platform": "ios",
   "name": "MyApp",
   "bundleId": "com.example.myapp"
 }
@@ -257,7 +258,7 @@ npm install -D @nacrejs/keychain
 要权限文案的包（比如面容 ID 的 `@nacrejs/local-authentication`），装了但没在 `nacre.config.json` 里写那一句的话，生成会停下并告诉你缺什么，什么文件都不动：
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 **装了哪个包，生成的工程就嵌哪个 framework；没装的，产物里没有它。** 没装的时候 `application.keychain` 这个属性不存在，类型检查也会报——不会出现「写的时候没事、跑起来才发现用不了」。

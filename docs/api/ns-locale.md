@@ -162,5 +162,5 @@ console.log(pickLanguage());
 
 - [`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md)：按地区把数字和日期写成文字
 - [`localechange`](application/localechange-event.md)：用户改了地区设置
-- [配置 App](../guides/project-config.md)：`ios.languages` 声明 App 支持哪些语言
+- [配置 App](../guides/project-config.md)：`languages` 声明 App 支持哪些语言
 - [`application.layoutDirection`](application/layoutdirection.md)：界面从左往右还是从右往左

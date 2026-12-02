@@ -40,7 +40,7 @@ All of the above are tested.
 
 ## Description
 
-Rotation requires two things: [`ios.orientations`](../../guides/project-config.md#declaring-the-orientations-the-app-allows) in `nacre.config.json` declares the orientation, and the [`supportedInterfaceOrientations`](../ui-view-controller/supportedinterfaceorientations.md) of the topmost full-screen view controller also allows it. To rotate to landscape, first open up the orientations the view controller allows, then make the request.
+Rotation requires two things: [`orientations`](../../guides/project-config.md#declaring-the-orientations-the-app-allows) in `nacre.config.json` declares the orientation, and the [`supportedInterfaceOrientations`](../ui-view-controller/supportedinterfaceorientations.md) of the topmost full-screen view controller also allows it. To rotate to landscape, first open up the orientations the view controller allows, then make the request.
 
 ## Examples
 

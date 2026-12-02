@@ -25,10 +25,8 @@ npm install @nacrejs/camera
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSCameraUsageDescription": "Used to take a profile photo"
-    }
+  "infoPlist": {
+    "NSCameraUsageDescription": "Used to take a profile photo"
   }
 }
 ```

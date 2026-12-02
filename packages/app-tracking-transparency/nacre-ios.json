@@ -4,7 +4,7 @@
   "capability": "app-tracking-transparency",
 
   "requires": {
-    "//": "runtimeVersion: the package depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx), and the CLI checks the version when generating. infoPlist: the project must put this permission text in ios.infoPlist in nacre.config.json. Without it the system terminates the app the moment it requests tracking authorization, and App Store upload is rejected. The project writes the text; this only states the requirement.",
+    "//": "runtimeVersion: the package depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx), and the CLI checks the version when generating. infoPlist: the project must put this permission text in the infoPlist of nacre.config.json. Without it the system terminates the app the moment it requests tracking authorization, and App Store upload is rejected. The project writes the text; this only states the requirement.",
     "runtimeVersion": "0.1.0",
     "infoPlist": ["NSUserTrackingUsageDescription"]
   },

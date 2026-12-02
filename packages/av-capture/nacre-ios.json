@@ -7,7 +7,7 @@
     "//": "It depends on the two interfaces the core offers capability packages (NacreExtension.h and the built-in scripts' ctx). Mismatched versions cause strange problems, so the CLI checks them when generating instead of waiting for runtime.",
     "runtimeVersion": "0.1.0",
 
-    "//infoPlist": "An app that uses the camera must have this user-facing text in Info.plist; without it the system terminates the app the first time it connects to the camera. The project writes the text in ios.infoPlist in nacre.config.json; if it's missing, generation fails.",
+    "//infoPlist": "An app that uses the camera must have this user-facing text in Info.plist; without it the system terminates the app the first time it connects to the camera. The project writes the text in the infoPlist of nacre.config.json; if it's missing, generation fails.",
     "infoPlist": ["NSCameraUsageDescription"]
   },
 

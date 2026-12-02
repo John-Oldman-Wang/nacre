@@ -29,7 +29,7 @@ function linkPlatform(dir) {
   fs.symlinkSync(IOS_PKG, at, 'dir');
 }
 const TEMPLATE = path.join(IOS_PKG, 'template');
-const BASE = { name: 'Shop', bundleId: 'com.example.shop' };
+const BASE = { platform: 'ios', name: 'Shop', bundleId: 'com.example.shop' };
 
 /** A valid PNG: pure black, the given width and height */
 function png(width, height) {

@@ -12,7 +12,7 @@ The **`localizations`** property is all the languages the bundle supports.
 An array of strings, such as `['en', 'zh-Hans']`.
 
 - Read-only; assigning to it throws `TypeError`.
-- These are exactly the languages written in `ios.languages` in `nacre.config.json`. When running the acceptance app on the iPhone Air simulator (iOS 27.2) (no `ios.languages` written), it is `['en']`.
+- These are exactly the languages written in `languages` in `nacre.config.json`. When running the acceptance app on the iPhone Air simulator (iOS 27.2) (no `languages` written), it is `['en']`.
 
 ## Examples
 

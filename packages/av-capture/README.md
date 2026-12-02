@@ -9,7 +9,7 @@ npm install @nacrejs/av-capture
 Installing the package is what adds `AVCaptureSession`, `AVCaptureDevice`, `AVCaptureDeviceInput`, `AVCaptureMetadataOutput` and `AVCaptureVideoPreviewLayer` to your app. It needs a camera usage description: put it in `nacre.config.json`.
 
 ```json
-{ "ios": { "infoPlist": { "NSCameraUsageDescription": "Scan QR codes." } } }
+{ "infoPlist": { "NSCameraUsageDescription": "Scan QR codes." } }
 ```
 
 ```js

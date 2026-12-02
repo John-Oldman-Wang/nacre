@@ -17,7 +17,7 @@
 先在 `nacre.config.json` 里声明协议：
 
 ```json
-{ "ios": { "urlSchemes": ["myapp"] } }
+{ "urlSchemes": ["myapp"] }
 ```
 
 然后在 `main.js` 的顶层监听 `openurl`。`e.url` 是一个字符串，用 [`URL`](../api/url.md) 拆开：

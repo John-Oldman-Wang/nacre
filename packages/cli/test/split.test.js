@@ -41,7 +41,7 @@ function run(args) {
 function project(ios) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-test-'));
   fs.writeFileSync(path.join(dir, 'nacre.config.json'),
-                   JSON.stringify({ name: 'Shop', bundleId: 'com.example.shop' }));
+                   JSON.stringify({ platform: 'ios', name: 'Shop', bundleId: 'com.example.shop' }));
   const dependencies = {};
   if (ios !== null) {
     dependencies['@nacrejs/ios'] = '1.0.0';
@@ -207,10 +207,13 @@ test('comments the command writes into generated files are in English', () => {
 
 test('user-facing strings in the command source contain no Chinese', () => {
   // This checks what is exposed (output and error messages), not comments, so strip the comments
-  // first.
-  // Both kinds of comments only appear at the start of a line or after code; the source has no //
-  // other than in string literals
-  const code = fs.readFileSync(CLI, 'utf8')
+  // first. Both kinds of comments only appear at the start of a line or after code; the source has
+  // no // other than in string literals. The source is the entry point in bin/ plus the
+  // per-platform generation in lib/
+  const lib = path.join(CLI_PKG, 'lib');
+  const files = [CLI, ...fs.readdirSync(lib).filter((f) => f.endsWith('.js')).map((f) => path.join(lib, f))];
+  assert.ok(files.length >= 3, 'no source found in lib/');
+  const code = files.map((file) => fs.readFileSync(file, 'utf8')).join('\n')
     .split('\n')
     .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
     .map((line) => line.replace(/\s\/\/ .*$/, ''))

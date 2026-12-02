@@ -61,12 +61,11 @@ npm install @nacrejs/photos
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSPhotoLibraryAddUsageDescription": "Save product photos to your photo library."
-    }
+  "infoPlist": {
+    "NSPhotoLibraryAddUsageDescription": "Save product photos to your photo library."
   }
 }
 ```
@@ -74,7 +73,7 @@ npm install @nacrejs/photos
 **效果**：生成工程时这句话被写进 App 的配置。没写的话生成停下来并报错：
 
 ```
-nacre: @nacrejs/photos needs NSPhotoLibraryAddUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/photos needs NSPhotoLibraryAddUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 只用选图、不存图的 App 也要写这一句：App Store 审核上传的包时检查的是包里有没有相册的功能，不看代码有没有用到。文案按语言写的方法见[配置 App](../guides/project-config.md#写权限文案)。

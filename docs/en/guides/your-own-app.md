@@ -40,6 +40,7 @@ The four flags on the `build` line can't be changed; see [Bundling constraints](
 
 ```json
 {
+  "platform": "ios",
   "name": "MyApp",
   "bundleId": "com.example.myapp"
 }
@@ -257,7 +258,7 @@ Run `npm run ios` again, then run the App as in step 4.
 For a package that needs a usage description (such as `@nacrejs/local-authentication` for Face ID), if it's installed but that line isn't in `nacre.config.json`, generation stops and tells you what's missing, without touching any files:
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 **Whichever packages are installed, the generated project embeds their frameworks; packages that aren't installed aren't in the output.** When it isn't installed, the `application.keychain` property doesn't exist, and type checking reports it too, so you never end up with "fine while writing, unusable at runtime".

@@ -39,12 +39,11 @@ npm install @nacrejs/core-location
 
 ```json
 {
+  "platform": "ios",
   "name": "Shop",
   "bundleId": "com.example.shop",
-  "ios": {
-    "infoPlist": {
-      "NSLocationWhenInUseUsageDescription": "Show stores near you"
-    }
+  "infoPlist": {
+    "NSLocationWhenInUseUsageDescription": "Show stores near you"
   }
 }
 ```
@@ -52,7 +51,7 @@ npm install @nacrejs/core-location
 **Effect**: if the package is installed but this sentence is missing, generating `ios/` reports an error and stops:
 
 ```
-nacre: @nacrejs/core-location needs NSLocationWhenInUseUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/core-location needs NSLocationWhenInUseUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 For writing one sentence per language, see [Configuring the app](../guides/project-config.md#writing-usage-descriptions).

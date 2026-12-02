@@ -19,7 +19,7 @@ Nacre 的 API 分成两部分：**核心**和**能力包**。
 | `@nacrejs/local-authentication` | `LAContext`：面容 ID、触控 ID 认证 | `NSFaceIDUsageDescription` | [`LAContext`](la-context.md) |
 | `@nacrejs/core-location` | `CLLocationManager`、`CLLocation`：App 使用期间的定位 | `NSLocationWhenInUseUsageDescription` | [定位](cl-location-manager.md) |
 | `@nacrejs/user-notifications` | `UNUserNotificationCenter`：发本地通知，得知通知到了、被点了 | 不用写 | [通知](un-user-notification-center.md) |
-| `@nacrejs/push` | `application.remoteNotifications`：注册远程推送、拿设备令牌、收到静默推送 | `ios.entitlements` 里的 `aps-environment` | [远程推送](remote-notifications.md) |
+| `@nacrejs/push` | `application.remoteNotifications`：注册远程推送、拿设备令牌、收到静默推送 | `entitlements` 里的 `aps-environment` | [远程推送](remote-notifications.md) |
 | `@nacrejs/camera` | `UIImagePickerController`：用系统的界面拍照 | `NSCameraUsageDescription` | [拍照](ui-image-picker-controller.md) |
 | `@nacrejs/av-capture` | `AVCaptureSession`、`AVCaptureDevice`、`AVCaptureMetadataOutput`、`AVCaptureVideoPreviewLayer`：在页面上显示摄像头的画面，实时认二维码、条码和人脸 | `NSCameraUsageDescription` | [取景和扫码](av-capture-session.md) |
 | `@nacrejs/photos` | `PHPickerViewController` 选图，`PHPhotoLibrary` 把图存进相册 | `NSPhotoLibraryAddUsageDescription` | [相册](photos.md) |
@@ -55,10 +55,8 @@ npm install @nacrejs/core-location
 
 ```json
 {
-  "ios": {
-    "infoPlist": {
-      "NSLocationWhenInUseUsageDescription": "用来显示你附近的门店"
-    }
+  "infoPlist": {
+    "NSLocationWhenInUseUsageDescription": "用来显示你附近的门店"
   }
 }
 ```
@@ -92,7 +90,7 @@ if (typeof CLLocationManager === 'undefined') {
 生成 `ios/` 时报错并停下，报错里写明是哪个包要哪个键：
 
 ```
-nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in ios.infoPlist in nacre.config.json
+nacre: @nacrejs/local-authentication needs NSFaceIDUsageDescription in Info.plist: a sentence shown to the user explaining why the app needs this permission. Put it in infoPlist in nacre.config.json
 ```
 
 照报错写上那一句，再生成一次。

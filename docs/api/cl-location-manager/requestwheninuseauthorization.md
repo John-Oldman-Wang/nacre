@@ -35,7 +35,7 @@ Promise 被拒绝时得到 [`CLLocationError`](../cl-location-error.md)：
 
 两种 `'InvalidStateError'` 的 `message`：
 
-- `requestWhenInUseAuthorization: NSLocationWhenInUseUsageDescription is missing from Info.plist, so the system will not ask; add it under ios.infoPlist in nacre.config.json`
+- `requestWhenInUseAuthorization: NSLocationWhenInUseUsageDescription is missing from Info.plist, so the system will not ask; add it under infoPlist in nacre.config.json`
 - `requestWhenInUseAuthorization: the app is in the background, and the system only asks while the app is in use`
 
 ### 异常

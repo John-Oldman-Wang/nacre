@@ -43,16 +43,14 @@ npm install @nacrejs/push
 
 ```json
 {
-  "ios": {
-    "entitlements": { "aps-environment": "development" }
-  }
+  "entitlements": { "aps-environment": "development" }
 }
 ```
 
 **效果**：生成的 App 带上 `aps-environment` 这条 entitlement。开发时写 `development`，上架的版本写 `production`。装了包而没写这一条，生成时报错并停下：
 
 ```
-nacre: @nacrejs/push needs the entitlement aps-environment. Put it in ios.entitlements in nacre.config.json
+nacre: @nacrejs/push needs the entitlement aps-environment. Put it in entitlements in nacre.config.json
 ```
 
 **3. 用开了推送能力的描述文件签名。** 描述文件是 Apple 发的一个文件，规定哪个包名的 App 能装在哪些设备上、能用哪些能力。签名用的描述文件里没有推送能力时，[`register()`](remote-notifications/register.md) 被拒绝。怎么在 Apple 开发者网站上准备它，见指南的[用开了推送能力的描述文件签名](../guides/push-notifications.md#用开了推送能力的描述文件签名)。
@@ -141,4 +139,4 @@ push.register().then(
 - [`PushEvent`](push-event.md)：`push` 的事件对象
 - [`UNUserNotificationCenter`](un-user-notification-center.md)：能看见的推送到了、被点了；申请展示通知的授权
 - [核心和能力包](capabilities.md)：哪些能力要单独装
-- [配置 App](../guides/project-config.md#写-entitlement)：`ios.entitlements` 的写法
+- [配置 App](../guides/project-config.md#写-entitlement)：`entitlements` 的写法
