@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Nacre's command-line tool: generates the native project from a Nacre project",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

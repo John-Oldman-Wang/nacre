@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Tracking authorization and the advertising identifier for Nacre: ATTrackingManager and ASIdentifierManager. Installing it adds these two classes",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

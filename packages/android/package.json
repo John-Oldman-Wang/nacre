@@ -4,6 +4,7 @@
   "private": true,
   "description": "Nacre's Android deliverable: the project template, the manifest and the prebuilt runtime (a local Maven repository). Read by @nacrejs/cli",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
