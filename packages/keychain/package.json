@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Keychain for Nacre: secure storage for tokens and passwords. Installing it adds application.keychain",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

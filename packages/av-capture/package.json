@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Camera capture and code scanning for Nacre: AVCaptureSession, cameras, and detecting codes and faces in the feed. Installing it adds these classes",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

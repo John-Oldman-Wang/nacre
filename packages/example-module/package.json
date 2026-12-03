@@ -5,6 +5,7 @@
   "type": "module",
   "description": "An example native module, written in Swift using only Nacre's public interface. It is also the module the acceptance suite uses",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Camera for Nacre: take a photo with the system camera screen. Installing it adds UIImagePickerController",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Notifications for Nacre: send local notifications and get events when a notification arrives or is tapped. Installing it adds UNUserNotificationCenter",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",

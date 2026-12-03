@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "description": "Remote push for Nacre: register with Apple, get the device token, and receive silent pushes. Installing it adds application.remoteNotifications",
   "license": "FSL-1.1-MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
