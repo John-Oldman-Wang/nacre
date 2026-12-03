@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/example-module",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "type": "module",
   "description": "An example native module, written in Swift using only Nacre's public interface. It is also the module the acceptance suite uses",
@@ -19,7 +19,7 @@
   },
   "types": "./index.d.ts",
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.2",
-    "@nacrejs/types": "0.0.2"
+    "@nacrejs/ios": "0.0.3",
+    "@nacrejs/types": "0.0.3"
   }
 }

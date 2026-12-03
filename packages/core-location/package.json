@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/core-location",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Location for Nacre: the device's location while the app is in use. Installing it adds CLLocationManager",
   "license": "FSL-1.1-MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
@@ -16,8 +16,8 @@
     "NacreCoreLocation.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.2",
-    "@nacrejs/types": "0.0.2"
+    "@nacrejs/ios": "0.0.3",
+    "@nacrejs/types": "0.0.3"
   },
   "publishConfig": {
     "access": "public",

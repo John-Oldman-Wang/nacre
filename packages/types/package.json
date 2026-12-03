@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/types",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "TypeScript type definitions for the Nacre runtime",
   "license": "FSL-1.1-MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
