@@ -24,7 +24,7 @@ Any value, optional. Has no effect.
 
 A `Promise` that fulfills with `undefined`.
 
-- For streams from `fetch()`: the request stops, and content already downloaded but not read is discarded.
+- For streams from `fetch()`: the request stops, and content already downloaded but not read is discarded. The server finds out that the connection is gone only when it next sends data (measured on a device).
 - A pending `read()` fulfills with `{ done: true }` rather than rejecting. Later reads also give `done: true`.
 
 ### Exceptions

@@ -10,6 +10,7 @@
     "NSCameraUsageDescription": "The acceptance suite opens the camera when you tap a camera button.",
     "NSPhotoLibraryAddUsageDescription": "The acceptance suite saves a test image to your photo library when you tap Save.",
     "NSLocationWhenInUseUsageDescription": "The acceptance suite reads your location to verify CLLocationManager",
+    "NSLocalNetworkUsageDescription": "The acceptance suite connects to a test server on your Mac to check streamed responses and cancellation.",
     "NSAppTransportSecurity": {
       "NSAllowsLocalNetworking": true
     },

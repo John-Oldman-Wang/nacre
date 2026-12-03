@@ -24,7 +24,7 @@ cancel(reason)
 
 `Promise`，完成时得到 `undefined`。
 
-- 来自 `fetch()` 的流：请求停止，已经下载、还没读走的内容被丢弃。
+- 来自 `fetch()` 的流：请求停止，已经下载、还没读走的内容被丢弃。服务器要到它下一次发数据时才发现连接断了（真机实测）。
 - 之后再读，得到的是 `done: true`。
 - 调过之后，所在 `Response` 的 [`bodyUsed`](../response/bodyused.md) 是 `true`。
 

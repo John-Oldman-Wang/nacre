@@ -32,6 +32,7 @@
 // run-sim.sh picks the simulator; set NACRE_SIM=<UDID> to choose one. The baseline was recorded on
 // an iPhone Air; on another device the list differs, so use --no-baseline.
 import { spawn, spawnSync } from 'node:child_process';
+import { networkInterfaces } from 'node:os';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
@@ -40,6 +41,22 @@ import {
   formatBaseline, judge, knownSteps, parseBaseline, parseLog, resolveSteps, updateBaseline,
 } from './lib/report.mjs';
 import { startTestServer } from './test-server.mjs';
+import { TEST_SERVER_PORT } from '../src/test-server-config.js';
+
+// An iPhone reaches the test server on the Mac over the LAN, using the Mac's IPv4 address on the
+// LAN (en0, which is Wi-Fi, is tried first).
+// null if there is none; then that step is skipped as "server not running", as before
+function lanAddress() {
+  const all = networkInterfaces();
+  const names = ['en0', ...Object.keys(all).filter((name) => name !== 'en0')];
+  for (const name of names) {
+    for (const item of all[name] || []) {
+      if (item.family === 'IPv4' && !item.internal && !item.address.startsWith('169.254.')) return item.address;
+    }
+  }
+  return null;
+}
+const deviceLan = options => (options.device ? lanAddress() : null);
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(project, '..');
@@ -131,9 +148,15 @@ function run() {
     // time, and this parameter is passed on to the bundler
     const env = { ...process.env };
     delete env.NACRE_ESBUILD_ARGS;
-    if (steps !== null) {
-      env.NACRE_ESBUILD_ARGS = '--define:globalThis.__NACRE_STEPS__="' + steps.join(',') + '"';
+    const defines = [];
+    if (steps !== null) defines.push('--define:globalThis.__NACRE_STEPS__="' + steps.join(',') + '"');
+    // Real iPhone: the test server's address becomes the Mac's address on the LAN
+    // (src/test-server-config.js)
+    const lan = deviceLan(options);
+    if (lan !== null) {
+      defines.push('--define:globalThis.__NACRE_TEST_SERVER_ORIGIN__="http://' + lan + ':' + TEST_SERVER_PORT + '"');
     }
+    if (defines.length > 0) env.NACRE_ESBUILD_ARGS = defines.join(' ');
     const child = spawn('bash', args, { cwd: root, detached: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let launched = false;   // Seeing the runtime's first line of output means the App has started
     let sawDone = false;
@@ -219,7 +242,10 @@ if (options.fromLog) {
   /** @type {import('node:http').Server | null} */
   let testServer = null;
   try {
-    testServer = await startTestServer({ quiet: true });
+    // A real iPhone connects over the LAN: listen on all addresses. If the Android acceptance tests
+    // are running at that moment and already hold the local port, this cannot start, and the iPhone
+    // cannot reach that one either (it listens only locally), so that step is skipped as before
+    testServer = await startTestServer({ quiet: true, host: deviceLan(options) !== null ? '0.0.0.0' : undefined });
   } catch (err) {
     console.log('did not start a separate local test server: ' + (err instanceof Error ? err.message : String(err)));
   }

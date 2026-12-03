@@ -42,7 +42,7 @@ Creates a reader for a stream; same effect as `stream.getReader()`.
 | `read()` or `cancel()` is called after `releaseLock()` | The returned `Promise` rejects with `TypeError`; `closed` also rejects with `TypeError` |
 | `releaseLock()` is called while a `read()` is pending | That `read()` rejects with `TypeError`. The chunk it was going to read isn't lost; the next reader reads it |
 
-One kind of interruption can't be detected: the response headers have no `Content-Length`, and the server closes the connection normally partway through. The system treats this as the content being complete, and `read()` ends normally after reading the part that has arrived, without an error (measured in the simulator). When you need to confirm the content is complete, have the server provide `Content-Length` and compare it with the bytes read, or include an end marker in the content.
+One kind of interruption can't be detected: the response headers have no `Content-Length`, and the server drops the connection partway through, whether it closes the connection normally or resets it. The system treats this as the content being complete, and `read()` ends normally after reading the part that has arrived, without an error (measured on a device). When you need to confirm the content is complete, have the server provide `Content-Length` and compare it with the bytes read, or include an end marker in the content.
 
 ## Examples
 
@@ -69,7 +69,7 @@ main();
 
 - When the request is canceled, `read()` rejects with `AbortError`, not `signal.reason`.
 - For streams from `fetch()`, `closed` fulfills only after `read()` reaches `done`. The web fulfills it when the content reaches its end.
-- When a response without `Content-Length` is truncated and the server closes the connection normally, there is no error. The web reports an error.
+- When a response without `Content-Length` is truncated, there is no error, whether the server closes the connection normally or resets it. The web reports an error.
 - There is no `ReadableStreamBYOBReader`.
 
 ## See also

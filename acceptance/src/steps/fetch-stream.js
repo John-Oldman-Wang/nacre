@@ -36,8 +36,8 @@ function thrown(fn) {
 }
 
 /**
- * Waits for a Promise, but not forever: when the peer does not behave as expected, this step must
- * be able to move on.
+ * Awaits a Promise, but not forever: when the other end doesn't behave as expected, this step must
+ * still be able to move on.
  * @template T
  * @param {Promise<T>} promise
  * @param {number} ms
@@ -55,7 +55,7 @@ function within(promise, ms) {
   });
 }
 
-/** For places where body is certainly not null; also tells the type checker.
+/** Used where body is certainly not null, which also tells the type checker so.
  *  @param {Response} res */
 function bodyOf(res) {
   if (res.body === null) throw new Error('这个响应的 body 是 null');
@@ -86,10 +86,10 @@ function concat(chunks) {
 
 /**
  * What the test server's /chunks sends: every byte of chunk i is 'a' + i % 26.
- * Returns the first position that does not match, or -1 if all match. Does not assume the received
- * chunks are the same size as the sent ones.
+ * Returns the first position that doesn't match, -1 if all match. Doesn't assume the received
+ * chunks are the same size as the ones sent.
  * @param {Uint8Array} bytes
- * @param {number} size Size of each chunk on the server
+ * @param {number} size the server's chunk size
  */
 function firstMismatch(bytes, size) {
   for (let k = 0; k < bytes.length; k++) {
@@ -100,15 +100,15 @@ function firstMismatch(bytes, size) {
 
 /**
  * @param {import("../main.js").StepContext} ctx
- * @returns {Promise<void>} Fulfilled when this whole step is done
+ * @returns {Promise<void>} resolves when this whole step is done
  */
 export function stepFetchStream(ctx) {
   const { assert } = ctx;
   ctx.section('边下边读：response.body（没有界面，看日志）', 8);
 
   /**
-   * Runs group by group: if a group throws midway, one failure is recorded and the following
-   * groups still run.
+   * Runs group by group: a group that throws midway records one failure, and the following groups
+   * run as usual.
    * @param {string} name
    * @param {() => Promise<void>} fn
    */
@@ -128,7 +128,7 @@ export function stepFetchStream(ctx) {
     await group('形状', async () => {
       assert('body 流：ReadableStream 是全局的类', typeof ReadableStream, 'function');
       assert('body 流：ReadableStreamDefaultReader 是全局的类', typeof ReadableStreamDefaultReader, 'function');
-      // @ts-expect-error streams cannot be constructed yet
+      // @ts-expect-error streams can't be constructed yet
       assert('body 流：new ReadableStream() 抛 TypeError', thrown(() => new ReadableStream()), 'TypeError');
       assert('body 流：那句报错说的是还不能自己造',
              (() => {
@@ -137,8 +137,7 @@ export function stepFetchStream(ctx) {
                catch (err) { return /** @type {Error} */ (err).message.includes('cannot be constructed'); }
              })(), true);
 
-      // Members not implemented in this step "do not exist", rather than "exist but throw when
-      // called"
+      // Members this step doesn't implement are "absent", not "present but throwing when called"
       const proto = /** @type {any} */ (ReadableStream.prototype);
       assert('body 流：没有 pipeTo', 'pipeTo' in proto, false);
       assert('body 流：没有 pipeThrough', 'pipeThrough' in proto, false);
@@ -209,7 +208,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：空串第一次 read 就是 done', (await emptyReader.read()).done, true);
       assert('body 流：空串读过也算 bodyUsed', empty.bodyUsed, true);
 
-      // The chunk read out is independent: changing it does not affect the Blob
+      // The chunk read out is independent: changing it doesn't affect the Blob
       const blob = new Blob(['hello']);
       const chunk = (await readAll(bodyOf(new Response(blob))))[0];
       chunk[0] = 0x58;
@@ -224,7 +223,7 @@ export function stepFetchStream(ctx) {
 
     console.log('  --- body 流：锁和读过的规则 ---');
     await group('锁和读过', async () => {
-      // Locked, not read
+      // Locked, not read yet
       const res = new Response('abc');
       const stream = bodyOf(res);
       const reader = stream.getReader();
@@ -240,7 +239,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：锁住时 for await 被拒',
              await outcome(async () => { for await (const c of stream) void c; }), 'rejected: TypeError');
 
-      // After the lock is released, a body that has not been read can still be read whole
+      // After releasing, a body not read yet can still be read whole
       reader.releaseLock();
       assert('body 流：releaseLock 之后不再 locked', stream.locked, false);
       assert('body 流：放开之后（没读过）text() 照常', await outcome(() => res.text()), 'abc');
@@ -263,8 +262,8 @@ export function stepFetchStream(ctx) {
       assert('body 流：那句报错和以前「读过第二次」是同一句',
              await partial.text().then(() => '', (err) => err.message), 'Body has already been read');
 
-      // After one of the four read methods has been called, the first access to body gives a locked
-      // stream
+      // After one of the four read methods has been called, taking body for the first time gives a
+      // locked stream
       const consumed = new Response('abc');
       const pending = consumed.arrayBuffer();
       assert('body 流：arrayBuffer() 一调用 body 就是锁住的', bodyOf(consumed).locked, true);
@@ -284,7 +283,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：没有 body 时 text() 还是空串', await outcome(() => none.text()), '');
       assert('body 流：没有 body 时 bodyUsed 保持 false', none.bodyUsed, false);
 
-      // Release while a read is waiting: that read is rejected, and no content is lost
+      // Releasing while a read is pending: that read is rejected and no content is lost
       const racing = new Response('abc');
       const racingStream = bodyOf(racing);
       const early = racingStream.getReader();
@@ -323,7 +322,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：stream.cancel() 之后读是 done',
              (await bodyOf(direct).getReader().read()).done, true);
 
-      // cancel while a read is waiting: that read ends with done, it is not rejected
+      // cancel while a read is pending: that read ends with done, it isn't rejected
       const racing = bodyOf(new Response('abc')).getReader();
       const waiting = racing.read();
       await racing.cancel();
@@ -356,7 +355,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：迭代器到头', (await it.next()).done, true);
       assert('body 流：迭代器到头之后放开了锁', manual.locked, false);
 
-      // return before any next: must also cancel the stream and release the lock
+      // return before any next: it must still cancel the stream and release the lock
       const unused = new Response('abc');
       const unusedIt = bodyOf(unused).values();
       const returned = unusedIt.return ? await unusedIt.return('提前走') : { done: false, value: undefined };
@@ -369,15 +368,14 @@ export function stepFetchStream(ctx) {
   };
 
   // =====================================================================
-  // The part that talks to the local test server
+  // The part against the local test server
   const origin = TEST_SERVER_ORIGIN;
-  // The names in /stats differ on every run: the server does not restart with the App, so
-  // statistics left from the previous run must not count.
-  // It does not go into assertion names
+  // Names in /stats are different every run: the server doesn't restart with the App, so stats left
+  // over from a previous run don't count. It isn't part of the assertion names
   const run = Date.now().toString(36);
 
   /**
-   * The test server's statistics for one response.
+   * The test server's stats for one response.
    * @typedef {{ found: boolean, bytesSent: number, chunksSent: number, blocked: boolean,
    *             finished: boolean, closed: boolean }} ServerStats
    */
@@ -391,7 +389,14 @@ export function stepFetchStream(ctx) {
   };
 
   /**
-   * Waits until the server sees the connection of this response close.
+   * Waits until the server sees this response's connection close.
+   *
+   * After a request is stopped the system doesn't necessarily close the connection right away:
+   * measured on a real iPhone, after cancel the server never saw the connection close until it next
+   * sent data and found the connection gone. So wherever this is used, the server keeps sending
+   * after the request is stopped (the nonstop /endless, or /chunks sending a chunk every so often,
+   * with enough chunks). What it sees is "the request really stopped": the server sends again and
+   * finds the connection is no longer there.
    * @param {string} id
    * @param {number} ms
    */
@@ -431,8 +436,8 @@ export function stepFetchStream(ctx) {
       assert('body 流：内容和顺序对得上', firstMismatch(all, 1000), -1);
       assert('body 流：每一块都不是空的', chunks.every((c) => c.byteLength > 0), true);
       assert('body 流：不是攒到最后一次给的（至少分两次）', chunks.length >= 2, true);
-      // The server sends the first and last chunk 600 ms apart. If everything were delivered only
-      // after the download finished, this difference would be close to 0
+      // The server's first and last chunks are 600 ms apart. If nothing were delivered until the
+      // download finished, the difference would be near 0
       assert('body 流：第一块比最后一块早到 300 ms 以上', spread >= 300, true);
       assert('body 流：读到头之后 closed 兑现', await outcome(() => within(reader.closed, 2000)), undefined);
       assert('body 流：读到头之后 bodyUsed', res.bodyUsed, true);
@@ -456,19 +461,18 @@ export function stepFetchStream(ctx) {
     });
 
     console.log('  --- body 流：fetch() 什么时候兑现 ---');
-    // The system networking library hands over the response headers only once the first byte of the
-    // response content arrives, so when the server "sends the headers first and the content a while
-    // later", fetch() is fulfilled when the first chunk of content arrives, not when the headers
-    // arrive. Measured on the iOS 27.2 simulator: 708 ms / 708 ms (the server sent the content 700
-    // ms after the headers); a native probe on macOS gave the same result.
+    // The system's networking library only hands up the response headers once the first byte of the
+    // body arrives, so when the server "sends the headers first and the body a while later",
+    // fetch() resolves when the first chunk of the body arrives, not when the headers do. Measured
+    // on the iOS 27.2 simulator: 708 ms / 708 ms (the server sent the body 700 ms after the
+    // headers); a native probe on macOS measured the same.
     //
-    // So this **does not assert** that fetch() comes before the content: it asserts the half that
-    // certainly holds, and logs both moments. The cases below (another type, with a length, sending
-    // one byte first) are also only logged, with lines starting with "[量]" (measured), for later
-    // comparison
+    // So this **doesn't assert** that fetch() comes before the body: it asserts the half that
+    // certainly holds and logs both moments. The cases below (a different type, with a length, one
+    // byte sent first) are only logged too, on lines starting with "[量]", for later comparison
     /**
-     * Sends a request and measures when fetch() is fulfilled and when each chunk arrives
-     * (milliseconds since the request was sent).
+     * Sends a request and measures when fetch() resolves and when each chunk arrives (milliseconds
+     * since the request was sent).
      * @param {string} label
      * @param {string} query
      */
@@ -487,8 +491,8 @@ export function stepFetchStream(ctx) {
         chunks.push(value);
         times.push(performance.now() - t0);
       }
-      // Log the type: an older test server does not understand the type parameter, and then this
-      // line does not measure the case it says
+      // Print the type: an old version of the test server doesn't recognize the type parameter, and
+      // then this line isn't measuring the case it names
       console.log('    [量] ' + label + '（' + res.headers.get('content-type') +
                   (res.headers.get('x-content-type-options') === null ? '，允许猜类型' : '') +
                   '）：fetch() 兑现 ' + Math.round(settledAt) + ' ms，各块 ' +
@@ -496,19 +500,19 @@ export function stepFetchStream(ctx) {
       return { settledAt, chunks, times };
     };
     await group('fetch() 什么时候兑现', async () => {
-      // The response headers are sent immediately, the content only 700 ms later
+      // Response headers sent immediately, body only 700 ms later
       const late = await timing('头发出 700 ms 后才有内容', 'count=1&size=10&delay=700');
       assert('body 流：fetch() 兑现不晚于第一块内容到达', late.settledAt <= late.times[0], true);
       assert('body 流：内容没到时 read 一直等着', late.times[0] >= 600, true);
       assert('body 流：等到的那一块', ascii(concat(late.chunks)), 'aaaaaaaaaa');
       assert('body 流：只来了这一块', late.chunks.length, 1);
 
-      // Send 1 byte first, then another one 700 ms later
+      // Send 1 byte first, then another 1 byte 700 ms later
       const early = await timing('先发 1 字节，700 ms 后再发 1 字节', 'count=2&size=1&interval=700');
       assert('body 流：先发的 1 个字节和后发的都读得到', ascii(concat(early.chunks)), 'ab');
       assert('body 流：后发的那个字节不会提前到', early.times[early.times.length - 1] >= 600, true);
 
-      // Measured only, no assertions, from here on
+      // The following are only measured, not asserted
       await timing('头发出 700 ms 后才有内容，带 Content-Length', 'count=1&size=10&delay=700&length=1');
       await timing('头发出 700 ms 后才有内容', 'count=1&size=10&delay=700&type=text/event-stream');
       await timing('先发 1 字节，700 ms 后再发 1 字节', 'count=2&size=1&interval=700&type=text/event-stream');
@@ -561,9 +565,8 @@ export function stepFetchStream(ctx) {
       let pieces = 0;
       for await (const chunk of bodyOf(res)) {
         pieces++;
-        // The server deliberately splits each line in the middle of the three bytes of a Chinese
-        // character. So find the newline by bytes first, and decode only once a whole line is
-        // assembled
+        // The server deliberately splits every line in the middle of a Chinese character's three
+        // bytes. So find newlines by byte first, and decode once a whole line is collected
         rest = rest.concat(Array.from(chunk));
         for (let nl = rest.indexOf(10); nl >= 0; nl = rest.indexOf(10)) {
           const line = new Uint8Array(rest.slice(0, nl));
@@ -586,8 +589,8 @@ export function stepFetchStream(ctx) {
       const waiting = reader.read();
       assert('body 流：网络响应 cancel() 兑现成 undefined',
              await outcome(() => within(reader.cancel(), 2000)), undefined);
-      // The read that is waiting: if data had arrived before the cancel it gets a chunk, otherwise
-      // it ends with done. Neither is a rejection
+      // The pending read: if data arrived before the cancel it's a chunk, otherwise it ends with
+      // done. Neither is a rejection
       assert('body 流：cancel 时在等的 read 没有被拒',
              await within(waiting, 2000).then(() => '结算了', (err) => 'rejected: ' + err.name), '结算了');
       assert('body 流：网络响应 cancel 之后 read 是 done', (await within(reader.read(), 2000)).done, true);
@@ -609,7 +612,7 @@ export function stepFetchStream(ctx) {
              (await within(bodyOf(res).getReader().read(), 2000)).done, true);
       assert('body 流：break 之后服务端看到连接断了', await serverSawClose('break', 5000), true);
 
-      // preventCancel: break only releases the lock, it does not cancel
+      // preventCancel: break only releases the lock, it doesn't cancel
       const kept = await within(fetch(origin + '/endless?id=keep-' + run + '&size=1024&interval=20'), 5000);
       for await (const chunk of bodyOf(kept).values({ preventCancel: true })) { void chunk; break; }
       assert('body 流：preventCancel 时 break 之后不再 locked', bodyOf(kept).locked, false);
@@ -622,9 +625,11 @@ export function stepFetchStream(ctx) {
 
     console.log('  --- body 流：AbortSignal ---');
     await group('中止', async () => {
-      // 8 seconds between the two chunks: the second read is certainly aborted while waiting
+      // Chunks are 1 second apart: the second read is certainly aborted while pending. After the
+      // abort the server keeps sending a chunk every second, to see it notice the connection is
+      // gone (see serverSawClose)
       const controller = new AbortController();
-      const res = await within(fetch(origin + '/chunks?id=abort-' + run + '&count=2&size=10&interval=8000',
+      const res = await within(fetch(origin + '/chunks?id=abort-' + run + '&count=20&size=10&interval=1000',
                                      { signal: controller.signal }), 5000);
       const reader = bodyOf(res).getReader();
       await within(reader.read(), 5000);
@@ -639,9 +644,9 @@ export function stepFetchStream(ctx) {
              'rejected: AbortError');
       assert('body 流：中止之后再 read 还是 AbortError', await outcome(() => within(reader.read(), 2000)),
              'rejected: AbortError');
-      assert('body 流：中止之后服务端看到连接断了', await serverSawClose('abort', 5000), true);
+      assert('body 流：中止之后服务端再发，发现连接断了', await serverSawClose('abort', 5000), true);
 
-      // No read waiting when aborted: the next read is rejected
+      // No read pending at the abort: the next read is rejected
       const idle = new AbortController();
       const quiet = await within(fetch(origin + '/endless?size=1024&interval=20', { signal: idle.signal }), 5000);
       const quietReader = bodyOf(quiet).getReader();
@@ -658,7 +663,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：AbortSignal.timeout 到时间，在等的 read 以 AbortError 被拒',
              await outcome(() => within(slowReader.read(), 3000)), 'rejected: AbortError');
 
-      // Aborted when all the content has arrived but has not been read: per the Web, a stream that
+      // Aborting when the whole body has arrived but hasn't been read: per the Web, a stream that
       // can still be read is errored
       const unread = new AbortController();
       const whole = await within(fetch(origin + '/chunks?count=2&size=10', { signal: unread.signal }), 5000);
@@ -667,7 +672,7 @@ export function stepFetchStream(ctx) {
       assert('body 流：内容到齐了但还没读就中止，read 也被拒',
              await outcome(() => within(bodyOf(whole).getReader().read(), 2000)), 'rejected: AbortError');
 
-      // Aborted after reading everything: nothing happens
+      // Aborting after reading everything: nothing happens
       const late = new AbortController();
       const done = await within(fetch(origin + '/chunks?count=1&size=4', { signal: late.signal }), 5000);
       const doneReader = bodyOf(done).getReader();
@@ -679,11 +684,12 @@ export function stepFetchStream(ctx) {
 
     console.log('  --- 取消：signal 带在 Request 上 ---');
     await group('Request 的 signal', async () => {
-      // The content comes 8 seconds after the response headers: during these 8 seconds fetch() has
-      // not been fulfilled, which is just right for aborting
+      // The body comes only 2 seconds after the response headers: during those 2 seconds fetch()
+      // hasn't resolved, which is exactly when to cancel. After that the server sends a chunk every
+      // half second, to see it notice the connection is gone (see serverSawClose)
       /** @param {string} id */
-      const pendingURL = (id) => origin + '/chunks?id=' + id + '-' + run + '&count=1&size=10&delay=8000';
-      /** 'pending' if there is no result yet; otherwise the result itself.
+      const pendingURL = (id) => origin + '/chunks?id=' + id + '-' + run + '&count=20&size=10&delay=2000&interval=500';
+      /** 'pending' if there's no result yet; otherwise the result itself.
        *  @param {Promise<unknown>} promise
        *  @param {number} ms */
       const stateAfter = (promise, ms) => Promise.race([
@@ -696,24 +702,24 @@ export function stepFetchStream(ctx) {
       setTimeout(() => direct.abort(), 200);
       assert('Request 上的 signal 中止：fetch(request) 以 AbortError 被拒',
              await outcome(() => within(viaRequest, 3000)), 'rejected: AbortError');
-      assert('Request 上的 signal 中止：服务端看到连接断了', await serverSawClose('reqsig', 5000), true);
+      assert('Request 上的 signal 中止：服务端再发，发现连接断了', await serverSawClose('reqsig', 5000), true);
 
       const copied = new AbortController();
       const viaCopy = fetch(new Request(new Request(pendingURL('reqcopy'), { signal: copied.signal })));
       setTimeout(() => copied.abort(), 200);
       assert('从 Request 再构造一个：signal 跟过去了，中止照样取消',
              await outcome(() => within(viaCopy, 3000)), 'rejected: AbortError');
-      assert('从 Request 再构造一个：服务端看到连接断了', await serverSawClose('reqcopy', 5000), true);
+      assert('从 Request 再构造一个：服务端再发，发现连接断了', await serverSawClose('reqcopy', 5000), true);
 
       const cloned = new AbortController();
       const viaClone = fetch(new Request(pendingURL('reqclone'), { signal: cloned.signal }).clone());
       setTimeout(() => cloned.abort(), 200);
       assert('clone() 出来的 Request：中止照样取消',
              await outcome(() => within(viaClone, 3000)), 'rejected: AbortError');
-      assert('clone() 出来的 Request：服务端看到连接断了', await serverSawClose('reqclone', 5000), true);
+      assert('clone() 出来的 Request：服务端再发，发现连接断了', await serverSawClose('reqclone', 5000), true);
 
-      // Both given: the second argument of fetch wins, and the one on the Request no longer affects
-      // this request
+      // Both carry one: the second argument of fetch wins, and the one on the Request no longer
+      // governs this request
       const onRequest = new AbortController();
       const onInit = new AbortController();
       const both = fetch(new Request(pendingURL('reqinit'), { signal: onRequest.signal }),
@@ -723,10 +729,10 @@ export function stepFetchStream(ctx) {
       onInit.abort();
       assert('两边都带：中止第二个参数里的那个，请求被取消',
              await outcome(() => within(both, 3000)), 'rejected: AbortError');
-      assert('两边都带：服务端看到连接断了', await serverSawClose('reqinit', 5000), true);
+      assert('两边都带：服务端再发，发现连接断了', await serverSawClose('reqinit', 5000), true);
 
-      // null in the second argument: removes the one on the Request, and aborting it afterwards
-      // does not affect this request
+      // null in the second argument: removes the one on the Request; aborting it afterwards doesn't
+      // affect this request
       const removed = new AbortController();
       const unbound = fetch(new Request(origin + '/chunks?count=1&size=4', { signal: removed.signal }),
                             { signal: null });
@@ -743,11 +749,11 @@ export function stepFetchStream(ctx) {
              await outcome(() => within(fetch(new Request(origin + '/ping', { signal: AbortSignal.abort(custom) })), 3000)),
              'rejected: Custom');
 
-      // The response has arrived and the content is still on its way: the same as with signal in
-      // the second argument, the waiting read is rejected
+      // The response has arrived and the body is still on its way: same as with signal in the
+      // second argument, the pending read is rejected
       const streaming = new AbortController();
       const res = await within(fetch(new Request(
-          origin + '/chunks?id=reqbody-' + run + '&count=2&size=10&interval=8000',
+          origin + '/chunks?id=reqbody-' + run + '&count=20&size=10&interval=1000',
           { signal: streaming.signal })), 5000);
       const reader = bodyOf(res).getReader();
       await within(reader.read(), 5000);
@@ -755,7 +761,7 @@ export function stepFetchStream(ctx) {
       setTimeout(() => streaming.abort(), 100);
       assert('Request 上的 signal 在读内容时中止：在等的 read 以 AbortError 被拒',
              await outcome(() => within(waiting, 3000)), 'rejected: AbortError');
-      assert('Request 上的 signal 在读内容时中止：服务端看到连接断了', await serverSawClose('reqbody', 5000), true);
+      assert('Request 上的 signal 在读内容时中止：服务端再发，发现连接断了', await serverSawClose('reqbody', 5000), true);
     });
 
     console.log('  --- body 流：服务端中途断开 ---');
@@ -788,14 +794,17 @@ export function stepFetchStream(ctx) {
              await outcome(() => within(reader.closed, 2000)), 'rejected: TypeError');
     };
     await group('服务端中途断开（带 Content-Length）', () => dropped('带 Content-Length 的响应没发完就断', '&length=1'));
-    await group('服务端中途断开（分块传输，连接被重置）',
-                () => dropped('分块传输的响应中途连接被重置', '&reset=1'));
-    await group('服务端中途断开（分块传输，正常关闭）', async () => {
-      // With no Content-Length and the peer closing the connection normally, the system's
-      // networking library treats it as "finished" and reports no error (measured on macOS with a
-      // native probe). So this layer can't detect this kind of truncated stream: what is read is
-      // the part before the disconnect, and then it ends normally
-      const res = await within(fetch(origin + '/drop?count=5&size=1000&after=2&interval=300'), 5000);
+    /**
+     * A response without Content-Length cut off midway by the other end: the system's networking
+     * library treats it as "finished" and reports no error. So the stream layer can't detect this
+     * truncation: what's read is the part before the cutoff, and then it ends normally. A normal
+     * close (FIN) was measured on macOS with a native probe; a connection reset (RST) behaves the
+     * same on a real iPhone (on the simulator it's an error)
+     * @param {string} label
+     * @param {string} query
+     */
+    const truncated = async (label, query) => {
+      const res = await within(fetch(origin + '/drop?count=5&size=1000&after=2&interval=300' + query), 5000);
       const reader = bodyOf(res).getReader();
       let received = 0;
       let ending = 'done';
@@ -808,15 +817,18 @@ export function stepFetchStream(ctx) {
       } catch (err) {
         ending = 'rejected: ' + (err instanceof Error ? err.name : String(err));
       }
-      assert('body 流：分块传输被对端正常关闭截断，读到断开之前的 2000 字节', received, 2000);
-      assert('body 流：这种截断系统不报错，流正常结束', ending, 'done');
-    });
+      assert('body 流：' + label + '，读到断开之前的 2000 字节', received, 2000);
+      assert('body 流：' + label + '，系统不报错，流正常结束', ending, 'done');
+      assert('body 流：' + label + '，closed 兑现', await outcome(() => within(reader.closed, 2000)), undefined);
+    };
+    await group('服务端中途断开（分块传输，连接被重置）', () => truncated('分块传输被对端重置截断', '&reset=1'));
+    await group('服务端中途断开（分块传输，正常关闭）', () => truncated('分块传输被对端正常关闭截断', ''));
 
     console.log('  --- body 流：背压 ---');
     await group('背压', async () => {
-      // The server sends 64 KB every 5 ms (about 13 MB/s); after reading one chunk we stop reading.
-      // If backpressure works, the server is blocked after sending some amount; if not, it keeps
-      // sending. We watch for at most 6 seconds
+      // The server sends 64 KB every 5 ms (about 13 MB/s); after reading one chunk, stop reading.
+      // If backpressure works, the server is blocked after sending a portion; if not, it keeps
+      // sending. Watch for at most 6 seconds here
       const res = await within(fetch(origin + '/endless?id=bp-' + run + '&size=65536&interval=5'), 5000);
       const reader = bodyOf(res).getReader();
       const first = await within(reader.read(), 5000);
@@ -837,9 +849,9 @@ export function stepFetchStream(ctx) {
 
       // Keep reading: the server can send again, and it continues where it left off rather than
       // starting over.
-      // Every byte of chunk i (64 KB) of /endless is 'a' + i % 26, so the expected value of each
-      // byte follows from its total offset. Comparing every byte is too slow; sample one every 1024
-      // bytes
+      // Every byte of /endless chunk i (64 KB) is 'a' + i % 26, so each byte's expected value can
+      // be computed from its total offset. Comparing every byte is too slow, so sample one every
+      // 1024 bytes
       let offset = first.value ? first.value.byteLength : 0;
       let drained = 0;
       let largest = 0;
@@ -914,8 +926,8 @@ export function stepFetchStream(ctx) {
   return (async () => {
     await local();
 
-    // Probe whether it is up. There are three reasons it may be unreachable; they cannot be told
-    // apart here, so all three go into the hint
+    // Liveness check. A failed connection has three possible causes that can't be told apart here;
+    // all three are listed in the hint
     let up = false;
     try {
       const ping = await within(fetch(origin + '/ping'), 3000);

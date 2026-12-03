@@ -119,6 +119,7 @@ async function lines() {
 
 - The end of a chunk isn't necessarily the end of a line, or even the end of a character. So an incomplete half line stays in `rest`, and an incomplete half character is held by [`TextDecoder`](../api/text-decoder.md). If you only handle English letters and digits, you can skip it: look for newlines by byte (`10`), then convert to a string with `String.fromCharCode()`.
 - When the server never ends the response, the loop doesn't end by itself. To stop, call `controller.abort()` (the loop throws `AbortError`), or `break` inside the loop.
+- After you stop, the server doesn't find out right away: the connection closes only when the server next sends data (measured on a device). If the server holds resources for each connection, have it send a little content every so often (such as an empty line), so it notices promptly that the client no longer wants the response.
 - **`await fetch()` doesn't return until the first chunk of the body arrives**, not when the headers arrive. When the server has nothing to send for a long time after connecting, `fetch()` doesn't return. Have the server send a little content (such as an empty line) right after the headers, and `fetch()` returns immediately; `if (line !== '')` in the example skips exactly that. See [The response arrives in two steps](#the-response-arrives-in-two-steps).
 - The runtime doesn't parse the `text/event-stream` format, and there is no `EventSource`. Its messages are also newline-separated text, which you can split yourself as above.
 - When the response type is `text/plain` without `X-Content-Type-Options: nosniff`, the system waits until it has 512 bytes before handing anything over, so the first few short messages arrive late. See the table in the next section.
@@ -169,14 +170,14 @@ When reading with `res.body`, downloading and reading are two separate things: c
 
 When about 1 MB has accumulated, the runtime pauses the request and stops receiving from the network; after the next `read()` takes the accumulated content, the request resumes automatically. So no matter how large the file or how slowly you read, unread content uses memory on that order and doesn't keep growing. Pausing and resuming need nothing from your code, and there are no events for them.
 
-- While paused, the server can't send data, and the connection stays open. Measured in the simulator: after reading one chunk and then not reading, the test service could send a little more and then couldn't send any further; on reading again, the content continued from where it stopped rather than starting over. The exact numbers were measured with native code on macOS: after pausing at 1 MB, data stopped arriving immediately, and the server stalled after sending about 1.4 MB more.
+- While paused, the server can't send data, and the connection stays open. Measured on a device: after reading one chunk and then not reading, the test service could send a little more and then couldn't send any further; on reading again, the content continued from where it stopped rather than starting over. The exact numbers were measured with native code on macOS: after pausing at 1 MB, data stopped arriving immediately, and the server stalled after sending about 1.4 MB more.
 - The system doesn't count timeouts while paused (per iOS documentation; **not verified in the simulator**). The server itself may drop the connection if it can't send for a long time; then `read()` rejects.
 - A chunk you take may be fairly large. However much has accumulated, the next `read()` gives it all at once.
 - Pausing happens only after you start reading with `read()`. If you never read after getting the `Response`, or you read the whole body with the four reading methods, there is no pausing, and the whole content stays in memory.
 
 ## Confirming the content is complete
 
-One kind of interruption can't be detected: the response headers have no `Content-Length`, and the server closes the connection normally partway through. The system treats this as the content being complete, and `read()` ends normally after reading the part that has arrived, without an error (measured in the simulator). When you need to confirm the content is complete, have the server provide `Content-Length` and compare it with the bytes read, or include an end marker in the content.
+One kind of interruption can't be detected: the response headers have no `Content-Length`, and the server drops the connection partway through, whether it closes the connection normally or resets it. The system treats this as the content being complete, and `read()` ends normally after reading the part that has arrived, without an error (measured on a device). When you need to confirm the content is complete, have the server provide `Content-Length` and compare it with the bytes read, or include an end marker in the content.
 
 ## See also
 

@@ -98,16 +98,23 @@ const PACKAGE_NAME = /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/;
 const CLASS_NAME = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/;
 
 /**
- * @param {{ port?: number, quiet?: boolean, adb?: string | null }} [options]
+ * @param {{ port?: number, host?: string, quiet?: boolean, adb?: string | null }} [options]
  *   port defaults to the fixed port of the acceptance tests; 0 lets the system pick one (for tests).
+ *   host defaults to 127.0.0.1; it is 0.0.0.0 when an iPhone connects over the LAN, and then the
+ *   endpoints that call adb are not served.
  *   adb is the path of the adb used by /heap; when omitted it is looked up from environment
  *   variables (see lib/android-heap.mjs), null means none
  * @returns {Promise<http.Server>} The server, already listening
  */
 export function startTestServer(options = {}) {
   const port = options.port === undefined ? TEST_SERVER_PORT : options.port;
+  // By default it listens only on this machine. When an iPhone has to connect over the LAN it
+  // listens on all addresses (host: '0.0.0.0'): then /heap and /ui, the endpoints that call adb,
+  // are not served, so that nobody on the LAN can use them to drive the connected Android phone
+  const host = options.host === undefined ? HOST : options.host;
+  const local = host === HOST;
   const log = options.quiet ? () => {} : (line) => console.log(line);
-  const adb = options.adb === undefined ? findAdb() : options.adb;
+  const adb = !local ? null : options.adb === undefined ? findAdb() : options.adb;
   // One heap dump at a time: two dumps at once on the phone slow each other down and fight over the
   // file
   let heapQueue = Promise.resolve();
@@ -375,13 +382,13 @@ export function startTestServer(options = {}) {
   return new Promise((resolve, reject) => {
     server.once('error', (err) => {
       if (/** @type {NodeJS.ErrnoException} */ (err).code === 'EADDRINUSE') {
-        reject(new Error(HOST + ':' + port + ' is already in use: ' +
+        reject(new Error(host + ':' + port + ' is already in use: ' +
                          'another test server is probably running'));
         return;
       }
       reject(err);
     });
-    server.listen(port, HOST, () => resolve(server));
+    server.listen(port, host, () => resolve(server));
   });
 }
 

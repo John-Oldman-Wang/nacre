@@ -24,7 +24,7 @@ Any value; optional. It has no effect.
 
 A `Promise` that fulfills with `undefined`.
 
-- For a stream from `fetch()`: the request stops, and content that was downloaded but not yet read is discarded.
+- For a stream from `fetch()`: the request stops, and content that was downloaded but not yet read is discarded. The server finds out that the connection is gone only when it next sends data (measured on a device).
 - Reading afterward gives `done: true`.
 - After the call, [`bodyUsed`](../response/bodyused.md) on the owning `Response` is `true`.
 
