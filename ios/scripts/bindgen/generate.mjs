@@ -701,7 +701,7 @@ function enumTypeOfMask(value) {
   return value.type;
 }
 
-// ---------------------------------------------------------------- Built-in script
+// ---------------------------------------------------------------- built-in script
 
 // Statements in a property's getter and setter. multi means multi-line (the two for colors are
 // long)
@@ -985,7 +985,7 @@ function renderDocs(framework, plans) {
     '# 成员清单：' + plans.map((c) => c.name).join('、'), '', '← [API 文档](README.md)', '',
     '这一页现在只是一张清单：名字、类型、对应的 selector。成员的名字是按[原生类](native-classes.md)里那几条写法从 iOS 的头文件' +
     '套出来的，所以能照着对回 Apple 的文档，用法也照 Apple 的文档。', '',
-    '> **注意**：这一页还没有按[文档写法](../writing-guide.md)写：没有例子，没有效果，默认值没有量过。验过的只有每个属性' +
+    '> **注意**：这一页还没有按文档写法写：没有例子，没有效果，默认值没有量过。验过的只有每个属性' +
     '读得出来、类型对、写回读到的值不出错；方法没有在模拟器上调过。要用哪个成员，先在模拟器上试。', ''];
   for (const c of plans) {
     out.push('## ' + c.name, '');

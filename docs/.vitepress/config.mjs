@@ -618,10 +618,9 @@ export default defineConfig({
   // treat them as dead links.
   ignoreDeadLinks: [/\/packages\//],
 
-  // Only the API and guides go on the site. The implementation notes, the project description and
-  // the writing guide are internal: they stay in the repository and are not published.
-  // docs/README.md is the in-repository docs index; the site home page is docs/index.md
-  srcExclude: ['README.md', 'findings.md', 'project.md', 'writing-guide.md', 'internals/**'],
+  // Only the API and guides go on the site. docs/README.md is the in-repository docs index and
+  // isn't published; the site home page is docs/index.md
+  srcExclude: ['README.md'],
 
   // Source files stay where they are (Chinese in docs/api and docs/guides, English in docs/en/…);
   // URLs are split by language: English at the root, Chinese under /zh/. Each directory's
