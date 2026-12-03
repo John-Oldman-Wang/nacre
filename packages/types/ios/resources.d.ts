@@ -24,8 +24,8 @@
  * - `'#f00'` / `'#ff0000'` / `'#ff000080'` / `'#f00a'`
  * - `'rgb(255, 0, 0)'` / `'rgb(255 0 0)'` / `'rgba(255,0,0,.5)'` / `'rgb(255 0 0 / 50%)'`
  * - `'light-dark(#fff, #000)'`: follows dark and light mode
- * - `'systemBackground'`: semantic colors, i.e. the 39 constants on `UIColor` without the
- *   `Color` suffix
+ * - `'systemBackground'` / `'label'` / `'white'`: one of the 51 color names (fixed colors and
+ *   semantic colors), listed under "Color names you can use" in the `UIColor` reference
  * - `'asset(BrandBlue)'`: a color configured in the Asset Catalog (supports high contrast and
  *   other variants)
  * - `'native(7)'`: a code given when reading, meaning this color cannot be written in the

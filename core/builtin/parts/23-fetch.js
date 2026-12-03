@@ -20,6 +20,15 @@
     native,
   } = ctx;
 
+  // ---------- Blob ----------
+  //
+  // The bytes live in native memory (NSData on iOS); the JS side only holds a handle, through the
+  // same wrapper mechanism as native classes. Chrome has to pass a UUID across processes for the
+  // same thing, while we hold the pointer directly in the same process.
+  //
+  // What this means for cases like video segments: fetch a segment, get a Blob, hand it to the
+  // player, and the bytes never enter the V8 heap from start to finish.
+  //
   // A Web-standard class that inherits from nothing: it fires no events and is not an iOS object
   // (the rule for upper-layer classes). It does not get the "native classes cannot be subclassed"
   // check from NSObject's constructor; it handles that itself
@@ -749,18 +758,4 @@
       return res;
     });
   });
-
-  // ---------- Timers ----------
-  //
-  // This is a Web API, not one we designed - every async API we design
-  // returns a Promise, and setTimeout is callback-based. It is provided because it is the
-  // foundation of the ecosystem: downleveled async/await code, debounce and test frameworks all
-  // assume it exists. For the Promise form, wrap it in one line: await new Promise(r =>
-  // setTimeout(r, 100))
-  //
-  // Scheduling is in the native layer: a min-heap ordered by (due time, registration sequence
-  // number) + one wakeup source. Timers due at the same time run in registration order (required by
-  // the HTML spec), and one wakeup occupies the main thread for at most 8ms; beyond that it yields
-  // so the run loop can render.
-
 })

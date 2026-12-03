@@ -1,5 +1,11 @@
 // crypto (random numbers, UUID).
 //
+// Upper-layer API, as on the Web. Only the two random-number members: getRandomValues and
+// randomUUID. crypto.subtle (digests, signatures) is not here.
+//
+// The randomness comes from native (SecRandomCopyBytes on iOS). This side only does the checks the
+// Web specifies, and assembles the UUID: it is just 16 random bytes with 6 bits changed.
+//
 // The lines that put Event, EventTarget, application and the like on globalThis are not in this
 // file but in iOS's 25-globals.js, because they are defined by the platform. That file's name
 // sorts after this one, so they run after it

@@ -305,11 +305,10 @@
   // selectionchange; it and the five before… events go through the delegate and are claimed by a
   // registered domain (NacreTextFieldDelegate.mm).
   //
-  // Those in UITextFieldDelegate that must **return a BOOL synchronously** (shouldChangeCharacters,
-  // shouldReturn…) need a separate mechanism and aren't handled here. The two common needs can be
-  // worked around:
-  //   input filtering -> listen to input and truncate afterwards
-  //   dismiss keyboard on return -> listen to return and call resignFirstResponder() yourself
+  // The five methods in UITextFieldDelegate that must **return a BOOL synchronously**
+  // (shouldBeginEditing, shouldEndEditing, shouldChangeCharacters, shouldClear, shouldReturn) are
+  // the cancelable events beforefocus, beforeblur, beforeinput, beforeclear and beforereturn,
+  // dispatched on the spot; preventDefault() answers NO.
   defineNativeClass('UITextField', class UITextField extends UIControl {
     constructor() {
       super();

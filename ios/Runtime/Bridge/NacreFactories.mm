@@ -217,9 +217,8 @@ nacre::NativeObjectRef CallClassObjectMethod(const std::string& className,
     return {NacreKeep(image), "UIImage"};
   }
 
-  // Timing functions. Two sources: the five built-in names, or four control points.
-  // No new: ObjC's initWithControlPoints takes four floats, and the constructor channel only passes
-  // object handles, not scalars
+  // Timing functions. Two sources: the five built-in names, or four control points. There is no
+  // `new`: JS gets one from these two class methods
   if (className == "CAMediaTimingFunction") {
     if ([sel isEqualToString:@"functionWithName:"]) {
       NSString* name = TimingFunctionNameFromName(arg(0));

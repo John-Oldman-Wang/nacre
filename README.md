@@ -8,11 +8,13 @@ A JavaScript runtime for apps: native APIs are exposed to JS in full, rendering 
 
 An early release that can already build a real app.
 
-**What JS can do today**: create windows and pages, navigation stacks, tab bars and modals, Auto Layout and `UIStackView`, scrolling and lists (`UICollectionView`), text, images, colors and attributed text, rounded corners, shadows and Core Animation, controls and gestures, text fields and the keyboard, light and dark mode, alerts and sharing, `fetch` / `WebSocket` / `URL`, WebView (including running scripts in the page, exchanging messages with it, and reading and writing cookies), local storage and file access, timers, `crypto`, `performance`, and locale-aware number and date formatting. JS can reach 126 native classes, all listed in the [API reference](docs/en/api/README.md).
+**What JS can do today**: create windows and pages, navigation stacks, tab bars and modals, Auto Layout and `UIStackView`, scrolling and lists (`UICollectionView`), text, images, colors and attributed text, rounded corners, shadows and Core Animation, controls and gestures, text fields and the keyboard, light and dark mode, alerts and sharing, `fetch` / `WebSocket` / `URL`, WebView (including running scripts in the page, exchanging messages with it, and reading and writing cookies), local storage and file access, timers, `crypto`, `performance`, and locale-aware number and date formatting. Every native class JS can reach is listed in the [API reference](docs/en/api/README.md).
 
-**Capabilities outside the core each ship as a package, and exist only when installed**: Keychain, Face ID, tracking authorization, picking and saving photos, taking pictures, location, contact picking, and local notifications. See [Core and capability packages](docs/en/api/capabilities.md). Your own native SDKs and third-party ones plug in through [native modules](docs/en/guides/native-modules.md).
+**Capabilities outside the core each ship as a package, and exist only when installed**: Keychain, Face ID, tracking authorization, picking and saving photos, taking pictures, location, contact picking, local notifications, remote notifications, and camera capture with live barcode scanning. See [Core and capability packages](docs/en/api/capabilities.md). Your own native SDKs and third-party ones plug in through [native modules](docs/en/guides/native-modules.md).
 
-**Not there yet**: subclassing native classes from JS (so overriding methods like `drawRect:` isn't possible), hot reload that shows a JS change immediately, iOS classes not listed in the API reference, and Android.
+**Not there yet**: subclassing native classes from JS (so overriding methods like `drawRect:` isn't possible), hot reload that shows a JS change immediately, and iOS classes not listed in the API reference.
+
+**Android**: the runtime is in this repository (`android/`), but its package, `@nacrejs/android`, isn't published yet.
 
 ## Getting started
 
@@ -43,15 +45,19 @@ Anything that decides what the app does (creating UI, navigating between pages, 
 | Directory | Contents | Shipped? |
 | --- | --- | --- |
 | `docs/` | [Guides](docs/en/guides/README.md) and the [API reference](docs/en/api/README.md) | Guides and API reference are shipped |
+| `core/` | Runtime source shared by both platforms: the engine and the Web-standard built-in scripts | **Yes**, built into each platform's runtime |
 | `ios/` | iOS runtime source, the source of `Nacre.xcframework` | **Yes** |
 | `packages/types/` | TypeScript type definitions (`@nacrejs/types`) | **Yes** |
 | `packages/ios/` | [`@nacrejs/ios`](packages/ios/README.md): template + manifest + xcframework | **Yes** |
 | `packages/cli/` | [`@nacrejs/cli`](packages/cli/README.md): the `nacre` command | **Yes** |
+| `packages/android/` | `@nacrejs/android`: template + manifest + prebuilt runtime | Not yet |
 | `packages/<capability>/` | Capability packages, one directory each, for example `packages/keychain/` | **Yes** |
-| `acceptance/` | The acceptance suite: about six thousand assertions and the app that runs them | No |
+| `acceptance/` | The acceptance suite and the app that runs it | No |
 | `scripts/` | Scripts for publishing the npm packages | No |
 | `examples/hello/` | A minimal example | **Yes** |
-| `android/` | Added when Android support arrives | |
+| `android/` | Android runtime source | Not yet |
+| `acceptance-android/` | The Android acceptance suite | No |
+| `examples/hello-android/` | A minimal Android example | Not yet |
 
 ## Constraints of the first phase
 

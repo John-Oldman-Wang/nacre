@@ -11,10 +11,10 @@
 
   // ---------- URL ----------
   //
-  // Parsing uses NSURLComponents (see ParseURL). It follows RFC 3986, and differs from the WHATWG
-  // URL standard in a few measured places, which this layer makes up for: lowercasing the host,
-  // removing default ports, normalizing dot segments. What cannot be made up for (IDN to punycode)
-  // is documented.
+  // Parsing is native (native.parseURL), and each platform brings its own parser. Where that parser
+  // differs from the WHATWG URL standard (iOS uses NSURLComponents, which follows RFC 3986), the
+  // native side makes up for it: lowercasing the host, removing default ports, normalizing dot
+  // segments. What cannot be made up for (IDN to punycode on iOS) is documented.
   //
   // Having no base is not laziness: we do not load JS over HTTP and there is no location, so
   // relative URLs have nothing to resolve against, and inventing a base would only make the errors
@@ -341,17 +341,6 @@
       for (const [k, v] of this.entries()) callback.call(thisArg, v, k, this);
     }
   });
-
-  // ---------- Blob ----------
-  //
-  // The bytes live in native NSData; the JS side only holds a handle. This reuses the same wrapper
-  // mechanism as UIView / UIColor
-  // - Chrome has to pass a UUID across processes for the same thing, while we hold the pointer
-  //   directly in the same process.
-  //
-  // What this means for cases like video segments: fetch a segment, get a Blob, hand it to the
-  // player, and the bytes never enter the V8 heap from start to finish.
-
 
   // What this part provides
   Object.assign(ctx, { URL, URLSearchParams });

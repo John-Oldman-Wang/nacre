@@ -7,6 +7,19 @@
 
   const { define, native } = ctx;
 
+  // ---------- Timers ----------
+  //
+  // This is a Web API, not one we designed - every async API we design
+  // returns a Promise, and setTimeout is callback-based. It is provided because it is the
+  // foundation of the ecosystem: downleveled async/await code, debounce and test frameworks all
+  // assume it exists. For the Promise form, wrap it in one line: await new Promise(r =>
+  // setTimeout(r, 100))
+  //
+  // Scheduling is in the native layer: a min-heap ordered by (due time, registration sequence
+  // number) + one wakeup source. Timers due at the same time run in registration order (required by
+  // the HTML spec), and one wakeup occupies the main thread for at most 8ms; beyond that it yields
+  // so the run loop can render.
+
   function normalizeDelay(value) {
     const ms = Number(value);
     return Number.isFinite(ms) && ms > 0 ? ms : 0;
@@ -67,13 +80,4 @@
   allowPerformance = false;
   define(globalThis, 'Performance', Performance);
   define(globalThis, 'performance', performance);
-
-  // ---- crypto ----
-  //
-  // Upper-layer API, as on the Web. Only the two random-number members: getRandomValues and
-  // randomUUID. crypto.subtle (digests, signatures) is a separate step.
-  //
-  // The randomness comes from native (SecRandomCopyBytes). This side only does the checks the Web
-  // specifies, and assembles the UUID: it is just 16 random bytes with 6 bits changed
-
 })

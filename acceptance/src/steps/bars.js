@@ -35,8 +35,8 @@ import { customEventWorks, enumIgnored, ENUM_IGNORED } from '../support.js';
 //     searchTextField, so whichever side is written, the other side reads it
 //   - Three defaults differ from a new text field: returnKeyType is search,
 //     enablesReturnKeyAutomatically is true, autocorrectionType is no. These three were read from
-//     searchTextField on the simulator earlier, so they are written as assertions; the other six
-//     are only printed, not hard-coded
+//     searchTextField on the simulator earlier, so they are written as assertions. The other six
+//     were later confirmed on the simulator and a real device, and are asserted too
 //   - isSecureTextEntry can be written and read back
 
 /**
@@ -757,7 +757,7 @@ export function stepBars(ctx) {
     }
     assert('控件的事件名在搜索框上当自定义事件（它不是控件）', customEventWorks(bar, 'touchupinside'), '收到一次');
     assert('大小写不一样就是另一个名字，当自定义事件', customEventWorks(bar, 'INPUT'), '收到一次');
-    // A rejected name is not left in the listener table: subscribing again is rejected the same way
+    // Subscribing to the same unrecognized name again: it is still a custom event
     assert('同一个不认识的名字再来一遍，还是当自定义事件', customEventWorks(bar, 'not-a-real-event'), '收到一次');
   });
 

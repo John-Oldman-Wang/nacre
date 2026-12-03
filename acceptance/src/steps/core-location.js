@@ -247,7 +247,7 @@ export function stepCoreLocation(ctx) {
     assert('不认识的事件名当自定义事件', customEventWorks(manager, 'not-a-real-event'), '收到一次');
     // The error event is called locationerror, not error
     assert('error 这个名字当自定义事件（出错的事件叫 locationerror）', customEventWorks(manager, 'error'), '收到一次');
-    // A rejected name is not left in the listener table: subscribing again still throws
+    // Subscribing to the same unrecognized name again: it is still a custom event
     assert('同一个不认识的名字再来一遍，还是当自定义事件', customEventWorks(manager, 'not-a-real-event'), '收到一次');
   });
 

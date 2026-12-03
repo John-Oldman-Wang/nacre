@@ -1,4 +1,5 @@
-// Intl: locale-aware formatting. Only NumberFormat for now.
+// Intl: locale-aware formatting. This part has NumberFormat; DateTimeFormat is in the next part
+// (27-intl-date.js).
 //
 // This is one part of the built-in script: the whole file is one function expression; the runtime
 // compiles and runs the parts in file-name order and calls each function once with the shared ctx.

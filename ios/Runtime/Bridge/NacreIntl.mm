@@ -1,7 +1,7 @@
 // The Intl bridge: forwards JS calls to the Swift half (NacreIntlNumber.swift).
 //
-// The Intl classes are all written in built-in scripts (Builtin/parts/26-intl.js); they are not
-// native objects, so there are no properties or instance methods here, only a few class-level
+// The Intl classes are all written in built-in scripts (core/builtin/parts/26-intl.js); they are
+// not native objects, so there are no properties or instance methods here, only a few class-level
 // calls. The class name NacreIntl is just an address on the bridge; it does not exist in the JS
 // global scope.
 #import "NacreBridge.h"

@@ -356,8 +356,8 @@ export function stepCollection(ctx) {
                 source.itemIdentifierForIndexPath(e.indexPath));
   });
   list.addEventListener('itemdeselect', (e) => { selections.push('itemdeselect ' + show(e.indexPath)); });
-  // The type lets a scroll view take any string, so type checking doesn't complain here; only the
-  // runtime throws
+  // The type lets a scroll view take any string, so type checking doesn't complain here, and at run
+  // time the name is treated as a custom event
   assert('不认识的事件名当自定义事件', customEventWorks(list, 'not-a-real-event'), '收到一次');
 
   const first = new NSDiffableDataSourceSnapshot();

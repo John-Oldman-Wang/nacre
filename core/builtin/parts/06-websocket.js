@@ -84,12 +84,6 @@
     }
   });
 
-  // ---------- Animation ----------
-  //
-  // Timing curves. Two sources: five built-in names, or a cubic Bezier with four control points.
-  // No new - ObjC's initWithControlPoints takes four floats, and the construction channel
-  // only passes object handles, not scalars.
-
   // What this part provides
   Object.assign(ctx, { WebSocketClass });
 })

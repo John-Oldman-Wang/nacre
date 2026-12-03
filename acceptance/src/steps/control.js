@@ -45,7 +45,6 @@ export function stepControl(ctx) {
     }, () => btn.contentHorizontalAlignment), ENUM_IGNORED);
     btn.contentHorizontalAlignment = 'center';
 
-    // An unrecognized event name must throw: a control's event types are a finite set
     // An unrecognized event name is not rejected; it's treated as a custom event (like EventTarget
     // in browsers)
     assert('控件：不认识的事件名当自定义事件', customEventWorks(btn, 'not-a-real-event'), '收到一次');

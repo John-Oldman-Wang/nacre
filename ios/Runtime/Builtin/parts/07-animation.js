@@ -326,9 +326,8 @@
   // Spring. It is a subclass of CABasicAnimation, so fromValue / toValue work as usual; only **the
   // way it travels** is decided by four physical parameters instead of duration and a curve.
   //
-  // iOS 17's initWithPerceptualDuration:bounce: isn't implemented yet: the construction channel
-  // only passes object handles and can't pass scalars. perceptualDuration and bounce can be read;
-  // the system derives them from the current parameters.
+  // iOS 17's initWithPerceptualDuration:bounce: isn't bound. perceptualDuration and bounce can be
+  // read; the system derives them from the current parameters.
   defineNativeClass('CASpringAnimation', class CASpringAnimation extends CABasicAnimation {
     constructor() {
       super();

@@ -1,12 +1,13 @@
 // The native half of Intl: format a number as a string according to a set of resolved options.
 //
-// This is the only Swift file in the runtime, for one reason only: the system API that matches Intl
-// in web pages item for item is Foundation's FormatStyle, and only Swift can call it. Measured,
+// The runtime has two Swift files, this one and NacreIntlDate.swift, for one reason only: the
+// system API that matches Intl in web pages item for item is Foundation's FormatStyle, and only
+// Swift can call it. Measured,
 // NSNumberFormatter does not match (∞, NaN, percent rounding and long decimals all differ, and it
 // cannot do compact notation or sign display), and the system's ICU library is not a public API.
 //
 // Only formatting is done here. How options are read, their defaults and which errors are reported
-// are defined by the standard and live in Builtin/parts/26-intl.js; options arriving here are
+// are defined by the standard and live in core/builtin/parts/26-intl.js; options arriving here are
 // already resolved and validated.
 //
 // The class has internal visibility and is handed to the bridge by its @objc name (NacreIntl.mm has

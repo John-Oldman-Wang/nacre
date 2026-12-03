@@ -88,9 +88,9 @@ static BOOL IsAppFacingScene(UIScene* scene) {
   // inside its own handler. In practice that drops the new appointment, so the timer fires only
   // once.
   //
-  // Instead, each wakeup is a new block from dispatch_after, and the generation invalidates old
-  // appointments. The cost is that an invalidated block still runs idle once at its original time,
-  // but it only does one integer comparison.
+  // Instead, each wakeup is a new block from dispatch_after (dispatch_async when the delay is
+  // zero), and the generation invalidates old appointments. The cost is that an invalidated block
+  // still runs idle once at its original time, but it only does one integer comparison.
   //
   // dispatch_after and the dispatch_async in postToJS: both submit to the main queue, FIFO by
   // enqueue time (verified in practice), so the order between timers and native events is
@@ -868,9 +868,8 @@ nacre::NativeObjectRef CreateBlob(
   [self installNotificationObservers];
 }
 
-// When the main thread's run loop is about to wait (nothing to do), hand that idle time to V8. This
-// is how Chrome does incremental GC in the gaps between frames; with no idle tasks this call costs
-// almost nothing. The Engine says "call me after delay_ms". Reset the single dispatch_source.
+// The Engine says "call me after delay_ms". Each call queues a new block and moves the generation
+// forward, so blocks queued earlier find themselves stale (see _wakeupGeneration).
 - (void)scheduleWakeupAfter:(double)delayMs {
   // Invalidate old appointments every time: the generation changes, so a previously queued block
   // wakes up, finds itself stale and returns.
@@ -898,6 +897,9 @@ nacre::NativeObjectRef CreateBlob(
   }
 }
 
+// When the main thread's run loop is about to wait (nothing to do), hand that idle time to V8. This
+// is how Chrome does incremental GC in the gaps between frames; with no idle tasks this call costs
+// almost nothing.
 - (void)installIdleObserver {
   auto engine = _engine;
   _idleObserver = CFRunLoopObserverCreateWithHandler(

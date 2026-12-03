@@ -3,8 +3,9 @@
 // This file is platform-independent: console, the event model and application are the same on
 // Android. iOS native symbols (UIView, UIColor…) are in ios.d.ts.
 //
-// The one-to-one correspondence is with ios/Runtime/Builtin/nacre.js and
-// ios/Runtime/NacreRuntime.mm; after a change, run ios/scripts/check-api.sh to check it.
+// The one-to-one correspondence is with the built-in scripts (core/builtin/parts/ and
+// ios/Runtime/Builtin/parts/) and ios/Runtime/NacreRuntime.mm; after a change, run
+// ios/scripts/check-api.sh to check it.
 
 // ---------------------------------------------------------------------------
 // Things this runtime does **not** have
@@ -12,20 +13,18 @@
 //
 // Confirmed absent by inspecting globalThis (iOS 26 simulator, V8 14.9.207.39 lite):
 //
-//   Intl                                        the V8 lite build has no ICU
 //   WebAssembly                                  not included in lite mode
 //   anything DOM                                  window, document, location, history
 //
 //
-// `Intl` is a special case: TypeScript's ES lib ships its types and we cannot subtract them from
-// the lib, so in the types it appears to exist while at runtime it throws a ReferenceError. It is
-// redeclared below and marked deprecated, so at least the editor strikes it through. Methods like
-// `toLocaleString` do exist, but without ICU data they fall back to a non-localized
-// implementation.
+// `Intl` is partial: the V8 lite build has no ICU, so the runtime provides Intl.NumberFormat,
+// Intl.DateTimeFormat and Intl.getCanonicalLocales itself, and the toLocaleString family of numbers
+// and dates goes through them. TypeScript's ES lib declares all of Intl and we cannot subtract from
+// the lib, so the other members (Collator, PluralRules and so on) appear in the types but do not
+// exist at runtime.
 declare namespace Intl {
   /**
-   * @deprecated Nacre has no Intl: the V8 lite build has no ICU, and the runtime throws a
-   * ReferenceError.
+   * @deprecated Left from when Nacre had no Intl at all; it declares nothing that exists.
    */
   interface NacreNotAvailable {}
 }

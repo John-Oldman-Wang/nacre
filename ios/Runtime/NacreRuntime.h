@@ -5,8 +5,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NacreRuntime : NSObject
 
-/// Starts the runtime: create the JS thread -> initialize V8 -> prepare the global object -> load
-/// and run main.js.
+/// Starts the runtime on the main thread (JS shares it with UIKit): initialize V8 -> prepare the
+/// global object -> load and run main.js.
 /// @param directory the directory in the app bundle that holds the JS
 - (void)startWithScriptsDirectory:(NSURL *)directory;
 

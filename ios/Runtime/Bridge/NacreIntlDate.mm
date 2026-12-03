@@ -1,8 +1,8 @@
 // The native half of Intl.DateTimeFormat: where pattern strings come from, how to format, whether a
 // time zone is recognized.
 //
-// The flow follows WebKit (see the top of Builtin/parts/27-intl-date.js). Only the things only the
-// system can do are here, all through NSDateFormatter's public API:
+// The flow follows WebKit (see the top of core/builtin/parts/27-intl-date.js). Only the things only
+// the system can do are here, all through NSDateFormatter's public API:
 //
 //   datePattern:      the pattern string for dateStyle / timeStyle
 //   dateTemplate:     skeleton -> the best pattern string for this locale
