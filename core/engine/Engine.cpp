@@ -1198,9 +1198,13 @@ struct Engine::Impl {
     Impl* self = From(isolate);
     void* ptr = self->PtrForHandle(info, 0);
     if (!ptr || !self->host.set_event_subscription || info.Length() < 3) return;
+    // Native event names never contain \0, so one that does can only be a custom event and is not
+    // passed down: both sides convert it as a C string somewhere, so 'traitchange\0x' would be cut
+    // to traitchange, and unsubscribing from it would also close the real subscription
+    std::string type = SafeToString(isolate, info[1]);
+    if (type.find('\0') != std::string::npos) return;
     std::string error;
-    self->host.set_event_subscription(ptr, SafeToString(isolate, info[1]),
-                                      info[2]->BooleanValue(isolate), &error);
+    self->host.set_event_subscription(ptr, type, info[2]->BooleanValue(isolate), &error);
     Rejected(isolate, error);
   }
 

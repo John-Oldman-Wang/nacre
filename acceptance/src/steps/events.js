@@ -22,7 +22,7 @@ function thrown(fn) {
  * @type {Array<[string, string, Record<string, unknown>, string[], string[]]>}
  */
 const CLASSES = [
-  // ---- Web standards (core) ----
+  // ---- Web standard (core) ----
   ['CustomEvent', 'Event', { detail: { a: 1 } }, ['detail'], []],
   ['MessageEvent', 'Event', { data: 'hi', origin: 'wss://example.com', lastEventId: '7' },
     ['data', 'origin', 'lastEventId', 'source', 'ports'], []],
@@ -79,7 +79,7 @@ const CLASSES = [
 ];
 
 /** @param {import("../main.js").StepContext} ctx */
-export function stepEvents(ctx) {
+export async function stepEvents(ctx) {
   const { assert } = ctx;
   console.log('--- 事件类 ---');
   const g = /** @type {Record<string, any>} */ (/** @type {unknown} */ (globalThis));
@@ -97,13 +97,13 @@ export function stepEvents(ctx) {
     assert(name + '：type', e.type, 'sample');
     const fields = readonly.concat(writable);
     // Fields are taken from init
-    // Arrays are converted to a new array per Web IDL and compared by content; anything else is the
-    // same value
+    // Arrays are converted per Web IDL into a new array and compared by content; everything else is
+    // the same value
     const same = (/** @type {unknown} */ a, /** @type {unknown} */ b) =>
       Array.isArray(b) ? Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b) : a === b;
     const wrong = Object.keys(init).filter((key) => !same(e[key], init[key]));
     assert(name + '：字段从 init 里取', wrong.join(', '), '');
-    // The fields are all getters on the prototype chain; the instance has none of its own
+    // All fields are getters on the prototype chain; the instance has none of its own
     const notGetter = fields.filter((key) => {
       for (let p = Object.getPrototypeOf(e); p !== null; p = Object.getPrototypeOf(p)) {
         const desc = Object.getOwnPropertyDescriptor(p, key);
@@ -114,7 +114,7 @@ export function stepEvents(ctx) {
     assert(name + '：字段是原型上的 getter', notGetter.join(', '), '');
     const own = fields.filter((key) => Object.prototype.hasOwnProperty.call(e, key));
     assert(name + '：实例自己没有字段', own.join(', '), '');
-    // Writing a read-only field throws TypeError and leaves the value unchanged
+    // Writing a read-only field throws TypeError and the value doesn't change
     const writableByMistake = readonly.filter((key) => {
       const before = e[key];
       const result = thrown(() => { e[key] = { changed: true }; });
@@ -132,7 +132,7 @@ export function stepEvents(ctx) {
            thrown(() => new Cls('bare')), name === 'OpenURLEvent' ? 'TypeError' : '没抛');
   }
 
-  // ---- Defaults: the Web's dictionary defaults ----
+  // ---- Defaults: per the Web's dictionary defaults ----
   const custom = new CustomEvent('c');
   assert('CustomEvent：detail 默认 null', custom.detail, null);
   const message = new MessageEvent('message');
@@ -202,11 +202,35 @@ export function stepEvents(ctx) {
   assert('CustomEvent：cancelable 从 init 里来',
          new CustomEvent('c', { cancelable: true }).cancelable, true);
 
-  // ---- Dispatch a CustomEvent yourself ----
+  // ---- Dispatching a CustomEvent ourselves ----
   const target = new EventTarget();
   /** @type {unknown} */
   let got = null;
   target.addEventListener('ping', (e) => { got = /** @type {CustomEvent} */ (e).detail; });
   target.dispatchEvent(new CustomEvent('ping', { detail: 42 }));
   assert('CustomEvent：派发出去，监听器拿到 detail', got, 42);
+
+  // ---- An event name containing \0: not handed to native, only a custom event ----
+  // Native event names never contain \0. Subscribing to 'traitchange\0x' and then unsubscribing
+  // must not close native's traitchange as well. A scroll view is used: in JS a plain view hands
+  // only the name traitchange to native, while a scroll view hands every name
+  const view = new UIScrollView();
+  ctx.win.addSubview(view);
+  let realChanges = 0;
+  let oddCalls = 0;
+  view.addEventListener('traitchange', () => { realChanges++; });
+  const onOdd = () => { oddCalls++; };
+  view.addEventListener('traitchange\0x', onOdd);
+  view.removeEventListener('traitchange\0x', onOdd);
+  view.overrideUserInterfaceStyle = view.traitCollection.userInterfaceStyle === 'dark' ? 'light' : 'dark';
+  const until = Date.now() + 5000;
+  while (realChanges === 0 && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert('事件名带 \\0：订了再取消，真的 traitchange 照样收到', realChanges > 0, true);
+  assert('事件名带 \\0：取消之后不再收到', oddCalls, 0);
+  view.addEventListener('traitchange\0x', onOdd);
+  view.dispatchEvent(new Event('traitchange\0x'));
+  assert('事件名带 \\0：照自定义事件派发', oddCalls, 1);
+  view.removeFromSuperview();
 }
