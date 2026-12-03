@@ -22,6 +22,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
@@ -46,6 +47,7 @@ import java.util.WeakHashMap
 internal class NacreWebView(context: Context) : WebView(context) {
     var loadCall = 0           // callId of the pending loadURL / loadFile; 0 means none
     var awaitingStart = false  // after loadURL, this navigation has not started yet (onPageStarted has not come)
+    var loadingUrl: String? = null  // the URL handed to the system for the pending load
     var loading = false        // did-start-loading sent, did-stop-loading not yet sent
     var failedUrl: String? = null  // URL where the main document failed; later onPageStarted / onPageFinished for it are ignored
     // URL of a navigation the page started itself, already allowed, that the system has not yet
@@ -238,6 +240,7 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         abort(view, "superseded by another load")
         view.loadCall = callId
         view.awaitingStart = true
+        view.loadingUrl = url
         // Not skipped when the URL is the same as this one: if that navigation was superseded by
         // this one its start never comes, and the skipped start would be this load's own, which
         // would then hang
@@ -304,6 +307,23 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             startLoading(owner)
             val payload = JSONObject().put("url", url).put("httpResponseCode", owner.httpStatus ?: JSONObject.NULL)
             host.emitter.json(owner, "@did-navigate", payload.toString(), "WebContentsDidNavigateEvent")
+        }
+
+        // A navigation that only changes the # stays in the same document: the system does not call
+        // onPageStarted and does not count it as starting to load, it only updates history (a
+        // navigation that changes documents gets onPageStarted first). If the pending load has not
+        // started and the URL the system recorded is exactly its URL, then this is it, and it has
+        // finished. No load events are sent
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            val call = owner.loadCall
+            if (owner.closed || call == 0 || !owner.awaitingStart) return
+            val expected = owner.loadingUrl ?: return
+            // The URL the system gives is normalized (spaces and the like encoded as %xx); compare
+            // after decoding
+            if (url != expected && Uri.decode(url) != Uri.decode(expected)) return
+            owner.loadCall = 0
+            owner.awaitingStart = false
+            host.settle.json(call, "null")
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {

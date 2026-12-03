@@ -239,6 +239,25 @@ export async function stepWebView(ctx) {
   assert('网页：绝对路径的地址', contents.getURL(), 'file://' + own);
   await fs.remove(own);
 
+  // ===== Changing only the part after #: a jump within the same page, no reload =====
+  // The system does not report the start of this navigation; without handling it the Promise would
+  // hang until the next load displaced it. As in Electron, the four load events are not dispatched
+  // either
+  await contents.loadFile('web/nav.html');
+  const plainURL = contents.getURL();
+  await contents.executeJavaScript('window.kept = 7; 0');
+  log.length = 0;
+  assert('网页：只改 #，loadURL 兑现', await within(contents.loadURL(plainURL + '#part'), 3000), 'ok');
+  assert('网页：只改 #，getURL() 带着新的 #', contents.getURL(), plainURL + '#part');
+  assert('网页：只改 #，网页没有重新加载', await contents.executeJavaScript('window.kept'), 7);
+  assert('网页：只改 #，网页里的 location.hash 变了', await contents.executeJavaScript('location.hash'), '#part');
+  assert('网页：只改 #，不派发加载的事件', loads(), '');
+  assert('网页：只改 #，兑现之后 isLoading() 是 false', contents.isLoading(), false);
+  assert('网页：再换一个 #，也兑现', await within(contents.loadURL(plainURL + '#other'), 3000), 'ok');
+  assert('网页：loadFile 只改 hash，也兑现', await within(contents.loadFile('web/nav.html', { hash: 'part' }), 3000), 'ok');
+  assert('网页：几次只改 # 之后，网页还是原来那一张', await contents.executeJavaScript('window.kept'), 7);
+  assert('网页：几次只改 # 都不派发加载的事件', loads(), '');
+
   // ===== will-navigate =====
   await contents.loadFile('web/nav.html');
   log.length = 0;
