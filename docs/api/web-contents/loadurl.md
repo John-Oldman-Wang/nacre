@@ -39,6 +39,7 @@ loadURL(url, { baseURLForDataURL })
 | 情况 | 结果 |
 | --- | --- |
 | 加载完 | 兑现，值是 `undefined` |
+| 和现在的地址只差 `#` 后面的部分（比如从 `page.html` 到 `page.html#part`） | 网页里的地址换好就兑现（这时 `location.hash` 已经是新的），值是 `undefined`。网页不重新加载，里面的变量和状态都还在 |
 | 服务器返回 404、500 等 | 兑现。错误页照常加载完。状态码在 [`did-navigate`](did-navigate-event.md) 事件的 `httpResponseCode` 上 |
 | 地址没带协议，或者是空串 | 以 `TypeError` 拒绝：`loadURL: invalid URL; it must include the scheme, like https://`。不发起加载 |
 | `baseURLForDataURL` 不是完整的地址（比如 `'docs/'`） | 以 `TypeError` 拒绝：`loadURL: baseURLForDataURL must be an absolute URL, like https://example.com/`。不发起加载 |
@@ -67,6 +68,8 @@ loadURL(url, { baseURLForDataURL })
 ## 说明
 
 调用之后立刻读 [`isLoading()`](isloading.md) 是 `true`。加载过程中依次派发 `did-start-loading`、`did-navigate`、`did-stop-loading`、`did-finish-load`。
+
+只改了 `#` 后面的部分时，网页不换，只派发 `did-start-loading` 和 `did-stop-loading`，不派发 `did-navigate` 和 `did-finish-load`。
 
 App 调 `loadURL` 发起的加载不派发 [`will-navigate`](will-navigate-event.md)。
 

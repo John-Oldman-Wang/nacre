@@ -128,6 +128,12 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
 // navigation object's **identity**, not by "the next finish event": one page can start several
 // loads in a row, a later one supersedes the earlier, and their results must not get mixed up
 @property(nonatomic, strong) NSMapTable<WKNavigation*, NacreAsyncDone>* pending;
+// A navigation started by loadURL that only changes the #: a jump within the same document, for
+// which the system reports neither start nor finish (no didStartProvisional, no didFinish); only
+// "is loading" flips to yes and back to no once (measured on iOS 27.2). It is settled when that
+// flips back to no. If the system does start a navigation as usual, it is not this kind: clear it
+// and wait for didFinish
+@property(nonatomic, strong, nullable) WKNavigation* sameDocumentLoad;
 // Requests sent by ipcRenderer.invoke and not yet answered: id -> the reply callback the system
 // gave
 @property(nonatomic, strong) NSMutableDictionary<NSNumber*, void (^)(id, NSString*)>* replies;
@@ -223,6 +229,7 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   }
   [self.pending removeAllObjects];
   if (kept != nil) [self.pending setObject:kept forKey:keep];
+  if (self.sameDocumentLoad != keep) self.sameDocumentLoad = nil;
   for (NacreAsyncDone done in dropped) {
     RejectLoad(done, name, message, NSURLErrorCancelled, NSURLErrorDomain);
   }
@@ -385,11 +392,23 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   if (webView == nil || object != webView) return;
   if ([keyPath isEqualToString:@"loading"]) {
     [self emit:webView.isLoading ? @"did-start-loading" : @"did-stop-loading" payload:nil];
+    if (!webView.isLoading) [self settleSameDocumentLoad];
   } else if ([keyPath isEqualToString:@"title"]) {
     [self emit:@"page-title-updated"
            payload:@{@"title" : webView.title ?: @""}
         eventClass:"WebContentsPageTitleUpdatedEvent"];
   }
+}
+
+// The load that only changed the # has finished its jump: settle it
+- (void)settleSameDocumentLoad {
+  WKNavigation* navigation = self.sameDocumentLoad;
+  if (navigation == nil) return;
+  self.sameDocumentLoad = nil;
+  NacreAsyncDone done = [self.pending objectForKey:navigation];
+  if (done == nil) return;
+  [self.pending removeObjectForKey:navigation];
+  ResolveLoad(done);
 }
 
 // ---- WKNavigationDelegate ----
@@ -400,6 +419,9 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   self.responseCode = -1;
   self.apiNavigationPending = NO;
   self.provisional = YES;
+  // The system started a navigation as usual: whether or not it only changed the #, wait for its
+  // didFinish
+  self.sameDocumentLoad = nil;
 }
 
 // Strip the # and everything after it
@@ -885,6 +907,7 @@ bool WebViewCallAsync(id object, const std::string& name, const std::string& arg
     }
   }
   WKNavigation* navigation = nil;
+  BOOL sameDocument = NO;
   if (baseURL != nil && [url.scheme caseInsensitiveCompare:@"data"] == NSOrderedSame) {
     NSString* mime = @"text/plain";
     NSString* charset = @"utf-8";
@@ -899,6 +922,13 @@ bool WebViewCallAsync(id object, const std::string& name, const std::string& arg
     }
     navigation = [webView loadData:body MIMEType:mime characterEncodingName:charset baseURL:baseURL];
   } else {
+    // Only the # changes: compare with the current address. While an earlier app-initiated
+    // navigation has not started or not committed, webView.URL is already that navigation's address
+    // and cannot be compared with, so it is not recognized then
+    NSString* target = url.absoluteString ?: @"";
+    sameDocument = !contents.apiNavigationPending && !contents.provisional &&
+                   [target rangeOfString:@"#"].location != NSNotFound &&
+                   OnlyFragmentDiffers(target, webView.URL.absoluteString ?: @"");
     // A file: address, whichever entry point it comes from, goes through the dedicated local-file
     // loading API, which carries "which directory may be read". Loading a local file with plain
     // loadRequest: cannot read the other files the page references on a real device
@@ -912,6 +942,7 @@ bool WebViewCallAsync(id object, const std::string& name, const std::string& arg
   }
   contents.apiNavigationPending = YES;
   [contents.pending setObject:[done copy] forKey:navigation];
+  contents.sameDocumentLoad = sameDocument ? navigation : nil;
   return true;
 }
 

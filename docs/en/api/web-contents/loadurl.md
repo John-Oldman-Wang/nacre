@@ -39,6 +39,7 @@ A string holding a full URL, such as `'https://example.com/docs/'` or `'file://'
 | Case | Result |
 | --- | --- |
 | Loading finishes | Fulfills with `undefined` |
+| The URL differs from the current one only after `#` (such as from `page.html` to `page.html#part`) | Fulfills with `undefined` once the page's URL has changed (`location.hash` already reads the new value). The page doesn't reload; its variables and state stay as they were |
 | The server returns 404, 500, and so on | Fulfills. The error page finishes loading as usual. The status code is in `httpResponseCode` on the [`did-navigate`](did-navigate-event.md) event |
 | The URL has no scheme, or is an empty string | Rejects with `TypeError`: `loadURL: invalid URL; it must include the scheme, like https://`. No load starts |
 | `baseURLForDataURL` isn't a full URL (such as `'docs/'`) | Rejects with `TypeError`: `loadURL: baseURLForDataURL must be an absolute URL, like https://example.com/`. No load starts |
@@ -67,6 +68,8 @@ Doesn't throw directly. All errors reject the returned Promise.
 ## Description
 
 Reading [`isLoading()`](isloading.md) right after the call gives `true`. During loading, `did-start-loading`, `did-navigate`, `did-stop-loading`, and `did-finish-load` fire in that order.
+
+When only the part after `#` changes, the page stays the same: only `did-start-loading` and `did-stop-loading` fire, not `did-navigate` or `did-finish-load`.
 
 A load the app starts with `loadURL` doesn't fire [`will-navigate`](will-navigate-event.md).
 

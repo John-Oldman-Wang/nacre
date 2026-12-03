@@ -59,8 +59,8 @@ export function stepWebView(ctx) {
   assert('还没加载：不能后退', history.canGoBack(), false);
   assert('还没加载：不能前进', history.canGoForward(), false);
 
-  // Unknown event names are not rejected; they are treated as custom events (as with EventTarget in
-  // browsers)
+  // Unknown event names are not rejected; they are treated as custom events (same as EventTarget
+  // in browsers)
   assert('webContents：不认识的事件名当自定义事件', customEventWorks(contents, 'did-finsh-load'), '收到一次');
 
   // ===== Option conversion (per Web IDL) =====
@@ -617,6 +617,39 @@ export function stepWebView(ctx) {
     found = await localResult();
     assert('loadURL 给 file:// 地址：一样加载得出来', found.css + ',' + found.script, '123px,yes');
 
+    // Only the part after # changes: navigation within the same page, no reload. The system does
+    // not report the start and finish of this navigation, which used to leave the Promise pending
+    // until the next load superseded it. The document does not change, so there is no did-navigate
+    // or did-finish-load; the system considers it "loading", so did-start-loading and
+    // did-stop-loading still arrive
+    /** @type {string[]} */
+    const hashSeen = [];
+    const onHashSeen = (/** @type {Event} */ e) => { hashSeen.push(e.type); };
+    const hashTypes = /** @type {const} */ (
+      ['did-start-loading', 'did-navigate', 'did-finish-load', 'did-fail-load', 'did-stop-loading']);
+    for (const type of hashTypes) localContents.addEventListener(type, onHashSeen);
+    /** Wait at most 3 seconds: 'ok' if it resolved, the error's name if it rejected, '超时' if
+     * it did not finish @param {Promise<unknown>} p */
+    const settledSoon = (p) => Promise.race([outcome(p), sleep(3000).then(() => '超时')]);
+    await localContents.executeJavaScript('window.kept = 7; 0');
+    assert('只改 #：loadURL 兑现', await settledSoon(localContents.loadURL(localURL + '#part')), 'ok');
+    assert('只改 #：getURL() 带着新的 #', localContents.getURL(), localURL + '#part');
+    assert('只改 #：网页没有重新加载', await localContents.executeJavaScript('window.kept'), 7);
+    assert('只改 #：网页里的 location.hash 变了',
+           await localContents.executeJavaScript('location.hash'), '#part');
+    await sleep(200);
+    assert('只改 #：没有 did-navigate、did-finish-load，did-start-loading、did-stop-loading 各来一次',
+           hashSeen.join(','), 'did-start-loading,did-stop-loading');
+    assert('只改 #：兑现之后 isLoading() 是 false', localContents.isLoading(), false);
+    assert('再换一个 #：也兑现', await settledSoon(localContents.loadURL(localURL + '#other')), 'ok');
+    assert('loadFile 只改 hash：也兑现',
+           await settledSoon(localContents.loadFile('JS/assets/web/index.html', { hash: 'part' })), 'ok');
+    assert('几次只改 # 之后，网页还是原来那一张', await localContents.executeJavaScript('window.kept'), 7);
+    await sleep(200);
+    assert('几次只改 #：每次都只有 did-start-loading、did-stop-loading',
+           hashSeen.join(','), Array(3).fill('did-start-loading,did-stop-loading').join(','));
+    for (const type of hashTypes) localContents.removeEventListener(type, onHashSeen);
+
     // Absolute path: a web page the app wrote into the documents directory itself
     const { fileSystem } = application;
     const packDir = fileSystem.documents + '/acceptance-web';
@@ -774,8 +807,8 @@ export function stepWebView(ctx) {
            thrown(() => bridged.send('to-page', () => 1)),
            'DataCloneError: send: argument 1: function cannot be sent; only null, strings, finite numbers, ' +
            'booleans, arrays and plain objects of those');
-  // A Date throws on the spot rather than silently turning into a string via JSON (one check shared
-  // by all five entry points)
+  // A Date throws on the spot instead of silently becoming a string as in JSON (all five entry
+  // points share one check)
   assert('contents.send 带了 Date：当场抛',
          thrown(() => bridged.send('to-page', 1, new Date(0))),
          'DataCloneError: send: argument 2: only plain objects can be sent, got Date');
