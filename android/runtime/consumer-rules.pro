@@ -21,3 +21,10 @@
 # A Java exception reaches JS as an Error whose name is the exception's simple class name, whichever
 # library threw it.
 -keepnames class * extends java.lang.Throwable
+
+# Native module providers: the runtime finds them by the class name in the app's manifest
+# (<meta-data android:value="nacre.module.provider">) and creates them through their constructor
+# without arguments.
+-keep class * implements nacre.runtime.NativeModuleProvider {
+    public <init>();
+}

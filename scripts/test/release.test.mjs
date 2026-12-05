@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  checkAndroid, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion, tagFor,
+  checkAndroid, checkAndroidModules, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion, tagFor,
 } from '../release.mjs';
 
 const LICENSE = 'the license text\n';
@@ -169,6 +169,22 @@ test('set version: updates runtimeVersion in the Android manifest and leaves eve
                ANDROID_MANIFEST.replace('"runtimeVersion": "0.0.1"', '"runtimeVersion": "0.0.2-beta.3"'));
 });
 
+// A native module package for Android names the runtime version it was compiled against
+// (requires.runtimeVersion in its nacre-android.json; the CLI requires it to equal the installed
+// runtime). Our own module packages are released with the runtime, so the version moves with it
+const MODULE_MANIFEST = '{\n  "//": "notes",\n  "capability": "example-module",\n  "requires": {\n    "runtimeVersion": "0.0.1"\n  },\n  "dependency": "nacre:example-module:1.0.0"\n}\n';
+
+test('set version: updates requires.runtimeVersion in a module package\'s Android manifest and nothing else in it', () => {
+  const root = repo({
+    types: good('@nacrejs/types', 'types'),
+    'example-module': { pkg: { name: '@nacrejs/example-module', version: '0.0.1', private: true },
+                        files: { 'nacre-android.json': MODULE_MANIFEST } },
+  });
+  setVersion(root, '0.0.2-beta.3');
+  assert.equal(fs.readFileSync(path.join(root, 'packages', 'example-module', 'nacre-android.json'), 'utf8'),
+               MODULE_MANIFEST.replace('"runtimeVersion": "0.0.1"', '"runtimeVersion": "0.0.2-beta.3"'));
+});
+
 test('set version: rejects something that is not a version number and changes nothing', () => {
   const root = repo({ types: good('@nacrejs/types', 'types') });
   assert.throws(() => setVersion(root, 'next'), /version number/);
@@ -262,4 +278,33 @@ test('Android built package: a coordinate in the third-party notices but not in 
 test('Android not built: maven/ and the third-party notices are not checked', () => {
   assert.deepEqual(checkAndroid(androidRepo({ runtime: false, coordinates: LIBS, noticed: [] }), '0.0.1',
                                 { built: false }), []);
+});
+
+// ---------------------------------------------------------------- Android native module packages
+
+test('Android module packages: requires.runtimeVersion matches the version, no problems', () => {
+  const root = repo({
+    'example-module': { pkg: { name: '@nacrejs/example-module', version: '0.0.1', private: true },
+                        files: { 'nacre-android.json': MODULE_MANIFEST } },
+  });
+  assert.deepEqual(checkAndroidModules(root, '0.0.1'), []);
+});
+
+test('Android module packages: a requires.runtimeVersion behind the version is reported', () => {
+  const root = repo({
+    'example-module': { pkg: { name: '@nacrejs/example-module', version: '0.0.1', private: true },
+                        files: { 'nacre-android.json': MODULE_MANIFEST } },
+  });
+  const problems = checkAndroidModules(root, '0.0.2');
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^@nacrejs\/example-module: nacre-android\.json has requires\.runtimeVersion 0\.0\.1, expected 0\.0\.2/);
+});
+
+test('Android module packages: @nacrejs/android itself and packages without the manifest are not modules', () => {
+  const root = repo({
+    android: { pkg: { name: '@nacrejs/android', version: '0.0.1', private: true },
+               files: { 'nacre-android.json': ANDROID_MANIFEST } },
+    types: good('@nacrejs/types', 'types'),
+  });
+  assert.deepEqual(checkAndroidModules(root, '0.0.2'), []);
 });

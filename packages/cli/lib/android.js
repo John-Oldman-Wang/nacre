@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, copyDir, loadPlatformPackage, readLanguages, localized, relativePath } = require('./common.js');
+const { fail, copyDir, findPackage, loadPlatformPackage, readLanguages, localized, relativePath } = require('./common.js');
 const iconLaunch = require('./android-icon-launch.js');
 
 // The largest versionCode Google Play accepts
@@ -283,9 +283,120 @@ function readRuntime(options, pkgDir, manifest) {
   return { mode: 'source', src };
 }
 
+// ---- Native module packages ----
+//
+// A package is a native module package if the nacre-android.json at its root has "capability".
+// Only the project's direct dependencies count (dependencies and devDependencies of its
+// package.json), sorted by name so the generated files are the same every time. For each:
+//   requires.runtimeVersion  the runtime version its library is compiled against; must equal the
+//                            installed @nacrejs/android's
+//   dependency               the library's Maven coordinates group:name:version, added to the app
+//   maven                    (optional) a local Maven repository inside the package
+//   repositories             (optional) more https:// repositories for the library and what it needs
+//   project                  (optional, packages inside the runtime repository only) a project of
+//                            the runtime's Gradle build that replaces the library in source mode
+// With neither maven nor repositories the library comes from google() or mavenCentral().
+
+const COORDINATES = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[A-Za-z0-9_.+-]+$/;
+const PROJECT_PATH = /^(:[A-Za-z0-9_.-]+)+$/;
+const HTTPS_URL = /^https:\/\/[^\s/]+(\/\S*)?$/;
+
+function findModules(projectDir, manifest, runtime) {
+  const pkgPath = path.join(projectDir, 'package.json');
+  if (!fs.existsSync(pkgPath)) return [];
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const names = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
+  const found = [];
+  for (const name of names.sort()) {
+    // Walk up the Node way: works when workspaces hoist dependencies to a parent directory
+    const dir = findPackage(projectDir, name);
+    // Listed but not installed: there is no way to know whether it is a module package. Skipping it
+    // would mean "installed but not wired in", with no error, so stop right here
+    if (dir === null) fail('dependency ' + name + ' is not installed. Run npm install in the project first');
+    const manifestPath = path.join(dir, 'nacre-android.json');
+    if (!fs.existsSync(manifestPath)) continue;
+    const module = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (module.capability === undefined) continue;
+    const field = (key) => '"' + key + '" in nacre-android.json';
+    if (typeof module.capability !== 'string' || module.capability === '') {
+      fail(name + ': ' + field('capability') + ' must be a non-empty string');
+    }
+    // The library is compiled against the runtime's classes; if the two versions drift apart,
+    // things only break in odd ways at run time, so block it here
+    const need = module.requires && module.requires.runtimeVersion;
+    if (need === undefined) {
+      fail(name + ': nacre-android.json must have requires.runtimeVersion, the version of the runtime its library is compiled against');
+    }
+    if (need !== manifest.runtimeVersion) {
+      fail(name + ' needs runtime ' + need + ', but the installed @nacrejs/android is ' + manifest.runtimeVersion);
+    }
+    if (typeof module.dependency !== 'string' || !COORDINATES.test(module.dependency)) {
+      fail(name + ': ' + field('dependency') + ' must be Maven coordinates group:name:version, such as "com.example:risk:1.0.0"');
+    }
+    if (module.project !== undefined && (typeof module.project !== 'string' || !PROJECT_PATH.test(module.project))) {
+      fail(name + ': ' + field('project') + ' must be a project path in the runtime build, such as ":example-module"; third-party packages leave it out');
+    }
+    let maven = null;
+    if (module.maven !== undefined) {
+      const given = module.maven;
+      if (typeof given !== 'string' || given === '' || path.isAbsolute(given) ||
+          path.normalize(given).split(path.sep)[0] === '..') {
+        fail(name + ': ' + field('maven') + ' must be a directory inside the package');
+      }
+      maven = path.join(dir, given);
+    }
+    if (module.repositories !== undefined &&
+        !(Array.isArray(module.repositories) &&
+          module.repositories.every((url) => typeof url === 'string' && HTTPS_URL.test(url)))) {
+      fail(name + ': ' + field('repositories') + ' must be a list of https:// URLs');
+    }
+    // In source mode a project of the runtime build stands in for the library, so maven/ is not
+    // used
+    const fromSource = runtime.mode === 'source' && module.project !== undefined;
+    if (fromSource) maven = null;
+    if (maven !== null && !fs.existsSync(maven)) {
+      fail(name + ': the Maven repository ' + module.maven + '/ named in nacre-android.json is missing from ' + dir +
+           '. The package is incomplete; reinstall it');
+    }
+    found.push({
+      package: name,
+      dependency: module.dependency,
+      coordinates: module.dependency.split(':').slice(0, 2).join(':'),
+      maven,
+      repositories: module.repositories || [],
+      project: fromSource ? module.project : null,
+    });
+  }
+  // One library, one version: two packages bringing the same library would leave Gradle to pick
+  const owners = new Map();
+  for (const m of found) {
+    if (owners.has(m.coordinates)) {
+      fail(owners.get(m.coordinates) + ' and ' + m.package + ' both bring ' + m.coordinates);
+    }
+    owners.set(m.coordinates, m.package);
+  }
+  return found;
+}
+
+// The repositories the modules add, each once, in order: each package's own maven/, then the extra
+// repositories it lists
+function moduleRepositories(modules, androidDir) {
+  const urls = [];
+  for (const m of modules) {
+    if (m.maven !== null) urls.push(relativePath(androidDir, m.maven));
+    urls.push(...m.repositories);
+  }
+  const unique = [...new Set(urls)];
+  if (unique.length === 0) return '';
+  return '        // Native module packages\n' + unique.map((url) => `        maven {
+            url = uri(${kotlinString(url)})
+        }
+`).join('');
+}
+
 // ---- Writing files ----
 
-function settingsGradle(project, runtime, androidDir, manifest) {
+function settingsGradle(project, runtime, androidDir, manifest, modules) {
   const head = `// ${GENERATED}
 pluginManagement {
     repositories {
@@ -325,18 +436,22 @@ dependencyResolutionManagement {
             name = "nacreLibraries"
             url = uri(${maven})
         }
-        google()
+${moduleRepositories(modules, androidDir)}        google()
         mavenCentral()
     }
 }
 ` + tail;
   }
   const includeFrom = relativePath(androidDir, runtime.src);
+  // Module packages inside the runtime repository are built from the same source too
+  const substitutions = modules.filter((m) => m.project !== null)
+    .map((m) => `        substitute(module(${kotlinString(m.coordinates)})).using(project(${kotlinString(m.project)}))\n`)
+    .join('');
   return head + `
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
+${moduleRepositories(modules, androidDir)}        google()
         mavenCentral()
     }
 }
@@ -346,7 +461,7 @@ dependencyResolutionManagement {
 includeBuild(${kotlinString(includeFrom)}) {
     dependencySubstitution {
         substitute(module(${kotlinString(manifest.runtime)})).using(project(":runtime"))
-    }
+${substitutions}    }
 }
 `;
 }
@@ -364,7 +479,7 @@ function localeFiltersBlock(project) {
 `;
 }
 
-function appGradle(project, manifest) {
+function appGradle(project, manifest, modules) {
   const abis = manifest.abis.map(kotlinString).join(', ');
   return `// ${GENERATED}
 plugins {
@@ -427,7 +542,8 @@ ${localeFiltersBlock(project)}}
 
 dependencies {
     implementation(${kotlinString(manifest.runtime + ':' + manifest.runtimeVersion)})
-${manifest.appDependencies.map((dependency) => '    implementation(' + kotlinString(dependency) + ')').join('\n')}
+${[...manifest.appDependencies, ...modules.map((m) => m.dependency)]
+    .map((dependency) => '    implementation(' + kotlinString(dependency) + ')').join('\n')}
 }
 `;
 }
@@ -521,6 +637,7 @@ function generate(projectDir, config, options) {
   const { dir: pkgDir, manifest } = loadPlatformPackage(projectDir, 'android');
   const runtime = readRuntime(options, pkgDir, manifest);
   const project = readProjectConfig(projectDir, config, manifest);
+  const modules = findModules(projectDir, manifest, runtime);
 
   // All config has been checked by now; start writing. The main.js written by the bundler and
   // Gradle outputs (build/, .gradle/) are left alone
@@ -542,8 +659,8 @@ function generate(projectDir, config, options) {
   if (fs.existsSync(assetsFrom)) copyDir(assetsFrom, assetsTo);
 
   fs.writeFileSync(path.join(androidDir, 'settings.gradle.kts'),
-                   settingsGradle(project, runtime, androidDir, manifest));
-  fs.writeFileSync(path.join(androidDir, 'app', 'build.gradle.kts'), appGradle(project, manifest));
+                   settingsGradle(project, runtime, androidDir, manifest, modules));
+  fs.writeFileSync(path.join(androidDir, 'app', 'build.gradle.kts'), appGradle(project, manifest, modules));
   fs.writeFileSync(path.join(androidDir, 'app', 'proguard-rules.pro'), PROGUARD_RULES);
   fs.writeFileSync(path.join(mainDir, 'AndroidManifest.xml'), androidManifest(project, manifest));
   // The app name: the unqualified copy is the default language's; each language has its own, the
@@ -574,6 +691,7 @@ function generate(projectDir, config, options) {
   if (project.languages.length > 0) {
     console.log('Languages: ' + project.languages.join(', ') + ' (default ' + project.languages[0] + ')');
   }
+  if (modules.length > 0) console.log('Native modules: ' + modules.map((m) => m.package).join(', '));
   for (const note of project.displayName.notes) console.log('Note: ' + note);
   console.log('Next: bundle your JS to ' + manifest.js.outfile +
               ', then run ./gradlew assembleDebug in that directory');

@@ -3,7 +3,7 @@
   "version": "0.0.3",
   "private": true,
   "type": "module",
-  "description": "An example native module, written in Swift using only Nacre's public interface. It is also the module the acceptance suite uses",
+  "description": "An example native module, written in Swift for iOS and Kotlin for Android using only Nacre's public interface. It is also the module the acceptance suites use",
   "license": "FSL-1.1-MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
@@ -19,7 +19,13 @@
   },
   "types": "./index.d.ts",
   "peerDependencies": {
+    "@nacrejs/android": "0.0.3",
     "@nacrejs/ios": "0.0.3",
     "@nacrejs/types": "0.0.3"
+  },
+  "peerDependenciesMeta": {
+    "@nacrejs/android": { "optional": true },
+    "@nacrejs/ios": { "optional": true },
+    "@nacrejs/types": { "optional": true }
   }
 }

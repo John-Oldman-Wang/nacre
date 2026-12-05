@@ -24,4 +24,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     WebViewDomain(host),
     SessionDomain(host),
     AccessibilityDomain(host),
+    NativeModulesDomain(host),
 )

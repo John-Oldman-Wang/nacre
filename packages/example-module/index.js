@@ -6,7 +6,10 @@
 // native half registers a name, and the JS half gets the module by that name and wraps it in
 // whatever shape it wants to give its users.
 
-/** The name the native half registers (see ios/Capabilities/ExampleModule/ExampleModule.swift) */
+/**
+ * The name the native half registers (see ios/Capabilities/ExampleModule/ExampleModule.swift and
+ * android/example-module/)
+ */
 export const moduleName = 'example';
 
 // Get it fresh each time: application.nativeModules.get returns the same object for the same name,
