@@ -18,6 +18,9 @@ android {
         ndk {
             abiFilters += "arm64-v8a"
         }
+        // What an app shrinking with R8 must keep (methods C++ calls by name, and so on). Goes into
+        // the AAR, so it applies in both source and framework mode
+        consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {
                 arguments += "-DANDROID_STL=c++_static"

@@ -217,6 +217,22 @@ test('Release signing is read from Gradle properties, all four keys present', ()
   }
 });
 
+test('Release is shrunk by R8 without obfuscation; Debug is not shrunk', () => {
+  const out = generate(SHOP);
+  assertGenerated(out);
+  const gradle = out.read(APP_GRADLE);
+  const release = gradle.match(/release \{[\s\S]*?\n {8}\}/);
+  assert.ok(release, 'no release block');
+  assert.match(release[0], /isMinifyEnabled = true/);
+  assert.match(release[0],
+               /proguardFiles\(getDefaultProguardFile\("proguard-android-optimize\.txt"\), "proguard-rules\.pro"\)/);
+  assert.doesNotMatch(gradle, /debug \{/, 'Debug keeps the default (not shrunk)');
+  // Obfuscation would rename library classes, and a Java exception's simple class name is the
+  // name of the Error JS sees
+  const rules = out.read('android/app/proguard-rules.pro');
+  assert.match(rules, /^-dontobfuscate$/m);
+});
+
 test('manifest: Application and the activity carry the attributes nacre-android.json requires', () => {
   const out = generate(SHOP);
   assertGenerated(out);
