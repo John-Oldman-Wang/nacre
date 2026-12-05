@@ -326,6 +326,7 @@ export async function stepTouch(ctx) {
   const capped = tracker.getVelocity({ maxVelocity: 500 });
   assert('maxVelocity: 500 限到 500', capped && capped.x, 500);
   assert("pointerId: '0' 照 Web IDL 转成 0", tracker.getVelocity({ pointerId: /** @type {any} */ ('0') }) !== null, true);
+  // @ts-expect-error null options, treated as empty at runtime
   assert('getVelocity(null) 和不给一样', tracker.getVelocity(null) !== null, true);
   assert('pointerId 32 抛 RangeError（只有 0–31）', thrown(() => tracker.getVelocity({ pointerId: 32 })), 'RangeError');
   assert('pointerId -1 抛 RangeError', thrown(() => tracker.getVelocity({ pointerId: -1 })), 'RangeError');
@@ -363,6 +364,7 @@ export async function stepTouch(ctx) {
            pointers: [{ id: 0, x: /** @type {any} */ ('5'), y: 0 }] }))), '没抛');
   assert("手指的 toolType 写 'pen' 抛 TypeError",
          thrown(() => tracker.addMovement(new MotionEvent('touchstart', {
+           // @ts-expect-error 'pen' is not a tool type, rejected at runtime
            pointers: [{ id: 0, x: 0, y: 0, toolType: 'pen' }] }))), 'TypeError');
   assert('history 里一个采样的手指个数不对抛 RangeError',
          thrown(() => tracker.addMovement(new MotionEvent('touchmove', {
@@ -428,7 +430,7 @@ export async function stepTouch(ctx) {
 
   // ===== Attached to the screen: real touches =====
   console.log('  --- 触摸：挂到屏幕上 ---');
-  const density = activity.configuration.density;
+  const density = /** @type {number} */ (activity.configuration.density);
   const screen = new LinearLayout();
   screen.orientation = 'vertical';
   screen.paddingTop = 110;

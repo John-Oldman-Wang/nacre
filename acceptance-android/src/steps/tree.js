@@ -90,8 +90,8 @@ function px(dp, density) {
   return Math.sign(dp) * (dp !== 0 && n === 0 ? 1 : n);
 }
 
-/** @param {Activity} activity */
-const densityOf = (activity) => activity.configuration.density;
+/** @param {Activity} activity An attached activity: its density is known */
+const densityOf = (activity) => /** @type {number} */ (activity.configuration.density);
 
 /**
  * Waits until the activity's density becomes dpi, for at most ms milliseconds. true if it did

@@ -95,7 +95,7 @@ async function heapCount(className) {
  * @param {EventTarget} target
  */
 function clickCounter(target) {
-  const c = { count: 0, /** @type {(() => void) | null} */ wake: null };
+  const c = { count: 0, wake: /** @type {(() => void) | null} */ (null) };
   target.addEventListener('click', () => {
     c.count++;
     if (c.wake !== null) c.wake();
@@ -222,8 +222,7 @@ export async function stepActivityLifecycle(ctx) {
   // The activity's stop is dispatched on the next turn: when back closes it, stop arrives after
   // activitydestroy, still on the same object
   let destroyDispatched = false;
-  /** @type {{ afterDestroy: boolean, sameTarget: boolean, state: string } | null} */
-  let stopSeen = null;
+  let stopSeen = /** @type {{ afterDestroy: boolean, sameTarget: boolean, state: string } | null} */ (null);
   old.addEventListener('stop', (e) => {
     stopSeen = { afterDestroy: destroyDispatched, sameTarget: e.target === old, state: old.lifecycleState };
   });
@@ -271,6 +270,7 @@ export async function stepActivityLifecycle(ctx) {
   thrown(() => { old.contentView = stray; });
   assert('写不进去的视图还是自由的', stray.activity === null && stray.parent === null, true);
   assert('销毁的页面写 null 不抛', thrown(() => { old.contentView = null; }), '没抛');
+  // @ts-expect-error undefined is not a view or null; the runtime takes it as null
   assert('销毁的页面写 undefined 不抛', thrown(() => { old.contentView = undefined; }), '没抛');
   assert('销毁的页面写不是视图的值照样抛 TypeError',
          thrown(() => { old.contentView = /** @type {any} */ ({}); }), 'TypeError');

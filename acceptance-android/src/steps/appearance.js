@@ -339,6 +339,7 @@ export async function stepAppearance(ctx) {
   }
   assert('setColors、setGradientCenter、setStroke、setSize 都没有了（改成属性）',
          ['setColors', 'setGradientCenter', 'setStroke', 'setSize'].some((n) => n in g), false);
+  // @ts-expect-error the constructor takes no arguments; the extra ones are deliberate
   bad = new GradientDrawable(/** @type {any} */ ('leftRight'), /** @type {any} */ (['#000', '#fff']));
   assert('构造只有无参的，多给的参数不管', bad.orientation === 'topBottom' && bad.colors === null, true);
 
@@ -455,6 +456,7 @@ export async function stepAppearance(ctx) {
   assert('cornerRadii 写 8 个数', json(radii), '[1,2,3,4,5,6,7,8]');
   assert('cornerRadii 读出来是冻结的', Object.isFrozen(radii), true);
   assert('写 cornerRadii 不改 cornerRadius', g.cornerRadius, 16);
+  // @ts-expect-error cornerRadii takes exactly 8 numbers; 3 is deliberate
   assert('cornerRadii 不是 8 个数抛 RangeError', thrown(() => { g.cornerRadii = [1, 2, 3]; }), 'RangeError');
   assert('cornerRadii 有一个不是数抛 TypeError',
          thrown(() => { g.cornerRadii = [1, 2, 3, 4, 5, 6, 7, /** @type {any} */ ('x')]; }), 'TypeError');
@@ -552,6 +554,7 @@ export async function stepAppearance(ctx) {
   assert('setColor 没有了（改成 color 属性）', 'setColor' in ripple, false);
   assert('new RippleDrawable 不给颜色抛 TypeError', thrown(() => new /** @type {any} */ (RippleDrawable)()), 'TypeError');
   assert('new RippleDrawable 颜色写错抛 TypeError', thrown(() => new RippleDrawable('nope')), 'TypeError');
+  // @ts-expect-error the constructor takes only the color; the extra argument is deliberate
   bad = new RippleDrawable('#000', /** @type {any} */ (content));
   assert('构造只收颜色，多给的内容不管', bad.content, null);
 
@@ -563,21 +566,24 @@ export async function stepAppearance(ctx) {
   assert('View 上有 renderEffect', 'renderEffect' in view, true);
   assert('setRenderEffect 没有了（改成 renderEffect 属性）', 'setRenderEffect' in view, false);
   assert('RenderEffect 不能 new', thrown(() => new /** @type {any} */ (RenderEffect)()), 'TypeError');
-  const blur = RenderEffect.createBlurEffect({ radiusX: 8, radiusY: 4.5 });
-  assert('createBlurEffect({ radiusX, radiusY })', blur instanceof RenderEffect, true);
+  const blur = /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: 8, radiusY: 4.5 });
+  assert('createBlurEffect({ radiusX, radiusY })', blur instanceof /** @type {RenderEffectConstructor} */ (RenderEffect), true);
   for (const edge of /** @type {const} */ (['clamp', 'repeat', 'mirror', 'decal'])) {
     assert('createBlurEffect 边缘 ' + edge,
-           RenderEffect.createBlurEffect({ radiusX: 4, radiusY: 2, edgeTreatment: edge }) instanceof RenderEffect, true);
+           /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: 4, radiusY: 2, edgeTreatment: edge })
+             instanceof /** @type {RenderEffectConstructor} */ (RenderEffect), true);
   }
   assert('createBlurEffect 边缘写错抛 TypeError',
-         thrown(() => RenderEffect.createBlurEffect({ radiusX: 4, radiusY: 4, edgeTreatment: /** @type {any} */ ('blurry') })),
+         thrown(() => /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({
+           radiusX: 4, radiusY: 4, edgeTreatment: /** @type {any} */ ('blurry'),
+         })),
          'TypeError');
   assert("createBlurEffect 半径写 'x' 抛 TypeError",
-         thrown(() => RenderEffect.createBlurEffect({ radiusX: /** @type {any} */ ('x'), radiusY: 4 })), 'TypeError');
+         thrown(() => /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: /** @type {any} */ ('x'), radiusY: 4 })), 'TypeError');
   assert('createBlurEffect 缺 radiusY 抛 TypeError',
-         thrown(() => RenderEffect.createBlurEffect(/** @type {any} */ ({ radiusX: 4 }))), 'TypeError');
+         thrown(() => /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect(/** @type {any} */ ({ radiusX: 4 }))), 'TypeError');
   assert('createBlurEffect 半径是负数抛 RangeError',
-         thrown(() => RenderEffect.createBlurEffect({ radiusX: -1, radiusY: 4 })), 'RangeError');
+         thrown(() => /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: -1, radiusY: 4 })), 'RangeError');
   assert('createBlurEffect 照 Java 按位置传抛 TypeError',
          thrown(() => /** @type {any} */ (RenderEffect).createBlurEffect(4, 4)), 'TypeError');
   assert('createBlurEffect 不给参数抛 TypeError',
@@ -647,7 +653,7 @@ export async function stepAppearance(ctx) {
   // Transforms, blur
   const blurred = new TextView();
   blurred.text = '模糊的字';
-  blurred.renderEffect = RenderEffect.createBlurEffect({ radiusX: 2, radiusY: 2, edgeTreatment: 'decal' });
+  blurred.renderEffect = /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: 2, radiusY: 2, edgeTreatment: 'decal' });
   blurred.rotation = -4;
   blurred.rotationX = 10;
   blurred.rotationY = 5;
@@ -713,7 +719,7 @@ export async function stepAppearance(ctx) {
     cardView.outlineAmbientShadowColor = '#000000';
     cardView.outlineSpotShadowColor = '#336699';
     cardView.foreground = null;
-    cardView.renderEffect = RenderEffect.createBlurEffect({ radiusX: 0.5, radiusY: 0.5 });
+    cardView.renderEffect = /** @type {RenderEffectConstructor} */ (RenderEffect).createBlurEffect({ radiusX: 0.5, radiusY: 0.5 });
     cardView.renderEffect = null;
   }), '');
 

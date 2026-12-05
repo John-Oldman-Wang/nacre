@@ -71,7 +71,9 @@ export async function stepInheritance(ctx) {
   // ===== What cannot be constructed =====
   class MyGroup extends ViewGroup {}
   assert('继承抽象类 ViewGroup，new 抛 TypeError', thrown(() => new MyGroup()), 'TypeError');
+  // @ts-expect-error Activity is created by the system only
   class MyActivity extends Activity {}
+  // @ts-expect-error the subclass inherits the private constructor
   assert('继承 Activity，new 抛 TypeError', thrown(() => new MyActivity()), 'TypeError');
 
   // ===== The system does not call JS overrides =====

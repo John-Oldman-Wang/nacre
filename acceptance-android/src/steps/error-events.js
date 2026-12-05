@@ -37,6 +37,7 @@ export async function stepErrorEvents(ctx) {
   const fromErrorListener = new Error('error-events: thrown in an error listener');
   const rejected = new Error('error-events: rejection nobody handles');
   const handled = new Error('error-events: rejection that is handled');
+  /** @type {Set<unknown>} */
   const ours = new Set([fromTimer, fromListener, fromTimerAgain, fromErrorListener]);
 
   /** @type {ErrorEvent[]} */

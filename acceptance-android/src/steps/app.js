@@ -215,10 +215,13 @@ export async function stepApp(ctx) {
   assert('竖着拿，orientation 是 portrait', config.orientation, 'portrait');
   assert('screenWidth 是正整数（dp）', positiveInt(config.screenWidth), true);
   assert('screenHeight 是正整数（dp）', positiveInt(config.screenHeight), true);
-  assert('竖屏时高比宽大', config.screenHeight > config.screenWidth, true);
+  // Checked to be numbers just above
+  const screenWidth = /** @type {number} */ (config.screenWidth);
+  const screenHeight = /** @type {number} */ (config.screenHeight);
+  assert('竖屏时高比宽大', screenHeight > screenWidth, true);
   assert('竖屏时 smallestScreenWidth 就是宽', config.smallestScreenWidth, config.screenWidth);
   assert('density 是正数（1 dp 是几个像素）', typeof config.density === 'number' && config.density > 0, true);
-  assert('density 乘 160 是整数（每英寸的点数）', Number.isInteger(config.density * 160), true);
+  assert('density 乘 160 是整数（每英寸的点数）', Number.isInteger(/** @type {number} */ (config.density) * 160), true);
   assert('fontScale 是正数', typeof config.fontScale === 'number' && config.fontScale > 0, true);
   assert('isNightModeActive 是布尔', typeof config.isNightModeActive, 'boolean');
   assert('locales 是非空的数组', Array.isArray(config.locales) && config.locales.length > 0, true);
@@ -246,6 +249,7 @@ export async function stepApp(ctx) {
   assert('handlesBack = null 得到 false', activity.handlesBack, false);
 
   // ===== Event classes =====
+  // @ts-expect-error touchY is a number; the string is converted
   const be = new BackEvent('backprogress', { progress: 0.5, touchX: 10, touchY: '20', swipeEdge: 'right' });
   assert('BackEvent 继承 Event', be instanceof Event, true);
   assert('BackEvent 的 progress', be.progress, 0.5);
@@ -323,12 +327,12 @@ export async function stepApp(ctx) {
     assert('从左边缘滑，swipeEdge 是 left', b.swipeEdge, 'left');
     assert('backstart 的 progress 在 0 到 1 之间', b.progress >= 0 && b.progress <= 1, true);
     assert('backstart 的 touchX 是 dp：在屏幕的宽度里',
-           typeof b.touchX === 'number' && b.touchX >= 0 && b.touchX <= config.screenWidth, true);
+           typeof b.touchX === 'number' && b.touchX >= 0 && b.touchX <= screenWidth, true);
     // The finger is at half the screen height (pixels). Given in pixels it would be larger than the
     // screen's height in dp
     assert('backstart 的 touchY 是 dp：在屏幕高度的 30% 到 70% 之间',
-           typeof b.touchY === 'number' && b.touchY > config.screenHeight * 0.3 &&
-           b.touchY < config.screenHeight * 0.7, true);
+           typeof b.touchY === 'number' && b.touchY > screenHeight * 0.3 &&
+           b.touchY < screenHeight * 0.7, true);
   }
   e = await pending;
   assert('滑过去松手，来了 back', e !== null, true);
@@ -341,7 +345,7 @@ export async function stepApp(ctx) {
          progresses.every((p) => p.progress >= 0 && p.progress <= 1), true);
   assert('backprogress 的 touchX、touchY 都是 dp（在屏幕里）',
          progresses.every((p) => typeof p.touchX === 'number' && typeof p.touchY === 'number' &&
-                                 p.touchX <= config.screenWidth && p.touchY <= config.screenHeight), true);
+                                 p.touchX <= screenWidth && p.touchY <= screenHeight), true);
   const last = progresses[progresses.length - 1];
   console.log('  实测：backprogress ' + progresses.length + ' 个，progress 从 ' +
               (progresses[0]?.progress ?? '-') + ' 到 ' + (last?.progress ?? '-') +

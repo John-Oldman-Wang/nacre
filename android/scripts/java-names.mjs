@@ -87,7 +87,8 @@ export function globalName(fqn, { reserved, owners = SAME_SIMPLE_NAME, duplicate
 //
 // JS built-ins and Web globals: globals declared in TypeScript's own lib.es*.d.ts, lib.dom.d.ts and
 // lib.webworker.d.ts, as pinned by acceptance/; names our upper layer defines: globals declared in
-// packages/types/nacre.d.ts. Run npm ci in acceptance/ first (TypeScript is installed there).
+// packages/types/nacre.d.ts and ios/application.d.ts. Run npm ci in acceptance/ first (TypeScript is
+// installed there).
 
 function declaredGlobals(text) {
   const names = new Set();
@@ -110,8 +111,12 @@ export function reservedNames(root) {
       if (!reserved.has(name)) reserved.set(name, from);
     }
   }
-  for (const name of declaredGlobals(readFileSync(join(root, 'packages', 'types', 'nacre.d.ts'), 'utf8'))) {
-    if (!reserved.has(name)) reserved.set(name, 'Nacre global (nacre.d.ts)');
+  // The upper layer: the shared part, and iOS's application (the names were reserved before the
+  // split and stay reserved)
+  for (const file of ['nacre.d.ts', 'ios/application.d.ts']) {
+    for (const name of declaredGlobals(readFileSync(join(root, 'packages', 'types', file), 'utf8'))) {
+      if (!reserved.has(name)) reserved.set(name, `Nacre global (${file})`);
+    }
   }
   return reserved;
 }
