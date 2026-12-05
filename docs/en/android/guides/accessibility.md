@@ -1,0 +1,338 @@
+# Make the screen reader read your interface correctly
+
+This guide covers how to make your app usable for people who use a screen reader: give views names and states for the screen reader to read out, mark headings, combine several views into one, skip decoration, handle overlays, make changes get read out, adjust the reading order, and find out whether the screen reader is on.
+
+The **screen reader** (TalkBack) is the screen reader built into Android, for users who can't see the screen well. While it is on, whichever view on the screen the user's finger touches, the screen reader stops there and reads it out; a double tap is what counts as a click. The place where the screen reader stops is called the **focus point**.
+
+The properties in this guide have all been run in acceptance cases, and several were verified in the screen reader's structure on a Pixel 6 (Android 17); what TalkBack actually says has not been listened to with the screen reader on, so it is **not verified on a device**.
+
+## Recommended practice
+
+- **A button that has only an icon and no text must have `contentDescription`.** Otherwise the screen reader has nothing to read. The name says what it is ("Refresh balance"), not a type such as "button".
+- **Write `stateDescription` for a state that changes, and update it yourself when it changes.** It doesn't follow the interface.
+- **For a row made of several pieces of text, write `isScreenReaderFocusable = true` on the outer view.** The screen reader stops once and reads the whole row.
+- **When an overlay appears, write `importantForAccessibility = 'noHideDescendants'` on the content behind it, and `accessibilityPaneTitle` on the overlay.** Change it back when it closes.
+- **While the screen reader is on, don't let things move or disappear by themselves.** Use `application.accessibilityManager` to tell whether the screen reader is on, and `getRecommendedTimeoutMillis()` to work out how long a notice should stay.
+
+## A first example
+
+Starting from a blank app, build an activity with a heading, a balance and a refresh button, and make the screen reader read each one correctly.
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const page = new LinearLayout();
+  page.orientation = 'vertical';
+  page.paddingStart = 24;
+  page.paddingEnd = 24;
+
+  const title = new TextView();
+  title.text = 'My account';
+  title.textSize = 28;
+  title.isAccessibilityHeading = true;
+
+  const row = new LinearLayout();
+  row.orientation = 'horizontal';
+  row.isScreenReaderFocusable = true;
+  const label = new TextView();
+  label.text = 'Balance';
+  const amount = new TextView();
+  amount.text = '$ 1,280.00';
+  amount.layout = { margin: { start: 8 } };
+  row.addView(label);
+  row.addView(amount);
+
+  const refresh = new TextView();
+  refresh.text = '↻';
+  refresh.textSize = 24;
+  refresh.contentDescription = 'Refresh balance';
+
+  const status = new TextView();
+  status.accessibilityLiveRegion = 'polite';
+
+  refresh.addEventListener('click', () => {
+    amount.text = '$ 1,300.00';
+    status.text = 'Balance updated';
+  });
+
+  page.addView(title);
+  page.addView(row);
+  page.addView(refresh);
+  page.addView(status);
+  activity.contentView = page;
+
+  activity.addEventListener('windowinsetschange', () => {
+    const insets = activity.windowInsets;
+    if (insets === null) return;
+    page.paddingTop = insets.systemBars.top + 16;
+  });
+});
+```
+
+**Effect**
+
+- On the screen, from top to bottom: the heading "My account", a row "Balance $ 1,280.00", and a ↻ symbol; after tapping ↻, the balance becomes $ 1,300.00, and "Balance updated" appears below.
+- With the screen reader on: "My account" is marked as a heading; the balance row is stopped on once, and both pieces of text are read together; when it stops on ↻ it says "Refresh balance" and doesn't read the symbol; after tapping refresh, the screen reader says "Balance updated" by itself.
+
+This code as a whole has not been run on a device. Every API it uses has been run in acceptance cases; what the screen reader actually says is **not verified on a device**.
+
+To try one of the sections below on its own, write these lines first, then follow them with that section's code:
+
+```js
+const page = new LinearLayout();
+page.orientation = 'vertical';
+const icon = new TextView();
+icon.text = '↻';
+```
+
+## Name a button that has only an icon
+
+```js
+icon.contentDescription = 'Refresh balance';
+icon.addEventListener('click', () => {
+  console.log('Refresh');
+});
+```
+
+**Effect**: When the screen reader stops on `icon`, it says "Refresh balance". **Not verified on a device.**
+
+- [`contentDescription`](../api/view/contentdescription.md) is the **name** the screen reader reads: what this view is.
+- A view with a name is always a focus point, even if it can't be tapped and has no text; after the name is cleared (write `null` or `''`), the system decides again whether it is a stop. This was verified in the screen reader's structure on a Pixel 6 (Android 17).
+- It can be written while the view is free; when the view is put in an activity, it is handed to the system.
+
+## Read out a state that changes
+
+For a switch made of views, the screen reader doesn't know whether it is on or off right now; write it in [`stateDescription`](../api/view/statedescription.md):
+
+```js
+let on = false;
+const toggle = new TextView();
+toggle.text = 'Notifications';
+toggle.stateDescription = 'Off';
+toggle.addEventListener('click', () => {
+  on = !on;
+  toggle.stateDescription = on ? 'On' : 'Off';
+});
+```
+
+**Effect**: When the screen reader stops on `toggle`, it says "Notifications", then "Off"; after a tap, the state it says becomes "On". **Not verified on a device.**
+
+When the state changes, write the new value yourself. Position information such as "Item 1 of 3" is also written here.
+
+## Mark headings
+
+```js
+const section = new TextView();
+section.text = 'Recent transactions';
+section.isAccessibilityHeading = true;
+```
+
+**Effect**: `section` is marked as a heading. A user with a screen reader can jump from one heading directly to the next, to quickly find the sections of the activity. **Not verified on a device.**
+
+## Treat a row as one thing
+
+A row of a list, or a card, is often made of several `TextView`s. By default the screen reader stops on them one by one; write [`isScreenReaderFocusable`](../api/view/isscreenreaderfocusable.md) on the outer view, and it stops once and reads them together:
+
+```js
+const tradeRow = new LinearLayout();
+tradeRow.orientation = 'horizontal';
+tradeRow.isScreenReaderFocusable = true;
+const what = new TextView();
+what.text = 'Supermarket';
+const howMuch = new TextView();
+howMuch.text = '-$ 86.50';
+tradeRow.addView(what);
+tradeRow.addView(howMuch);
+```
+
+**Effect**: The screen reader stops on this row and reads "Supermarket" and "-$ 86.50" in one go. **Not verified on a device.**
+
+## Skip purely decorative views
+
+For a view that is only decoration and carries no information, write [`importantForAccessibility`](../api/view/importantforaccessibility.md) as `'no'`, and the screen reader doesn't stop on it:
+
+```js
+const sparkle = new TextView();
+sparkle.text = '✦';
+sparkle.importantForAccessibility = 'no';
+```
+
+**Effect**: The screen reader skips `sparkle`. **Not verified on a device.**
+
+- `TextView` (along with `EditText`) and `RecyclerView` default to `'yes'`; other views default to `'auto'`, and the system decides by whether it can be tapped, has text, or has a name.
+- `'no'` affects only this view itself; the child views inside it are as usual. To skip what is inside as well, use `'noHideDescendants'`.
+
+## When an overlay pops up
+
+When an overlay (a popup or bottom sheet made of views) covers the activity, the screen reader can still reach the content under it. Make the screen reader move only within the overlay:
+
+```js
+const content = new LinearLayout();
+const sheet = new LinearLayout();
+sheet.visibility = 'gone';
+sheet.accessibilityPaneTitle = 'Choose a payment method';
+
+const open = new TextView();
+open.text = 'Pay';
+open.addEventListener('click', () => {
+  content.importantForAccessibility = 'noHideDescendants';
+  sheet.visibility = 'visible';
+});
+
+const close = new TextView();
+close.text = 'Cancel';
+close.addEventListener('click', () => {
+  content.importantForAccessibility = 'auto';
+  sheet.visibility = 'gone';
+});
+
+content.addView(open);
+sheet.addView(close);
+```
+
+**Effect**
+
+- After tapping "Pay", the sheet appears and the screen reader says the sheet's title, "Choose a payment method"; the screen reader can't reach any view in `content`, and moves only within the sheet.
+- After tapping "Cancel", the sheet disappears and `content` can be reached by the screen reader again.
+
+That `'noHideDescendants'` makes `content` and the views inside it disappear from the screen reader, and changing back to `'auto'` makes them appear again, was verified in the screen reader's structure on a Pixel 6 (Android 17); saying the sheet title is **not verified on a device**.
+
+- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) is written on the outermost view of the overlay. When a view with a title appears, disappears, or has its title changed, the screen reader says that title.
+- `content` defaults to `'auto'`, so change it back to `'auto'` when closing. If you had written another value to it, change it back to that value.
+
+For how to build an overlay with views, see [Build dialogs and menus with views](overlays.md).
+
+## Make the screen reader read out changes
+
+Text that changes by itself, such as a form's error message or a loading state, may not be where the user's screen reader is. Write [`accessibilityLiveRegion`](../api/view/accessibilityliveregion.md), and as soon as the content changes the screen reader says it by itself:
+
+```js
+const error = new TextView();
+error.textColor = '#d32f2f';
+error.accessibilityLiveRegion = 'polite';
+error.text = 'Invalid phone number';
+```
+
+**Effect**: When the text of `error` changes, the screen reader finishes what it is reading, then says "Invalid phone number". **Not verified on a device.**
+
+- `'polite'`: waits for the screen reader to finish before speaking. Most notices use it.
+- `'assertive'`: interrupts what is being read and speaks right away. Use it only where not knowing immediately would cause a problem, such as a failed payment.
+- `'none'` (default): doesn't speak by itself.
+
+## Say what an input field is for
+
+For the line of description in front of an input field, write [`labelFor`](../api/view/labelfor.md) pointing to the input field:
+
+```js
+const phoneLabel = new TextView();
+phoneLabel.text = 'Phone number';
+const phone = new EditText();
+phoneLabel.labelFor = phone;
+page.addView(phoneLabel);
+page.addView(phone);
+```
+
+**Effect**: When the screen reader stops on the input field, it says "Phone number", so the user knows what the field is for. **Not verified on a device.**
+
+`labelFor` takes a view directly, and takes effect only when both views are in the same activity.
+
+## Adjust the reading order
+
+By default the screen reader orders views by their position on the screen. Where ordering by position gets it wrong, such as a two-column layout, change it with [`accessibilityTraversalBefore`](../api/view/accessibilitytraversalbefore.md) and [`accessibilityTraversalAfter`](../api/view/accessibilitytraversalafter.md):
+
+```js
+const leftTitle = new TextView();
+leftTitle.text = 'Income';
+const leftValue = new TextView();
+leftValue.text = '$ 8,000';
+const rightTitle = new TextView();
+rightTitle.text = 'Expenses';
+
+leftTitle.accessibilityTraversalBefore = leftValue;
+leftValue.accessibilityTraversalBefore = rightTitle;
+```
+
+**Effect**: The screen reader says "Income" first, then "$ 8,000", and only then "Expenses", without jumping back and forth between the two columns. **Not verified on a device.**
+
+`accessibilityTraversalBefore` is written on the view that is read first, and its value is the view read after it; `accessibilityTraversalAfter` is the other way around. They take effect only when both views are in the same activity.
+
+## A hint on long press
+
+```js
+icon.tooltipText = 'Refresh balance';
+```
+
+**Effect**: When the user long-presses `icon`, "Refresh balance" is shown next to it. When the view has no `contentDescription`, the screen reader reads this line. **Not verified on a device.**
+
+For a button with only an icon, the name is still written in `contentDescription`; [`tooltipText`](../api/view/tooltiptext.md) is a supplement for users who can see the screen.
+
+## Hide sensitive content
+
+Besides the screen reader, other accessibility services may be on the phone (such as a password manager), and they can also read the content of the interface. From Android 14, content such as passwords and bank card numbers can be hidden from them:
+
+```js
+const cardNumber = new EditText();
+if ('accessibilityDataSensitive' in View.prototype) {
+  cardNumber.accessibilityDataSensitive = 'yes';
+}
+```
+
+**Effect**: From Android 14, the content of `cardNumber` is hidden from accessibility services other than the screen reader; on Android 11 to 13 it does nothing. **Not verified on a device.**
+
+On Android 11 to 13 views don't have the [`accessibilityDataSensitive`](../api/view/accessibilitydatasensitive.md) property, so check before using it.
+
+## Find out whether the screen reader is on
+
+[`application.accessibilityManager`](../api/application/accessibilitymanager.md) tells you whether the screen reader is on, and sends an event when it is switched on or off:
+
+```js
+const manager = application.accessibilityManager;
+function update() {
+  console.log(manager.isTouchExplorationEnabled ? 'Screen reader on' : 'Screen reader off');
+}
+update();
+manager.addEventListener('touchexplorationenabledchange', update);
+```
+
+**Effect**: It first prints the current state; when the user turns the screen reader on or off, it prints once more. This was verified by switching TalkBack on and off on a Pixel 6 (Android 17).
+
+- To tell whether the screen reader is on, look at [`isTouchExplorationEnabled`](../api/accessibility-manager/istouchexplorationenabled.md).
+- [`isEnabled`](../api/accessibility-manager/isenabled.md) is "whether any accessibility service is on", and is also `true` while something like a password manager is on, so the user is not necessarily using a screen reader.
+
+While the screen reader is on, stop things that move by themselves, such as an auto-advancing carousel: the content would change while the user is halfway through hearing it.
+
+## Keep self-dismissing UI on screen longer
+
+A notice bar that collapses after a few seconds may be gone before a screen reader user has finished hearing it or had time to tap it. Users can set "time to take action" in the accessibility settings, asking for this kind of interface to stay a little longer. Use [`getRecommendedTimeoutMillis()`](../api/accessibility-manager/getrecommendedtimeoutmillis.md) to work out how long it should stay:
+
+```js
+const manager = application.accessibilityManager;
+const toast = new TextView();
+toast.text = 'Copied to clipboard';
+const ms = manager.getRecommendedTimeoutMillis(3000, ['text']);
+setTimeout(() => {
+  toast.visibility = 'gone';
+}, ms);
+```
+
+**Effect**: If the user hasn't set "time to take action", `toast` disappears after 3 seconds; if they have, it stays longer.
+
+The second argument says what is in the interface: `'text'` (text), `'icons'` (icons), `'controls'` (controls that can be tapped). The system stores one duration for interface with controls and one for interface without: on a Pixel 6 (Android 17), with the two set to 30000 ms and 60000 ms, passing 5000 gives 30000 for `['controls']` and 60000 for `['text']`.
+
+## Interrupt the screen reader
+
+```js
+const manager = application.accessibilityManager;
+manager.interrupt();
+```
+
+**Effect**: The screen reader stops what it is reading. It does nothing when no accessibility service is on. Whether the screen reader actually stops is **not verified on a device**.
+
+To make the screen reader say a new piece of content, use the earlier [`accessibilityLiveRegion`](#make-the-screen-reader-read-out-changes).
+
+## See also
+
+- [`View`](../api/view.md): the screen reader properties are all on views
+- [`AccessibilityManager`](../api/accessibility-manager.md): whether the screen reader is on, how long the interface should stay
+- [Build dialogs and menus with views](overlays.md): how to build overlays
+- [Build an input field](text-input.md): input fields

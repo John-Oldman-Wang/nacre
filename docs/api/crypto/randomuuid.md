@@ -39,6 +39,10 @@ console.log(id, id.length);
 
 和 Web 相同。
 
+## Android 上
+
+Android 上系统的随机源不会失败，不会抛 `OperationError`。
+
 ## 参见
 
 - [`getRandomValues()`](getrandomvalues.md)

@@ -82,6 +82,10 @@ example.callAsync('failLater', 'Offline', 'no network').catch((err) => {
 
 There's no corresponding system API. For how the native side registers async methods, see [Writing your own native module](../../guides/native-modules.md).
 
+## On Android
+
+When the native side drops the call, the Promise rejects only after the native side's garbage collector finds the dropped object, and its `message` likewise contains `finished without calling resolve or reject` (measured on a device). How long this takes depends on when collection happens, and isn't guaranteed.
+
 ## See also
 
 - [`call()`](call.md): calls sync methods

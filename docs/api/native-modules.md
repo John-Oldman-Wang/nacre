@@ -5,7 +5,7 @@ status: partial
 
 # `application.nativeModules`
 
-**`application.nativeModules`** 表示登记进这个 App 的全部原生模块。一个原生模块是一段用 ObjC 或 Swift 写的代码，按一个名字登记进来，提供一组可以从 JS 调用的方法和一组事件。App 团队自己的原生代码、只提供原生 SDK 的第三方服务（风控、崩溃收集、支付这一类），都通过它提供给 JS。
+**`application.nativeModules`** 表示登记进这个 App 的全部原生模块。一个原生模块是一段原生代码（iOS 上用 ObjC 或 Swift 写，Android 上用 Kotlin 写），按一个名字登记进来，提供一组可以从 JS 调用的方法和一组事件。App 团队自己的原生代码、只提供原生 SDK 的第三方服务（风控、崩溃收集、支付这一类），都通过它提供给 JS。
 
 `application.nativeModules` 在整个 App 里只有一个，任何时候都能用，包括脚本顶层。它的类是 `NativeModules`。用 [`get()`](native-modules/get.md) 按名字拿到一个模块，得到的是一个 [`NativeModule`](native-module.md) 对象；调方法、听事件都在 `NativeModule` 上。
 
@@ -72,6 +72,13 @@ example.call('emit', 'tick', { n: 1 });
 ## 对应的 iOS API
 
 原生那一侧用运行时公开的头 `NacreModule.h` 登记模块，没有对应的系统 API。原生那一侧的写法见[写自己的原生模块](../guides/native-modules.md)。
+
+## Android 上
+
+- 原生模块用 Kotlin 写。原生那一侧怎么写、怎么登记，见 Android 的[写自己的原生模块](../android/guides/native-modules.md)。
+- 装上提供原生模块的包之后，重新生成的是 `android/`。
+- 模块不在 App 启动时创建：第一次读 `application.nativeModules` 时，运行时才创建全部模块（真机实测）。所以模块的原生代码什么时候开始运行由 JS 决定，比如等用户同意隐私协议之后再读它。
+- 示例开头的类型引用写成 `/// <reference types="@nacrejs/types/android" />`。
 
 ## 参见
 

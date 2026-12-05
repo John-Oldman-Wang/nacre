@@ -69,6 +69,10 @@ The names and units of `performance.now()` and `performance.timeOrigin` are the 
 | Zero | The moment the page starts loading | The moment the runtime starts |
 | `mark()`, `measure()`, `getEntries()`, `PerformanceObserver` | Available | Not available |
 
+## On Android
+
+The zero point is the moment the app's process starts and the runtime is created, not the moment an activity opens. When the user closes the last activity and opens the app again from the home screen while the process is still alive, the same runtime is used, `main.js` doesn't run again, and the reading of `now()` keeps counting up from before instead of starting from 0.
+
 ## See also
 
 - [Measuring how long code takes](../guides/measure-time.md): measuring sync code, async operations, and the actual delay of timers; choosing between it and `Date.now()`

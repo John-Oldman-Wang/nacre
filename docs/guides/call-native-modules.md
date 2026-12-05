@@ -151,6 +151,13 @@ export function sha256(data) {
 
 `get()` 对同一个名字每次返回同一个对象，所以每次调用时现取就可以，不需要自己保存。
 
+## Android 上
+
+- 原生那一侧用 Kotlin 写，见 Android 的[写自己的原生模块](../android/guides/native-modules.md)。装上示例模块之后，重新生成的是 `android/`。
+- 类型引用写成 `/// <reference types="@nacrejs/types/android" />`。
+- 原生报的错没有 `domain`；原生抛出的其他异常，`name` 是异常的类名。见 [`NativeModule` 的「Android 上」](../api/native-module.md#android-上)。
+- 第一次读 `application.nativeModules` 时，运行时才创建全部模块（真机实测）。[先确认模块在不在](#先确认模块在不在)里的那次读就会创建它们。
+
 ## 参见
 
 - [`application.nativeModules`](../api/native-modules.md)：按名字拿到模块

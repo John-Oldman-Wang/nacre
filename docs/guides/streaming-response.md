@@ -179,6 +179,12 @@ async function twoSteps() {
 
 有一种中断发现不了：响应头里没有 `Content-Length`，服务器发到一半断开了连接，正常关闭和连接被重置都一样。系统把它当作内容发完了，`read()` 读到已经到达的部分之后正常结束，不报错（真机实测）。需要确认内容完整时，让服务器给出 `Content-Length` 并和读到的字节数比对，或者在内容里自带结束标记。
 
+## Android 上
+
+- **`fetch()` 在状态码和响应头到达时就返回**，不等第一块内容，和 Web 相同（真机实测）。所以[响应分两步到达](#响应分两步到达)说的情况在 Android 上不存在：服务器发完响应头、过一阵才有内容时，`fetch()` 照样立刻返回，不用让服务器先发一点内容，`text/plain` 也没有先攒 512 个字节那一条。
+- **这之后取消请求或者超时，被拒绝的是读内容的那一步。** `fetch()` 已经完成，读内容时以 `AbortError` 被拒绝（真机实测）。
+- **分块传输的响应被截断会报错。**[确认内容完整](#确认内容完整)说发现不了的那种中断，Android 上 `read()` 以 `TypeError` 被拒绝，`message` 以 `Network request failed` 开头（真机实测）。
+
 ## 参见
 
 - [`ReadableStream`](../api/readable-stream.md)、[`ReadableStreamDefaultReader`](../api/readable-stream-default-reader.md)

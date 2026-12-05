@@ -29,6 +29,10 @@ console.log(new URL('wss://a.com/chat').origin);
 
 `ws:`、`wss:`、`ftp:` 地址的 `origin` 在浏览器里是协议加主机加端口，这里是 `'null'`。
 
+## Android 上
+
+Android 上 `ws:`、`wss:`、`ftp:` 地址的 `origin` 和浏览器一样，是协议加主机加端口：`new URL('wss://a.com:8443/x').origin` 是 `'wss://a.com:8443'`。其余不是 `http`、`https` 的地址仍然是 `'null'`。**未在真机验证。**
+
 ## 参见
 
 - [`protocol`](protocol.md)、[`host`](host.md)：组成 `origin` 的两部分

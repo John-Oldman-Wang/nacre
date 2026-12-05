@@ -132,6 +132,10 @@ console.log(new Intl.NumberFormat('en-US').format(12345678901234567890));
 
 超过 16 位的整数用 `BigInt`（数字后面加 `n`）。`BigInt` 最多支持 38 位有效数字，再长的抛 `RangeError`。
 
+## Android 上
+
+地区的数据来自 Android 系统，这一篇的结果在 Android 上没有和浏览器逐条比对过，见 [`Intl.NumberFormat` 的「Android 上」](../api/intl.md#android-上)。
+
 ## 参见
 
 - [`Intl.NumberFormat`](../api/intl.md)：和浏览器一致到什么程度、地区标签、不支持的选项

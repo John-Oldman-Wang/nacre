@@ -66,6 +66,10 @@ main();
 - For streams from `fetch()`, buffering is limited only after you start reading with `read()`. The web limits it even when you aren't reading, and the download stops to wait.
 - For responses without `Content-Length`, when the server closes the connection normally partway through, there is no error: reading ends normally after the part that has arrived. The web reports an error.
 
+## On Android
+
+When the server drops the connection halfway through a chunked response (no `Content-Length` in the headers), Android reports an error, as on the web: the content that arrived before the drop is read as usual, then `read()` rejects with a `TypeError` whose `message` starts with `Network request failed`. This happens both when the server closes the connection normally and when it resets it (measured on a device).
+
 ## See also
 
 - [`ReadableStream`](../readable-stream.md): the stream's members

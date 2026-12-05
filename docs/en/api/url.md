@@ -126,6 +126,10 @@ The name and members are the same as the browser's `URL`. Where the behavior dif
 
 If you only handle ASCII `http` and `https` addresses, you won't run into the second through fourth items.
 
+## On Android
+
+Android parses URLs by the URL standard that browsers follow, so rows two to four of the table above match the browser: a backslash is treated as `/`, a non-ASCII domain name is converted to the form starting with `xn--`, and the `origin` of `ws:`, `wss:`, and `ftp:` URLs is the scheme plus host plus port. These three are **not verified on a device**. The first and last rows hold on Android too: there is no `location`, and assigning to `search` or `hash` writes the text as is, without encoding.
+
 ## See also
 
 - [Building and parsing URLs](../guides/urls.md): complete code for splitting an address, changing query parameters, and preparing request headers

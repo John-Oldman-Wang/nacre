@@ -29,6 +29,10 @@ console.log(new URL('wss://a.com/chat').origin);
 
 In browsers, the `origin` of `ws:`, `wss:`, and `ftp:` addresses is protocol plus host plus port; here it is `'null'`.
 
+## On Android
+
+On Android, the `origin` of `ws:`, `wss:`, and `ftp:` URLs is the scheme plus host plus port, as in the browser: `new URL('wss://a.com:8443/x').origin` is `'wss://a.com:8443'`. Other URLs that aren't `http` or `https` are still `'null'`. **Not verified on a device.**
+
 ## See also
 
 - [`protocol`](protocol.md), [`host`](host.md): the two parts that make up `origin`

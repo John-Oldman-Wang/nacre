@@ -127,6 +127,42 @@ console.log(String(reason), reason instanceof DOMException);
 - 构造函数的 `message` 或 `name` 传 `null` 时得到空串。Web 上得到字符串 `'null'`。
 - 运行时给出的错误来自 iOS 系统时带 `cause`。
 
+## Android 上
+
+[运行时抛哪种错误](#运行时抛哪种错误)里的第四种，在 Android 上是：参数通过了检查、系统还是不接受的，得到一个 `Error`，`name` 是系统给的异常名，比如 `'FileNotFoundException'`，`message` 是系统给的原因。见[写错了会怎样](../android/api/how-it-works.md#写错了会怎样)。Android 上没有 `NSError`。
+
+来自系统的 `DOMException` 的 `cause` 也是这样一个 `Error`，`name` 是系统给的异常名：
+
+```js
+async function main() {
+  const fs = application.fileSystem;
+  try {
+    await fs.readText(fs.files + '/missing.txt');
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'NotFoundError') {
+      console.log('文件不存在', err.code);
+      if (err.cause instanceof Error) {
+        console.log(err.cause.name);
+      }
+    } else {
+      throw err;
+    }
+  }
+}
+main();
+```
+
+**结果**（真机实测）：第一行输出 `文件不存在 8`，第二行输出 `NoSuchFileException`。
+
+Android 上还有两个名字，另有两个名字多了用处：
+
+| `name` | `code` | 什么时候出现 |
+| --- | --- | --- |
+| `'HierarchyRequestError'` | 3 | 视图的树会成环：加进来的子视图是这个视图自己或它的祖先 |
+| `'NotSupportedError'` | 9 | [`WebSocket`](websocket.md) 的 `ping()`；[网页](../android/api/web-view.md)那一组用到这台手机做不到的事，比如只存在内存里的存储分区 |
+| `'NotFoundError'` | 8 | 除了找不到文件，还有移除一个不是子视图的视图 |
+| `'InvalidStateError'` | 11 | 除了上表的情况，还有视图没放进页面时调用要靠页面才能做的方法 |
+
 ## 参见
 
 - [`NSError`](ns-error.md)：`cause` 上的系统错误，以及含义是 iOS 特有的那些错误

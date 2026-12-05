@@ -40,6 +40,10 @@ console.log(u.href, u.searchParams.get('x'));
 
 Non-ASCII domains are not converted to the form starting with `xn--`; see [`hostname`](hostname.md).
 
+## On Android
+
+On Android, a non-ASCII domain name is converted to the form starting with `xn--`, as in the browser; see [`hostname`](hostname.md#on-android). **Not verified on a device.**
+
 ## See also
 
 - [`toString()`](tostring.md): returns the same value

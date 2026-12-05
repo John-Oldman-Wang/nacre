@@ -72,6 +72,10 @@ main();
 - When a response without `Content-Length` is truncated, there is no error, whether the server closes the connection normally or resets it. The web reports an error.
 - There is no `ReadableStreamBYOBReader`.
 
+## On Android
+
+The interruption that the last paragraph of "On errors" says can't be detected is detected on Android, as on the web: when the server drops a chunked response (no `Content-Length`) halfway through, whether by closing the connection normally or resetting it, `read()` rejects with a `TypeError` whose `message` starts with `Network request failed` (measured on a device).
+
 ## See also
 
 - [`ReadableStream`](readable-stream.md)

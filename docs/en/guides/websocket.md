@@ -259,6 +259,39 @@ Whether the connection is kept after the app goes into the background, whether i
 
 The system suspends an app a short while after it goes into the background; this comes from iOS's definition. Given that, on returning to the foreground, treat the connection as possibly dropped: listen for `close` and reconnect, or check once with `ping()` in the `foreground` event of [`application`](../api/application.md).
 
+## On Android
+
+[`ping()`](../api/websocket/ping.md) always rejects with `NotSupportedError` on Android (measured on a device). With the code in [Keeping a long-lived connection](#keeping-a-long-lived-connection), every probe fails on Android, so the connection is closed and reopened every 30 seconds. On Android, remove the `ping()` part and agree on a heartbeat message with the server instead: send one periodically, have the server answer each one, and treat the connection as broken when nothing has arrived for too long.
+
+```js
+/**
+ * Sends 'ping' every 30 seconds; closes the connection when no message has arrived for 60
+ * seconds, leaving reconnection to the close callback.
+ * The server must answer 'ping' with a message.
+ * @param {WebSocket} socket
+ */
+function watchSilence(socket) {
+  let lastMessageAt = Date.now();
+  socket.addEventListener('message', () => {
+    lastMessageAt = Date.now();
+  });
+  const timer = setInterval(() => {
+    if (Date.now() - lastMessageAt > 60000) {
+      socket.close();
+      return;
+    }
+    socket.send('ping').catch(() => socket.close());
+  }, 30000);
+  socket.addEventListener('close', () => clearInterval(timer));
+}
+```
+
+**Effect**: in the `open` callback of `keepConnected()`, replace the `setInterval` part with `watchSilence(socket)`. As long as the server answers, the connection stays open; when nothing arrives for 60000 milliseconds, the connection is closed and the `close` callback reconnects at the usual intervals. This code is **not verified on a device**.
+
+On Android, [`send()`](../api/websocket/send.md) fulfills once the message is in the send queue, which doesn't mean the message has reached the server. So `send()` succeeding doesn't tell you the connection still works; whether an answer arrives does.
+
+Whether the connection stays open while the app is in the background, and whether it still works when the app comes back to the foreground, is **not verified on a device**. When the app comes back to the foreground, the activity receives the `start` event of [`Activity`](../android/api/activity.md) (measured on a device). To check the connection right away on return, send a heartbeat message in that event's callback.
+
 ## See also
 
 - [`WebSocket`](../api/websocket.md): all properties, methods, and events

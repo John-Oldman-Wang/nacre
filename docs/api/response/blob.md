@@ -65,6 +65,22 @@ main();
 
 和 Web 相同。
 
+## Android 上
+
+`UIImage` 只在 iOS 上有。Android 上把拿到的 `Blob` 交给 [`AImageDecoder`](../../android/api/a-image-decoder.md) 的 `decodeBitmap()` 或 `decodeDrawable()` 解码成图片，交给 [`application.fileSystem`](../../android/api/file-system.md) 的 `writeBytes()` 写进文件。
+
+```js
+async function main() {
+  const res = await fetch('https://httpbin.org/image/png');
+  const blob = await res.blob();
+  const bitmap = await AImageDecoder.decodeBitmap(blob);
+  console.log(blob.size, bitmap.width, bitmap.height);
+}
+main();
+```
+
+**结果**：输出图片的字节数和它的宽、高（px）。内容不是图片时，`decodeBitmap()` 返回的 `Promise` 以一个 `name` 是 `'DecodeException'` 的 `Error` 被拒绝。这个例子**未在真机验证**。
+
 ## 参见
 
 - [`Blob`](../blob.md)

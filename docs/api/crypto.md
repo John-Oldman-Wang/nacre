@@ -63,6 +63,10 @@ console.log(token);
 | --- | --- | --- |
 | `crypto.subtle` | 有 | 没有 |
 
+## Android 上
+
+随机数来自 Android 系统提供给密码学用途的随机源，同样可以用来生成密钥和登录令牌。这个随机源不会失败，所以 Android 上不会抛 `OperationError`。上面「生成很快」那一条的速度是在 iOS 上量的，Android 上没有量过。
+
 ## 参见
 
 - [生成随机数和唯一编号](../guides/random.md)：令牌、UUID、随机整数、大量随机字节

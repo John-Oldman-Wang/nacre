@@ -63,6 +63,10 @@ The names, parameters, and 65536-byte limit of `crypto.getRandomValues()` and `c
 | --- | --- | --- |
 | `crypto.subtle` | Available | Not available |
 
+## On Android
+
+Random numbers come from the random source that Android provides for cryptographic use, so they can likewise be used to generate keys and sign-in tokens. This source doesn't fail, so `OperationError` is never thrown on Android. The speed given under "It is fast" above was measured on iOS; it hasn't been measured on Android.
+
 ## See also
 
 - [Generating random numbers and unique IDs](../guides/random.md): tokens, UUIDs, random integers, large amounts of random bytes

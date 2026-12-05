@@ -131,6 +131,12 @@ console.log(event.defaultPrevented);
 
 **结果**：依次输出 `beforelogout true true` 和 `true`。
 
+## Android 上
+
+上表里 Web 标准的五个类在 Android 上用在相同的地方：`CustomEvent` 是原生模块的事件，`MessageEvent` 和 `CloseEvent` 是 `WebSocket` 的 `message` 和 `close`，`ErrorEvent` 是 `application` 和 `WebSocket` 的 `error`，`PromiseRejectionEvent` 是 `application` 的 `unhandledrejection`。表里其余的类只在 iOS 上有，Android 自己的事件类列在 [Android 的 API 索引](../android/api/README.md)里。
+
+Android 上事件的字段里唯一能写的是 [`RecyclerViewCreateEvent`](../android/api/recycler-view-create-event.md) 的 `view`：系统当场要一个新格子，监听器把建好的视图写进去。
+
 ## 参见
 
 - [`EventTarget`](event-target.md)

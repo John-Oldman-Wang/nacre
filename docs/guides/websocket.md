@@ -259,6 +259,38 @@ App 进入后台后连接是否保持、回到前台时是否还能用、期间�
 
 App 在后台一小段时间后会被系统暂停，这来自 iOS 的定义。按照这一点，回到前台时应当把连接当作可能已经断开来处理：监听 `close` 并重连，或者在 [`application`](../api/application.md) 的 `foreground` 事件里用 `ping()` 检查一次。
 
+## Android 上
+
+[`ping()`](../api/websocket/ping.md) 在 Android 上总是以 `NotSupportedError` 被拒绝（真机实测）。照[保持一条长期使用的连接](#保持一条长期使用的连接)的写法，Android 上每次探测都会失败，连接每 30 秒被关掉、重连一次。Android 上去掉 `ping()` 那一段，改成和服务器约定一条心跳消息：定时发一条，服务器收到就回一条；隔得太久什么都没收到，就当连接断了。
+
+```js
+/**
+ * 每 30 秒发一条 'ping'；60 秒没收到任何消息就关掉连接，交给 close 的回调去重连。
+ * 服务器要对 'ping' 回一条消息。
+ * @param {WebSocket} socket
+ */
+function watchSilence(socket) {
+  let lastMessageAt = Date.now();
+  socket.addEventListener('message', () => {
+    lastMessageAt = Date.now();
+  });
+  const timer = setInterval(() => {
+    if (Date.now() - lastMessageAt > 60000) {
+      socket.close();
+      return;
+    }
+    socket.send('ping').catch(() => socket.close());
+  }, 30000);
+  socket.addEventListener('close', () => clearInterval(timer));
+}
+```
+
+**效果**：在 `keepConnected()` 的 `open` 回调里，把 `setInterval` 那一段换成 `watchSilence(socket)`。服务器每次都回应时，连接一直保持；60000 毫秒内什么都没收到，连接被关掉，`close` 的回调按原来的间隔重连。这段代码**未在真机验证**。
+
+[`send()`](../api/websocket/send.md) 在 Android 上把消息放进发送队列就兑现，兑现不说明消息已经到了服务器。所以只看 `send()` 成功判断不出连接还通，要看有没有收到回应。
+
+App 在后台时连接是否保持、回到前台时还能不能用，**未在真机验证**。回到前台时页面收到 [`Activity`](../android/api/activity.md) 的 `start` 事件（真机实测）。要在回来时马上确认连接，在这个事件的回调里发一次心跳消息。
+
 ## 参见
 
 - [`WebSocket`](../api/websocket.md)：全部属性、方法和事件

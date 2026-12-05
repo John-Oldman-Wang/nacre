@@ -111,6 +111,10 @@ try {
 
 When `locales` is omitted, the system's preferred language itself is used here; web pages in Safari first replace it with one of a few common languages. See [Which locale is used when none is specified](../intl.md#which-locale-is-used-when-none-is-specified). Everything else is the same as on the web.
 
+## On Android
+
+The "An overall style" example logs `Jan 5, 2026, 3:04 AM` on Android: there is a comma between the date and the time. With the same options and the New York time zone, Android was measured to log `Jan 4, 2026, 10:04 PM`.
+
 ## See also
 
 - [`format()`](format.md)

@@ -57,6 +57,10 @@ console.log(new URL('../y', 'https://a.com/a/b/c').pathname);
 - When the address contains a backslash (`https://a.com\evil.com`), parsing fails and throws `TypeError`; browsers treat the backslash as `/`, and parsing succeeds. This comes from comparison testing against Chrome; there is no assertion for it in the acceptance tests.
 - Non-ASCII domains are not converted to the form starting with `xn--`; see [`hostname`](hostname.md).
 
+## On Android
+
+On Android, a backslash in a URL is treated as `/`, as in the browser: `https://a.com\evil.com` parses successfully, with `host` `a.com` and `pathname` `/evil.com`. A non-ASCII domain name is converted to the form starting with `xn--`; see [`hostname`](hostname.md#on-android). **Not verified on a device.**
+
 ## See also
 
 - [Addresses must be absolute](../url.md#addresses-must-be-absolute)

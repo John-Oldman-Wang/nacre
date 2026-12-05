@@ -129,6 +129,11 @@ This code has not been run as a whole in the simulator. Each kind of call in it 
 | Which locale is used when none is specified | Safari replaces the system language with one of a few common languages | The system's preferred language itself is used; see [Which locale is used when none is specified](intl.md#which-locale-is-used-when-none-is-specified) |
 | `formatRangeToParts()` | Available | Throws `TypeError` when called |
 
+## On Android
+
+- **A comma between the date and the time.** For `en-US` with `dateStyle: 'medium'` and `timeStyle: 'short'`, Android writes `Jan 4, 2026, 10:04 PM` (measured on a device), the same as Chrome. The first two lines of the [Examples](#examples) above are `Jan 5, 2026, 3:04 AM` and `Jan 4, 2026, 10:04 PM` on Android.
+- **Locale data comes from Android and hasn't been compared with a browser case by case.** [Do the results match the browser?](#do-the-results-match-the-browser) above describes iOS. The acceptance assertions with fixed expected values all pass on a Pixel 6 (Android 17); apart from the previous point, the expected values are the same as on iOS.
+
 ## See also
 
 - [Formatting dates and times by locale](../guides/format-dates.md): following the user's locale and time zone, the 24-hour clock, the day of the week, time zone names, time ranges, splitting the result to style it

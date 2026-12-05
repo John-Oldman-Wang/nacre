@@ -89,6 +89,20 @@ load().catch((err) => {
 | `new ReadableStream(…)`、`pipeTo()`、`pipeThrough()`、`tee()`、`getReader({ mode: 'byob' })` | 没有 |
 | `WritableStream`、`TransformStream`、`EventSource` | 没有 |
 
+## Android 上
+
+上面的差别表是 iOS 上的情况。Android 上有三行不同，这三行都和 Web 相同：
+
+| 情况 | Android 上 |
+| --- | --- |
+| `fetch()` 什么时候完成 | 状态码和响应头到达时，不等第一块内容（真机实测） |
+| `body` 是 `ArrayBuffer` 且没写 `Content-Type` | 不发这个请求头（**未在真机验证**） |
+| 分块传输（没有 `Content-Length`）的响应被截断 | 报错：`read()` 以 `TypeError` 被拒绝（真机实测） |
+
+表里其余的行在 Android 上照样成立。cookie、缓存、超时和同时进行的请求数也和 iOS 不同，见 [`fetch()` 函数的「Android 上」](fetch/fetch.md#android-上)。
+
+Android 上把下载的图片交给 [`AImageDecoder`](../android/api/a-image-decoder.md) 解码，文件用 [`application.fileSystem`](../android/api/file-system.md) 读写。`UIImage` 只在 iOS 上有。
+
 ## 参见
 
 - [从网络取数据](../guides/fetch.md)：发请求、处理失败、上传和下载的写法

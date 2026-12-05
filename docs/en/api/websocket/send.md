@@ -76,6 +76,12 @@ early.send('too early').catch((err) => {
 - The browser's `send()` has no return value; here it returns a Promise.
 - In browsers, calling `send()` before the connection is open throws immediately; here the returned Promise is rejected.
 
+## On Android
+
+- The returned Promise fulfills with `true` when the message is put into the send queue, without waiting for it to go out over the network.
+- When `data` isn't one of the types listed above, the Promise rejects with a `TypeError`, with the same `message`, `send: expects a string or a Blob` (**not verified on a device**).
+- When the message can't be put into the send queue (the connection is closing, or the queue is full), the Promise rejects with a `DOMException` whose `name` is `'NetworkError'` and whose `message` is `send: the socket is closing or its send queue is full`, with no `cause` (**not verified on a device**).
+
 ## See also
 
 - [`message` event](message-event.md): receiving messages

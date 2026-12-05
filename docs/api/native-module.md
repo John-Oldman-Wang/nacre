@@ -5,7 +5,7 @@ status: partial
 
 # `NativeModule`
 
-**`NativeModule`** 表示一个登记进 App 的原生模块：一段用 ObjC 或 Swift 写的代码，按一个名字提供一组方法和一组事件。从 [`application.nativeModules.get()`](native-modules/get.md) 拿到。
+**`NativeModule`** 表示一个登记进 App 的原生模块：一段原生代码（iOS 上用 ObjC 或 Swift 写，Android 上用 Kotlin 写），按一个名字提供一组方法和一组事件。从 [`application.nativeModules.get()`](native-modules/get.md) 拿到。
 
 一个模块提供三样东西：
 
@@ -119,6 +119,15 @@ example.callAsync('echoLater', 'hello', 500).then((value) => {
 ## 对应的 iOS API
 
 没有对应的系统 API。原生那一侧用运行时公开的头 `NacreModule.h` 登记方法和事件，见[写自己的原生模块](../guides/native-modules.md)。
+
+## Android 上
+
+[原生报的错](#原生报的错)在 Android 上有几处不同：
+
+- 没有 `domain`。
+- 原生那一侧抛出的其他异常，`name` 是异常的类名（不带包名），比如 `'FileNotFoundException'`、`'IllegalStateException'`，`message` 是异常的说明，没有 `code`（真机实测）。
+- 缺类、缺原生库这类错误（`'NoClassDefFoundError'`、`'UnsatisfiedLinkError'`）也这样交给 JS，App 不退出（真机实测）。
+- 原生那一侧内存不够时，JS 这边得到 `RangeError`（真机实测）。
 
 ## 参见
 

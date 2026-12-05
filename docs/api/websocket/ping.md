@@ -47,6 +47,10 @@ ws.addEventListener('open', () => {
 
 Web 没有这个方法。浏览器的 `WebSocket` 不能由页面主动发探测帧。
 
+## Android 上
+
+`ping()` 在 Android 上不能用：返回的 Promise 总是被拒绝，拒绝的是一个 [`DOMException`](../dom-exception.md)，`name` 是 `'NotSupportedError'`（真机实测）。要确认连接还通，让服务器回应一条约定好的消息，见[用 WebSocket 收发消息](../../guides/websocket.md#android-上)。
+
 ## 参见
 
 - [保持一条长期使用的连接](../../guides/websocket.md#保持一条长期使用的连接)：用 `ping()` 定时检查

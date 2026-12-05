@@ -5,7 +5,7 @@ status: partial
 
 # `NativeModule`
 
-**`NativeModule`** represents a native module registered in the app: a piece of code written in ObjC or Swift that provides a set of methods and a set of events under a name. You get one from [`application.nativeModules.get()`](native-modules/get.md).
+**`NativeModule`** represents a native module registered in the app: a piece of native code (written in ObjC or Swift on iOS, in Kotlin on Android) that provides a set of methods and a set of events under a name. You get one from [`application.nativeModules.get()`](native-modules/get.md).
 
 A module provides three things:
 
@@ -119,6 +119,15 @@ example.callAsync('echoLater', 'hello', 500).then((value) => {
 ## Corresponding iOS API
 
 There's no corresponding system API. The native side registers methods and events using the runtime's public header `NacreModule.h`; see [Writing your own native module](../guides/native-modules.md).
+
+## On Android
+
+[Errors from native code](#errors-from-native-code) differ on Android in a few ways:
+
+- There is no `domain`.
+- For other exceptions thrown on the native side, `name` is the exception's class name (without the package), such as `'FileNotFoundException'` or `'IllegalStateException'`, `message` is the exception's message, and there is no `code` (measured on a device).
+- Errors such as a missing class or a missing native library (`'NoClassDefFoundError'`, `'UnsatisfiedLinkError'`) reach JS the same way, and the app doesn't exit (measured on a device).
+- When the native side runs out of memory, JS gets a `RangeError` (measured on a device).
 
 ## See also
 

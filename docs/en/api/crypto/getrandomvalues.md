@@ -79,6 +79,10 @@ try {
 
 Same as on the web.
 
+## On Android
+
+On Android, the system's random source doesn't fail, so `OperationError` is never thrown.
+
 ## See also
 
 - [Getting many random bytes at once](../../guides/random.md#many-random-bytes-at-once)

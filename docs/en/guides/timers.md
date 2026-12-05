@@ -178,6 +178,25 @@ console.log('sync');
 
 Whether `setTimeout(fn, 0)` or a system event happening at the same moment arrives first has been observed both ways in testing. To guarantee order, do the later step in the event's callback rather than relying on a timer to sequence it.
 
+## On Android
+
+- For content that must update every frame, use [`requestAnimationFrame()`](../android/api/request-animation-frame.md); to just change a view's property from one value to another, use [`view.animate()`](../android/api/view/animate.md). `CADisplayLink` exists only on iOS.
+- `application` has no `background` event. When the user leaves the app, the activity receives `stop`, and when they come back, `start` (measured on a device); see [`Activity`](../android/api/activity.md). Use these two events to work out how long the app stayed in the background:
+
+```js
+let hiddenAt = 0;
+application.addEventListener('activitycreate', (e) => {
+  e.activity.addEventListener('stop', () => {
+    hiddenAt = Date.now();
+  });
+  e.activity.addEventListener('start', () => {
+    if (hiddenAt > 0) console.log('Stayed in the background for', Date.now() - hiddenAt, 'ms');
+  });
+});
+```
+
+**Effect**: each time the user comes back to this app from another app, logs a line such as `Stayed in the background for 5230 ms`. This code is **not verified on a device**.
+
 ## See also
 
 - [Timers](../api/timers.md): the five functions and their execution rules

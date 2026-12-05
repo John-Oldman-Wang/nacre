@@ -82,6 +82,10 @@ example.callAsync('failLater', 'Offline', 'no network').catch((err) => {
 
 没有对应的系统 API。原生那一侧怎么登记异步方法，见[写自己的原生模块](../../guides/native-modules.md)。
 
+## Android 上
+
+原生那一侧把这次调用丢开时，Promise 要等原生那一侧的垃圾回收找到被丢开的对象之后才被拒绝，`message` 里同样有 `finished without calling resolve or reject`（真机实测）。要等多久取决于回收什么时候发生，没有保证。
+
 ## 参见
 
 - [`call()`](call.md)：调同步方法

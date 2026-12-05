@@ -151,6 +151,13 @@ export function sha256(data) {
 
 `get()` returns the same object for the same name every time, so you can fetch it fresh on each call without storing it yourself.
 
+## On Android
+
+- The native side is written in Kotlin; see the Android guide [Writing your own native module](../android/guides/native-modules.md). After installing the example module, regenerate `android/`.
+- Write the type reference as `/// <reference types="@nacrejs/types/android" />`.
+- Errors from native code have no `domain`; for other exceptions thrown on the native side, `name` is the exception's class name. See [On Android on the `NativeModule` page](../api/native-module.md#on-android).
+- The runtime creates all modules the first time `application.nativeModules` is read (measured on a device). The read in [Checking whether a module exists](#checking-whether-a-module-exists) already creates them.
+
 ## See also
 
 - [`application.nativeModules`](../api/native-modules.md): getting a module by name

@@ -66,6 +66,10 @@ main();
 - 来自 `fetch()` 的流，在开始用 `read()` 读之后才限制缓冲。Web 在没有读的时候也限制，下载会停下来等。
 - 没有 `Content-Length` 的响应，服务器发到一半正常关闭连接时不报错，读到已经到达的部分之后正常结束。Web 会报错。
 
+## Android 上
+
+分块传输（响应头里没有 `Content-Length`）的响应，服务器发到一半断开连接时，Android 上会报错，和 Web 相同：断开之前到达的内容照常读到，之后的 `read()` 以 `TypeError` 被拒绝，`message` 以 `Network request failed` 开头。服务器正常关闭连接和重置连接都是这样（真机实测）。
+
 ## 参见
 
 - [`ReadableStream`](../readable-stream.md)：流的成员

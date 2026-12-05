@@ -53,6 +53,10 @@ main();
 - Elements of `parts` can't be `Blob`s; `new Blob([blob])` throws `TypeError`.
 - There's no `slice()`, `stream()`, or `bytes()`. There's no `File`.
 
+## On Android
+
+On Android, a `Blob` can be passed to these APIs: [`fetch()`](fetch.md) to send as a request body, `send()` of [`WebSocket`](websocket.md) to send as a binary message, `decodeHeader()`, `decodeBitmap()`, and `decodeDrawable()` of [`AImageDecoder`](../android/api/a-image-decoder.md) to decode an image, and `writeBytes()` of [`application.fileSystem`](../android/api/file-system.md) to write to a file. `UIImage` and the keychain exist only on iOS.
+
 ## See also
 
 - [`blob()` of `Response`](response/blob.md): reading downloaded content as a `Blob`

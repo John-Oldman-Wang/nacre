@@ -402,6 +402,45 @@ iOS suspends an app soon after it goes into the background. Whether requests not
 
 Cookies the server sets with `Set-Cookie` are saved by the system, and later requests to the same site carry them automatically. **Not verified in the simulator.** These cookies and the cookies of web pages in a [`WebView`](../api/web-view.md) are two separate sets (verified by testing): a user signing in on a web page does not make `fetch()` carry the signed-in state, and vice versa.
 
+## On Android
+
+The approaches in this guide work on Android too, with the differences below.
+
+**Requesting a local test server.** List the hosts that can be requested over plain-text `http://` in `cleartextDomains` in `nacre.config.json`, writing only the host name or IP, without scheme, port, or path:
+
+```json
+{
+  "cleartextDomains": ["127.0.0.1", "localhost"]
+}
+```
+
+**Result**: `http://` requests to `127.0.0.1` succeed (measured on a device). Only the listed hosts are allowed, not their subdomains. `http://` requests to other hosts are blocked (**not verified on a device**). For how to write the configuration file, see [Configuring the app](../android/guides/project-config.md).
+
+On a phone, `127.0.0.1` is the phone itself. To request a test server on your computer, forward a port on the phone to the computer with `adb`, the command-line tool that comes with the Android SDK, for example `adb reverse tcp:8080 tcp:8080` (replace 8080 with the test server's port).
+
+**`fetch()` returns when the response headers arrive.** It doesn't wait for the first chunk of the body; see [Reading a response as it downloads](streaming-response.md#on-android).
+
+**Uploading binary data.** When `body` is a typed array or an `ArrayBuffer` and no `Content-Type` is given, Android sends no `Content-Type` (**not verified on a device**). Write the `Content-Type` yourself as shown above, and the result is the same on both platforms.
+
+**Downloading an image.** Pass the `Blob` to [`AImageDecoder`](../android/api/a-image-decoder.md):
+
+```js
+async function getImage() {
+  const res = await fetch('https://httpbin.org/image/png');
+  const blob = await res.blob();
+  const drawable = await AImageDecoder.decodeDrawable(blob);
+  console.log(blob.size, drawable instanceof BitmapDrawable);
+}
+```
+
+**Result**: logs the image's size in bytes and `true`. `drawable` can be assigned to the `drawable` property of an [`ImageView`](../android/api/image-view.md). This example is **not verified on a device**.
+
+**Files.** Android has no `documents` directory. In "Uploading a file" and "Saving downloaded content to a file", replace `application.fileSystem.documents` with `application.fileSystem.files`; see [`application.fileSystem`](../android/api/file-system.md).
+
+**Timeouts, concurrent requests, cookies, and caching.** A request fails when connecting, sending, or receiving makes no progress for 60 consecutive seconds; at most 64 requests run at once; `fetch()` neither saves nor automatically sends cookies, so when the server requires a cookie, write the `Cookie` request header yourself; there is no cache. See [On Android on the `fetch()` function page](../api/fetch/fetch.md#on-android).
+
+**After the app goes into the background.** When the user leaves the app, the activity receives a `stop` event, and when they come back, a `start` event (measured on a device); see [`Activity`](../android/api/activity.md). Whether requests not yet completed in between continue or fail is **not verified on a device**. For requests that must complete, check the result in the `start` callback and resend on failure.
+
 ## See also
 
 - [`fetch()`](../api/fetch.md): the function and this group of classes

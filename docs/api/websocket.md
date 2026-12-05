@@ -166,6 +166,13 @@ ws.addEventListener('close', (e) => {
 | 实例上的 `ws.OPEN` 等常量 | 有 | 没有，只在 `WebSocket` 上 |
 | `readyState` 的取值和四个常量的值 | 数 | 相同 |
 
+## Android 上
+
+和 iOS 有两处不同：
+
+- [`ping()`](websocket/ping.md) 在 Android 上总是被拒绝，拒绝的是一个 `name` 是 `'NotSupportedError'` 的 [`DOMException`](dom-exception.md)（真机实测）。要检查连接还通不通，和服务器约定一条心跳消息，见[用 WebSocket 收发消息](../guides/websocket.md#android-上)。
+- [`send()`](websocket/send.md) 返回的 Promise 在消息放进发送队列时就兑现，不等它从网络发出去。
+
 ## 参见
 
 - [用 WebSocket 收发消息](../guides/websocket.md)：文本、二进制、JSON、重连、心跳、App 回到前台

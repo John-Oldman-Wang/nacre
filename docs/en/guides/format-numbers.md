@@ -132,6 +132,10 @@ console.log(new Intl.NumberFormat('en-US').format(12345678901234567890));
 
 Use `BigInt` (a number followed by `n`) for integers longer than 16 digits. `BigInt` supports at most 38 significant digits; longer ones throw `RangeError`.
 
+## On Android
+
+Locale data comes from Android, and the results in this guide haven't been compared with a browser case by case on Android; see [On Android on the `Intl.NumberFormat` page](../api/intl.md#on-android).
+
 ## See also
 
 - [`Intl.NumberFormat`](../api/intl.md): how closely it matches browsers, locale tags, unsupported options

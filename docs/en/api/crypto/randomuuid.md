@@ -39,6 +39,10 @@ console.log(id, id.length);
 
 Same as on the web.
 
+## On Android
+
+On Android, the system's random source doesn't fail, so `OperationError` is never thrown.
+
 ## See also
 
 - [`getRandomValues()`](getrandomvalues.md)

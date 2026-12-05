@@ -402,6 +402,45 @@ iOS 在 App 进入后台后很快会暂停它的运行。那时还没完成的�
 
 服务器用 `Set-Cookie` 写的 cookie 被系统保存下来，之后发往同一站点的请求自动带上。**未在模拟器验证。** 这份 cookie 和 [`WebView`](../api/web-view.md) 里网页的 cookie 是分开的两份（实测）：用户在网页里登录，不会让 `fetch()` 带上登录状态，反过来也一样。
 
+## Android 上
+
+这一篇的写法在 Android 上照样能用，下面几处不同。
+
+**请求本机的测试服务。** 在 `nacre.config.json` 的 `cleartextDomains` 里列出可以用明文 `http://` 请求的主机，只写主机名或 IP，不带协议、端口和路径：
+
+```json
+{
+  "cleartextDomains": ["127.0.0.1", "localhost"]
+}
+```
+
+**结果**：发往 `127.0.0.1` 的 `http://` 请求成功（真机实测）。只放开列出的主机，不包括它们的子域名。用 `http://` 请求别的主机会被拦截（**未在真机验证**）。配置文件的写法见[配置 App](../android/guides/project-config.md)。
+
+手机上的 `127.0.0.1` 是手机自己。要请求电脑上的测试服务，用 Android SDK 带的命令行工具 `adb` 把手机上的端口转到电脑上，比如 `adb reverse tcp:8080 tcp:8080`（8080 换成测试服务的端口）。
+
+**`fetch()` 在响应头到达时返回。** 不等第一块内容，见[边下载边读响应](streaming-response.md#android-上)。
+
+**上传二进制数据。** `body` 是类型数组或 `ArrayBuffer`、没写 `Content-Type` 时，Android 上不发 `Content-Type`（**未在真机验证**）。照上面的写法自己写上 `Content-Type`，两个平台的结果就一样。
+
+**下载一张图片。** 把 `Blob` 交给 [`AImageDecoder`](../android/api/a-image-decoder.md)：
+
+```js
+async function getImage() {
+  const res = await fetch('https://httpbin.org/image/png');
+  const blob = await res.blob();
+  const drawable = await AImageDecoder.decodeDrawable(blob);
+  console.log(blob.size, drawable instanceof BitmapDrawable);
+}
+```
+
+**结果**：输出图片的字节数和 `true`。`drawable` 可以赋给 [`ImageView`](../android/api/image-view.md) 的 `drawable` 属性。这个例子**未在真机验证**。
+
+**文件。** Android 上没有 `documents` 目录。「上传一个文件」和「把下载的内容存成文件」里的 `application.fileSystem.documents` 换成 `application.fileSystem.files`，见 [`application.fileSystem`](../android/api/file-system.md)。
+
+**超时、同时进行的请求、cookie 和缓存。** 连接、发送、接收各自连续 60 秒没有进展就失败；同时最多进行 64 个请求；`fetch()` 不保存也不自动带上 cookie，服务器要 cookie 时自己写 `Cookie` 请求头；没有缓存。见 [`fetch()` 函数的「Android 上」](../api/fetch/fetch.md#android-上)。
+
+**App 进入后台之后。** 离开 App 时页面收到 `stop` 事件，回来时收到 `start` 事件（真机实测），见 [`Activity`](../android/api/activity.md)。期间还没完成的请求是继续还是失败，**未在真机验证**。必须完成的请求，在 `start` 的回调里检查结果，失败了重发。
+
 ## 参见
 
 - [`fetch()`](../api/fetch.md)：函数和这一组类

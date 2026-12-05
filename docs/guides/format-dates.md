@@ -169,6 +169,10 @@ console.log(new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 **结果**：输出设备当前的时区名，比如 `Asia/Shanghai`。
 
+## Android 上
+
+[第一个例子](#第一个例子)的前两行在 Android 上是 `Jan 5, 2026, 3:04 AM` 和 `Jan 4, 2026, 10:04 PM`：日期和时间之间用逗号（第二行真机实测）。地区的数据来自 Android 系统，这一篇的结果在 Android 上没有和浏览器逐条比对过，见 [`Intl.DateTimeFormat` 的「Android 上」](../api/intl-date.md#android-上)。
+
 ## 参见
 
 - [`Intl.DateTimeFormat`](../api/intl-date.md)：时区、两种选法、和浏览器一致到什么程度
