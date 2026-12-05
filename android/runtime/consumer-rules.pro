@@ -1,0 +1,23 @@
+# What an app that shrinks the runtime with R8 must keep. Packaged into the AAR as its consumer
+# rules, so they apply whatever the app's own R8 settings are (the generated project shrinks
+# Release).
+
+# C++ (NacreJni.cpp) looks these up by name and signature through JNI. Kotlin never calls most of
+# them, so R8 would remove them.
+-keepclassmembers class nacre.runtime.NacreRuntime {
+    private void scheduleWakeup(double);
+    private void postTask(long);
+}
+-keepclassmembers class nacre.runtime.NativeBridge {
+    public <methods>;
+}
+
+# The native methods: C++ exports them as Java_nacre_runtime_NacreRuntime_*, so the class name and
+# the method names must stay.
+-keepclasseswithmembernames,includedescriptorclasses class nacre.runtime.NacreRuntime {
+    native <methods>;
+}
+
+# A Java exception reaches JS as an Error whose name is the exception's simple class name, whichever
+# library threw it.
+-keepnames class * extends java.lang.Throwable
