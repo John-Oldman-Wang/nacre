@@ -168,6 +168,18 @@ main();
 - Cancellation while in progress throws a new `DOMException` (whose `name` is `'AbortError'`), not `signal.reason`.
 - After `AbortSignal.timeout()` runs out, it throws `AbortError`, not `TimeoutError`.
 
+## On Android
+
+Several points in the Description above differ on Android:
+
+- **When it returns**: it returns when the status code and response headers arrive, without waiting for the first chunk of the body, as on the web (measured on a device). If the request is canceled after that, it is the step that reads the body that rejects, with an `AbortError` (measured on a device).
+- **Timeouts**: a request fails when connecting, sending, or receiving makes no progress for 60 consecutive seconds; the request as a whole has no time limit. A request that times out rejects with a `TypeError` (**not verified on a device**).
+- **Cookies**: `fetch()` doesn't save cookies the server writes with `Set-Cookie`, and doesn't send any cookies automatically. When the server requires a cookie, write it into the `Cookie` request header yourself. The cookies of a [`WebView`](../../android/api/web-view.md) are managed by its [`Session`](../../android/api/session.md) and have nothing to do with `fetch()`.
+- **Caching**: there is no cache; every request goes to the server.
+- **Plain-text `http://` URLs**: only the hosts listed in `cleartextDomains` in `nacre.config.json` can be requested; see [Configuring the app](../../android/guides/project-config.md). Requesting the listed `127.0.0.1` was measured to succeed. Requesting a host that isn't listed rejects `fetch()` with a `TypeError` (**not verified on a device**).
+- **Concurrent requests**: at most 64 requests run at once, and at most 64 to the same server; the rest wait in a queue until earlier ones finish. On a Pixel 6 (Android 17), sending 10 requests at once took 1.1 to 1.3 times as long as a single request.
+- **After the app goes into the background**: whether requests not yet completed continue or fail is **not verified on a device**.
+
 ## See also
 
 - [`Response`](../response.md): the response `fetch()` gets

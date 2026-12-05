@@ -1,0 +1,213 @@
+# Nacre API documentation (Android)
+
+This is the reference for every API Nacre provides to JS on Android, written for JS developers building Android apps with Nacre. Each page covers one class or one group of capabilities: what it represents, how to write it, what you get after writing it, and where it can go wrong.
+
+If you're new to Nacre, read [How the runtime works](how-it-works.md) and [Native classes](native-classes.md) first, then look up other pages as needed. To build an app of your own from scratch, see the guide [Building an Android app](../guides/your-own-app.md).
+
+## Which APIs there are
+
+The APIs fall into two kinds:
+
+- **Defined by the runtime itself**: `application`, `console`, `fetch`, timers, local storage, `WebView`, and so on. Nacre decides their names and how they are written. The Web-standard ones among them (`fetch`, `URL`, `WebSocket`, `Event`, and so on) are shared by both platforms; see [Shared by both platforms](#shared-by-both-platforms) below.
+- **Android native classes**: `View`, `TextView`, `LinearLayout`, and so on. They use the Java class names directly, and property and method names correspond to Android's documentation. The end of every class page and member page gives the corresponding Java form.
+
+**Only what is listed under "Reference" below is available.** Java classes that aren't listed don't exist in JS; reading their names throws `ReferenceError`. Capabilities of the app's own native code and of third-party native SDKs must first be wrapped as a native module and then called from [`application.nativeModules`](../../api/native-modules.md); see [Writing your own native module](../guides/native-modules.md).
+
+## How to read these docs
+
+- Each class has a **class page**: what it is, what it inherits from, and a list of all its properties, methods, and events, one sentence each. Each member's own page has its value, parameters, return value, what it throws, and examples.
+- To see how to use these classes to get something done, read the [guides](../guides/README.md).
+- The "Effect" or "Result" after each piece of code describes what you see when it runs. Items marked "**not verified on a device**" haven't actually been run and confirmed; everything unmarked has been verified on a real Android phone or follows directly from the code.
+- All on-screen lengths are in dp; see [Units](units.md).
+
+## Type checking while you write code
+
+`@nacrejs/types` ships the Android type definitions; the entry point is `@nacrejs/types/android`. In `tsconfig.json`, write:
+
+```json
+{
+  "compilerOptions": {
+    "types": ["@nacrejs/types/android"]
+  }
+}
+```
+
+Or write this on the first line of the entry file:
+
+```js
+/// <reference types="@nacrejs/types/android" />
+```
+
+Installing the package without writing either of these has no effect: the types aren't picked up. A project uses the types of one platform only; `@nacrejs/types` and `@nacrejs/types/android` can't be referenced together. For the full steps, see [Building an Android app](../guides/your-own-app.md).
+
+## Reference
+
+Grouped by purpose, in the same order as the sidebar on the left.
+
+### Getting started
+
+| Page | Description |
+| --- | --- |
+| [How the runtime works](how-it-works.md) | How code is run, how activities come and go, events, errors, argument conversion |
+| [Native classes](native-classes.md) | Class and member names, the four kinds of members, views being free and attached, inheritance |
+| [Units](units.md) | Lengths are in dp, times in milliseconds, angles in degrees |
+| [Enums](enums.md) | Java integer constants are written as strings |
+| [Colors](colors.md) | Colors are written as CSS hex and `rgb()` strings |
+
+### App and activities
+
+| Page | Description |
+| --- | --- |
+| [`Application`](application.md) | The running app, the global `application` |
+| [`ActivityEvent`](activity-event.md) | The event object of `activitycreate` and `activitydestroy` |
+| [`OpenURLEvent`](open-url-event.md) | The event object for when the app is opened by a link |
+| [`TrimMemoryEvent`](trim-memory-event.md) | The event object for when the system asks the app to release memory |
+| [`Activity`](activity.md) | An activity: a window created by the system, on which the interface is placed |
+| [`BackEvent`](back-event.md) | The event object of the back gesture |
+| [`Configuration`](configuration.md) | An activity's configuration: orientation, size, density, font size, dark mode, language |
+| [`WindowInsets`](window-insets.md) | Which edges of the window the status bar, navigation bar, display cutout, and keyboard occupy |
+| [`Insets`](insets.md) | How much each of the four edges occupies |
+| [`WindowInsetsAnimation`](window-insets-animation.md) | One keyboard show or hide animation |
+| [`WindowInsetsAnimationEvent`](window-insets-animation-event.md) | The event object for a keyboard animation starting or ending |
+| [`WindowInsetsAnimationProgressEvent`](window-insets-animation-progress-event.md) | The event object for each frame of a keyboard animation |
+
+### Views and layout
+
+| Page | Description |
+| --- | --- |
+| [`View`](view.md) | The base class of everything on the screen |
+| [`ViewGroup`](view-group.md) | The base class of containers that can hold any number of child views |
+| [`LinearLayout`](linear-layout.md) | Arranges child views in a row or a column |
+| [`FrameLayout`](frame-layout.md) | Stacks child views on top of each other and positions them by alignment |
+| [`ConstraintLayout`](constraint-layout.md) | Positions child views with constraints |
+| [`ScrollView`](scroll-view.md) | One piece of content that scrolls vertically |
+| [`HorizontalScrollView`](horizontal-scroll-view.md) | One piece of content that scrolls horizontally |
+
+### Lists
+
+| Page | Description |
+| --- | --- |
+| [`RecyclerView`](recycler-view.md) | A list that builds only the visible rows and reuses them as it scrolls |
+| [`RecyclerViewCreateEvent`](recycler-view-create-event.md) | The event object for when the list needs a new cell |
+| [`RecyclerViewBindEvent`](recycler-view-bind-event.md) | The event object for when the list needs to fill an item into a cell |
+| [`RecyclerViewScrollEvent`](recycler-view-scroll-event.md) | The event object of list scrolling |
+| [`RecyclerViewItemEvent`](recycler-view-item-event.md) | The base class of the event objects for dragging and swiping an item |
+| [`RecyclerViewItemOffsetEvent`](recycler-view-item-offset-event.md) | The event object for while an item is being dragged or swiped |
+| [`RecyclerViewItemMoveEvent`](recycler-view-item-move-event.md) | The event object for when drag-to-reorder changes a position |
+| [`RecyclerViewItemDismissEvent`](recycler-view-item-dismiss-event.md) | The event object for when an item is swiped away |
+| [`LinearLayoutManager`](linear-layout-manager.md) | Arranges the list in a row or a column |
+| [`GridLayoutManager`](grid-layout-manager.md) | Arranges the list as a grid |
+| [`StaggeredGridLayoutManager`](staggered-grid-layout-manager.md) | Arranges the list as a staggered grid |
+| [`DefaultItemAnimator`](default-item-animator.md) | The animation when list items are added, removed, or moved |
+
+### Text, images, appearance
+
+| Page | Description |
+| --- | --- |
+| [`TextView`](text-view.md) | Displays text |
+| [`Typeface`](typeface.md) | A font |
+| [`ImageView`](image-view.md) | Displays an image |
+| [`AImageDecoder`](a-image-decoder.md) | Decodes an image file into a bitmap |
+| [`Bitmap`](bitmap.md) | A decoded image |
+| [`Drawable`](drawable.md) | The base class of things that can be drawn on a view |
+| [`ColorDrawable`](color-drawable.md) | Fills the area with one color |
+| [`GradientDrawable`](gradient-drawable.md) | A solid or gradient shape, with rounded corners and a border |
+| [`RippleDrawable`](ripple-drawable.md) | The ripple shown while pressed |
+| [`BitmapDrawable`](bitmap-drawable.md) | Draws a bitmap |
+| [`AnimatedImageDrawable`](animated-image-drawable.md) | Plays an animated image |
+| [`RenderEffect`](render-effect.md) | Visual effects such as blur |
+
+### Touch and input
+
+| Page | Description |
+| --- | --- |
+| [`MotionEvent`](motion-event.md) | The event object of touch events |
+| [`GestureDetector`](gesture-detector.md) | Recognizes tap, long press, drag, and fling |
+| [`GestureDetectorEvent`](gesture-detector-event.md) | The base class of gesture event objects |
+| [`GestureDetectorPanEvent`](gesture-detector-pan-event.md) | The event object of a drag |
+| [`GestureDetectorFlingEvent`](gesture-detector-fling-event.md) | The event object of a fling |
+| [`ScaleGestureDetector`](scale-gesture-detector.md) | Recognizes two-finger pinch zoom |
+| [`ScaleGestureEvent`](scale-gesture-event.md) | The event object of a pinch zoom |
+| [`VelocityTracker`](velocity-tracker.md) | Computes how fast a finger moves |
+| [`ViewConfiguration`](view-configuration.md) | Touch thresholds and durations set by the system |
+| [`EditText`](edit-text.md) | A text input |
+| [`BeforeInputEvent`](before-input-event.md) | The event object for before the text in an input changes |
+| [`ImeActionEvent`](ime-action-event.md) | The event object for pressing the action key on the keyboard |
+
+### Animation
+
+| Page | Description |
+| --- | --- |
+| [`requestAnimationFrame()`](request-animation-frame.md) | Runs code once before the next frame is drawn |
+| [`Animator`](animator.md) | The base class of animations |
+| [`ValueAnimator`](value-animator.md) | Computes a series of values over a period of time |
+| [`ObjectAnimator`](object-animator.md) | Changes a view's property over a period of time |
+| [`BaseInterpolator`](base-interpolator.md) | The base class of interpolators: how an animation's speed varies |
+| [`LinearInterpolator`](linear-interpolator.md) | Constant speed |
+| [`AccelerateInterpolator`](accelerate-interpolator.md) | Faster and faster |
+| [`DecelerateInterpolator`](decelerate-interpolator.md) | Slower and slower |
+| [`AccelerateDecelerateInterpolator`](accelerate-decelerate-interpolator.md) | Speeds up, then slows down |
+| [`AnticipateInterpolator`](anticipate-interpolator.md) | Pulls back a little, then moves forward |
+| [`OvershootInterpolator`](overshoot-interpolator.md) | Overshoots, then comes back |
+| [`AnticipateOvershootInterpolator`](anticipate-overshoot-interpolator.md) | Pulls back first, overshoots, then comes back |
+| [`BounceInterpolator`](bounce-interpolator.md) | Bounces a few times at the end |
+| [`CycleInterpolator`](cycle-interpolator.md) | Swings back and forth |
+| [`PathInterpolator`](path-interpolator.md) | Varies along a curve |
+
+### Web pages
+
+| Page | Description |
+| --- | --- |
+| [`WebView`](web-view.md) | A view that displays a web page |
+| [`WebContents`](web-contents.md) | The web page itself: loading, navigation, running scripts, sending and receiving messages |
+| [`WebContentsWillNavigateEvent`](web-contents-will-navigate-event.md) | The event object for before the page navigates to another address |
+| [`WebContentsDidNavigateEvent`](web-contents-did-navigate-event.md) | The event object for the page having navigated to another address |
+| [`WebContentsDidFailLoadEvent`](web-contents-did-fail-load-event.md) | The event object for a page failing to load |
+| [`WebContentsPageTitleUpdatedEvent`](web-contents-page-title-updated-event.md) | The event object for the page's title changing |
+| [`WebContentsConsoleMessageEvent`](web-contents-console-message-event.md) | The event object for the page writing to the console |
+| [`WebContentsIpcMessageEvent`](web-contents-ipc-message-event.md) | The event object for a message sent from the page |
+| [`WebContentsPreloadErrorEvent`](web-contents-preload-error-event.md) | The event object for a preload script failing |
+| [`WebContentsRenderProcessGoneEvent`](web-contents-render-process-gone-event.md) | The event object for the process that displays the page being gone |
+| [`Session`](session.md) | A page's storage partition and cookies |
+
+### Data
+
+| Page | Description |
+| --- | --- |
+| [`SharedPreferences`](shared-preferences.md) | Local storage: `application.storage` |
+| [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | The event object for a value in local storage changing |
+| [`FileSystem`](file-system.md) | Reading and writing files: `application.fileSystem` |
+
+### Accessibility
+
+| Page | Description |
+| --- | --- |
+| [`AccessibilityManager`](accessibility-manager.md) | Whether accessibility services such as the screen reader are on: `application.accessibilityManager` |
+
+### Shared by both platforms
+
+The APIs below are the same on iOS and Android, and their pages are in the iOS documentation. Where Android differs, the "On Android" section of that page says so.
+
+| Page | Description |
+| --- | --- |
+| [`EventTarget`](../../api/event-target.md) | The base class of objects that can dispatch events |
+| [`Event`](../../api/event.md) | An event object |
+| [`CustomEvent`](../../api/custom-event.md) | An event you dispatch yourself, carrying data |
+| [`ErrorEvent`](../../api/error-event.md) | An uncaught exception |
+| [`PromiseRejectionEvent`](../../api/promise-rejection-event.md) | An unhandled `Promise` rejection |
+| [`DOMException`](../../api/dom-exception.md) | A named error |
+| [`application.nativeModules`](../../api/native-modules.md) | Calls the app's own and third-party native modules |
+| [`NativeModule`](../../api/native-module.md) | One native module |
+| [`fetch()`](../../api/fetch.md) | Makes network requests |
+| [`Request`](../../api/request.md), [`Response`](../../api/response.md), [`Headers`](../../api/headers.md) | Requests, responses, and headers |
+| [`Blob`](../../api/blob.md) | A piece of binary data |
+| [`ReadableStream`](../../api/readable-stream.md), [`ReadableStreamDefaultReader`](../../api/readable-stream-default-reader.md) | Reading a response while it downloads |
+| [`AbortController`](../../api/abort-controller.md), [`AbortSignal`](../../api/abort-signal.md) | Canceling requests |
+| [`URL`](../../api/url.md), [`URLSearchParams`](../../api/url-search-params.md) | Building and parsing URLs |
+| [`WebSocket`](../../api/websocket.md), [`MessageEvent`](../../api/message-event.md), [`CloseEvent`](../../api/close-event.md) | Long-lived connections |
+| [Timers](../../api/timers.md) | `setTimeout`, `setInterval` |
+| [`performance`](../../api/performance.md) | Measuring time |
+| [`Intl.NumberFormat`](../../api/intl.md), [`Intl.DateTimeFormat`](../../api/intl-date.md) | Showing numbers and dates by locale |
+| [`crypto`](../../api/crypto.md) | Random numbers and unique IDs |
+| [`TextEncoder`](../../api/text-encoder.md), [`TextDecoder`](../../api/text-decoder.md) | Converting between text and bytes |
+| [`atob`, `btoa`, `structuredClone`](../../api/web-globals.md) | Base64 and deep copies |

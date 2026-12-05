@@ -1,0 +1,131 @@
+---
+type: reference
+native: android.animation.ObjectAnimator
+status: partial
+---
+
+# `ObjectAnimator`
+
+**`ObjectAnimator`** is an animation that changes one property of one view over a period of time: on every frame it sets the property ([`propertyName`](object-animator/propertyname.md)) of the target view ([`target`](object-animator/target.md)) to the current value.
+
+It is a subclass of [`ValueAnimator`](value-animator.md); duration, delay, speed curve, repeating and events are the same as for `ValueAnimator`. Three things are added: which view to change, which property to change, and whether to cancel other `ObjectAnimator`s on the same property when starting.
+
+The only properties that can be changed are these. They are all properties on the view, with the same units as on the view:
+
+| Property | Unit |
+| --- | --- |
+| [`alpha`](view/alpha.md) | A ratio from 0 to 1 |
+| [`translationX`](view/translationx.md), [`translationY`](view/translationy.md), [`translationZ`](view/translationz.md) | dp |
+| [`scaleX`](view/scalex.md), [`scaleY`](view/scaley.md) | A multiplier |
+| [`rotation`](view/rotation.md), [`rotationX`](view/rotationx.md), [`rotationY`](view/rotationy.md) | Degrees |
+| [`elevation`](view/elevation.md) | dp |
+| [`scrollX`](view/scrollx.md), [`scrollY`](view/scrolly.md) | dp |
+
+The target view must be in an activity before playback can start. If the target leaves the activity during playback (it is taken out of the tree, or the activity is destroyed), that play is canceled. After each play ends, the value you read from that property on the target view in JS matches what is on the screen: when it played to the end it is the end value, and when it was canceled it is the value at the moment of cancellation.
+
+For a view animation that plays only once, [`view.animate()`](view/animate.md) is simpler: it can change several properties at once and returns a `Promise`. For repeated playback, endless repeating, pausing midway, or jumping to a moment, use `ObjectAnimator`.
+
+**Inheritance**: [`EventTarget`](../../api/event-target.md) → [`Animator`](animator.md) → [`ValueAnimator`](value-animator.md) → `ObjectAnimator`
+
+## Constructor
+
+[`ObjectAnimator()`](object-animator/constructor.md)
+
+Creates one from an options object; `target`, `propertyName` and `values` are required.
+
+## Instance properties
+
+It also inherits the properties of [`ValueAnimator`](value-animator.md): [`duration`](value-animator/duration.md), [`startDelay`](value-animator/startdelay.md), [`interpolator`](value-animator/interpolator.md), [`repeatCount`](value-animator/repeatcount.md), [`repeatMode`](value-animator/repeatmode.md), [`animatedFraction`](value-animator/animatedfraction.md), [`currentPlayTime`](value-animator/currentplaytime.md), [`isRunning`](value-animator/isrunning.md), [`isStarted`](value-animator/isstarted.md), [`isPaused`](value-animator/ispaused.md).
+
+| Property | Description |
+| --- | --- |
+| [`target`](object-animator/target.md) | Which view to change |
+| [`propertyName`](object-animator/propertyname.md) | Which of its properties to change |
+| [`values`](object-animator/values.md) | The values to pass through in order, in the property's unit |
+| [`autoCancel`](object-animator/autocancel.md) | Cancel other `ObjectAnimator`s on the same view and the same property when starting |
+| [`animatedValue`](object-animator/animatedvalue.md) <small>read-only</small> | The current value, in the property's unit |
+
+## Instance methods
+
+All inherited from [`Animator`](animator.md) and [`ValueAnimator`](value-animator.md): [`start()`](animator/start.md), [`cancel()`](animator/cancel.md), [`end()`](animator/end.md), [`pause()`](animator/pause.md), [`resume()`](animator/resume.md), [`reverse()`](value-animator/reverse.md).
+
+`start()`, `end()`, `reverse()` and writing `currentPlayTime` require the target view to be in an activity; they throw `DOMException` (`InvalidStateError`) when the target is a free view.
+
+## Events
+
+All inherited from [`Animator`](animator.md): [`start`](animator/start-event.md), [`update`](animator/update-event.md), [`repeat`](animator/repeat-event.md), [`end`](animator/end-event.md), [`cancel`](animator/cancel-event.md), [`pause`](animator/pause-event.md), [`resume`](animator/resume-event.md).
+
+When the target view leaves the activity during playback, `cancel` and `end` are dispatched.
+
+## Examples
+
+### Swing a card back and forth
+
+Starting from a blank app, make a line of text move left and right, repeating forever.
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const root = new LinearLayout();
+  root.orientation = 'vertical';
+  root.paddingTop = 160;
+  root.paddingStart = 24;
+  const card = new TextView();
+  card.text = 'Swing';
+  card.textSize = 20;
+  root.addView(card);
+  e.activity.contentView = root;
+
+  const swing = new ObjectAnimator({
+    target: card,
+    propertyName: 'translationX',
+    values: [0, 40],
+    duration: 600,
+    repeatCount: Infinity,
+    repeatMode: 'reverse',
+  });
+  swing.start();
+});
+```
+
+**Effect**: After the activity appears, "Swing" moves back and forth between its original position and 40 dp to the right, without stopping. **Not verified on a device**: the acceptance run verified `translationX` playing to 40 dp and endless repeating, but not what `'reverse'` looks like.
+
+### Read the value midway through an animation
+
+```js
+application.addEventListener('activitycreate', async (e) => {
+  const box = new TextView();
+  box.text = 'Move';
+  e.activity.contentView = box;
+
+  const slide = new ObjectAnimator({
+    target: box,
+    propertyName: 'translationY',
+    values: [0, 100],
+    duration: 1000,
+    interpolator: new LinearInterpolator(),
+  });
+  slide.start();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  console.log(box.translationY);
+});
+```
+
+**Result**: The console prints a number between 0 and 100. While the view is in an activity, the property the animation changes reads as the value currently on the screen.
+
+## Corresponding Android API
+
+| Java | JS |
+| --- | --- |
+| `ObjectAnimator.ofFloat(view, "translationX", 0f, px)` | `new ObjectAnimator({ target: view, propertyName: 'translationX', values: [0, 40] })`, values in dp |
+| `ObjectAnimator.ofFloat(view, View.ALPHA, 0f, 1f)` | `new ObjectAnimator({ target: view, propertyName: 'alpha', values: [0, 1] })` |
+| `ObjectAnimator.ofInt(view, "scrollY", px)` | `new ObjectAnimator({ target: view, propertyName: 'scrollY', values: [120] })`, values in dp |
+| `animator.setAutoCancel(true)` | `animator.autoCancel = true` |
+| `animator.setTarget(view)` | `animator.target = view` |
+
+Java can change any property that has a setter, by name; in JS you can only change the properties in the table above.
+
+## See also
+
+- [`ValueAnimator`](value-animator.md): duration, speed curve, repeating
+- [`View.animate()`](view/animate.md): view animation that plays only once
+- [Making views move](../guides/animation.md)

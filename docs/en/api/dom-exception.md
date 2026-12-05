@@ -127,6 +127,42 @@ console.log(String(reason), reason instanceof DOMException);
 - Passing `null` as the constructor's `message` or `name` gives an empty string. On the web it gives the string `'null'`.
 - Errors the runtime gives carry `cause` when they come from iOS.
 
+## On Android
+
+On Android, the fourth kind in [Which error the runtime throws](#which-error-the-runtime-throws) is this: when an argument passes the checks but the system still rejects it, you get an `Error` whose `name` is the exception name the system gives, such as `'FileNotFoundException'`, and whose `message` is the system's reason. See [What happens when you write something wrong](../android/api/how-it-works.md#what-happens-when-you-write-something-wrong). Android has no `NSError`.
+
+The `cause` of a `DOMException` that comes from the system is also such an `Error`, whose `name` is the exception name the system gives:
+
+```js
+async function main() {
+  const fs = application.fileSystem;
+  try {
+    await fs.readText(fs.files + '/missing.txt');
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'NotFoundError') {
+      console.log('File not found', err.code);
+      if (err.cause instanceof Error) {
+        console.log(err.cause.name);
+      }
+    } else {
+      throw err;
+    }
+  }
+}
+main();
+```
+
+**Result** (measured on a device): the first line logs `File not found 8`, and the second line logs `NoSuchFileException`.
+
+Android has two more names, and two names have more uses:
+
+| `name` | `code` | When it occurs |
+| --- | --- | --- |
+| `'HierarchyRequestError'` | 3 | The view tree would form a cycle: the new child is the view itself or one of its ancestors |
+| `'NotSupportedError'` | 9 | `ping()` of [`WebSocket`](websocket.md); the [web page](../android/api/web-view.md) group needing something this phone can't do, such as a storage partition kept only in memory |
+| `'NotFoundError'` | 8 | Besides a file not being found, removing a view that isn't a child |
+| `'InvalidStateError'` | 11 | Besides the cases in the table above, calling a method that needs an activity while the view isn't in one |
+
 ## See also
 
 - [`NSError`](ns-error.md): the system error on `cause`, and errors whose meaning is specific to iOS

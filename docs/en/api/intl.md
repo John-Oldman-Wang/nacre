@@ -153,6 +153,11 @@ This code hasn't been run as a whole in the simulator. Each kind of call in it h
 | `formatToParts()`, `formatRange()`, `formatRangeToParts()` | Available | Throw `TypeError` when called |
 | Significant digits of `BigInt` and decimal strings | Unlimited | At most 38 digits; longer throws `RangeError` |
 
+## On Android
+
+- **Locale data comes from the copy that ships with Android, and hasn't been compared with a browser case by case.** [Do results match the browser?](#do-results-match-the-browser) above describes iOS. The acceptance tests contain a set of assertions with fixed expected values (formatting numbers and dates); the expected values are the same as on iOS, and all of them pass on a Pixel 6 (Android 17), except one way of writing a date that differs; see [On Android on the `Intl.DateTimeFormat` page](intl-date.md#on-android).
+- **When no locale is specified**, the first language in the system's language list is used, together with its region. The locale tag is written as in the examples above; the script (`Hans`, `Hant`) is written only when it differs from the language's default, for example `zh-Hans-HK` for Simplified Chinese with the region Hong Kong. **Not verified on a device.**
+
 ## See also
 
 - [Formatting numbers and currency by locale](../guides/format-numbers.md): currency amounts, fixed decimal places, price changes, large numbers, very large integers

@@ -131,6 +131,12 @@ console.log(event.defaultPrevented);
 
 **Result**: Prints `beforelogout true true` and then `true`.
 
+## On Android
+
+The five web-standard classes in the table above are used in the same places on Android: `CustomEvent` for native module events, `MessageEvent` and `CloseEvent` for the `message` and `close` events of `WebSocket`, `ErrorEvent` for the `error` events of `application` and `WebSocket`, and `PromiseRejectionEvent` for `unhandledrejection` of `application`. The other classes in the table exist only on iOS; Android's own event classes are listed in the [Android API index](../android/api/README.md).
+
+On Android, the only writable event field is `view` of [`RecyclerViewCreateEvent`](../android/api/recycler-view-create-event.md): the system asks for a new cell on the spot, and the listener writes the view it built into this field.
+
 ## See also
 
 - [`EventTarget`](event-target.md)

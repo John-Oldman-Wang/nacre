@@ -83,6 +83,10 @@ console.log(date.toISOString());
 
 If you just need the current date, use `new Date()` directly. This conversion is for when you already have a set of `now()` readings and later need to know what time each one corresponds to.
 
+## On Android
+
+The zero point of `performance.now()` is the moment the app's process starts. When the user closes the last activity and opens the app again from the home screen while the process is still alive, the clock doesn't restart, so [Knowing how long the app has been running](#knowing-how-long-the-app-has-been-running) reads how long the process has been running, not how long it has been since this opening. To measure from this opening, record `performance.now()` in the `activitycreate` event of `application` and subtract it from later readings.
+
 ## See also
 
 - [`Performance`](../api/performance.md): details of `now()` and `timeOrigin`

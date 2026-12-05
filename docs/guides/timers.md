@@ -178,6 +178,25 @@ console.log('同步');
 
 `setTimeout(fn, 0)` 和同一时刻发生的系统事件谁先到，实测两种顺序都出现过。要保证先后，就在事件的回调里做后面那一步，不要靠定时器去排。
 
+## Android 上
+
+- 每一帧都要更新的内容用 [`requestAnimationFrame()`](../android/api/request-animation-frame.md)；只是把视图的属性从一个值变到另一个值，用 [`view.animate()`](../android/api/view/animate.md)。`CADisplayLink` 只在 iOS 上有。
+- `application` 上没有 `background` 事件。离开 App 时页面收到 `stop`，回来时收到 `start`（真机实测），见 [`Activity`](../android/api/activity.md)。用这两个事件算 App 在后台停留了多久：
+
+```js
+let hiddenAt = 0;
+application.addEventListener('activitycreate', (e) => {
+  e.activity.addEventListener('stop', () => {
+    hiddenAt = Date.now();
+  });
+  e.activity.addEventListener('start', () => {
+    if (hiddenAt > 0) console.log('在后台停留了', Date.now() - hiddenAt, '毫秒');
+  });
+});
+```
+
+**效果**：每次从别的 App 回到这个 App，输出一行，形如 `在后台停留了 5230 毫秒`。这段代码**未在真机验证**。
+
 ## 参见
 
 - [定时器](../api/timers.md)：五个函数和它们的执行规则

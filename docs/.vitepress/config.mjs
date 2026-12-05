@@ -73,6 +73,12 @@ const GROUP_EN = {
   '系统能力': 'System features',
   '能力包（要单独安装）': 'Capability packages (installed separately)',
   '原生模块': 'Native modules',
+  '文字、图片、外观': 'Text, images, and appearance',
+  '触摸和输入': 'Touch and input',
+  '动画': 'Animation',
+  '无障碍': 'Accessibility',
+  '数据': 'Data',
+  '两个平台共用': 'Shared by both platforms',
 };
 
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
@@ -101,10 +107,12 @@ function memberName(file) {
   return name;
 }
 
-function helpers(lang) {
+// base is '' for the iOS docs (docs/api, docs/guides) and 'android/' for the Android docs
+// (docs/android/api, docs/android/guides)
+function helpers(lang, base = '') {
   const { src, link } = LANGS[lang];
-  const apiDir = `${docsDir}${src}api/`;
-  const guideDir = `${docsDir}${src}guides/`;
+  const apiDir = `${docsDir}${src}${base}api/`;
+  const guideDir = `${docsDir}${src}${base}guides/`;
   const label = (text, path) =>
     lang === 'en' && CJK.test(text) ? (text === '总览' ? 'Overview' : pageTitle(path) ?? text) : text;
 
@@ -118,7 +126,7 @@ function helpers(lang) {
       seen.add(m[1]);
       const path = `${apiDir}${file}/${m[1]}.md`;
       if (!existsSync(path)) continue;
-      items.push({ text: memberName(path) ?? m[1], link: `${link}api/${file}/${m[1]}` });
+      items.push({ text: memberName(path) ?? m[1], link: `${link}${base}api/${file}/${m[1]}` });
     }
     return items.length ? items : null;
   }
@@ -127,12 +135,12 @@ function helpers(lang) {
     const name = label(text, `${apiDir}${file || 'README'}.md`);
     const items = file ? members(file) : null;
     return items
-      ? { text: name, link: `${link}api/${file}`, collapsed: true, items }
-      : { text: name, link: `${link}api/${file}` };
+      ? { text: name, link: `${link}${base}api/${file}`, collapsed: true, items }
+      : { text: name, link: `${link}${base}api/${file}` };
   };
   const guide = (text, file) => ({
     text: label(text, `${guideDir}${file || 'README'}.md`),
-    link: `${link}guides/${file}`,
+    link: `${link}${base}guides/${file}`,
   });
   const group = (text) => (lang === 'en' ? GROUP_EN[text] ?? text : text);
   return { api, guide, group, link };
@@ -602,6 +610,296 @@ function sidebar(lang) {
   };
 }
 
+// The Android docs: docs/android/api and docs/android/guides (English in docs/en/android/…). The
+// Web standards and the JS side of native modules are the same on both platforms; their pages stay
+// in docs/api and docs/guides, and the Android sidebar links to them in its last group.
+// Group titles whose English differs on Android (an Android page is an activity, not a view controller)
+const GROUP_EN_ANDROID = {
+  'App 和页面': 'App and activities',
+};
+
+function androidSidebar(lang) {
+  const { api, guide, group: baseGroup, link } = helpers(lang, 'android/');
+  const group = (text) => (lang === 'en' ? GROUP_EN_ANDROID[text] ?? baseGroup(text) : text);
+  const shared = helpers(lang);
+  return {
+    [`${link}android/guides/`]: [
+      {
+        text: group('开始'),
+        items: [
+          guide('总览', ''),
+          guide('建一个 Android App', 'your-own-app'),
+          guide('配置 App：名字、图标、启动屏、语言', 'project-config'),
+        ],
+      },
+      {
+        text: group('App 和页面'),
+        items: [
+          guide('处理页面和它的生命周期', 'activities'),
+          guide('处理返回键和返回手势', 'back'),
+          guide('处理打开 App 的链接', 'open-links'),
+          guide('统一处理错误', 'handle-errors'),
+          guide('用视图拼弹窗和菜单', 'overlays'),
+        ],
+      },
+      {
+        text: group('视图和布局'),
+        items: [
+          guide('在屏幕上摆放视图', 'views'),
+          guide('用布局容器排版', 'layouts'),
+          guide('避开系统栏和刘海', 'window-insets'),
+          guide('做一个能滚动的页面', 'scrolling'),
+          guide('做一个列表', 'lists'),
+          guide('拖动排序和滑动删除', 'list-drag-and-swipe'),
+        ],
+      },
+      {
+        text: group('文字、图片、外观'),
+        items: [
+          guide('显示文字', 'text'),
+          guide('显示图片', 'images'),
+          guide('设置背景、圆角、边框和阴影', 'appearance'),
+        ],
+      },
+      {
+        text: group('触摸和输入'),
+        items: [
+          guide('响应触摸和手势', 'touch'),
+          guide('做一个输入框', 'text-input'),
+          guide('跟着键盘移动界面', 'keyboard'),
+        ],
+      },
+      {
+        text: group('动画'),
+        items: [
+          guide('让视图动起来', 'animation'),
+        ],
+      },
+      {
+        text: group('网页'),
+        items: [
+          guide('显示网页', 'web-pages'),
+          guide('让网页和 App 互发消息', 'web-page-messaging'),
+          guide('管理网页的登录状态', 'web-login'),
+        ],
+      },
+      {
+        text: group('数据'),
+        items: [
+          guide('保存用户设置', 'save-settings'),
+          guide('读写文件', 'files'),
+        ],
+      },
+      {
+        text: group('无障碍'),
+        items: [
+          guide('让读屏念对你的界面', 'accessibility'),
+        ],
+      },
+      {
+        text: group('原生模块'),
+        items: [
+          guide('写自己的原生模块', 'native-modules'),
+          shared.guide('从 JS 调原生模块', 'call-native-modules'),
+        ],
+      },
+      {
+        text: group('两个平台共用'),
+        items: [
+          shared.guide('从网络取数据', 'fetch'),
+          shared.guide('边下载边读响应', 'streaming-response'),
+          shared.guide('拼接和解析网址', 'urls'),
+          shared.guide('用 WebSocket 收发消息', 'websocket'),
+          shared.guide('延迟和重复执行代码', 'timers'),
+          shared.guide('量一段代码花了多久', 'measure-time'),
+          shared.guide('生成随机数和唯一编号', 'random'),
+          shared.guide('在文字和字节之间转换', 'text-and-bytes'),
+          shared.guide('按地区显示数字和金额', 'format-numbers'),
+          shared.guide('按地区显示日期和时间', 'format-dates'),
+        ],
+      },
+    ],
+    [`${link}android/api/`]: [
+      {
+        text: group('开始'),
+        items: [
+          api('总览', ''),
+          api('运行时怎么工作', 'how-it-works'),
+          api('原生类', 'native-classes'),
+          api('单位', 'units'),
+          api('枚举', 'enums'),
+          api('颜色', 'colors'),
+        ],
+      },
+      {
+        text: group('App 和页面'),
+        items: [
+          api('Application', 'application'),
+          api('ActivityEvent', 'activity-event'),
+          api('OpenURLEvent', 'open-url-event'),
+          api('TrimMemoryEvent', 'trim-memory-event'),
+          api('Activity', 'activity'),
+          api('BackEvent', 'back-event'),
+          api('Configuration', 'configuration'),
+          api('WindowInsets', 'window-insets'),
+          api('Insets', 'insets'),
+          api('WindowInsetsAnimation', 'window-insets-animation'),
+          api('WindowInsetsAnimationEvent', 'window-insets-animation-event'),
+          api('WindowInsetsAnimationProgressEvent', 'window-insets-animation-progress-event'),
+        ],
+      },
+      {
+        text: group('视图和布局'),
+        items: [
+          api('View', 'view'),
+          api('ViewGroup', 'view-group'),
+          api('LinearLayout', 'linear-layout'),
+          api('FrameLayout', 'frame-layout'),
+          api('ConstraintLayout', 'constraint-layout'),
+          api('ScrollView', 'scroll-view'),
+          api('HorizontalScrollView', 'horizontal-scroll-view'),
+        ],
+      },
+      {
+        text: group('列表'),
+        items: [
+          api('RecyclerView', 'recycler-view'),
+          api('RecyclerViewCreateEvent', 'recycler-view-create-event'),
+          api('RecyclerViewBindEvent', 'recycler-view-bind-event'),
+          api('RecyclerViewScrollEvent', 'recycler-view-scroll-event'),
+          api('RecyclerViewItemEvent', 'recycler-view-item-event'),
+          api('RecyclerViewItemOffsetEvent', 'recycler-view-item-offset-event'),
+          api('RecyclerViewItemMoveEvent', 'recycler-view-item-move-event'),
+          api('RecyclerViewItemDismissEvent', 'recycler-view-item-dismiss-event'),
+          api('LinearLayoutManager', 'linear-layout-manager'),
+          api('GridLayoutManager', 'grid-layout-manager'),
+          api('StaggeredGridLayoutManager', 'staggered-grid-layout-manager'),
+          api('DefaultItemAnimator', 'default-item-animator'),
+        ],
+      },
+      {
+        text: group('文字、图片、外观'),
+        items: [
+          api('TextView', 'text-view'),
+          api('Typeface', 'typeface'),
+          api('ImageView', 'image-view'),
+          api('AImageDecoder', 'a-image-decoder'),
+          api('Bitmap', 'bitmap'),
+          api('Drawable', 'drawable'),
+          api('ColorDrawable', 'color-drawable'),
+          api('GradientDrawable', 'gradient-drawable'),
+          api('RippleDrawable', 'ripple-drawable'),
+          api('BitmapDrawable', 'bitmap-drawable'),
+          api('AnimatedImageDrawable', 'animated-image-drawable'),
+          api('RenderEffect', 'render-effect'),
+        ],
+      },
+      {
+        text: group('触摸和输入'),
+        items: [
+          api('MotionEvent', 'motion-event'),
+          api('GestureDetector', 'gesture-detector'),
+          api('GestureDetectorEvent', 'gesture-detector-event'),
+          api('GestureDetectorPanEvent', 'gesture-detector-pan-event'),
+          api('GestureDetectorFlingEvent', 'gesture-detector-fling-event'),
+          api('ScaleGestureDetector', 'scale-gesture-detector'),
+          api('ScaleGestureEvent', 'scale-gesture-event'),
+          api('VelocityTracker', 'velocity-tracker'),
+          api('ViewConfiguration', 'view-configuration'),
+          api('EditText', 'edit-text'),
+          api('BeforeInputEvent', 'before-input-event'),
+          api('ImeActionEvent', 'ime-action-event'),
+        ],
+      },
+      {
+        text: group('动画'),
+        items: [
+          api('requestAnimationFrame()', 'request-animation-frame'),
+          api('Animator', 'animator'),
+          api('ValueAnimator', 'value-animator'),
+          api('ObjectAnimator', 'object-animator'),
+          api('BaseInterpolator', 'base-interpolator'),
+          api('LinearInterpolator', 'linear-interpolator'),
+          api('AccelerateInterpolator', 'accelerate-interpolator'),
+          api('DecelerateInterpolator', 'decelerate-interpolator'),
+          api('AccelerateDecelerateInterpolator', 'accelerate-decelerate-interpolator'),
+          api('AnticipateInterpolator', 'anticipate-interpolator'),
+          api('OvershootInterpolator', 'overshoot-interpolator'),
+          api('AnticipateOvershootInterpolator', 'anticipate-overshoot-interpolator'),
+          api('BounceInterpolator', 'bounce-interpolator'),
+          api('CycleInterpolator', 'cycle-interpolator'),
+          api('PathInterpolator', 'path-interpolator'),
+        ],
+      },
+      {
+        text: group('网页'),
+        items: [
+          api('WebView', 'web-view'),
+          api('WebContents', 'web-contents'),
+          api('WebContentsWillNavigateEvent', 'web-contents-will-navigate-event'),
+          api('WebContentsDidNavigateEvent', 'web-contents-did-navigate-event'),
+          api('WebContentsDidFailLoadEvent', 'web-contents-did-fail-load-event'),
+          api('WebContentsPageTitleUpdatedEvent', 'web-contents-page-title-updated-event'),
+          api('WebContentsConsoleMessageEvent', 'web-contents-console-message-event'),
+          api('WebContentsIpcMessageEvent', 'web-contents-ipc-message-event'),
+          api('WebContentsPreloadErrorEvent', 'web-contents-preload-error-event'),
+          api('WebContentsRenderProcessGoneEvent', 'web-contents-render-process-gone-event'),
+          api('Session', 'session'),
+        ],
+      },
+      {
+        text: group('数据'),
+        items: [
+          api('SharedPreferences', 'shared-preferences'),
+          api('SharedPreferencesChangeEvent', 'shared-preferences-change-event'),
+          api('FileSystem', 'file-system'),
+        ],
+      },
+      {
+        text: group('无障碍'),
+        items: [
+          api('AccessibilityManager', 'accessibility-manager'),
+        ],
+      },
+      {
+        text: group('两个平台共用'),
+        items: [
+          shared.api('EventTarget', 'event-target'),
+          shared.api('Event', 'event'),
+          shared.api('CustomEvent', 'custom-event'),
+          shared.api('ErrorEvent', 'error-event'),
+          shared.api('PromiseRejectionEvent', 'promise-rejection-event'),
+          shared.api('DOMException', 'dom-exception'),
+          shared.api('application.nativeModules', 'native-modules'),
+          shared.api('NativeModule', 'native-module'),
+          shared.api('fetch()', 'fetch'),
+          shared.api('Request', 'request'),
+          shared.api('Response', 'response'),
+          shared.api('Headers', 'headers'),
+          shared.api('Blob', 'blob'),
+          shared.api('ReadableStream', 'readable-stream'),
+          shared.api('ReadableStreamDefaultReader', 'readable-stream-default-reader'),
+          shared.api('AbortController', 'abort-controller'),
+          shared.api('AbortSignal', 'abort-signal'),
+          shared.api('URL', 'url'),
+          shared.api('URLSearchParams', 'url-search-params'),
+          shared.api('WebSocket', 'websocket'),
+          shared.api('MessageEvent', 'message-event'),
+          shared.api('CloseEvent', 'close-event'),
+          shared.api('定时器', 'timers'),
+          shared.api('performance', 'performance'),
+          shared.api('Intl.NumberFormat', 'intl'),
+          shared.api('Intl.DateTimeFormat', 'intl-date'),
+          shared.api('crypto', 'crypto'),
+          shared.api('TextEncoder', 'text-encoder'),
+          shared.api('TextDecoder', 'text-decoder'),
+          shared.api('atob、btoa、structuredClone', 'web-globals'),
+        ],
+      },
+    ],
+  };
+}
+
 export default defineConfig({
   title: 'Nacre',
 
@@ -622,19 +920,24 @@ export default defineConfig({
   // isn't published; the site home page is docs/index.md
   srcExclude: ['README.md'],
 
-  // Source files stay where they are (Chinese in docs/api and docs/guides, English in docs/en/…);
-  // URLs are split by language: English at the root, Chinese under /zh/. Each directory's
-  // README.md is that directory's index page
+  // Source files stay where they are (Chinese in docs/api, docs/guides and docs/android, English in
+  // docs/en/…); URLs are split by language: English at the root, Chinese under /zh/. Each
+  // directory's README.md is that directory's index page
   rewrites: {
     'en/index.md': 'index.md',
     'en/api/README.md': 'api/index.md',
     'en/guides/README.md': 'guides/index.md',
+    'en/android/api/README.md': 'android/api/index.md',
+    'en/android/guides/README.md': 'android/guides/index.md',
     'en/:rest*': ':rest*',
     'index.md': 'zh/index.md',
     'api/README.md': 'zh/api/index.md',
     'guides/README.md': 'zh/guides/index.md',
+    'android/api/README.md': 'zh/android/api/index.md',
+    'android/guides/README.md': 'zh/android/guides/index.md',
     'api/:rest*': 'zh/api/:rest*',
     'guides/:rest*': 'zh/guides/:rest*',
+    'android/:rest*': 'zh/android/:rest*',
   },
 
   markdown: {
@@ -653,10 +956,24 @@ export default defineConfig({
       description: 'Write native apps in JavaScript',
       themeConfig: {
         nav: [
-          { text: 'Guides', link: '/guides/', activeMatch: '^/guides/' },
-          { text: 'API', link: '/api/', activeMatch: '^/api/' },
+          {
+            text: 'iOS',
+            activeMatch: '^/(guides|api)/',
+            items: [
+              { text: 'Guides', link: '/guides/', activeMatch: '^/guides/' },
+              { text: 'API', link: '/api/', activeMatch: '^/api/' },
+            ],
+          },
+          {
+            text: 'Android',
+            activeMatch: '^/android/',
+            items: [
+              { text: 'Guides', link: '/android/guides/', activeMatch: '^/android/guides/' },
+              { text: 'API', link: '/android/api/', activeMatch: '^/android/api/' },
+            ],
+          },
         ],
-        sidebar: sidebar('en'),
+        sidebar: { ...sidebar('en'), ...androidSidebar('en') },
         // The docs are generally long, so the on-this-page outline on the right goes down to level-3
         // headings
         outline: { level: [2, 3], label: 'On this page' },
@@ -669,10 +986,24 @@ export default defineConfig({
       description: '用 JavaScript 写原生 App',
       themeConfig: {
         nav: [
-          { text: '指南', link: '/zh/guides/', activeMatch: '^/zh/guides/' },
-          { text: 'API', link: '/zh/api/', activeMatch: '^/zh/api/' },
+          {
+            text: 'iOS',
+            activeMatch: '^/zh/(guides|api)/',
+            items: [
+              { text: '指南', link: '/zh/guides/', activeMatch: '^/zh/guides/' },
+              { text: 'API', link: '/zh/api/', activeMatch: '^/zh/api/' },
+            ],
+          },
+          {
+            text: 'Android',
+            activeMatch: '^/zh/android/',
+            items: [
+              { text: '指南', link: '/zh/android/guides/', activeMatch: '^/zh/android/guides/' },
+              { text: 'API', link: '/zh/android/api/', activeMatch: '^/zh/android/api/' },
+            ],
+          },
         ],
-        sidebar: sidebar('zh'),
+        sidebar: { ...sidebar('zh'), ...androidSidebar('zh') },
         outline: { level: [2, 3], label: '本页目录' },
         docFooter: { prev: '上一篇', next: '下一篇' },
         returnToTopLabel: '回到顶部',

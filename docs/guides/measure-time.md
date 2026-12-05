@@ -83,6 +83,10 @@ console.log(date.toISOString());
 
 只是要当前日期时直接用 `new Date()`。这个换算用在已经有一批 `now()` 读数、事后要知道它们各自对应几点的场合。
 
+## Android 上
+
+`performance.now()` 的零点是 App 的进程启动的那一刻。最后一个页面关掉之后从桌面再打开 App，进程还在时不重新计时，所以[知道 App 启动了多久](#知道-app-启动了多久)读到的是进程运行了多久，不是这一次打开之后过了多久。要量这一次打开之后的时间，在 `application` 的 `activitycreate` 事件里记下 `performance.now()`，之后的读数减去它。
+
 ## 参见
 
 - [`Performance`](../api/performance.md)：`now()`、`timeOrigin` 的细节

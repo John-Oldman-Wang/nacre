@@ -179,6 +179,12 @@ When about 1 MB has accumulated, the runtime pauses the request and stops receiv
 
 One kind of interruption can't be detected: the response headers have no `Content-Length`, and the server drops the connection partway through, whether it closes the connection normally or resets it. The system treats this as the content being complete, and `read()` ends normally after reading the part that has arrived, without an error (measured on a device). When you need to confirm the content is complete, have the server provide `Content-Length` and compare it with the bytes read, or include an end marker in the content.
 
+## On Android
+
+- **`fetch()` returns as soon as the status code and response headers arrive**, without waiting for the first chunk of the body, as on the web (measured on a device). So the situation described in [The response arrives in two steps](#the-response-arrives-in-two-steps) doesn't occur on Android: when the server sends the headers and only has content a while later, `fetch()` still returns right away, the server doesn't need to send a little content first, and there is no rule about `text/plain` holding back the first 512 bytes.
+- **Canceling or timing out after that rejects the step that reads the body.** `fetch()` has already fulfilled, and reading the body rejects with an `AbortError` (measured on a device).
+- **A chunked response that is cut off is an error.** The interruption that [Confirming the content is complete](#confirming-the-content-is-complete) says can't be detected makes `read()` reject on Android with a `TypeError` whose `message` starts with `Network request failed` (measured on a device).
+
 ## See also
 
 - [`ReadableStream`](../api/readable-stream.md), [`ReadableStreamDefaultReader`](../api/readable-stream-default-reader.md)

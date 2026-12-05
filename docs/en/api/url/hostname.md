@@ -34,6 +34,10 @@ console.log(u.host);
 
 In browsers, non-ASCII domains are converted to the form starting with `xn--`: the `hostname` of `https://例え.jp` is `xn--r8jz45g.jp`. Here it is `%E4%BE%8B%E3%81%88.jp`. This comes from comparison testing against Chrome; there is no assertion for it in the acceptance tests. Whether a request to such an address succeeds is **not verified in the simulator**.
 
+## On Android
+
+On Android, a non-ASCII domain name is converted to the form starting with `xn--`, as in the browser: the `hostname` of `https://例え.jp` is `xn--r8jz45g.jp`. **Not verified on a device.**
+
 ## See also
 
 - [`host`](host.md): host plus port

@@ -38,6 +38,10 @@ console.log(JSON.stringify(Intl.NumberFormat.supportedLocalesOf(['zh-CN', 'xx', 
 
 「系统有数据」指的是 iOS 有这个地区的数据。其余和 Web 相同。
 
+## Android 上
+
+「系统有数据」指的是 Android 系统自带的数据里有这个地区。
+
 ## 参见
 
 - [`Intl.getCanonicalLocales()`](getcanonicallocales.md)：只改大小写，不挑

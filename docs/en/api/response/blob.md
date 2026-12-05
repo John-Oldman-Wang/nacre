@@ -65,6 +65,22 @@ main();
 
 Same as the web.
 
+## On Android
+
+`UIImage` exists only on iOS. On Android, pass the `Blob` to `decodeBitmap()` or `decodeDrawable()` of [`AImageDecoder`](../../android/api/a-image-decoder.md) to decode it into an image, or to `writeBytes()` of [`application.fileSystem`](../../android/api/file-system.md) to write it to a file.
+
+```js
+async function main() {
+  const res = await fetch('https://httpbin.org/image/png');
+  const blob = await res.blob();
+  const bitmap = await AImageDecoder.decodeBitmap(blob);
+  console.log(blob.size, bitmap.width, bitmap.height);
+}
+main();
+```
+
+**Result**: logs the image's size in bytes and its width and height (px). When the content isn't an image, the `Promise` returned by `decodeBitmap()` rejects with an `Error` whose `name` is `'DecodeException'`. This example is **not verified on a device**.
+
 ## See also
 
 - [`Blob`](../blob.md)

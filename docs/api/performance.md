@@ -69,6 +69,10 @@ console.log('循环用了 ' + elapsed.toFixed(3) + ' 毫秒');
 | 零点 | 页面开始加载的时刻 | 运行时启动的时刻 |
 | `mark()`、`measure()`、`getEntries()`、`PerformanceObserver` | 有 | 没有 |
 
+## Android 上
+
+零点是 App 的进程启动、运行时建立的那一刻，不是页面打开的那一刻。最后一个页面关掉之后从桌面再打开 App，进程还在时用的是同一个运行时，`main.js` 不再执行，`now()` 的读数接着之前的往上走，不从 0 开始。
+
 ## 参见
 
 - [量一段代码花了多久](../guides/measure-time.md)：量同步代码、异步操作、定时器的实际延迟；和 `Date.now()` 怎么选

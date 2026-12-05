@@ -169,6 +169,10 @@ console.log(new Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 **Result**: Prints the device's current time zone name, such as `Asia/Shanghai`.
 
+## On Android
+
+The first two lines of the [First example](#first-example) are `Jan 5, 2026, 3:04 AM` and `Jan 4, 2026, 10:04 PM` on Android: there is a comma between the date and the time (the second line measured on a device). Locale data comes from Android, and the results in this guide haven't been compared with a browser case by case on Android; see [On Android on the `Intl.DateTimeFormat` page](../api/intl-date.md#on-android).
+
 ## See also
 
 - [`Intl.DateTimeFormat`](../api/intl-date.md): time zones, the two ways to choose, and how closely it matches browsers

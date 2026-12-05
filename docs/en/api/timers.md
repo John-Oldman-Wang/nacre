@@ -108,6 +108,12 @@ These five functions have the same names and parameters as in the browser. The d
 | An exception thrown in a `queueMicrotask()` callback | Reported by the `error` event | Reported by the `unhandledrejection` event |
 | `requestAnimationFrame` | Available | Not available. Use [`CADisplayLink`](ca-animation.md) |
 
+## On Android
+
+- **The runtime doesn't stop with the activities.** On Android, the runtime lives as long as the app's process: after all activities are closed, timers still fire on time (measured on a device). When the system freezes or ends the process is up to the system, and what happens to timers after that is **not verified on a device**.
+- **`application` has no `background` or `foreground` events.** When the user leaves the app, the activity receives `pause` and `stop`, and when they come back, `start` and `resume` (measured on a device); see [`Activity`](../android/api/activity.md). To know how long the app stayed in the background, record `Date.now()` in `stop`, read it again in `start`, and subtract.
+- **There is [`requestAnimationFrame()`](../android/api/request-animation-frame.md).** Use it for per-frame callbacks synchronized with screen refreshes. `CADisplayLink` exists only on iOS.
+
 ## See also
 
 - [Delaying and repeating code](../guides/timers.md): delaying execution, polling, waiting a period with `await`, waiting for a condition

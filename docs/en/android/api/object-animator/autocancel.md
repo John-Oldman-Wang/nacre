@@ -1,0 +1,38 @@
+---
+type: reference
+native: "android.animation.ObjectAnimator#setAutoCancel"
+---
+
+# `ObjectAnimator`: `autoCancel` property
+
+The **`autoCancel`** property says whether, when this animator starts playing, it cancels other `ObjectAnimator`s that are playing on the same view and the same property.
+
+## Value
+
+A boolean.
+
+- Readable: yes.
+- Writable: yes. It can be written at any time. It is converted with `Boolean()`.
+- Default: `false`.
+- `true`: when playback starts, other `ObjectAnimator`s that are playing on the target view with the same [`propertyName`](propertyname.md) are canceled. The canceled one dispatches `cancel` and `end`.
+- `false`: other animators are not canceled.
+- The actual effect of the two values is **not verified on a device**.
+
+## Examples
+
+```js
+const card = new TextView();
+const open = new ObjectAnimator({ target: card, propertyName: 'translationX', values: [0, 200], autoCancel: true });
+const close = new ObjectAnimator({ target: card, propertyName: 'translationX', values: [0], autoCancel: true });
+console.log(open.autoCancel, close.autoCancel);
+```
+
+**Result**: The console prints `true true`. After the card is put in an activity, calling `close.start()` while `open` is playing cancels `open`, and the card goes from its current position back to 0. This is **not verified on a device**.
+
+## Corresponding Android API
+
+`ObjectAnimator.setAutoCancel(boolean)`.
+
+## See also
+
+- [`View.animate()`](../view/animate.md): a later call on the same property automatically takes over from an earlier one

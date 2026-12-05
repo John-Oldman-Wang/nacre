@@ -5,7 +5,7 @@ status: partial
 
 # `application.nativeModules`
 
-**`application.nativeModules`** represents all native modules registered in this app. A native module is a piece of code written in ObjC or Swift, registered under a name, that provides a set of methods callable from JS and a set of events. The app team's own native code and third-party services that only ship a native SDK (risk control, crash reporting, payments, and the like) are all exposed to JS through it.
+**`application.nativeModules`** represents all native modules registered in this app. A native module is a piece of native code (written in ObjC or Swift on iOS, in Kotlin on Android), registered under a name, that provides a set of methods callable from JS and a set of events. The app team's own native code and third-party services that only ship a native SDK (risk control, crash reporting, payments, and the like) are all exposed to JS through it.
 
 There is only one `application.nativeModules` in the whole app, and it is available at any time, including at the top level of a script. Its class is `NativeModules`. Use [`get()`](native-modules/get.md) to get a module by name; you get a [`NativeModule`](native-module.md) object, and calling methods and listening for events both happen on `NativeModule`.
 
@@ -72,6 +72,13 @@ This code has not been run as a whole in the simulator. Every member it uses has
 ## Corresponding iOS API
 
 The native side registers modules with the runtime's public header `NacreModule.h`; there is no corresponding system API. For how to write the native side, see [Writing your own native module](../guides/native-modules.md).
+
+## On Android
+
+- A native module is written in Kotlin. For how to write and register the native side, see the Android guide [Writing your own native module](../android/guides/native-modules.md).
+- After installing a package that provides a native module, regenerate `android/`.
+- Modules aren't created when the app starts: the runtime creates all of them the first time `application.nativeModules` is read (measured on a device). So JS decides when the modules' native code starts running, for example by reading it only after the user has agreed to the privacy policy.
+- Write the type reference at the top of the example as `/// <reference types="@nacrejs/types/android" />`.
 
 ## See also
 

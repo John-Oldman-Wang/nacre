@@ -38,6 +38,10 @@ console.log(JSON.stringify(Intl.NumberFormat.supportedLocalesOf(['zh-CN', 'xx', 
 
 "The system has data" means iOS has data for the locale. Everything else is the same as on the web.
 
+## On Android
+
+"The system has data" means the data that ships with Android includes this locale.
+
 ## See also
 
 - [`Intl.getCanonicalLocales()`](getcanonicallocales.md): only changes casing, doesn't filter

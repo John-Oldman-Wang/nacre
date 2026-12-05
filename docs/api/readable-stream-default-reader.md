@@ -72,6 +72,10 @@ main();
 - 没有 `Content-Length` 的响应被截断时，服务器正常关闭连接或者重置连接都不报错。Web 会报错。
 - 没有 `ReadableStreamBYOBReader`。
 
+## Android 上
+
+上面「出错时」最后一段说发现不了的那种中断，Android 上发现得了，和 Web 相同：分块传输的响应（没有 `Content-Length`）发到一半被服务器断开，不管是正常关闭还是重置连接，`read()` 都以 `TypeError` 被拒绝，`message` 以 `Network request failed` 开头（真机实测）。
+
 ## 参见
 
 - [`ReadableStream`](readable-stream.md)

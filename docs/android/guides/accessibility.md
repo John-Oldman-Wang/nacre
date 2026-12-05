@@ -1,0 +1,338 @@
+# 让读屏念对你的界面
+
+这一篇讲怎么让用读屏的用户也能用你的 App：给视图设读屏念的名字和状态，标出标题，把几个视图并成一处，跳过装饰，处理浮层，让变化被念出来，调整阅读顺序，以及知道读屏开没开。
+
+**读屏**（TalkBack）是 Android 自带的屏幕阅读器，给看不清屏幕的用户用。它开着时，用户的手指摸到屏幕上的哪个视图，读屏就停在那里，把它念出来；点两下才是点击。读屏停下来的地方叫**停留点**。
+
+这一篇里的属性都在验收用例里运行过，其中几条在 Pixel 6（Android 17）的读屏结构里验过；TalkBack 实际念出来的内容没有开着读屏听过，**未在真机验证**。
+
+## 推荐的做法
+
+- **只有图标、没有文字的按钮，一定写 `contentDescription`。** 否则读屏没有字可念。名字说它是什么（「刷新余额」），不写「按钮」这类类型。
+- **会变的状态写 `stateDescription`，变了自己更新。** 它不会跟着界面变。
+- **由几段文字拼成的一行，在外层写 `isScreenReaderFocusable = true`。** 读屏停一次就念完一行。
+- **浮层出现时，后面的内容写 `importantForAccessibility = 'noHideDescendants'`，浮层写 `accessibilityPaneTitle`。** 关掉时改回来。
+- **读屏开着时，不让东西自己动、自己消失。** 用 `application.accessibilityManager` 判断读屏开没开，用 `getRecommendedTimeoutMillis()` 算提示该留多久。
+
+## 第一个例子
+
+从空白 App 开始，做一个有标题、余额和刷新按钮的页面，让读屏把每一样都念对。
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const page = new LinearLayout();
+  page.orientation = 'vertical';
+  page.paddingStart = 24;
+  page.paddingEnd = 24;
+
+  const title = new TextView();
+  title.text = '我的账户';
+  title.textSize = 28;
+  title.isAccessibilityHeading = true;
+
+  const row = new LinearLayout();
+  row.orientation = 'horizontal';
+  row.isScreenReaderFocusable = true;
+  const label = new TextView();
+  label.text = '余额';
+  const amount = new TextView();
+  amount.text = '¥ 1,280.00';
+  amount.layout = { margin: { start: 8 } };
+  row.addView(label);
+  row.addView(amount);
+
+  const refresh = new TextView();
+  refresh.text = '↻';
+  refresh.textSize = 24;
+  refresh.contentDescription = '刷新余额';
+
+  const status = new TextView();
+  status.accessibilityLiveRegion = 'polite';
+
+  refresh.addEventListener('click', () => {
+    amount.text = '¥ 1,300.00';
+    status.text = '余额已更新';
+  });
+
+  page.addView(title);
+  page.addView(row);
+  page.addView(refresh);
+  page.addView(status);
+  activity.contentView = page;
+
+  activity.addEventListener('windowinsetschange', () => {
+    const insets = activity.windowInsets;
+    if (insets === null) return;
+    page.paddingTop = insets.systemBars.top + 16;
+  });
+});
+```
+
+**效果**
+
+- 屏幕上从上到下是标题「我的账户」、一行「余额 ¥ 1,280.00」、一个 ↻ 符号；点 ↻ 后，余额变成 ¥ 1,300.00，下面出现「余额已更新」。
+- 开着读屏时：「我的账户」被标成标题；余额那一行停一次，两段文字一起念；停在 ↻ 上时念「刷新余额」，不念那个符号；点了刷新之后，读屏自己念出「余额已更新」。
+
+这段代码没有作为一个整体在真机上运行过。其中用到的每个 API 都在验收用例里运行过；读屏实际念出来的内容**未在真机验证**。
+
+单独试下面某一节时，先写这几行，再把那一节的代码接在后面：
+
+```js
+const page = new LinearLayout();
+page.orientation = 'vertical';
+const icon = new TextView();
+icon.text = '↻';
+```
+
+## 给只有图标的按钮起名字
+
+```js
+icon.contentDescription = '刷新余额';
+icon.addEventListener('click', () => {
+  console.log('刷新');
+});
+```
+
+**效果**：读屏停在 `icon` 上时，念「刷新余额」。**未在真机验证。**
+
+- [`contentDescription`](../api/view/contentdescription.md) 是读屏念的**名字**：这个视图是什么。
+- 有名字的视图一定是停留点，哪怕它不能点、也没有文字；名字清掉（写 `null` 或 `''`）之后，又由系统决定停不停。这一条在 Pixel 6（Android 17）的读屏结构里验过。
+- 视图自由时就能写，放进页面时交给系统。
+
+## 念出会变的状态
+
+用视图拼的开关，读屏不知道它现在开着还是关着，要写在 [`stateDescription`](../api/view/statedescription.md) 里：
+
+```js
+let on = false;
+const toggle = new TextView();
+toggle.text = '消息通知';
+toggle.stateDescription = '已关闭';
+toggle.addEventListener('click', () => {
+  on = !on;
+  toggle.stateDescription = on ? '已开启' : '已关闭';
+});
+```
+
+**效果**：读屏停在 `toggle` 上时念「消息通知」，再念「已关闭」；点一下之后念的状态变成「已开启」。**未在真机验证。**
+
+状态变了要自己写新的值。「第 1 项，共 3 项」这类位置信息也写在这里。
+
+## 标出标题
+
+```js
+const section = new TextView();
+section.text = '最近交易';
+section.isAccessibilityHeading = true;
+```
+
+**效果**：`section` 被标成标题。用读屏的用户可以从一个标题直接跳到下一个标题，快速找到页面上的各个部分。**未在真机验证。**
+
+## 把一行当成一样东西
+
+列表的一行、一张卡片常常由几个 `TextView` 拼成。默认读屏一个一个地停；在外层写 [`isScreenReaderFocusable`](../api/view/isscreenreaderfocusable.md)，就停一次、一起念：
+
+```js
+const tradeRow = new LinearLayout();
+tradeRow.orientation = 'horizontal';
+tradeRow.isScreenReaderFocusable = true;
+const what = new TextView();
+what.text = '超市购物';
+const howMuch = new TextView();
+howMuch.text = '-¥ 86.50';
+tradeRow.addView(what);
+tradeRow.addView(howMuch);
+```
+
+**效果**：读屏停在这一行上，一次念完「超市购物」和「-¥ 86.50」。**未在真机验证。**
+
+## 跳过纯装饰的视图
+
+只是装饰、不带信息的视图，写 [`importantForAccessibility`](../api/view/importantforaccessibility.md) 为 `'no'`，读屏就不在它上面停：
+
+```js
+const sparkle = new TextView();
+sparkle.text = '✦';
+sparkle.importantForAccessibility = 'no';
+```
+
+**效果**：读屏跳过 `sparkle`。**未在真机验证。**
+
+- `TextView`（连同 `EditText`）和 `RecyclerView` 默认是 `'yes'`；别的视图默认是 `'auto'`，由系统按能不能点、有没有文字、有没有名字决定。
+- `'no'` 只管这个视图自己，它里面的子视图照常。要连里面的一起跳过，用 `'noHideDescendants'`。
+
+## 弹出浮层时
+
+浮层（用视图拼的弹窗、底部面板）盖在页面上时，读屏还能摸到被盖住的内容。让读屏只在浮层里转：
+
+```js
+const content = new LinearLayout();
+const sheet = new LinearLayout();
+sheet.visibility = 'gone';
+sheet.accessibilityPaneTitle = '选择支付方式';
+
+const open = new TextView();
+open.text = '付款';
+open.addEventListener('click', () => {
+  content.importantForAccessibility = 'noHideDescendants';
+  sheet.visibility = 'visible';
+});
+
+const close = new TextView();
+close.text = '取消';
+close.addEventListener('click', () => {
+  content.importantForAccessibility = 'auto';
+  sheet.visibility = 'gone';
+});
+
+content.addView(open);
+sheet.addView(close);
+```
+
+**效果**
+
+- 点「付款」后，面板出现，读屏念面板的标题「选择支付方式」；读屏摸不到 `content` 里的任何视图，只在面板里转。
+- 点「取消」后，面板消失，`content` 又能被读屏摸到。
+
+`'noHideDescendants'` 让 `content` 连同它里面的视图从读屏里消失、改回 `'auto'` 又出现，这一条在 Pixel 6（Android 17）的读屏结构里验过；念面板标题**未在真机验证**。
+
+- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) 写在浮层最外面的那个视图上。设了标题的视图出现、消失、标题变了时，读屏念这个标题。
+- `content` 默认是 `'auto'`，所以关掉时改回 `'auto'`。如果你给它写过别的值，改回那个值。
+
+怎么用视图拼浮层，见[用视图拼弹窗和菜单](overlays.md)。
+
+## 内容变了时让读屏念出来
+
+表单的错误信息、加载状态这类会自己变的文字，用户的读屏不一定停在那里。写 [`accessibilityLiveRegion`](../api/view/accessibilityliveregion.md)，内容一变读屏就自己念：
+
+```js
+const error = new TextView();
+error.textColor = '#d32f2f';
+error.accessibilityLiveRegion = 'polite';
+error.text = '手机号格式不对';
+```
+
+**效果**：`error` 的文字变了时，读屏念完手上正在念的，再念「手机号格式不对」。**未在真机验证。**
+
+- `'polite'`：等读屏念完再念。大多数提示用它。
+- `'assertive'`：打断正在念的，马上念。只用在不马上知道就会出问题的地方，比如付款失败。
+- `'none'`（默认）：不主动念。
+
+## 说明输入框是填什么的
+
+输入框前面的那行说明，写 [`labelFor`](../api/view/labelfor.md) 指向输入框：
+
+```js
+const phoneLabel = new TextView();
+phoneLabel.text = '手机号';
+const phone = new EditText();
+phoneLabel.labelFor = phone;
+page.addView(phoneLabel);
+page.addView(phone);
+```
+
+**效果**：读屏停在输入框上时，念出「手机号」，用户就知道这个框要填什么。**未在真机验证。**
+
+`labelFor` 直接写视图，两个视图都在同一个页面上时才生效。
+
+## 调整阅读顺序
+
+读屏默认按视图在屏幕上的位置排顺序。两栏的排版这类按位置排不对的地方，用 [`accessibilityTraversalBefore`](../api/view/accessibilitytraversalbefore.md)、[`accessibilityTraversalAfter`](../api/view/accessibilitytraversalafter.md) 改：
+
+```js
+const leftTitle = new TextView();
+leftTitle.text = '收入';
+const leftValue = new TextView();
+leftValue.text = '¥ 8,000';
+const rightTitle = new TextView();
+rightTitle.text = '支出';
+
+leftTitle.accessibilityTraversalBefore = leftValue;
+leftValue.accessibilityTraversalBefore = rightTitle;
+```
+
+**效果**：读屏先念「收入」，再念「¥ 8,000」，然后才是「支出」，不会在两栏之间来回跳。**未在真机验证。**
+
+`accessibilityTraversalBefore` 写在先念的视图上，值是后念的那个；`accessibilityTraversalAfter` 反过来。两个视图在同一个页面上时才生效。
+
+## 长按时的提示
+
+```js
+icon.tooltipText = '刷新余额';
+```
+
+**效果**：用户长按 `icon` 时，旁边显示「刷新余额」。视图没有 `contentDescription` 时，读屏念这行字。**未在真机验证。**
+
+只有图标的按钮，名字还是写在 `contentDescription` 里；[`tooltipText`](../api/view/tooltiptext.md) 是给看得见屏幕的用户的补充。
+
+## 挡住敏感的内容
+
+手机上除了读屏，还可能开着别的无障碍服务（比如密码管理器），它们也能读到界面上的内容。从 Android 14 起，密码、银行卡号这类内容可以对它们隐藏：
+
+```js
+const cardNumber = new EditText();
+if ('accessibilityDataSensitive' in View.prototype) {
+  cardNumber.accessibilityDataSensitive = 'yes';
+}
+```
+
+**效果**：Android 14 起，`cardNumber` 的内容对读屏以外的无障碍服务隐藏；Android 11 到 13 上什么都不做。**未在真机验证。**
+
+Android 11 到 13 上视图没有 [`accessibilityDataSensitive`](../api/view/accessibilitydatasensitive.md) 这个属性，用之前先判断。
+
+## 知道读屏开没开
+
+[`application.accessibilityManager`](../api/application/accessibilitymanager.md) 告诉你读屏开没开，开关时发事件：
+
+```js
+const manager = application.accessibilityManager;
+function update() {
+  console.log(manager.isTouchExplorationEnabled ? '读屏开着' : '读屏关着');
+}
+update();
+manager.addEventListener('touchexplorationenabledchange', update);
+```
+
+**效果**：先输出现在的状态；用户打开或关掉读屏时，再输出一次。在 Pixel 6（Android 17）上开关 TalkBack 验过。
+
+- 判断读屏，看 [`isTouchExplorationEnabled`](../api/accessibility-manager/istouchexplorationenabled.md)。
+- [`isEnabled`](../api/accessibility-manager/isenabled.md) 是「有没有任何一个无障碍服务开着」，密码管理器这类开着时也是 `true`，用户不一定在用读屏。
+
+读屏开着时，停掉自动轮播这类会自己动的东西：用户在念到一半时内容就换了。
+
+## 会自己消失的界面留久一点
+
+几秒后自动收起的提示条，读屏用户可能还没念完、没来得及点就没了。用户可以在无障碍设置里调「操作等待时间」，要求这类界面多留一会儿。用 [`getRecommendedTimeoutMillis()`](../api/accessibility-manager/getrecommendedtimeoutmillis.md) 算出该留多久：
+
+```js
+const manager = application.accessibilityManager;
+const toast = new TextView();
+toast.text = '已复制到剪贴板';
+const ms = manager.getRecommendedTimeoutMillis(3000, ['text']);
+setTimeout(() => {
+  toast.visibility = 'gone';
+}, ms);
+```
+
+**效果**：用户没调过「操作等待时间」时，`toast` 3 秒后消失；调过时留得更久。
+
+第二个参数说界面里有什么：`'text'`（文字）、`'icons'`（图标）、`'controls'`（能点的控件）。系统给有控件和没有控件的界面各存一个时长：在 Pixel 6（Android 17）上，两个分别设成 30000 毫秒、60000 毫秒，传 5000 时，`['controls']` 得到 30000，`['text']` 得到 60000。
+
+## 打断读屏
+
+```js
+const manager = application.accessibilityManager;
+manager.interrupt();
+```
+
+**效果**：读屏停下正在念的内容。没开任何无障碍服务时什么都不做。读屏是不是真的停下了，**未在真机验证**。
+
+要让读屏念出一段新内容，用前面的[`accessibilityLiveRegion`](#内容变了时让读屏念出来)。
+
+## 参见
+
+- [`View`](../api/view.md)：读屏相关的属性都在视图上
+- [`AccessibilityManager`](../api/accessibility-manager.md)：读屏开没开、界面该留多久
+- [用视图拼弹窗和菜单](overlays.md)：浮层怎么拼
+- [做一个输入框](text-input.md)：输入框

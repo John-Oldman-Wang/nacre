@@ -153,6 +153,11 @@ $19.99 / $5.00 / $1,200.00
 | `formatToParts()`、`formatRange()`、`formatRangeToParts()` | 有 | 调用时抛 `TypeError` |
 | `BigInt` 和十进制字符串的有效数字 | 不限 | 最多 38 位，再长抛 `RangeError` |
 
+## Android 上
+
+- **地区的数据来自 Android 系统自带的那一份，没有和浏览器逐条比对过。** 上面[结果和浏览器一致吗](#结果和浏览器一致吗)说的是 iOS。验收里有一批固定期望值的断言（数字和日期的格式化），期望值和 iOS 的相同，在 Pixel 6（Android 17）上全部通过，只有一条日期的写法不同，见 [`Intl.DateTimeFormat` 的「Android 上」](intl-date.md#android-上)。
+- **不指定地区时**，用系统语言列表里排在第一位的语言，连同它的地区。地区标签的写法和上面的例子相同，文字的写法（`Hans`、`Hant`）只在和这个语言默认的不同时写出来，比如简体中文、地区是香港时是 `zh-Hans-HK`。**未在真机验证。**
+
 ## 参见
 
 - [按地区显示数字和金额](../guides/format-numbers.md)：金额、固定小数位、涨跌幅、大数、很大的整数

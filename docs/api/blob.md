@@ -53,6 +53,10 @@ main();
 - `parts` 的元素不能是 `Blob`，`new Blob([blob])` 抛 `TypeError`。
 - 没有 `slice()`、`stream()`、`bytes()`。没有 `File`。
 
+## Android 上
+
+Android 上可以把 `Blob` 交给这些 API：[`fetch()`](fetch.md) 当请求体发送，[`WebSocket`](websocket.md) 的 `send()` 当二进制消息发送，[`AImageDecoder`](../android/api/a-image-decoder.md) 的 `decodeHeader()`、`decodeBitmap()`、`decodeDrawable()` 解码图片，[`application.fileSystem`](../android/api/file-system.md) 的 `writeBytes()` 写进文件。`UIImage` 和钥匙串只在 iOS 上有。
+
 ## 参见
 
 - [`Response` 的 `blob()`](response/blob.md)：把下载的内容读成 `Blob`

@@ -47,6 +47,10 @@ ws.addEventListener('open', () => {
 
 The web has no such method. A browser `WebSocket` cannot send a ping frame on the page's initiative.
 
+## On Android
+
+`ping()` can't be used on Android: the returned Promise always rejects, with a [`DOMException`](../dom-exception.md) whose `name` is `'NotSupportedError'` (measured on a device). To confirm that the connection still works, have the server answer an agreed-upon message; see [Sending and receiving messages with WebSocket](../../guides/websocket.md#on-android).
+
 ## See also
 
 - [Keeping a long-lived connection](../../guides/websocket.md#keeping-a-long-lived-connection): checks periodically with `ping()`

@@ -57,6 +57,10 @@ console.log(new URL('../y', 'https://a.com/a/b/c').pathname);
 - 地址里有反斜杠（`https://a.com\evil.com`）时解析失败，抛 `TypeError`；浏览器把反斜杠当作 `/`，解析成功。这条来自和 Chrome 的对比测试，验收用例里没有断言。
 - 非 ASCII 的域名不会转成 `xn--` 开头的形式，见 [`hostname`](hostname.md)。
 
+## Android 上
+
+Android 上地址里的反斜杠和浏览器一样当作 `/`：`https://a.com\evil.com` 解析成功，`host` 是 `a.com`，`pathname` 是 `/evil.com`。非 ASCII 的域名转成 `xn--` 开头的形式，见 [`hostname`](hostname.md#android-上)。**未在真机验证。**
+
 ## 参见
 
 - [地址必须是完整的](../url.md#地址必须是完整的)

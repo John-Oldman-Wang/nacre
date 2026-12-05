@@ -89,6 +89,20 @@ The names in the `fetch` group of APIs are the same as on the web. The differenc
 | `new ReadableStream(…)`, `pipeTo()`, `pipeThrough()`, `tee()`, `getReader({ mode: 'byob' })` | Not available |
 | `WritableStream`, `TransformStream`, `EventSource` | Not available |
 
+## On Android
+
+The differences table above describes iOS. On Android, three rows differ, and all three match the web:
+
+| Case | On Android |
+| --- | --- |
+| When `fetch()` fulfills | When the status code and response headers arrive, without waiting for the first chunk of the body (measured on a device) |
+| `body` is an `ArrayBuffer` and no `Content-Type` is given | The header isn't sent (**not verified on a device**) |
+| A chunked response (no `Content-Length`) is cut off | It's an error: `read()` rejects with a `TypeError` (measured on a device) |
+
+The other rows of the table hold on Android too. Cookies, caching, timeouts, and the number of concurrent requests also differ from iOS; see [On Android on the `fetch()` function page](fetch/fetch.md#on-android).
+
+On Android, decode downloaded images with [`AImageDecoder`](../android/api/a-image-decoder.md), and read and write files with [`application.fileSystem`](../android/api/file-system.md). `UIImage` exists only on iOS.
+
 ## See also
 
 - [Fetching data from the network](../guides/fetch.md): patterns for sending requests, handling failures, uploading, and downloading

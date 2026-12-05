@@ -108,6 +108,12 @@ const timer = setInterval(() => {
 | `queueMicrotask()` 的回调抛出异常 | 由 `error` 事件报告 | 由 `unhandledrejection` 事件报告 |
 | `requestAnimationFrame` | 有 | 没有。用 [`CADisplayLink`](ca-animation.md) |
 
+## Android 上
+
+- **运行时不跟着页面停。** Android 上运行时跟着 App 的进程：页面全部关掉之后，定时器照常到期（真机实测）。系统什么时候冻结或结束这个进程由系统决定，那之后定时器怎样，**未在真机验证**。
+- **`application` 上没有 `background`、`foreground` 事件。** 离开 App 时页面收到 `pause`、`stop`，回来时收到 `start`、`resume`（真机实测），见 [`Activity`](../android/api/activity.md)。要知道 App 在后台停留了多久，在 `stop` 里记下 `Date.now()`，在 `start` 里再读一次，两者相减。
+- **有 [`requestAnimationFrame()`](../android/api/request-animation-frame.md)。** 和屏幕刷新同步的每帧回调用它。`CADisplayLink` 只在 iOS 上有。
+
 ## 参见
 
 - [延迟和重复执行代码](../guides/timers.md)：延迟执行、轮询、`await` 等一段时间、等一个条件成立

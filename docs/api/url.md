@@ -126,6 +126,10 @@ console.log(headers.get('content-type'));
 
 只处理 `http` 和 `https` 的 ASCII 地址时，不会遇到第二到第四条。
 
+## Android 上
+
+Android 上按浏览器用的 URL 标准解析，上表第二到第四行和浏览器相同：反斜杠当作 `/`，非 ASCII 的域名转成 `xn--` 开头的形式，`ws:`、`wss:`、`ftp:` 地址的 `origin` 是协议加主机加端口。这三条**未在真机验证**。第一行和最后一行在 Android 上照样成立：没有 `location`；给 `search`、`hash` 赋值时原样写入，不做编码。
+
 ## 参见
 
 - [拼接和解析网址](../guides/urls.md)：拆开地址、改查询参数、准备请求头的完整写法

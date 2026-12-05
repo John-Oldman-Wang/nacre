@@ -168,6 +168,18 @@ main();
 - 请求进行中被取消时抛出一个新的 `DOMException`（`name` 是 `'AbortError'`），不是 `signal.reason`。
 - `AbortSignal.timeout()` 到时间后抛出 `AbortError`，不是 `TimeoutError`。
 
+## Android 上
+
+上面「说明」里的几条在 Android 上不同：
+
+- **什么时候返回**：状态码和响应头到达时返回，不等第一块内容，和 Web 相同（真机实测）。这之后再取消请求，被拒绝的是读取内容的那一步，异常是 `AbortError`（真机实测）。
+- **超时**：连接、发送、接收各自连续 60 秒没有进展就失败，整个请求不限总时长。超时的请求以 `TypeError` 被拒绝（**未在真机验证**）。
+- **cookie**：`fetch()` 不保存服务器用 `Set-Cookie` 写的 cookie，也不自动带上任何 cookie。服务器要求带 cookie 时，自己把它写进 `Cookie` 请求头。[`WebView`](../../android/api/web-view.md) 的 cookie 由它的 [`Session`](../../android/api/session.md) 管理，和 `fetch()` 没有关系。
+- **缓存**：没有缓存，每个请求都发到服务器。
+- **明文 `http://` 地址**：只有 `nacre.config.json` 的 `cleartextDomains` 里列出的主机可以请求，见[配置 App](../../android/guides/project-config.md)。请求列出的 `127.0.0.1` 实测成功。请求没列出的主机，`fetch()` 以 `TypeError` 被拒绝（**未在真机验证**）。
+- **同时进行的请求**：最多同时进行 64 个，发往同一个服务器的也最多 64 个，超出的排队，等前面的结束再发。在 Pixel 6（Android 17）上同时发出 10 个请求，总耗时是单个请求的 1.1 到 1.3 倍。
+- **App 进入后台之后**：还没完成的请求是继续还是失败，**未在真机验证**。
+
 ## 参见
 
 - [`Response`](../response.md)：`fetch()` 得到的响应

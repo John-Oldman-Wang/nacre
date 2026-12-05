@@ -76,6 +76,12 @@ early.send('too early').catch((err) => {
 - 浏览器的 `send()` 没有返回值；这里返回 Promise。
 - 浏览器在连接没打开时调 `send()` 直接抛异常；这里是返回的 Promise 被拒绝。
 
+## Android 上
+
+- 返回的 Promise 在消息放进发送队列时就兑现为 `true`，不等它从网络发出去。
+- `data` 不是上表里的类型时，Promise 以 `TypeError` 被拒绝，`message` 同样是 `send: expects a string or a Blob`（**未在真机验证**）。
+- 消息放不进发送队列时（连接正在关闭，或者队列已满），Promise 被拒绝，拒绝的是一个 `name` 是 `'NetworkError'` 的 `DOMException`，`message` 是 `send: the socket is closing or its send queue is full`，没有 `cause`（**未在真机验证**）。
+
 ## 参见
 
 - [`message` 事件](message-event.md)：收消息

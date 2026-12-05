@@ -35,6 +35,10 @@ console.log(u.href);
 
 非 ASCII 的域名不会转成 `xn--` 开头的形式，见 [`hostname`](hostname.md)。
 
+## Android 上
+
+Android 上非 ASCII 的域名和浏览器一样转成 `xn--` 开头的形式，见 [`hostname`](hostname.md#android-上)。**未在真机验证。**
+
 ## 参见
 
 - [`hostname`](hostname.md)：只要主机，不要端口

@@ -166,6 +166,13 @@ The name and most members are the same as the browser's `WebSocket`. The differe
 | Constants such as `ws.OPEN` on instances | Available | None; only on `WebSocket` |
 | `readyState` values and the four constants' values | Numbers | The same |
 
+## On Android
+
+Two things differ from iOS:
+
+- [`ping()`](websocket/ping.md) always rejects on Android, with a [`DOMException`](dom-exception.md) whose `name` is `'NotSupportedError'` (measured on a device). To check whether the connection still works, agree on a heartbeat message with the server; see [Sending and receiving messages with WebSocket](../guides/websocket.md#on-android).
+- The Promise returned by [`send()`](websocket/send.md) fulfills when the message is put into the send queue, without waiting for it to go out over the network.
+
 ## See also
 
 - [Sending and receiving messages with WebSocket](../guides/websocket.md): text, binary, JSON, reconnecting, heartbeats, the app returning to the foreground

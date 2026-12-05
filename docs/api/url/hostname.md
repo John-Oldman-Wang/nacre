@@ -34,6 +34,10 @@ console.log(u.host);
 
 非 ASCII 的域名在浏览器里转成 `xn--` 开头的形式：`https://例え.jp` 的 `hostname` 是 `xn--r8jz45g.jp`。这里是 `%E4%BE%8B%E3%81%88.jp`。这条来自和 Chrome 的对比测试，验收用例里没有断言。用这样的地址发请求能否成功，**未在模拟器验证**。
 
+## Android 上
+
+Android 上非 ASCII 的域名和浏览器一样转成 `xn--` 开头的形式：`https://例え.jp` 的 `hostname` 是 `xn--r8jz45g.jp`。**未在真机验证。**
+
 ## 参见
 
 - [`host`](host.md)：主机加端口
