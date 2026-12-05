@@ -64,7 +64,7 @@ import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
-import { stepNativeModules } from './steps/native-modules.js';
+import { stepNativeModules, watchNativeModules } from './steps/native-modules.js';
 import { stepLimits } from './steps/limits.js';
 import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
@@ -150,6 +150,8 @@ const created = new Promise((resolve) => {
     run('onActivityCreate', () => onActivityCreate(/** @type {ActivityEvent} */ (e)));
     run('watchSafeArea', () => watchSafeArea(activity));
     run('watchApp', () => watchApp(activity));
+    // The first read of application.nativeModules: providers are created here
+    run('watchNativeModules', () => watchNativeModules());
     resolve(activity);
   }, { once: true });
 });

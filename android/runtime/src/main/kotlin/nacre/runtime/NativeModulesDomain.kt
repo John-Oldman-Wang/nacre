@@ -2,11 +2,14 @@
 // interface a module is written against is NativeModule.kt; the JS side is
 // builtin/parts/45-native-modules.js.
 //
-// Registration: when the runtime starts (this domain is created with the bridge, before the
-// built-in scripts and main.js), the app's merged manifest is read for <meta-data> whose value is
-// nacre.module.provider; each name is a NativeModuleProvider class, created once through its
-// constructor without arguments, in name order. A provider that can't be created or throws is
-// skipped with a warning; a module whose name is taken is not registered (the first stays).
+// Registration: the first time JS reads application.nativeModules (callObject handing out the hub),
+// not when the runtime starts, so JS decides when third-party code first runs (after the user has
+// agreed to the privacy policy, say). The app's merged manifest is read for <meta-data> whose value
+// is nacre.module.provider; each name is a NativeModuleProvider class, in name order: a Kotlin
+// object's INSTANCE, or else one created through its constructor without arguments. A provider
+// whose class can't be loaded, that can't be created, or that throws is skipped with a warning;
+// anything it throws is caught, Errors included (a missing native library or class is an Error,
+// not an Exception). A module whose name is taken is not registered (the first stays).
 //
 // For the bridge, all modules share one native object (NativeModuleHub, the one
 // application.nativeModules wraps), with the module and method names as arguments:
@@ -38,6 +41,8 @@ import android.os.Bundle
 import android.util.Base64
 import android.util.Log
 import org.json.JSONObject
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Modifier
 import java.lang.ref.PhantomReference
 import java.lang.ref.ReferenceQueue
 import java.lang.ref.WeakReference
@@ -61,25 +66,31 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
 
     private val hub = NativeModuleHub()
 
-    // Written only while the runtime starts (on the main thread, before any JS runs); read on the
-    // main thread afterwards
+    // Filled once, the first time JS reads application.nativeModules (on the main thread); read on
+    // the main thread afterwards
     private val modules = LinkedHashMap<String, NativeModule>()
+    private var loaded = false
 
     // ---- The activity in front ----
     //
     // The NacreActivity last resumed and not yet destroyed. Kept while another activity (a
     // third-party SDK's, the system's permission dialog) is in front of it: that is the one a module
-    // starts things from
+    // starts things from. While there is none, the one being created: activitycreate is dispatched
+    // before the activity is resumed (the first time, before any has been), and the UI is built
+    // there, so a module called from it needs that activity. onActivityCreated comes before
+    // onActivityPostCreated, where activitycreate is dispatched
     private var current: WeakReference<Activity>? = null
 
     private val activityCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (activity is NacreActivity && current?.get() == null) current = WeakReference(activity)
+        }
         override fun onActivityResumed(activity: Activity) {
             if (activity is NacreActivity) current = WeakReference(activity)
         }
         override fun onActivityDestroyed(activity: Activity) {
             if (current?.get() === activity) current = null
         }
-        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
         override fun onActivityStarted(activity: Activity) {}
         override fun onActivityPaused(activity: Activity) {}
         override fun onActivityStopped(activity: Activity) {}
@@ -117,9 +128,10 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
         start()
     }
 
+    // The activity callbacks are subscribed right away: which activity is current must be known
+    // whenever JS first reads application.nativeModules
     init {
         host.app.registerActivityLifecycleCallbacks(activityCallbacks)
-        loadProviders()
     }
 
     override fun close() {
@@ -149,27 +161,47 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
             // string
             @Suppress("DEPRECATION")
             if (meta.get(key) != PROVIDER_VALUE) continue
+            val cls = try {
+                Class.forName(key, true, app.classLoader)
+            } catch (e: Throwable) {
+                // Not there, or its static initializer failed
+                nativeModuleWarning("could not load the native module provider class $key; skipped", e)
+                continue
+            }
+            if (!NativeModuleProvider::class.java.isAssignableFrom(cls)) {
+                nativeModuleWarning("$key is named as a native module provider but does not implement " +
+                                    "nacre.runtime.NativeModuleProvider; skipped")
+                continue
+            }
             val provider = try {
-                val cls = Class.forName(key, true, app.classLoader)
-                if (!NativeModuleProvider::class.java.isAssignableFrom(cls)) {
-                    nativeModuleWarning("$key is named as a native module provider but does not implement " +
-                                        "nacre.runtime.NativeModuleProvider; skipped")
-                    continue
-                }
-                cls.getDeclaredConstructor().newInstance() as NativeModuleProvider
-            } catch (e: Exception) {
-                nativeModuleWarning("could not create the native module provider $key " +
-                                    "(it needs a public constructor without arguments); skipped", e)
+                providerInstance(cls)
+            } catch (e: InvocationTargetException) {
+                nativeModuleWarning("the constructor of the native module provider $key threw; skipped", e.cause ?: e)
+                continue
+            } catch (e: Throwable) {
+                nativeModuleWarning("could not create the native module provider $key (it needs to be a Kotlin " +
+                                    "object or have a public constructor without arguments); skipped", e)
                 continue
             }
             val given = try {
                 provider.nativeModules(context)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 nativeModuleWarning("$key.nativeModules threw; its modules were not registered", e)
                 continue
             }
             for (module in given) register(module)
         }
+    }
+
+    // A Kotlin object: its INSTANCE. Otherwise a new one through the constructor without arguments
+    private fun providerInstance(cls: Class<*>): NativeModuleProvider {
+        val single = try {
+            cls.getField("INSTANCE").takeIf { Modifier.isStatic(it.modifiers) }?.get(null)
+        } catch (_: NoSuchFieldException) {
+            null
+        }
+        if (single is NativeModuleProvider) return single
+        return cls.getDeclaredConstructor().newInstance() as NativeModuleProvider
     }
 
     private fun register(module: NativeModule) {
@@ -188,7 +220,13 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
     // ---- The bridge ----
 
     override fun callObject(target: Any, name: String, args: List<*>, objects: List<Any?>): Any? {
-        if (target is Application && name == "nativeModules") return hub
+        if (target is Application && name == "nativeModules") {
+            if (!loaded) {
+                loaded = true
+                loadProviders()
+            }
+            return hub
+        }
         return NOT_MINE
     }
 
@@ -223,7 +261,7 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
         pending.add(reference)
         try {
             (entry.handler as NativeModule.AsyncMethod).invoke(incoming(args.getOrNull(2), args.getOrNull(3)), promise)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             if (e !is NativeModuleException) nativeModuleWarning("${settlement.label} threw", e)
             settlement.fail(failure(e))
         }
@@ -267,7 +305,7 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
         val label = label(moduleName, methodName)
         val result = try {
             (entry.handler as NativeModule.Method).invoke(incoming(args.getOrNull(2), args.getOrNull(3)))
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             if (e !is NativeModuleException) nativeModuleWarning("$label threw", e)
             return failure(e)
         }
@@ -427,10 +465,12 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
         else "{\"ok\":true,\"value\":$tree,\"bytes\":[$bytes]}"
     }
 
-    // What an exception looks like on the JS side: a NativeModuleException as given; any other is
-    // named after its simple class name (anonymous classes have none: Error)
+    // What a throwable looks like on the JS side: a NativeModuleException as given; running out of
+    // memory is a RangeError, like the runtime's other out-of-memory errors; any other is named after
+    // its simple class name (anonymous classes have none: Error)
     private fun failure(error: Throwable): String {
         if (error is NativeModuleException) return failure(error.name, error.message ?: "", error.code)
+        if (error is OutOfMemoryError) return failure("RangeError", outOfMemoryText(error))
         return failure(error.javaClass.simpleName.ifEmpty { "Error" }, error.message ?: "")
     }
 
@@ -443,37 +483,42 @@ internal class NativeModulesDomain(host: DomainHost) : Domain(host) {
     }
 
     // Arguments from JS: tree is the argument list (binary positions are null), bytes is the
-    // [position, base64] table. Rebuild the list with a ByteArray at each binary position
+    // [position, base64] table. Each binary position gets its ByteArray, in place: the lists and maps
+    // are the ones Packed.decode made for this call
     private fun incoming(tree: Any?, bytes: Any?): List<Any?> {
-        var arguments: Any? = tree as? List<*> ?: emptyList<Any?>()
+        @Suppress("UNCHECKED_CAST")
+        val arguments = tree as? MutableList<Any?> ?: return emptyList()
         if (bytes is List<*>) {
             for (entry in bytes) {
                 if (entry !is List<*> || entry.size != 2) continue
                 val path = entry[0] as? List<*> ?: continue
                 val text = entry[1] as? String ?: continue
-                arguments = replaceAt(arguments, path, 0, Base64.decode(text, Base64.DEFAULT))
+                place(arguments, path, Base64.decode(text, Base64.DEFAULT))
             }
         }
-        @Suppress("UNCHECKED_CAST")
-        return arguments as List<Any?>
+        return arguments
     }
 
-    private fun replaceAt(node: Any?, path: List<*>, depth: Int, replacement: Any): Any? {
-        if (depth == path.size) return replacement
-        val step = path[depth]
-        if (node is List<*> && step is Double) {
-            val index = step.toInt()
-            if (index < 0 || index >= node.size) return node
-            val copy = ArrayList(node)
-            copy[index] = replaceAt(copy[index], path, depth + 1, replacement)
-            return copy
+    // Put data at path inside root; a path that leads nowhere is ignored
+    @Suppress("UNCHECKED_CAST")
+    private fun place(root: MutableList<Any?>, path: List<*>, data: ByteArray) {
+        if (path.isEmpty()) return
+        var node: Any? = root
+        for (i in 0 until path.size - 1) {
+            val step = path[i]
+            node = when {
+                node is List<*> && step is Double -> node.getOrNull(step.toInt())
+                node is Map<*, *> && step is String -> node[step]
+                else -> return
+            }
         }
-        if (node is Map<*, *> && step is String && node.containsKey(step)) {
-            val copy = LinkedHashMap(node)
-            copy[step] = replaceAt(copy[step], path, depth + 1, replacement)
-            return copy
+        val last = path.last()
+        if (node is MutableList<*> && last is Double) {
+            val index = last.toInt()
+            if (index in node.indices) (node as MutableList<Any?>)[index] = data
+        } else if (node is MutableMap<*, *> && last is String && node.containsKey(last)) {
+            (node as MutableMap<String, Any?>)[last] = data
         }
-        return node
     }
 
     companion object {
