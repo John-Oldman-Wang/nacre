@@ -10,7 +10,8 @@
 # The default is source mode: the generated project references the runtime source in android/ of the
 # repository. Framework mode uses the built maven/ in the package, the same as users get; if maven/
 # has not been built yet it is built first (android/scripts/build-maven.sh); if it has, the existing
-# one is used, so rebuild it after changing the runtime.
+# one is used, so rebuild it after changing the runtime. The example native module's library
+# (packages/example-module/maven/, android/scripts/build-example-module.sh) is handled the same way.
 #
 # Pass or fail is the exit code. Judging is the same as iOS's acceptance tests
 # (acceptance/scripts/lib/report.mjs): wait for the end marker `[acceptance] done {…}`; if there is
@@ -77,10 +78,17 @@ if [ "$RUNTIME" = "framework" ]; then
     echo "== Building the prebuilt runtime (maven/)"
     bash "$ROOT/scripts/build-maven.sh"
   fi
+  # The example native module's library, the same way (in source mode it is built from
+  # android/example-module/ instead)
+  if [ ! -d "$REPO/packages/example-module/maven" ]; then
+    echo "== Building the example module's library (packages/example-module/maven/)"
+    bash "$ROOT/scripts/build-example-module.sh"
+  fi
 fi
 
 echo "== Generating the project ($RUNTIME mode)"
-( cd "$PROJECT" && { { [ -e node_modules/@nacrejs/android ] && [ -e node_modules/@nacrejs/cli ]; } || npm ci --silent; } )
+( cd "$PROJECT" && { { [ -e node_modules/@nacrejs/android ] && [ -e node_modules/@nacrejs/cli ] &&
+                     [ -e node_modules/@nacrejs/example-module ]; } || npm ci --silent; } )
 node "$REPO/packages/cli/bin/nacre.js" generate "$PROJECT" --runtime="$RUNTIME" >/dev/null
 
 echo "== Bundling the acceptance suite"

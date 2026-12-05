@@ -1,0 +1,19 @@
+{
+  "//": "The manifest of a native module package for Android. The CLI looks for packages with this file among the project's direct dependencies; for each one it adds the package's Maven repository to the generated project and the module's library to the app's dependencies.",
+
+  "capability": "example-module",
+
+  "requires": {
+    "//": "The version of the runtime the module's library is compiled against. It must equal the runtimeVersion of the installed @nacrejs/android; the CLI checks it when generating.",
+    "runtimeVersion": "0.0.3"
+  },
+
+  "//project": "Used when referencing the runtime source: the project path in the runtime's Gradle build (android/ in the repository). Only packages inside the runtime repository have it; third-party packages omit it and use the library in maven/ in both modes",
+  "project": ":example-module",
+
+  "//maven": "A local Maven repository in this package's directory holding the module's library (built by android/scripts/build-example-module.sh, not committed)",
+  "maven": "maven",
+
+  "//dependency": "The module's library, as Maven coordinates group:name:version; added to the app's dependencies",
+  "dependency": "nacre.example:example-module:1.0.0"
+}

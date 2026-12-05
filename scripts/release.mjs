@@ -266,6 +266,36 @@ export function checkAndroid(root, version, { built }) {
   return problems;
 }
 
+// ---- Android native module packages ----
+//
+// A module package's nacre-android.json names the runtime version its library is compiled against
+// (requires.runtimeVersion; the CLI requires it to equal the installed runtime's). Our own module
+// packages are released with the runtime, so it moves with the version.
+
+/** The packages other than @nacrejs/android that have a nacre-android.json */
+function androidModulePackages(root) {
+  return readPackages(root)
+    .filter((p) => p.dir !== ANDROID_DIR && fs.existsSync(path.join(p.at, 'nacre-android.json')));
+}
+
+/**
+ * Whether every Android module package names this version. Returns a list of problems
+ * @param {string} root
+ * @param {string} version the version every package should have
+ */
+export function checkAndroidModules(root, version) {
+  const problems = [];
+  for (const p of androidModulePackages(root)) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(p.at, 'nacre-android.json'), 'utf8'));
+    const need = manifest.requires && manifest.requires.runtimeVersion;
+    if (need !== version) {
+      problems.push(p.name + ': nacre-android.json has requires.runtimeVersion ' + need + ', expected ' + version +
+                    ' (scripts/release.mjs version updates it too)');
+    }
+  }
+  return problems;
+}
+
 /**
  * Change the version. Everything is read and computed first, then written together, so an error
  * midway does not leave a half-changed state
@@ -297,6 +327,14 @@ export function setVersion(root, version) {
     if (!RUNTIME_VERSION.test(text)) throw new Error(androidManifest + ' has no runtimeVersion');
     writes.push([androidManifest, text.replace(RUNTIME_VERSION, '$1' + JSON.stringify(version))]);
   }
+  // The runtime version each Android module package is compiled against: the only runtimeVersion in
+  // its manifest, inside requires
+  for (const p of androidModulePackages(root)) {
+    const file = path.join(p.at, 'nacre-android.json');
+    const text = fs.readFileSync(file, 'utf8');
+    if (!RUNTIME_VERSION.test(text)) throw new Error(file + ' has no requires.runtimeVersion');
+    writes.push([file, text.replace(RUNTIME_VERSION, '$1' + JSON.stringify(version))]);
+  }
   for (const [file, text] of writes) fs.writeFileSync(file, text);
   return writes.length;
 }
@@ -317,6 +355,7 @@ function checkAll(root) {
     ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version)),
     ...checkFrameworkVersions(root, version),
     ...(android ? checkAndroid(root, version, { built: android.pkg.private !== true }) : []),
+    ...checkAndroidModules(root, version),
   ];
 }
 

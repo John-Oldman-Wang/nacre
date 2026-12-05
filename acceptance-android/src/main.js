@@ -62,6 +62,7 @@ import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
+import { stepNativeModules } from './steps/native-modules.js';
 import { stepLimits } from './steps/limits.js';
 import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
@@ -225,6 +226,8 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
+  // Native modules: no UI. The example module is in @nacrejs/example-module
+  await runAsync('stepNativeModules', () => stepNativeModules(ctx));
   // The memory limit: takes several hundred MB, so it runs after the steps that do not touch the UI
   await runAsync('stepLimits', () => stepLimits(ctx));
   await runAsync('stepApp', () => stepApp(ctx));

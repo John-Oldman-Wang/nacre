@@ -42,6 +42,10 @@ const SAME_THING = new Set([
   // with the same name is an old API that is no longer recommended and not the same thing, but this
   // is our own upper layer, not a Java class, so no A
   'FileSystem',
+  // The upper layer's application.nativeModules and the module objects it gives, declared in
+  // nacre.d.ts, the same as on iOS
+  'NativeModules',
+  'NativeModule',
 ]);
 
 let reserved;
