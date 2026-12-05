@@ -24,6 +24,7 @@
 /// <reference path="./ios/error.d.ts" />
 /// <reference path="./ios/resources.d.ts" />
 /// <reference path="./ios/scene.d.ts" />
+/// <reference path="./ios/application.d.ts" />
 /// <reference path="./ios/view.d.ts" />
 /// <reference path="./ios/layout.d.ts" />
 /// <reference path="./ios/layer.d.ts" />

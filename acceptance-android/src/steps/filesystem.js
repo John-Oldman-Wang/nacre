@@ -49,6 +49,7 @@ export async function stepFileSystem(ctx) {
   assert('文件：application.fileSystem 是 FileSystem', fs instanceof FileSystem, true);
   assert('文件：每次读到同一个对象', application.fileSystem === fs, true);
   assert('文件：不能 new',
+         // @ts-expect-error FileSystem cannot be constructed
          thrownBy(() => new FileSystem()),
          'TypeError: Illegal constructor: FileSystem is created by the system, not by new');
 

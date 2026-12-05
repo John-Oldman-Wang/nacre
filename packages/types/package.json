@@ -15,7 +15,9 @@
     "index.d.ts",
     "ios.d.ts",
     "nacre.d.ts",
-    "ios"
+    "ios",
+    "android.d.ts",
+    "android"
   ],
   "publishConfig": {
     "access": "public",

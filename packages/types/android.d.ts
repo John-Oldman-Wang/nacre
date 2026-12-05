@@ -1,0 +1,33 @@
+// @nacrejs/types/android: the type definitions for Android.
+//
+// Bring it in with /// <reference types="@nacrejs/types/android" /> in the entry file, or with
+// "types": ["@nacrejs/types/android"] in tsconfig.json. It holds the upper layer both platforms share
+// (nacre.d.ts) plus Android's own: application and the Android classes, exposed bare on the global
+// object under their simple Java class names (TextView, LinearLayout…).
+//
+// Do not bring in the default entry (@nacrejs/types, which is iOS) as well: both declare the same
+// globals (Application, FileSystem…) with each platform's own shape.
+//
+// The one-to-one correspondence is with the built-in scripts (core/builtin/parts/ and
+// android/runtime/src/main/builtin/parts/) and the enum tables in android/runtime/; run
+// android/scripts/check-types.mjs to check it after changes.
+
+// Split into several files by capability domain; this file is only the entry point.
+
+/// <reference path="./nacre.d.ts" />
+/// <reference path="./android/view.d.ts" />
+/// <reference path="./android/application.d.ts" />
+/// <reference path="./android/appearance.d.ts" />
+/// <reference path="./android/layout.d.ts" />
+/// <reference path="./android/text.d.ts" />
+/// <reference path="./android/image.d.ts" />
+/// <reference path="./android/touch.d.ts" />
+/// <reference path="./android/scroll.d.ts" />
+/// <reference path="./android/animation.d.ts" />
+/// <reference path="./android/input.d.ts" />
+/// <reference path="./android/insets-animation.d.ts" />
+/// <reference path="./android/list.d.ts" />
+/// <reference path="./android/storage.d.ts" />
+/// <reference path="./android/filesystem.d.ts" />
+/// <reference path="./android/web.d.ts" />
+/// <reference path="./android/accessibility.d.ts" />

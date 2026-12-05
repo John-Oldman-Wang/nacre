@@ -1,3 +1,5 @@
+/// <reference types="@nacrejs/types/android" />
+//
 // Entry point of the acceptance tests on Android. The Web standards set (the built-in scripts in
 // core/builtin shared by both platforms): console, Event / EventTarget, DOMException and a few Web
 // event classes, URL / URLSearchParams / Headers, timers and microtasks, performance, crypto,

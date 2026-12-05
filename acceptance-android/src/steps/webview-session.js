@@ -167,7 +167,9 @@ export async function stepWebViewSession(ctx) {
          'locked@a.example.test site@.example.test');
   assert('网页数据：url 加 httpOnly', cookieNames(await jar.get({ url: A, httpOnly: true })), 'locked@a.example.test');
   const noURL = "REJECTED NotSupportedError: cookies.get: Android reads cookies by url only; pass filter.url";
+  // @ts-expect-error filter.url is required on Android; checks it rejects without one
   assert('网页数据：不给 url 不能读，拒绝', await settled(jar.get()), noURL);
+  // @ts-expect-error filter.url is required on Android; checks it rejects without one
   assert('网页数据：只给 name 也不能读', await settled(jar.get({ name: 'host' })), noURL);
   assert('网页数据：url 是空串等于没给', await settled(jar.get({ url: '' })), noURL);
 

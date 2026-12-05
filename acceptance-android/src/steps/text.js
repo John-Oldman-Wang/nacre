@@ -221,12 +221,14 @@ export async function stepText(ctx) {
   assert('gravity 读回写的顺序', tv.gravity.join(','), 'centerVertical,end');
   tv.gravity = [];
   assert('gravity = [] 读回空数组', tv.gravity.length, 0);
+  /** @type {(GravityHorizontal | GravityVertical | GravityClip)[]} */
   const written = ['top', 'right', 'clipVertical'];
   tv.gravity = written;
   written.push('left');
   assert('写进去之后改原来的数组，gravity 不变', tv.gravity.join(','), 'top,right,clipVertical');
   assert('读出来的 gravity 是冻结的', Object.isFrozen(tv.gravity), true);
   assert('gravity 写错名字：打警告，列出全部可选值',
+         // @ts-expect-error misspelled gravity name
          warnings(() => { tv.gravity = ['top', 'sideways']; }),
          '[Nacre] gravity has no value "sideways"; expected one of: left / right / centerHorizontal / ' +
          'fillHorizontal / start / end / top / bottom / centerVertical / fillVertical / clipHorizontal / ' +
@@ -525,13 +527,13 @@ export async function stepText(ctx) {
   spaced.letterSpacing = 0.5;
   screen.addView(widths);
   await sleep(300);
-  const normalWidth = frameWidth(normal);
+  const normalWidth = /** @type {number} */ (frameWidth(normal));
   console.log('  实测：MMMMMM 宽 ' + normalWidth + ' dp，wght 900 宽 ' + frameWidth(heavy));
-  assert("fontVariationSettings = \"'wght' 900\"：字变宽了", frameWidth(heavy) > normalWidth, true);
-  assert('letterSpacing = 0.5：字变宽了', frameWidth(spaced) > normalWidth, true);
+  assert("fontVariationSettings = \"'wght' 900\"：字变宽了", /** @type {number} */ (frameWidth(heavy)) > normalWidth, true);
+  assert('letterSpacing = 0.5：字变宽了', /** @type {number} */ (frameWidth(spaced)) > normalWidth, true);
   heavy.typeface = Typeface.create('sans-serif');
   await sleep(300);
-  assert('挂着时换了字体，可变字体的轴跟着重设：还是宽的', frameWidth(heavy) > normalWidth, true);
+  assert('挂着时换了字体，可变字体的轴跟着重设：还是宽的', /** @type {number} */ (frameWidth(heavy)) > normalWidth, true);
   heavy.fontVariationSettings = "'zzzz' 1";
   await sleep(300);
   assert('换成谁都没有的轴：和没设一样宽（不留着上一次的）', frameWidth(heavy), normalWidth);
@@ -629,7 +631,7 @@ export async function stepText(ctx) {
   dpLine.fontScaling = false;
   for (const v of [scaled, written14, big, fixed, spLine, dpLine]) screen.addView(v);
   await sleep(300);
-  const spLineBefore = frameHeight(spLine);
+  const spLineBefore = /** @type {number} */ (frameHeight(spLine));
   const dpLineBefore = frameHeight(dpLine);
   assert('系统字号是 1 时：100 的 resolvedTextSize 是 100', near(big.resolvedTextSize, 100, 0.01), true);
 
@@ -644,7 +646,7 @@ export async function stepText(ctx) {
   assert('非线性放大：大字放大的倍数比小字小', r100 / 100 < r14 / 14, true);
   assert('textSize 还是写进去的 14', written14.textSize, 14);
   assert('fontScaling = false 的不放大', near(fixed.resolvedTextSize, 14, 0.01), true);
-  assert('fontScaling 为 true 时行高跟着放大', frameHeight(spLine) > spLineBefore, true);
+  assert('fontScaling 为 true 时行高跟着放大', /** @type {number} */ (frameHeight(spLine)) > spLineBefore, true);
   assert('fontScaling = false 时行高不变', frameHeight(dpLine), dpLineBefore);
   const fresh = new TextView();
   fresh.text = '后挂上的';

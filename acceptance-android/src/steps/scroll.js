@@ -117,6 +117,7 @@ export async function stepScroll(ctx) {
   const sv = new ScrollView();
   const hsv = new HorizontalScrollView();
   assert('new ScrollView() 不收参数，建出来是自由的', sv.activity, null);
+  // @ts-expect-error extra constructor arguments, ignored at runtime
   assert('多给的参数不管', new ScrollView(/** @type {any} */ (activity)).activity, null);
   assert('ScrollView 是 View', sv instanceof View, true);
   // Only one piece of content: not a ViewGroup, none of the addView family

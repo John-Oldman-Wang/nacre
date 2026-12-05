@@ -37,6 +37,7 @@ export async function stepStorage(ctx) {
   assert('存储：继承 EventTarget', storage instanceof EventTarget, true);
   assert('存储：每次读到同一个对象', application.storage === storage, true);
   assert('存储：不能 new',
+         // @ts-expect-error SharedPreferences cannot be constructed
          thrownBy(() => new SharedPreferences()),
          'TypeError: Illegal constructor: SharedPreferences is created by the system, not by new');
 
@@ -55,7 +56,7 @@ export async function stepStorage(ctx) {
   for (const k of storage.keys()) if (k.startsWith(P)) storage.remove(k);
 
   // ---- Round trip: values read back with the type they were stored with ----
-  /** @type {[string, unknown][]} */
+  /** @type {[string, StorageValue][]} */
   const cases = [
     ['string', '你好'],
     ['empty', ''],
@@ -124,10 +125,12 @@ export async function stepStorage(ctx) {
   ];
   storage.set(P + 'bad', 'keep');
   for (const [name, value, message] of bad) {
+    // @ts-expect-error values that cannot be stored
     assert('存储：存' + name + '当场抛', thrownBy(() => storage.set(P + 'bad', value)), message);
   }
   assert('存储：存不了的值抛了之后，原来的值不变', storage.get(P + 'bad'), 'keep');
   // Members of an object whose value is undefined count as not written
+  // @ts-expect-error undefined members are tolerated, not part of StorageValue
   storage.set(P + 'bad', { a: undefined, b: 1 });
   assert('存储：对象里值是 undefined 的成员视为没写', JSON.stringify(storage.get(P + 'bad')), '{"b":1}');
 

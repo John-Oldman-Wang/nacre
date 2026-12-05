@@ -19,8 +19,13 @@ import vm from 'node:vm';
 
 const ENUM_MARK = '"@nacre-bindgen-enums"';
 
-/** @param {string} repo repository root directory */
-export function readSurface(repo) {
+/**
+ * @param {string} repo repository root directory
+ * @param {{ capabilities?: boolean }} [options] capabilities: answer yes when a part asks native
+ *   whether the system has a capability (`has…`, such as hasRenderEffect), so what only newer
+ *   systems have is defined too. By default the answer is null, as for any other read.
+ */
+export function readSurface(repo, { capabilities = false } = {}) {
   const ownDir = path.join(repo, 'android', 'runtime', 'src', 'main', 'builtin', 'parts');
   const coreDir = path.join(repo, 'core', 'builtin', 'parts');
   const gradle = fs.readFileSync(path.join(repo, 'android', 'runtime', 'build.gradle.kts'), 'utf8');
@@ -35,7 +40,8 @@ export function readSurface(repo) {
   const answers = {
     // The mapping between names and values lives on the native side: return a marker, replaced
     // below by an object that "has every table"
-    classCallValue: (cls, name) => (cls === '@bridge' && name === 'enumNames' ? ENUM_MARK : 'null'),
+    classCallValue: (cls, name) => (cls === '@bridge' && name === 'enumNames' ? ENUM_MARK
+      : capabilities && /^has[A-Z]/.test(name) ? 'true' : 'null'),
     // Class-level objects (Typeface.DEFAULT, the animation clock): return an empty object that
     // listeners can be attached to
     classObjProp: () => new ctx.EventTarget(),
@@ -55,6 +61,7 @@ export function readSurface(repo) {
     sandbox);
   ctx = vm.runInContext('({})', sandbox);
 
+  const before = new Set(vm.runInContext('Object.getOwnPropertyNames(globalThis)', sandbox));
   const registered = new Map(); // JS class name -> class
   const failures = [];
   for (const [name, file] of parts) {
@@ -85,7 +92,11 @@ export function readSurface(repo) {
   const ktDir = path.join(repo, 'android', 'runtime', 'src', 'main', 'kotlin', 'nacre', 'runtime');
   const kotlin = fs.readdirSync(ktDir).filter((f) => f.endsWith('.kt'))
     .map((f) => ({ file: f, text: fs.readFileSync(path.join(ktDir, f), 'utf8') }));
-  return { classes, java: kotlinClassMaps(kotlin), failures };
+  // What the parts put on the global object (the engine's own console is not among them)
+  const global = vm.runInContext('globalThis', sandbox);
+  const globals = new Map(Object.getOwnPropertyNames(global).filter((n) => !before.has(n)).sort()
+    .map((n) => [n, global[n]]));
+  return { classes, globals, java: kotlinClassMaps(kotlin), failures };
 }
 
 /**

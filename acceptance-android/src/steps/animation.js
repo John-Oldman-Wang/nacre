@@ -158,6 +158,7 @@ export async function stepAnimation(ctx) {
          near(new AnticipateOvershootInterpolator({ tension: 2 }).getInterpolation(0.3),
               new AnticipateOvershootInterpolator().getInterpolation(0.3)), true);
   assert('AnticipateOvershoot 按位置传抛 TypeError',
+         // @ts-expect-error Java-style positional arguments, rejected at runtime
          thrown(() => new AnticipateOvershootInterpolator(/** @type {any} */ (2), /** @type {any} */ (1.5))), 'TypeError');
   // Android's bounce curve uses approximate constants (t × 1.1226, last segment 8(t − 1.0435)² +
   // 0.95), so at t = 1 it is not exactly 1 but 1.0000545 (computed in float)
@@ -170,6 +171,7 @@ export async function stepAnimation(ctx) {
   assert('Path 三次贝塞尔 1 → 1', near(ease.getInterpolation(1), 1), true);
   assert('Path 三次贝塞尔 0.5 在 0.5 和 1 之间', between(ease.getInterpolation(0.5), 0.5, 1), true);
   assert('Path 的 y 可以超出 0–1（回弹）', new PathInterpolator({ x1: 0.3, y1: 1.6, x2: 0.6, y2: 1.2 }).getInterpolation(0.5) > 1, true);
+  // @ts-expect-error Java-style positional arguments, rejected at runtime
   assert('Path 照 Java 按位置传抛 TypeError', thrown(() => new PathInterpolator(/** @type {any} */ (0.4), 0, 0.2, 1)), 'TypeError');
   assert('Path 不给参数抛 TypeError', thrown(() => new g.PathInterpolator()), 'TypeError');
   assert('Path 少一个成员抛 TypeError', thrown(() => new PathInterpolator(/** @type {any} */ ({ x1: 0.4, y1: 0, x2: 0.2 }))), 'TypeError');

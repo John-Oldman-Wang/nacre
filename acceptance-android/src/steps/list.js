@@ -368,7 +368,7 @@ export async function stepList(ctx) {
   rv.items = ids;
   /** @type {any[]} */
   const created = [];
-  /** @type {{ id: unknown, position: number, view: any, viewType: string }[]} */
+  /** @type {{ id: unknown, position: number, view: any, viewType: string, isClass: boolean }[]} */
   const binds = [];
   /** @type {string[]} */
   const order = [];
@@ -554,7 +554,7 @@ export async function stepList(ctx) {
 
   // Writing items in bindview: the system uses it after finishing this pass
   let readInBind = false;
-  onBind = function () {
+  onBind = /** @this {any} */ function () {
     const ev = /** @type {any} */ (this);
     if (ev.id !== 'trigger') return;
     onBind = null;

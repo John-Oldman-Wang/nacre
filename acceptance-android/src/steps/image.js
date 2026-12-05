@@ -559,6 +559,7 @@ export async function stepImage(ctx) {
   const stillSmall = await AImageDecoder.decodeDrawable(PNG, { targetSize: { width: 20, height: 15 } });
   assert('decodeDrawable 也认 targetSize', /** @type {BitmapDrawable} */ (stillSmall).bitmap?.width, 20);
   assert('decodeDrawable 加 mutableRequired 以 TypeError 被拒',
+         // @ts-expect-error a drawable cannot be decoded as mutable
          await rejected(() => AImageDecoder.decodeDrawable(PNG, { mutableRequired: true })), 'TypeError');
   assert('decodeDrawable 不是图片以 DecodeException 被拒', await rejected(() => AImageDecoder.decodeDrawable(garbage)),
          'DecodeException');

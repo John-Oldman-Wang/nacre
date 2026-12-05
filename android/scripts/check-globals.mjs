@@ -7,7 +7,8 @@
 //
 // - JS built-ins and Web globals: globals declared in TypeScript's own lib.es*.d.ts, lib.dom.d.ts
 //   and lib.webworker.d.ts, as pinned by acceptance/
-// - Our own upper layer: globals declared in packages/types/nacre.d.ts
+// - Our own upper layer: globals declared in packages/types/nacre.d.ts (shared by both platforms)
+//   and packages/types/ios/application.d.ts
 //
 // One more rule: classes in different android.* packages with the same simple class name are named
 // per the table in java-names.mjs (deprecated ones give way; the first one bound takes the simple
@@ -36,14 +37,14 @@ const ktDir = join(root, 'android', 'runtime', 'src', 'main', 'kotlin', 'nacre',
 const SAME_THING = new Set([
   'requestAnimationFrame', // the Web's per-frame callback, implemented per the Web
   'cancelAnimationFrame',
-  'Application', // the upper layer's application, declared in nacre.d.ts
+  'Application', // the upper layer's application, same name as on iOS
   'application',
   // The class of the upper layer's application.fileSystem, same name as on iOS. The Web interface
   // with the same name is an old API that is no longer recommended and not the same thing, but this
   // is our own upper layer, not a Java class, so no A
   'FileSystem',
   // The upper layer's application.nativeModules and the module objects it gives, declared in
-  // nacre.d.ts, the same as on iOS
+  // nacre.d.ts, shared with iOS
   'NativeModules',
   'NativeModule',
 ]);

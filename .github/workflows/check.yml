@@ -45,6 +45,15 @@ jobs:
         run: node android/scripts/check-globals.mjs
       - name: Android built-in scripts agree on the names passed through ctx
         run: node android/scripts/check-ctx.mjs
+      - name: 'Android acceptance suite: type check'
+        working-directory: acceptance-android
+        run: |
+          npm ci
+          npm run check
+      # Uses the TypeScript installed in acceptance-android/ by the previous step, as do the
+      # Android packaging tool tests below
+      - name: Android types agree with the built-in scripts and the enum tables
+        run: node android/scripts/check-types.mjs
       - name: 'Example: type check'
         working-directory: examples/hello
         run: |

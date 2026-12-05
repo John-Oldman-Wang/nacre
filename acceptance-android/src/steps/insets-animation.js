@@ -214,11 +214,11 @@ export async function stepInsetsAnimation(ctx) {
   // animation)
   console.log('  量：animatorDurationScale = ' + String(any.application.animatorDurationScale));
 
+  let lastOrder = '';
   /**
    * The events of one animation (not counting windowinsetschange). null if end did not arrive
    * @param {() => void} trigger @param {string} what
    */
-  let lastOrder = '';
   async function capture(trigger, what) {
     log.length = 0;
     trigger();
