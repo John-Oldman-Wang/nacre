@@ -34,16 +34,19 @@
 //
 // ---- Registration ----
 //
-// Write a class implementing NativeModuleProvider, with a constructor that takes no arguments, and
-// name it in the module library's AndroidManifest.xml:
+// Write a Kotlin object or a class implementing NativeModuleProvider (a class needs a constructor
+// that takes no arguments), and name it in the module library's AndroidManifest.xml:
 //
 //     <application>
 //         <meta-data android:name="com.example.risk.RiskModules" android:value="nacre.module.provider" />
 //     </application>
 //
-// The manifests are merged into the app's, so the host writes no code. When the runtime starts
-// (in Application.onCreate, before main.js runs) it creates each provider once, on the main thread,
-// and registers the modules it returns.
+// The manifests are merged into the app's, so the host writes no code. The first time JS reads
+// application.nativeModules, the runtime takes each provider once (an object's INSTANCE, or a new
+// instance of the class), on the main thread, and registers the modules it returns. Nothing of a
+// module library runs before that, so JS decides when, for instance after the user has agreed to
+// the privacy policy. A provider that throws anything, an Error included, is skipped with a
+// warning.
 package nacre.runtime
 
 import android.app.Activity
@@ -52,11 +55,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Hands the runtime the modules of a library. Named in the library's AndroidManifest.xml (a
- * `<meta-data>` whose value is `nacre.module.provider`) and created by the runtime through its
- * constructor without arguments.
+ * `<meta-data>` whose value is `nacre.module.provider`). A Kotlin object, or a class the runtime
+ * creates through its constructor without arguments.
  */
 fun interface NativeModuleProvider {
-    /** Called once, on the main thread, when the runtime starts. */
+    /** Called once, on the main thread, the first time JS reads `application.nativeModules`. */
     fun nativeModules(context: NativeModuleContext): List<NativeModule>
 }
 
@@ -67,9 +70,10 @@ class NativeModuleContext internal constructor(
     private val activity: () -> Activity?,
 ) {
     /**
-     * The app's activity that was last in front and has not been destroyed, or null. Only the
-     * activities the runtime hands to JS count (NacreActivity and its subclasses), not the
-     * activities a third-party SDK opens itself. Read it on the main thread.
+     * The app's activity that was last in front and has not been destroyed. While there is none, the
+     * one being created (so a module called from `activitycreate` gets it); null when there is no
+     * activity. Only the activities the runtime hands to JS count (NacreActivity and its
+     * subclasses), not the activities a third-party SDK opens itself. Read it on the main thread.
      */
     val currentActivity: Activity?
         get() = activity()

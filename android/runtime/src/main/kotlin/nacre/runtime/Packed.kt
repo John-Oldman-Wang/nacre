@@ -36,7 +36,8 @@ internal object Packed {
         'f' -> false
         'd' -> buffer.double
         's' -> readString(buffer)
-        'a' -> List(count(buffer)) { read(buffer) }
+        // A new mutable list each time: native modules fill in binary data in place
+        'a' -> MutableList(count(buffer)) { read(buffer) }
         'o' -> {
             val n = count(buffer)
             val map = LinkedHashMap<String, Any?>(n)

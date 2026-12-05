@@ -6,5 +6,16 @@
         <meta-data
             android:name="nacre.example.ExampleModuleProvider"
             android:value="nacre.module.provider" />
+        <!-- For the acceptance suite: a provider written as a Kotlin object, and two that fail
+             while being loaded (the runtime skips them with a warning) -->
+        <meta-data
+            android:name="nacre.example.ExampleObjectProvider"
+            android:value="nacre.module.provider" />
+        <meta-data
+            android:name="nacre.example.ExampleStaticInitFailsProvider"
+            android:value="nacre.module.provider" />
+        <meta-data
+            android:name="nacre.example.ExampleThrowingProvider"
+            android:value="nacre.module.provider" />
     </application>
 </manifest>

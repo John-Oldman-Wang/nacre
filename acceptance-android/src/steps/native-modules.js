@@ -2,13 +2,20 @@
 //
 // The JS side is the same as on iOS; the assertions follow acceptance/src/steps/native-modules.js.
 // Where Android differs: the method lists (no iOS simulate* methods; Android has currentActivity,
-// packageName, numbers, gc, failWithException, rejectWithException, throwInHandler), an exception
-// from elsewhere is named after its class (iOS: an NSError from elsewhere has a domain), returns of
+// packageName, providerAge, numbers, gc, failWithException, throwError, outOfMemory,
+// rejectWithException, throwInHandler, throwErrorAsync, outOfMemoryAsync), an exception from
+// elsewhere is named after its class (iOS: an NSError from elsewhere has a domain), returns of
 // Kotlin Int, Long and Float arrive as numbers, and a dropped promise is rejected after the
 // collector has found it (so this step asks for a collection).
 //
 // The module called is the example module @nacrejs/example-module, written in Kotlin using only the
-// runtime's public classes (android/example-module/). It registers under the name 'example'.
+// runtime's public classes (android/example-module/). It registers under the name 'example'. The
+// same library also has a provider written as a Kotlin object (module 'exampleObject') and two
+// providers that throw an Error while being loaded (they are skipped).
+//
+// Providers are created the first time JS reads application.nativeModules. That first read happens
+// in main.js's first activitycreate (watchNativeModules), where a module also asks for the current
+// activity while the activity is still being created; this step checks what it saw.
 import { customEventWorks } from '../support.js';
 import { echoLater, moduleName, onTick, sha256 } from '@nacrejs/example-module';
 
@@ -63,6 +70,32 @@ const until = (ready, limitMs) => new Promise((resolve) => {
 /** @param {number} ms */
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+/**
+ * The reason if the Promise rejects within limitMs, 'resolved' if it resolves, 'timeout' otherwise
+ * @param {Promise<unknown>} promise @param {number} limitMs
+ */
+const rejectionWithin = (promise, limitMs) => Promise.race([
+  promise.then(() => 'resolved', (/** @type {any} */ err) => err),
+  wait(limitMs).then(() => 'timeout'),
+]);
+
+// When main.js started running (this module is evaluated as part of it)
+const scriptStartedAt = performance.now();
+
+/** What the first activitycreate saw; filled in by watchNativeModules */
+/** @type {{ readAt: number, currentActivity: unknown } | null} */
+let atFirstCreate = null;
+
+/**
+ * Called by main.js in the first activitycreate. The first read of application.nativeModules is
+ * here, and the example module asks for the current activity while the activity is being created
+ */
+export function watchNativeModules() {
+  const readAt = performance.now();
+  const example = application.nativeModules.get('example');
+  atFirstCreate = { readAt, currentActivity: example.call('currentActivity') };
+}
+
 /** @param {import("../main.js").StepContext} ctx */
 export function stepNativeModules(ctx) {
   const assert = (/** @type {string} */ label, /** @type {unknown} */ actual,
@@ -87,6 +120,22 @@ export function stepNativeModules(ctx) {
   // @ts-expect-error can't be new'd
   assert('new NativeModule() 抛 TypeError', thrown(() => new NativeModule()) instanceof TypeError, true);
 
+  // ===================================================================
+  // 0. When providers are created, and the current activity while one is being created
+  {
+    const age = /** @type {number} */ (modules.get('example').call('providerAge'));
+    const createdAt = performance.now() - age;
+    console.log('  实测：提供者在 main.js 开始跑之后 ' + (createdAt - scriptStartedAt).toFixed(1) + ' ms 建' +
+                (atFirstCreate === null ? '' : '，第一次读 nativeModules 之后 ' +
+                 (createdAt - atFirstCreate.readAt).toFixed(1) + ' ms'));
+    assert('提供者不在 main.js 之前建（不在启动时）', createdAt > scriptStartedAt, true);
+    assert('提供者在第一次读 application.nativeModules 时才建',
+           atFirstCreate !== null && createdAt >= atFirstCreate.readAt - 2, true);
+    assert('activitycreate 里模块拿到的当前页面就是正在建的页面',
+           atFirstCreate === null ? '（activitycreate 里没读到）' : atFirstCreate.currentActivity,
+           'nacre.app.MainActivity');
+  }
+
   const names = modules.names;
   assert('names 是数组', Array.isArray(names), true);
   assert('names 是冻结的', Object.isFrozen(names), true);
@@ -96,6 +145,12 @@ export function stepNativeModules(ctx) {
   // The example module's provider hands in two modules both called example: the second can't be
   // registered
   assert('同一个名字只登记上一个', names.filter((name) => name === 'example').length, 1);
+  // The provider written as a Kotlin object is registered; the two that throw an Error while being
+  // loaded (a native library missing in the static initializer, a class missing in nativeModules)
+  // are skipped, and the app keeps running
+  assert('登记上的模块：object 写的提供者有，加载时抛 Error 的两个跳过了', names.join(','), 'example,exampleObject');
+  assert('object 写的提供者的模块能调', modules.get('exampleObject').call('hello'), 'from an object');
+  assert('object 写的提供者用的是它的 INSTANCE，没有另建一个', modules.get('exampleObject').call('isInstance'), true);
 
   assert('has：登记过的名字', modules.has('example'), true);
   assert('has：没登记过的名字', modules.has('nope'), false);
@@ -125,10 +180,12 @@ export function stepNativeModules(ctx) {
   assert('methods 每次读是同一个对象', mod.methods === mod.methods, true);
   assert('methods.sync 的内容', mod.methods.sync.join(','),
          'add,argumentCount,bytes,cachedByte,currentActivity,echo,echoAll,emit,emitUnsupported,fail,' +
-         'failWithException,gc,isMainThread,nonFinite,numbers,packageName,sha256,typeOf,unsupported');
+         'failWithException,gc,isMainThread,nonFinite,numbers,outOfMemory,packageName,providerAge,' +
+         'sha256,throwError,typeOf,unsupported');
   assert('methods.async 的内容', mod.methods.async.join(','),
          'bytesAsync,cachedBytesAsync,drop,echoAsync,echoLater,emitLater,failLater,nestedBytesAsync,' +
-         'rejectWithException,resolveThenReject,settleTwice,threads,throwInHandler,unsupportedAsync');
+         'outOfMemoryAsync,rejectWithException,resolveThenReject,settleTwice,threads,throwErrorAsync,' +
+         'throwInHandler,unsupportedAsync');
   assert('同名的第二个模块没有盖掉先登记的', mod.methods.sync.includes('shadow'), false);
   assert('events 的内容', mod.events.join(','), 'data,tick');
   assert('events 是冻结的', Object.isFrozen(mod.events), true);
@@ -221,6 +278,10 @@ export function stepNativeModules(ctx) {
   assert('二进制可以在数组和对象里面',
          canon(mod.call('echo', { list: [new Uint8Array([1, 2]), 'x'], head: new Uint8Array([3]) })),
          '{"head":"bytes:3","list":["bytes:1,2","x"]}');
+  assert('好几段二进制在同一个容器里、嵌了好几层，每段都在原来的位置上',
+         canon(mod.call('echoAll', [new Uint8Array([1]), new Uint8Array([2])],
+                        { a: { b: [new Uint8Array([3]), 'x', new Uint8Array([4, 5])] }, c: new Uint8Array([6]) })),
+         '[["bytes:1","bytes:2"],{"a":{"b":["bytes:3","x","bytes:4,5"]},"c":"bytes:6"}]');
   {
     const made = mod.call('bytes', 300);
     assert('原生造的 300 个字节', made instanceof ArrayBuffer ? made.byteLength : -1, 300);
@@ -273,6 +334,15 @@ export function stepNativeModules(ctx) {
     assert('别处来的异常：message', err && err.message, 'no such file');
     assert('别处来的异常：没有 code', err !== null && 'code' in err, false);
   }
+  {
+    // An Error rather than an Exception (a class an SDK needs is missing): thrown to JS the same way
+    const err = thrown(() => mod.call('throwError'));
+    assert('抛 Error（不是 Exception）：是 Error', err instanceof Error, true);
+    assert('抛 Error：name 是它的简单类名', err && err.name, 'NoClassDefFoundError');
+    assert('抛 Error：message', err && err.message, 'com/example/sdk/Missing');
+    assert('抛 Error 之后模块照常能用', mod.call('echo', 1), 1);
+  }
+  assert('内存不够（OutOfMemoryError）：抛 RangeError', thrown(() => mod.call('outOfMemory')) instanceof RangeError, true);
   {
     const err = thrown(() => mod.call('add', 'a', 1));
     assert('模块自己查参数报的错', err instanceof TypeError, true);
@@ -576,6 +646,17 @@ async function asyncPart(mod, assert) {
     assert('异步：处理函数自己抛了：Promise 被拒绝', err instanceof Error, true);
     assert('异步：处理函数自己抛了：name', err && err.name, 'IllegalArgumentException');
     assert('异步：处理函数自己抛了：message', err && err.message, 'bad input');
+  }
+  {
+    // The async handler throws an Error rather than an Exception: rejected right away with that
+    // error, not later as a dropped promise
+    const err = await rejectionWithin(mod.callAsync('throwErrorAsync'), 2000);
+    assert('异步：处理函数抛 Error：2 秒内被拒绝', err instanceof Error, true);
+    assert('异步：处理函数抛 Error：name 是它的简单类名', err && err.name, 'UnsatisfiedLinkError');
+    assert('异步：处理函数抛 Error：message', err && err.message,
+           'dlopen failed: library "libexample-missing.so" not found');
+    const oom = await rejectionWithin(mod.callAsync('outOfMemoryAsync'), 2000);
+    assert('异步：内存不够：2 秒内被拒绝，RangeError', oom instanceof RangeError, true);
   }
   assert('回调调了两次：第一次算数', await mod.callAsync('settleTwice', 'first', 'second'), 'first');
   assert('先成功再失败：成功算数', await mod.callAsync('resolveThenReject', 'kept'), 'kept');

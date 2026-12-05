@@ -23,8 +23,9 @@
 -keepnames class * extends java.lang.Throwable
 
 # Native module providers: the runtime finds them by the class name in the app's manifest
-# (<meta-data android:value="nacre.module.provider">) and creates them through their constructor
-# without arguments.
+# (<meta-data android:value="nacre.module.provider">) and takes a Kotlin object's INSTANCE or
+# creates one through the constructor without arguments.
 -keep class * implements nacre.runtime.NativeModuleProvider {
     public <init>();
+    public static ** INSTANCE;
 }
