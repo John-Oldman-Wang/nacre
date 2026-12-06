@@ -46,9 +46,12 @@ export function stepCamera(ctx) {
   // ===== The class exists only when this package is installed =====
   assert('装了 @nacrejs/camera：全局有 UIImagePickerController',
          typeof UIImagePickerController, 'function');
-  rejects('不能继承',
-          () => { class Mine extends UIImagePickerController {} return new Mine(); },
-          'subclassing');
+  {
+    class Mine extends UIImagePickerController {}
+    const mine = new Mine();
+    assert('能继承：子类 new 出来是 UIImagePickerController',
+           mine instanceof UIImagePickerController && mine instanceof Mine, true);
+  }
 
   // ===== Class methods: what this device can do =====
   // "Is the camera source available". It is not the same as "there is a camera"; see the top of the

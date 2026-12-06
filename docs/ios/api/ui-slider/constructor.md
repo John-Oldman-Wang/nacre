@@ -37,7 +37,9 @@ new UISlider()
 
 无。
 
-不能继承：`class MySlider extends UISlider {}` 在 `new MySlider()` 时抛 `TypeError`，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends UISlider` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

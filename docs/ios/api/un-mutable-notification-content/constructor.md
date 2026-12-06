@@ -32,13 +32,11 @@ new UNMutableNotificationContent()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-继承它再构造（`class MyContent extends UNMutableNotificationContent {}` 之后 `new MyContent()`）：
+## 说明
 
-```
-Illegal constructor: MyContent extends UNMutableNotificationContent, but subclassing native classes is not supported yet
-```
+可以用 `class … extends UNMutableNotificationContent` 继承，子类的对象可以加自己的字段。子类的对象也能交给 [`UNNotificationRequest.requestWithIdentifier()`](../un-notification-request/requestwithidentifier.md) 建请求，请求里的内容是一个 `UNNotificationContent`，只有通知内容的那些字段，不带子类自己加的字段。
 
 ## 示例
 

@@ -15,7 +15,7 @@ native: NSLayoutAnchor
 
 ## 构造函数
 
-不能用 `new` 创建。锚点从视图或 [`UILayoutGuide`](ui-layout-guide.md) 的属性上读，比如 [`view.leadingAnchor`](ui-view/leadinganchor.md)。`new` 抛 `TypeError: Illegal constructor: NSLayoutAnchor is created by the runtime, not by new`，其中的类名是实际的类名。锚点类也不能被继承。
+不能用 `new` 创建。锚点从视图或 [`UILayoutGuide`](ui-layout-guide.md) 的属性上读，比如 [`view.leadingAnchor`](ui-view/leadinganchor.md)。`new` 抛 `TypeError: Illegal constructor: NSLayoutAnchor is created by the runtime, not by new`，其中的类名是实际的类名。锚点类的子类也不能 `new`，报错里的类名是它继承的那个锚点类。
 
 ## 实例方法
 

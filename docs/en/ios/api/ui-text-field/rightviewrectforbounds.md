@@ -47,7 +47,7 @@ console.log(r.x, r.y, r.width, r.height);
 
 ## Corresponding iOS API
 
-`-[UITextField rightViewRectForBounds:]`. In ObjC, a subclass overrides it to change where things are laid out; JS cannot subclass, so it can only call it to read the rectangle the system computes.
+`-[UITextField rightViewRectForBounds:]`. In ObjC, a subclass overrides it to change where things are laid out; the system doesn't call methods a JS subclass overrides, so JS can only call it to read the rectangle the system computes.
 
 ## See also
 

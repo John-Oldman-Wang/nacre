@@ -16,7 +16,7 @@ The app gets only two kinds of result: success, or failure along with the reason
 
 Creation, the default values of properties and reading and writing them, the errors for invalid arguments, and the behavior after `invalidate()` are verified in the simulator acceptance tests. The parts involving the system UI and authentication results come from the iOS headers and are each marked "**not verified in the simulator**".
 
-**Inheritance**: `EventTarget` → `NSObject` → `LAContext`. It cannot be subclassed; see [Native classes](native-classes.md).
+**Inheritance**: `EventTarget` → `NSObject` → `LAContext`. It can be subclassed with `class … extends LAContext`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 For how to use it for a complete confirmation, see the guide [Confirming identity with Face ID](../guides/face-id.md).
 
@@ -247,5 +247,5 @@ For more patterns, see the guide [Confirming identity with Face ID](../guides/fa
 - [Core and capability packages](capabilities.md): `@nacrejs/local-authentication` is a capability package; how capability packages are used
 - [Configuring the app: name, languages, usage descriptions](../guides/project-config.md): where `NSFaceIDUsageDescription` goes and how to write it per language
 - [Keychain](keychain.md): sign-in tokens are stored there. When identity must be confirmed before reading, call `evaluatePolicy()` first and then read
-- [Native classes](native-classes.md): which classes can be created with `new`, and why they cannot be subclassed
+- [Native classes](native-classes.md): which classes can be created with `new`; subclassing native classes, and why the system doesn't call overrides
 - [Enums](enums.md): policies and `biometryType` are both strings; what is reported when they are invalid

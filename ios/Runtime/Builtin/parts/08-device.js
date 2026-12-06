@@ -11,12 +11,11 @@
     constructNative,
     defineNativeClass,
     disown,
-    finalCheck,
     has,
     kSubscribe,
     nativeCall,
     nativeClassCall,
-    nativeClassNames,
+    nativeNameOf,
     nativeClassObject,
     nativeGet,
     nativeOnly,
@@ -85,9 +84,8 @@
   // **No `new`**. ObjC's -init is already marked as to-be-deprecated in the header; its replacement
   // is a factory method bound to a view, and only that is offered here.
   function noFeedbackInit(newTarget, hint) {
-    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
+      'Illegal constructor: ' + nativeNameOf(newTarget) +
       ' has no public initializer; use ' + hint);
   }
   const UIFeedbackGenerator = defineNativeClass('UIFeedbackGenerator',

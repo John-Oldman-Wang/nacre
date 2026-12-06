@@ -16,7 +16,7 @@ A path only describes a shape. It has no color and no line width, and nothing ap
 
 **Inheritance**: `EventTarget` → `NSObject` → `UIBezierPath`
 
-`UIBezierPath` can't be subclassed; see [native classes](native-classes.md). For how to draw common shapes, see the guide [Drawing a path](../guides/drawing-paths.md).
+It can be subclassed with `class … extends UIBezierPath`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](native-classes.md#subclassing-native-classes). For how to draw common shapes, see the guide [Drawing a path](../guides/drawing-paths.md).
 
 ## Constructor
 

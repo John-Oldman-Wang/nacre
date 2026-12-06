@@ -23,7 +23,11 @@ The new `NSShadow`: [`shadowOffset`](shadowoffset.md) is `(0, 0)`, [`shadowBlurR
 
 ### Exceptions
 
-It cannot be subclassed; `class X extends NSShadow {}` throws `TypeError` on `new X()`. See [Native classes](../native-classes.md).
+None.
+
+## Description
+
+It can be subclassed with `class … extends NSShadow`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

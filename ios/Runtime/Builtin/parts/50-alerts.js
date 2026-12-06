@@ -10,12 +10,11 @@
     constructNative,
     defineNativeClass,
     describeValue,
-    finalCheck,
     has,
     kSubscribe,
     nativeCall,
     nativeClassCall,
-    nativeClassNames,
+    nativeNameOf,
     nativeGet,
     nativeGetObjectArray,
     nativeGetOwned,
@@ -50,9 +49,8 @@
   // presented page is also caught there; when the system dismisses the alert, the button's handler
   // fires it in its place, so the "presenter holds it" edge can still be released
   function noPublicInit(newTarget, hint) {
-    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
+      'Illegal constructor: ' + nativeNameOf(newTarget) +
       ' has no public initializer; use ' + hint);
   }
 

@@ -24,7 +24,7 @@ status: partial
 | 模态呈现 | `page.presentViewController(other, …)` | 临时打断当前的事，比如「登录」「新建」。见[模态呈现](#模态呈现) |
 | 嵌进另一个页面 | `parent.addChildViewController(child)` 等三句 | 自己写容器。见[父子控制器](#父子控制器) |
 
-页面不是视图，不能把页面 `addSubview()` 到别的视图里。页面不能继承：`class MyPage extends UIViewController {}` 在 `new MyPage()` 时抛错。做一个自己的页面的写法是写一个函数，在里面 `new UIViewController()`，往它的 `view` 里放内容，再返回它。
+页面不是视图，不能把页面 `addSubview()` 到别的视图里。做一个自己的页面，可以写一个函数，在里面 `new UIViewController()`，往它的 `view` 里放内容，再返回它；也可以用 `class … extends UIViewController` 继承。系统不调用子类覆写的方法，页面出现和消失时做事要监听[页面的事件](#页面的出现和消失)，见[继承原生类](native-classes.md#继承原生类)。
 
 **继承关系**：`EventTarget` → `NSObject` → `UIResponder` → `UIViewController`
 
@@ -336,7 +336,7 @@ application.addEventListener('sceneconnect', (e) => {
 
 - 原生的 `completion` 回调在 JS 里是 Promise。
 - 把页面加成它自己或它后代的子控制器，原生不检查，之后会崩溃。JS 里当场抛 `TypeError`。
-- 原生靠覆写 `viewWillAppear:` 一组方法得知页面出现和消失。JS 里原生类不能继承，这四个时机是页面的事件，回调稍后执行。
+- 原生靠覆写 `viewWillAppear:` 一组方法得知页面出现和消失。系统不调用 JS 子类覆写的方法，所以这四个时机是页面的事件，回调稍后执行。
 - 原生的三个关闭通知在 `vc.presentationController.delegate` 上。JS 里它们是被弹出页面自己的事件。
 
 ## 参见
@@ -348,6 +348,6 @@ application.addEventListener('sceneconnect', (e) => {
 - [`UINavigationItem`](ui-navigation-item.md)：`navigationItem` 的类型，导航条的标题和按钮
 - [`UIWindow`](ui-window.md)：`rootViewController` 在这里设
 - [`UIView`](ui-view.md)：`view` 的类型
-- [原生类](native-classes.md)：不能继承，以及替代写法
+- [原生类](native-classes.md)：继承原生类，以及系统不调用覆写的方法
 - [`UIWindowScene`](ui-window-scene.md)：场景被销毁后页面怎样被回收
 - [外观特征](ui-trait-collection.md)：`traitCollection`、`overrideUserInterfaceStyle` 和 `traitchange` 事件

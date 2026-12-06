@@ -23,9 +23,11 @@ A new `UIToolbar`. Its `frame` is 0 × 0 and [`items`](items.md) is an empty arr
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UIToolbar` can't be subclassed; `class X extends UIToolbar` throws on `new X()`. See [Native classes](../native-classes.md#no-subclassing).
+## Description
+
+It can be subclassed with `class … extends UIToolbar`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

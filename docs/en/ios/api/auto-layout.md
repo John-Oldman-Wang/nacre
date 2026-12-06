@@ -30,7 +30,7 @@ For how to build common layouts with constraints, see the guide [Laying out with
 
 ## Constructor
 
-Can't be created with `new`. Constraints are created by anchor methods such as [`constraintEqualToAnchor()`](ns-layout-anchor/constraintequaltoanchor.md) and [`constraintEqualToConstant()`](ns-layout-dimension/constraintequaltoconstant.md). `new NSLayoutConstraint()` throws `TypeError: Illegal constructor: NSLayoutConstraint is created by the runtime, not by new`. `NSLayoutConstraint` can't be subclassed either.
+Can't be created with `new`. Constraints are created by anchor methods such as [`constraintEqualToAnchor()`](ns-layout-anchor/constraintequaltoanchor.md) and [`constraintEqualToConstant()`](ns-layout-dimension/constraintequaltoconstant.md). `new NSLayoutConstraint()` throws `TypeError: Illegal constructor: NSLayoutConstraint is created by the runtime, not by new`. A subclass of it can't be `new`ed either; the error is the same.
 
 ## Static methods
 

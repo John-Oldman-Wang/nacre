@@ -25,9 +25,11 @@ new UIView()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-`UIView` 不能被继承。`class Card extends UIView {}` 之后 `new Card()` 抛 `TypeError: Illegal constructor: Card extends UIView, but subclassing native classes is not supported yet`。要给视图附加自己的逻辑，用组合，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends UIView` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

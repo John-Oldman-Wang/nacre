@@ -261,4 +261,4 @@ This table is only for looking up correspondences, for people familiar with brow
 - [`UISwitch`](ui-switch.md), [`UISlider`](ui-slider.md), [`UIStepper`](ui-stepper.md), [`UISegmentedControl`](ui-segmented-control.md), [`UIPageControl`](ui-page-control.md), [`UIDatePicker`](ui-date-picker.md): controls that fire `change`
 - [`UIView`](ui-view.md): the parent class; position, size, background color, `isUserInteractionEnabled`
 - [Gesture recognizers](ui-gesture-recognizer.md): make views that are not controls respond to taps and long presses
-- [Native classes](native-classes.md): `UIControl` cannot be subclassed, and what to write instead
+- [Native classes](native-classes.md#subclassing-native-classes): subclassing `UIControl`, and why the system doesn't call overrides

@@ -50,9 +50,12 @@ A new `NSAttributedString`:
 - A font, paragraph style, shadow, or attachment isn't the corresponding class: for example, `font must be a UIFont, got "Helvetica"`.
 - A color value is `null`: `foregroundColor must be a color string or a UIColor, got null`.
 - A line style isn't an array, or a line style name is misspelled; see [Line styles](../ns-attributed-string.md#line-styles).
-- `NSAttributedString` can't be subclassed: `class X extends NSAttributedString {}` throws at `new X()`; see [Native classes](../native-classes.md).
 
 A misspelled color string doesn't throw: a warning is printed, that key has no effect, and the other keys apply as usual.
+
+## Description
+
+It can be subclassed with `class … extends NSAttributedString`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

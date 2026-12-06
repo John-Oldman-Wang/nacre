@@ -23,9 +23,11 @@ A new `CAGradientLayer`: its `frame` is `(0, 0, 0, 0)`, [`colors`](colors.md) is
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-It can't be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends CAGradientLayer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

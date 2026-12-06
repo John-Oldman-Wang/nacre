@@ -23,9 +23,11 @@ A new `UILongPressGestureRecognizer`. [`minimumPressDuration`](minimumpressdurat
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-If you subclass it with `class X extends UILongPressGestureRecognizer {}` and then call `new X()`, it throws `TypeError`. Native classes can't be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UILongPressGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

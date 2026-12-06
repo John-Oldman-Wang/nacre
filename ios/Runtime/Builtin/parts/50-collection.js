@@ -20,13 +20,14 @@
     defineNativeClass,
     describeValue,
     eventFieldConverters,
-    finalCheck,
     has,
     internalEventHandlers,
     nativeCall,
     nativeCallObject,
     nativeClassCall,
     nativeClassNames,
+    nativeNameOf,
+    nearestNative,
     nativeGet,
     nativeGetObject,
     nativeGetObjectArray,
@@ -48,9 +49,8 @@
 
   // Classes that can only be obtained elsewhere, never `new`ed yourself
   function noPublicInit(newTarget, hint) {
-    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') + ' ' + hint);
+      'Illegal constructor: ' + nativeNameOf(newTarget) + ' ' + hint);
   }
 
   // ---- NSIndexPath ----
@@ -286,7 +286,7 @@
     constructor(layout) {
       super();
       constructNative(this, new.target, 'UICollectionView', [layout]);
-      if (new.target === UICollectionView) own(this, 'collectionViewLayout', layout);
+      if (nearestNative(new.target) === UICollectionView) own(this, 'collectionViewLayout', layout);
     }
 
     get collectionViewLayout() { return nativeGetOwned(this, 'collectionViewLayout'); }
@@ -332,6 +332,14 @@
         (typeof cellClass === 'function' && cellClass.prototype instanceof UICollectionViewCell);
       if (!isCell) {
         throw new TypeError('registerClass needs UICollectionViewCell or a subclass of it');
+      }
+      // The system creates the cells, from the native class: a JS subclass would never be built,
+      // and the cells would come back as the native class
+      if (!nativeClassNames.has(cellClass)) {
+        throw new TypeError(
+          'registerClass needs a native cell class: the system creates the cells, so ' +
+          (cellClass.name || 'this class') + ' would never be built; register ' +
+          nativeNameOf(cellClass) + ' instead');
       }
       const o = options === undefined || options === null ? {} : options;
       if (!has(o, 'forCellWithReuseIdentifier')) {
@@ -531,7 +539,7 @@
                     class UICollectionViewDiffableDataSource extends NSObject {
     constructor(collectionView, options) {
       super();
-      if (new.target !== UICollectionViewDiffableDataSource) return;
+      if (nearestNative(new.target) !== UICollectionViewDiffableDataSource) return;
       if (!(collectionView instanceof UICollectionView)) {
         throw new TypeError('UICollectionViewDiffableDataSource needs a UICollectionView');
       }

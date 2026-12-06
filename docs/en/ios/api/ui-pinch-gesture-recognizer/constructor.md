@@ -23,9 +23,11 @@ A new `UIPinchGestureRecognizer`. [`scale`](scale.md) is 1, [`velocity`](velocit
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing with `class X extends UIPinchGestureRecognizer {}` and then calling `new X()` throws `TypeError`. No native class can be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIPinchGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

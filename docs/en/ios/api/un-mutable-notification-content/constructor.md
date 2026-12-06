@@ -32,13 +32,11 @@ Other fields cannot be added to the created object: adding a field to it in stri
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing it and then constructing (`new MyContent()` after `class MyContent extends UNMutableNotificationContent {}`):
+## Description
 
-```
-Illegal constructor: MyContent extends UNMutableNotificationContent, but subclassing native classes is not supported yet
-```
+It can be subclassed with `class … extends UNMutableNotificationContent`, and objects of the subclass can have fields of their own. An object of the subclass can also be passed to [`UNNotificationRequest.requestWithIdentifier()`](../un-notification-request/requestwithidentifier.md) to create a request; the request's content is a `UNNotificationContent` with only the notification content fields, without the fields the subclass added.
 
 ## Examples
 

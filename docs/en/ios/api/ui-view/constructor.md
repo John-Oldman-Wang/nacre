@@ -25,9 +25,11 @@ Creating a view doesn't require a scene or a window. You can create it at any ti
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UIView` can't be subclassed. After `class Card extends UIView {}`, `new Card()` throws `TypeError: Illegal constructor: Card extends UIView, but subclassing native classes is not supported yet`. To attach your own logic to a view, use composition. See [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

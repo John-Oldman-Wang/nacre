@@ -25,7 +25,11 @@ To set values, use [`new NSMutableParagraphStyle()`](../ns-mutable-paragraph-sty
 
 ### Exceptions
 
-It can't be subclassed: `class X extends NSParagraphStyle {}` throws `TypeError` at `new X()`. See [Native classes](../native-classes.md).
+None.
+
+## Description
+
+It can be subclassed with `class … extends NSParagraphStyle`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

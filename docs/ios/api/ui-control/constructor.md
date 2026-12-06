@@ -23,15 +23,15 @@ new UIControl()
 
 ### 异常
 
-**`TypeError`**
-
-用 `class MyControl extends UIControl {}` 继承之后 `new MyControl()`，抛 `TypeError`。原生类都不能继承，见[原生类](../native-classes.md)。
+无。
 
 ## 说明
 
 直接创建的 `UIControl` 被点击时派发 [`touchupinside`](touchupinside-event.md)，不派发 [`click`](click-event.md)（实测）。响应点击监听 `touchupinside`。
 
 往控件里加的文字和图标，把它们的 `isUserInteractionEnabled` 设成 `false`，让触摸由控件接收。**触摸落在子视图上时由控件接收，未在模拟器验证。**
+
+可以用 `class … extends UIControl` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

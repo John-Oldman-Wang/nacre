@@ -30,11 +30,13 @@ The new `UIStackView`. Its position is `(0, 0)` and its width and height are 0; 
 
 ### Exceptions
 
-**`TypeError`**
-
-`UIStackView` cannot be subclassed: after `class X extends UIStackView {}`, `new X()` throws. See [Native classes](../native-classes.md).
+None.
 
 Elements in the array that are not views (numbers, strings, `null`) **do not throw; they are skipped**. This is inconsistent with [`addArrangedSubview()`](addarrangedsubview.md) and other methods, and is a known issue. Type checking catches this mistake.
+
+## Description
+
+It can be subclassed with `class … extends UIStackView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

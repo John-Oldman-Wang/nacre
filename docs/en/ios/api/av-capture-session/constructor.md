@@ -29,9 +29,11 @@ Creating a session needs no camera authorization and shows no alert.
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-- Subclassing it: `class Mine extends AVCaptureSession {}` throws at `new Mine()`, with the message `Illegal constructor: Mine extends AVCaptureSession, but subclassing native classes is not supported yet`.
+## Description
+
+It can be subclassed with `class … extends AVCaptureSession`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

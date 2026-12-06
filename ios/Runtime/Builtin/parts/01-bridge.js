@@ -262,9 +262,9 @@
   // form "first part + options".
   // Object arguments are left as null in the JSON, and their handles are passed separately at the
   // same indices.
-  // Looks like a native object but has no handle: the native object hasn't been created yet. The
-  // subclassing path is already blocked at construction (see finalCheck), so only one source is
-  // left:
+  // Looks like a native object but has no handle: the native object hasn't been created yet. A
+  // subclass builds its native object at construction like the class it extends (see
+  // constructNative), so only one source is left:
   //   new UIWindow()   not yet bound to a scene
   // If it weren't rejected it would take the "plain value" path, the handle would be 0, native
   // would receive nil and then **silently do nothing**; measured, that's exactly what happens to
@@ -358,11 +358,12 @@
   // binds it to `this`. The opposite direction from the wrapper factory, where the native object
   // exists first and the JS wrapper is built afterwards.
   function constructNative(wrapper, builtAs, className, args) {
-    // Called once for every class in the constructor chain; only the class actually being `new`ed
-    // builds anything.
+    // Called once for every class in the constructor chain; only the level of the native class
+    // nearest to the class being `new`ed builds anything. For `class Card extends UIView`, that is
+    // UIView: native builds a plain UIView, and the Card instance is its wrapper.
     // A new class just copies this line, without having to decide "will another class extend it"; a
     // rule like that was once missed (UINavigationController) and once copied wrong (UIButton).
-    if (nativeClasses[className] !== builtAs) return;
+    if (nativeClasses[className] !== nearestNative(builtAs)) return;
     // Split the same way as the method channel: scalars go into values, objects into handles, with
     // null left in values at object positions. Passing only handles would make it impossible to
     // `new` a class that takes strings or numbers (CAMediaTimingFunction, the spring's
@@ -401,42 +402,37 @@
       what + ': this object is not connected to a scene yet, so no native object exists');
   }
 
-  // Native classes are always final. The runtime has no mechanism yet to forward overrides back to
-  // JS, so a subclass's super() can't build a native object. It would silently produce an empty
-  // shell, and the first property read would throw "not connected to a scene yet" thirty lines
-  // away, pointing somewhere unrelated; so the error is raised at construction. Every native
-  // class's constructor chain passes through NSObject, so blocking it here is enough.
+  // Subclassing native classes lives in the JS layer only: native always builds the native class
+  // nearest on the prototype chain, and the native world has no type for the JS subclass. Methods a
+  // subclass overrides only take effect for JS's own calls; the system never calls them, and
+  // anything the system has to tell JS goes through events and the override points. So native
+  // holds no JS objects.
   //
-  // The `class X extends UIView {}` line itself can't be caught: JS has no hook to refuse being
-  // extended, and extends just reads prototype and calls setPrototypeOf, with no trap to hang
-  // anything on. So the error message names both classes, pointing back at it.
-  function finalCheck(newTarget) {
-    if (nativeClassNames.has(newTarget)) return;
-    let base = Object.getPrototypeOf(newTarget);
-    while (typeof base === 'function' && !nativeClassNames.has(base)) {
-      base = Object.getPrototypeOf(base);
-    }
-    const name = (newTarget && newTarget.name) || 'this class';
-    const baseName = nativeClassNames.get(base) || 'a native class';
-    throw new TypeError(
-      'Illegal constructor: ' + name + ' extends ' + baseName +
-      ', but subclassing native classes is not supported yet');
+  // The native class nearest to cls on the prototype chain (cls itself if it is a native class)
+  function nearestNative(cls) {
+    let c = cls;
+    while (typeof c === 'function' && !nativeClassNames.has(c)) c = Object.getPrototypeOf(c);
+    return typeof c === 'function' ? c : undefined;
+  }
+  // The name of that class, for error messages: a subclass of a class that can't be new'd is
+  // reported under the native class's name
+  function nativeNameOf(newTarget) {
+    return nativeClassNames.get(nearestNative(newTarget)) || 'this class';
   }
 
   // Classes that only the runtime's wrapper factory can build (UIColor, CALayer, scenes…). The
   // factory doesn't go through the constructor, so this throws unconditionally.
   function nativeOnly(newTarget) {
-    finalCheck(newTarget);   // Report subclassing first if that's what it is; that error is closer to the cause
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
-      ' is created by the runtime, not by new');
+      'Illegal constructor: ' + nativeNameOf(newTarget) + ' is created by the runtime, not by new');
   }
 
   // Empty shells in the inheritance chain: there is no usable init on the ObjC side, so they can't
   // be constructed directly, but they must not block constructible subclasses. Inside a subclass's
-  // super(), new.target is the subclass.
+  // super(), new.target is the subclass; a JS subclass of the shell itself has nothing to build
+  // either.
   function shellOnly(newTarget, cls, name) {
-    if (newTarget === cls) {
+    if (nearestNative(newTarget) === cls) {
       throw new TypeError('Illegal constructor: ' + name + ' cannot be constructed');
     }
   }
@@ -506,7 +502,6 @@
     defineNativeClass,
     describeValue,
     disown,
-    finalCheck,
     gestureViewOf,
     nativeCall,
     nativeCallAsync,
@@ -522,6 +517,8 @@
     nativeGetObject,
     nativeGetObjectArray,
     nativeGetOwned,
+    nearestNative,
+    nativeNameOf,
     nativeOnly,
     nativeSet,
     nativeSetObject,

@@ -22,7 +22,7 @@ status: partial
 
 ## 构造函数
 
-不能用 `new` 创建。`new UIWindowScene()` 抛 `TypeError: Illegal constructor: UIWindowScene is created by the runtime, not by new`。拿到场景的途径只有两个：`sceneconnect` 事件的 `e.scene`，和 `application.scenes`。场景也不能被继承，见[原生类：不能继承](native-classes.md#不能继承)。
+不能用 `new` 创建。`new UIWindowScene()` 抛 `TypeError: Illegal constructor: UIWindowScene is created by the runtime, not by new`。拿到场景的途径只有两个：`sceneconnect` 事件的 `e.scene`，和 `application.scenes`。继承它的子类也不能 `new`，报错相同，见[不能 `new` 的类，子类也不能 `new`](native-classes.md#不能-new-的类子类也不能-new)。
 
 ## 实例属性
 
@@ -182,4 +182,4 @@ application.addEventListener('sceneconnect', (e) => {
 - [`UISceneSession`](ui-scene-session.md)：场景的会话
 - [`application`](application.md)：`sceneconnect` / `scenedisconnect` 事件、`scenes` 属性和 App 级的前后台事件
 - [`UIWindow`](ui-window.md)：在场景上建窗口，让界面显示出来
-- [原生类](native-classes.md)：哪些类能构造、不能继承、能挂自定义属性
+- [原生类](native-classes.md)：哪些类能构造、能继承、能挂自定义属性

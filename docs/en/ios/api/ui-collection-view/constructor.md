@@ -28,7 +28,10 @@ A new `UICollectionView`. Its `frame` is 0 × 0; give it a position and size wit
 **`TypeError`**
 
 - `layout` isn't a layout object, or wasn't given.
-- `UICollectionView` can't be subclassed; `class X extends UICollectionView {}` throws on `new X()`. See [Native classes](../native-classes.md#no-subclassing).
+
+## Description
+
+It can be subclassed with `class … extends UICollectionView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

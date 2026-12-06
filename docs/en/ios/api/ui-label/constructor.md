@@ -29,15 +29,11 @@ When positioning with constraints, you do not need to give a width and height; t
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UILabel` cannot be subclassed. After `class Title extends UILabel {}`, `new Title()` throws:
+## Description
 
-```
-TypeError: Illegal constructor: Title extends UILabel, but subclassing native classes is not supported yet
-```
-
-To attach your own logic to a label, use composition; see [Native classes](../native-classes.md).
+It can be subclassed with `class … extends UILabel`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

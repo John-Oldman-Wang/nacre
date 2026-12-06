@@ -23,9 +23,11 @@ A new `UIPanGestureRecognizer`. [`minimumNumberOfTouches`](minimumnumberoftouche
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-If you subclass it with `class X extends UIPanGestureRecognizer {}` and then call `new X()`, it throws `TypeError`. Native classes can't be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIPanGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

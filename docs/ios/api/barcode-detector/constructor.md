@@ -54,7 +54,10 @@ new BarcodeDetector({ formats })
 - `formats` 是空数组：`BarcodeDetector formats must not be empty`（实测）。
 - `formats` 不是数组（比如字符串）：`BarcodeDetector formats must be an array of format names, got …`（实测）。
 - `options` 不是对象：`BarcodeDetector options must be an object, got …`。
-- 继承它：`class Mine extends BarcodeDetector {}` 在 `new Mine()` 时抛：`Illegal constructor: Mine extends BarcodeDetector, but subclassing native classes is not supported yet`（实测抛 `TypeError`）。
+
+## 说明
+
+可以写 `BarcodeDetector` 的子类，子类的实例 `instanceof BarcodeDetector` 是 `true`。
 
 ## 示例
 

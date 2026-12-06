@@ -190,4 +190,4 @@ ObjC 里选择器的选法由委托实现了哪几个方法决定；JS 里由监
 - [`UIViewController`](ui-view-controller.md)：选择器的父类。弹出、关闭、关闭事件
 - [核心和能力包](capabilities.md)：`@nacrejs/contacts` 是一个能力包，能力包怎么用
 - [系统分享面板](ui-activity-view-controller.md)：另一个由系统提供的页面
-- [原生类](native-classes.md)：哪些类能 `new`、不能继承
+- [原生类](native-classes.md)：哪些类能 `new`；继承原生类，以及系统不调用覆写的方法

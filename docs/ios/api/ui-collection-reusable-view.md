@@ -25,7 +25,7 @@ native: UICollectionReusableView
 
 ## 对应的 iOS API
 
-`UICollectionReusableView`。ObjC 里通过继承它做分区头尾的补充视图；JS 里原生类不能继承，补充视图还不能用。
+`UICollectionReusableView`。ObjC 里通过继承它做分区头尾的补充视图；JS 里补充视图还不能用。
 
 ## 参见
 

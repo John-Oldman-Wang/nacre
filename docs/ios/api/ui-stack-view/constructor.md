@@ -30,11 +30,13 @@ new UIStackView([arrangedSubviews])
 
 ### 异常
 
-**`TypeError`**
-
-`UIStackView` 不能被继承：`class X extends UIStackView {}` 之后 `new X()` 抛错，见[原生类](../native-classes.md)。
+无。
 
 数组里不是视图的元素（数、字符串、`null`）**不报错，被跳过**。这和 [`addArrangedSubview()`](addarrangedsubview.md) 等方法的行为不一致，是已知问题。类型检查能发现这种错误。
+
+## 说明
+
+可以用 `class … extends UIStackView` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

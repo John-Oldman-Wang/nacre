@@ -190,4 +190,4 @@ In ObjC, the picker's selection mode is determined by which delegate methods are
 - [`UIViewController`](ui-view-controller.md): the picker's parent class. Presenting, dismissing, dismissal events
 - [Core and capability packages](capabilities.md): `@nacrejs/contacts` is a capability package; how capability packages are used
 - [System share sheet](ui-activity-view-controller.md): another view controller provided by the system
-- [Native classes](native-classes.md): which classes can be created with `new`, and that they can't be subclassed
+- [Native classes](native-classes.md): which classes can be created with `new`; subclassing native classes, and why the system doesn't call overrides

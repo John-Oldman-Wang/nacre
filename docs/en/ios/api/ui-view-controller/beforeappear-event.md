@@ -45,7 +45,7 @@ page.addEventListener('beforeappear', (event) => {
 
 ## Corresponding iOS API
 
-Overriding `-[UIViewController viewWillAppear:]`. Native classes cannot be subclassed, so here it is an event, and the callback runs a little later.
+Overriding `-[UIViewController viewWillAppear:]`. The system doesn't call methods a JS subclass overrides, so here it is an event, and the callback runs a little later.
 
 ## See also
 

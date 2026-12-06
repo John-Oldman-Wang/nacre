@@ -31,7 +31,7 @@ import './steps/lifecycle.js';
 import './steps/wrapper-scene.js';
 
 import { assert, assertStats } from './support.js';
-import { stepSubclass } from './steps/subclass.js';
+import { stepSubclass, stepSubclassLive } from './steps/subclass.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
 import { stepBundle } from './steps/bundle.js';
@@ -339,6 +339,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepAvCapture', () => stepAvCapture(ctx)],
     ['stepBarcodeDetector', () => stepBarcodeDetector(ctx)],
     ['stepUpperLayer', () => stepUpperLayer(ctx)],
+    ['stepSubclassLive', () => stepSubclassLive(ctx)],
     ['stepAccessibility', () => stepAccessibility(ctx)],
     ['stepShadowPath', () => stepShadowPath(ctx)],
     ['stepBackgroundTask', () => stepBackgroundTask(ctx)],

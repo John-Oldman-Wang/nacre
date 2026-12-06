@@ -25,7 +25,7 @@ Also inherits properties from [`UIView`](ui-view.md).
 
 ## Corresponding iOS API
 
-`UICollectionReusableView`. In ObjC, section header and footer supplementary views are made by subclassing it; in JS, native classes can't be subclassed, and supplementary views aren't available yet.
+`UICollectionReusableView`. In ObjC, section header and footer supplementary views are made by subclassing it; in JS, supplementary views aren't available yet.
 
 ## See also
 

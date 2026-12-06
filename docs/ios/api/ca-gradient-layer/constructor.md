@@ -23,9 +23,11 @@ new CAGradientLayer()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-不能被继承，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends CAGradientLayer` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

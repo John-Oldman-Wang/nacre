@@ -115,9 +115,8 @@ export function stepAttributedString(ctx) {
     assert('可改的照不可改的抄一份',
            new NSMutableAttributedString(styled).isEqualToAttributedString(styled), true);
 
-    throws('不能继承',
-           () => { class Mine extends NSAttributedString {} return new Mine('x'); },
-           'Illegal constructor');
+    assert('能继承：子类 new 出来的内容照常',
+           (() => { class Mine extends NSAttributedString {} return new Mine('x').string; })(), 'x');
     throws('string 是只读的',
            // @ts-expect-error read-only
            () => { plain.string = 'x'; }, 'string');

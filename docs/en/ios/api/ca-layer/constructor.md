@@ -27,9 +27,11 @@ It becomes visible only after you set `frame` and add it under a layer already o
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-It can't be subclassed: `class X extends CALayer {}` throws at `new X()`; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends CALayer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

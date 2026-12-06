@@ -71,7 +71,7 @@ Step three: add a line at the top of the entry file to bring in the types:
 It cannot be created with `new`. `ATTrackingManager` has no instances; its members are all on the class.
 
 - `new ATTrackingManager()` throws `TypeError: Illegal constructor: ATTrackingManager has no instances; use ATTrackingManager.trackingAuthorizationStatus and ATTrackingManager.requestTrackingAuthorization()`.
-- Subclassing it and calling `new` throws `TypeError` with a message starting with `Illegal constructor:`. Native classes cannot be subclassed; see [Native classes](native-classes.md).
+- A subclass of it can't be `new`ed either; the error is the same as above. See [Classes that can't be `new`ed: their subclasses can't either](native-classes.md#classes-that-cant-be-newed-their-subclasses-cant-either).
 
 ## Static properties
 

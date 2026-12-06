@@ -137,4 +137,4 @@ Three differences from native:
 - [`application`](application.md): the `sceneconnect` event fires on it
 - [`UIViewController`](ui-view-controller.md): the type of `rootViewController`
 - [`UIView`](ui-view.md): the window's superclass, with inherited members such as `isHidden`
-- [Native classes](native-classes.md): no subclassing, and the errors for "no native object exists"
+- [Native classes](native-classes.md): subclassing native classes, why the system doesn't call overrides, and the errors for "no native object exists"

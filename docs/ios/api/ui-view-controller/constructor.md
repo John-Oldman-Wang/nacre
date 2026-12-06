@@ -27,15 +27,11 @@ new UIViewController()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-继承它再构造：
+## 说明
 
-```
-Illegal constructor: MyPage extends UIViewController, but subclassing native classes is not supported yet
-```
-
-替代写法见[原生类](../native-classes.md)：写一个函数，在里面 `new UIViewController()`，往它的 `view` 里放内容，再返回它。
+可以用 `class … extends UIViewController` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

@@ -127,10 +127,12 @@ export function stepContacts(ctx) {
                     // @ts-expect-error the constructor is not public
                     () => new Kind(), 'Illegal constructor');
   }
-  throwsTypeError(assert, '不能继承选择器', () => {
+  {
     class Mine extends CNContactPickerViewController {}
-    return new Mine();
-  }, 'Illegal constructor');
+    const mine = new Mine();
+    assert('能继承选择器：子类 new 出来是 CNContactPickerViewController',
+           mine instanceof CNContactPickerViewController && mine instanceof Mine, true);
+  }
 
   // ===== Creating a picker, reading and writing properties =====
   const picker = new CNContactPickerViewController();

@@ -113,7 +113,7 @@ status: partial
 
 - 结构体 `CGRect`、`CGPoint`、`CGSize` 见[结构体](structs.md)：读出来的结构体字段只读，要改就整体赋一个新的。
 - 数值属性按 `Number()` 转换，`'0.5'` 当作 0.5；转换结果不是有限数时抛 `TypeError`。布尔属性按真假值转换。
-- `CALayer`、`CAGradientLayer`、`CAShapeLayer` 都不能被继承，见[原生类](native-classes.md)。
+- `CALayer`、`CAGradientLayer`、`CAShapeLayer` 都可以用 `class … extends` 继承，系统不调用子类覆写的方法，见[继承原生类](native-classes.md#继承原生类)。
 
 ## 图层从哪里来
 

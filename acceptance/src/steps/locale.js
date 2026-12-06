@@ -175,8 +175,8 @@ export function stepLocale(ctx) {
     // String arguments aren't nullable: undefined and null count as empty strings
     assert('new NSLocale() 不抛', thrown(() => new (/** @type {any} */ (NSLocale))()), '没抛');
     assert('new NSLocale() 的 localeIdentifier 是空串', new (/** @type {any} */ (NSLocale))().localeIdentifier, '');
-    assert('不能继承',
-           thrown(() => { class MyLocale extends NSLocale {} new MyLocale('en_US'); }).startsWith('TypeError'), true);
+    assert('能继承：子类 new 出来的 localeIdentifier 照常',
+           (() => { class MyLocale extends NSLocale {} return new MyLocale('en_US').localeIdentifier; })(), 'en_US');
     // countryCode is the same value as regionCode, and Apple plans to deprecate it, so it isn't
     // bound
     assert('没有 countryCode', 'countryCode' in de, false);

@@ -105,9 +105,9 @@ export function stepCoreLocation(ctx) {
     assert('它是 NSObject', manager instanceof NSObject, true);
     assert('它能挂监听器（EventTarget）', manager instanceof EventTarget, true);
     assert('每次 new 是新的对象', new CLLocationManager() !== manager, true);
-    // Native classes are always final
     class Mine extends CLLocationManager {}
-    throws('不能继承', () => { new Mine(); }, 'Illegal constructor');
+    const mine = new Mine();
+    assert('能继承：子类 new 出来是 CLLocationManager', mine instanceof CLLocationManager && mine instanceof Mine, true);
   });
 
   // =====================================================================

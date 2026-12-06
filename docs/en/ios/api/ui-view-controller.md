@@ -24,7 +24,7 @@ The app's code creates view controllers with `new UIViewController()`; creating 
 | Modal presentation | `page.presentViewController(other, …)` | Temporarily interrupt the current task, such as "Sign in" or "New". See [Modal presentation](#modal-presentation) |
 | Embed in another view controller | `parent.addChildViewController(child)` and two more lines | Writing your own container. See [Parent and child view controllers](#parent-and-child-view-controllers) |
 
-A view controller is not a view; you cannot `addSubview()` a view controller into another view. View controllers cannot be subclassed: `class MyPage extends UIViewController {}` throws on `new MyPage()`. To make your own view controller, write a function that calls `new UIViewController()`, puts content into its `view`, and returns it.
+A view controller is not a view; you cannot `addSubview()` a view controller into another view. To make your own view controller, write a function that calls `new UIViewController()`, puts content into its `view`, and returns it, or subclass it with `class … extends UIViewController`. The system doesn't call methods the subclass overrides; to do something when the view controller appears or disappears, listen for its [events](#appearing-and-disappearing). See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 **Inheritance**: `EventTarget` → `NSObject` → `UIResponder` → `UIViewController`
 
@@ -336,7 +336,7 @@ There are four differences from native:
 
 - The native `completion` callback is a Promise in JS.
 - Adding a view controller as a child of itself or of one of its descendants is not checked natively and crashes later. In JS it throws `TypeError` immediately.
-- Natively, you learn about appearing and disappearing by overriding the `viewWillAppear:` family of methods. Native classes cannot be subclassed in JS, so these four moments are events on the view controller, and the callbacks run a little later.
+- Natively, you learn about appearing and disappearing by overriding the `viewWillAppear:` family of methods. The system doesn't call methods a JS subclass overrides, so these four moments are events on the view controller, and the callbacks run a little later.
 - The three native dismissal notifications are on `vc.presentationController.delegate`. In JS they are events on the presented view controller itself.
 
 ## See also
@@ -348,6 +348,6 @@ There are four differences from native:
 - [`UINavigationItem`](ui-navigation-item.md): the type of `navigationItem`; the navigation bar's title and buttons
 - [`UIWindow`](ui-window.md): where `rootViewController` is set
 - [`UIView`](ui-view.md): the type of `view`
-- [Native classes](native-classes.md): why they cannot be subclassed, and what to write instead
+- [Native classes](native-classes.md): subclassing native classes, and why the system doesn't call overrides
 - [`UIWindowScene`](ui-window-scene.md): how view controllers are collected after a scene is destroyed
 - [Appearance traits](ui-trait-collection.md): `traitCollection`, `overrideUserInterfaceStyle`, and the `traitchange` event

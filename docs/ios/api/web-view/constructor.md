@@ -59,13 +59,16 @@ new WebView({ webPreferences })
 
 - `preload` 是空串：`preload: the path is empty`。
 - `preload` 指向的文件读不到：`preload: cannot read JS/web/preload.js as UTF-8 text`，路径是传进来的那个。
-- 用 `class X extends WebView` 定义了子类，再 `new X()`：`Illegal constructor: X extends WebView, but subclassing native classes is not supported yet`。`WebView` 不能被继承。
 
 **`SyntaxError`**
 
 预加载脚本有语法错：`preload JS/web/preload.js: …`，后面是具体的语法错误。
 
 预加载脚本运行时抛的异常不在这里报，见 [`preload-error`](../web-contents/preload-error-event.md) 事件。
+
+## 说明
+
+可以用 `class … extends WebView` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

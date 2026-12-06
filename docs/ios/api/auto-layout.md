@@ -30,7 +30,7 @@ iOS 的布局系统 Auto Layout 不要求写出每个视图的位置和大小，
 
 ## 构造函数
 
-不能用 `new` 创建。约束由锚点的方法创建，比如 [`constraintEqualToAnchor()`](ns-layout-anchor/constraintequaltoanchor.md)、[`constraintEqualToConstant()`](ns-layout-dimension/constraintequaltoconstant.md)。`new NSLayoutConstraint()` 抛 `TypeError: Illegal constructor: NSLayoutConstraint is created by the runtime, not by new`。`NSLayoutConstraint` 也不能被继承。
+不能用 `new` 创建。约束由锚点的方法创建，比如 [`constraintEqualToAnchor()`](ns-layout-anchor/constraintequaltoanchor.md)、[`constraintEqualToConstant()`](ns-layout-dimension/constraintequaltoconstant.md)。`new NSLayoutConstraint()` 抛 `TypeError: Illegal constructor: NSLayoutConstraint is created by the runtime, not by new`。继承它的子类也不能 `new`，报错相同。
 
 ## 静态方法
 

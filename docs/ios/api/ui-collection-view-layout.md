@@ -13,11 +13,11 @@ native: UICollectionViewLayout
 
 ## 构造函数
 
-不能用 `new` 创建，`new UICollectionViewLayout()` 抛 `TypeError`。用 [`UICollectionViewCompositionalLayout.layoutWithListConfiguration()`](ui-collection-view-compositional-layout/layoutwithlistconfiguration.md) 建布局。
+不能用 `new` 创建，`new UICollectionViewLayout()` 抛 `TypeError`，`new` 它的子类也一样。用 [`UICollectionViewCompositionalLayout.layoutWithListConfiguration()`](ui-collection-view-compositional-layout/layoutwithlistconfiguration.md) 建布局。
 
 ## 对应的 iOS API
 
-`UICollectionViewLayout`。ObjC 里通过继承它自定义布局；JS 里原生类不能继承，见[原生类](native-classes.md)。
+`UICollectionViewLayout`。ObjC 里通过继承它、覆写它的方法来自定义布局。系统不调用 JS 子类覆写的方法，所以 JS 里不能这样自定义布局，见[继承原生类](native-classes.md#继承原生类)。
 
 ## 参见
 

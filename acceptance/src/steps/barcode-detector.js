@@ -73,7 +73,7 @@ export async function stepBarcodeDetector(ctx) {
   assert('BarcodeDetector：不继承任何类',
          Object.getPrototypeOf(BarcodeDetector.prototype), Object.prototype);
   class Sub extends BarcodeDetector {}
-  assert('BarcodeDetector：子类 new 时抛 TypeError', thrown(() => new Sub()), 'TypeError');
+  assert('BarcodeDetector：能继承', new Sub() instanceof BarcodeDetector, true);
 
   // ---- getSupportedFormats ----
   const supportedPromise = BarcodeDetector.getSupportedFormats();

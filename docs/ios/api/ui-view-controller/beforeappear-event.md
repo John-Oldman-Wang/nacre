@@ -45,7 +45,7 @@ page.addEventListener('beforeappear', (event) => {
 
 ## 对应的 iOS API
 
-覆写 `-[UIViewController viewWillAppear:]`。原生类不能继承，所以这里是事件，回调稍后执行。
+覆写 `-[UIViewController viewWillAppear:]`。系统不调用 JS 子类覆写的方法，所以这里是事件，回调稍后执行。
 
 ## 参见
 

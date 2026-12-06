@@ -179,7 +179,7 @@ button.addEventListener('click', (e) => {
 - **加监听器不会让对象留下来。** 从界面上移除、又没有别处引用的对象会被回收，它的监听器一起消失。所以离开一个页面时，不需要逐个调 `removeEventListener()`。
 - **正在工作的对象不会被回收，即使没有保存引用。** 有两种：还没关闭的 [`WebSocket`](websocket.md)，以及已经调过 `addToRunLoop()`、还没调 `invalidate()` 的 [`CADisplayLink`](ca-animation.md)。关闭或失效之后它们和普通对象一样被回收。
 - **同一个原生对象永远对应同一个 JS 对象。** 所以可以用 `===` 比较，比如 `view.superview === parent`。
-- **原生类不能被继承。** `class MyView extends UIView` 在构造时会抛异常。要扩展行为，用组合：写一个函数创建并配置视图。详见[原生类](native-classes.md)。
+- **原生类可以继承。** `class MyView extends UIView` 时，`new MyView()` 在系统里建的是一个 `UIView`。子类覆写的方法只在 JS 代码调用它时运行，系统不调用。系统要通知的时机是事件，比如页面的出现和消失。详见[继承原生类](native-classes.md#继承原生类)。
 
 ## 写错了会怎样
 

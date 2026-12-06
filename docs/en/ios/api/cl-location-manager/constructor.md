@@ -25,14 +25,13 @@ After creation, the system proactively fires [`authorizationchange`](authorizati
 
 ### Exceptions
 
-**`TypeError`**
-
-- Subclassing it: `class Mine extends CLLocationManager {}` throws on `new Mine()`, with a message starting with `Illegal constructor`. Native classes can't be subclassed.
+None.
 
 ## Description
 
 - We recommend creating only one for the whole app and storing it in a variable at the module's top level.
 - A `manager` that's continuously updating or has an unsettled Promise is kept alive by the runtime. At other times it's collected when no variable points to it; see [When a `manager` is garbage collected](../cl-location-manager.md#when-a-manager-is-garbage-collected).
+- It can be subclassed with `class … extends CLLocationManager`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

@@ -39,7 +39,7 @@ view.backgroundColor = '#5856D6';
 
 ## 构造函数
 
-不能用 `new` 创建，也不能被继承。`new UIColor()` 抛：
+不能用 `new` 创建，继承它的子类也不能 `new`。`new UIColor()` 和 `new` 它的子类都抛：
 
 ```
 TypeError: Illegal constructor: UIColor is created by the runtime, not by new

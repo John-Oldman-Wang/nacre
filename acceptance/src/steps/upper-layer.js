@@ -44,8 +44,7 @@ export function stepUpperLayer(ctx) {
     assert('上层：' + name + ' 没有 addEventListener',
            typeof /** @type {any} */ (instance).addEventListener, 'undefined');
   }
-  // Upper-layer Web classes can be subclassed as on the Web; the "native classes are final" rule
-  // does not apply to them (Android and the Web do not block it either)
+  // Upper-layer Web classes can be subclassed as on the Web
   class MySocket extends WebSocket { kind() { return 'mine'; } }
   const subSocket = new MySocket('wss://127.0.0.1:1');
   assert('上层：继承 WebSocket 能 new，是子类也是 WebSocket',

@@ -37,7 +37,9 @@ new UIStepper()
 
 无。
 
-不能继承：`class MyStepper extends UIStepper {}` 在 `new MyStepper()` 时抛 `TypeError`，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends UIStepper` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

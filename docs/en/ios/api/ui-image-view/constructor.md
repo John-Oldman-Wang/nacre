@@ -25,9 +25,11 @@ When positioned with constraints, it needs no width and height and is the same s
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UIImageView` can't be subclassed; after `class X extends UIImageView {}`, `new X()` throws. See [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIImageView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

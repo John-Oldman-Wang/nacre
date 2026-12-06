@@ -47,7 +47,7 @@ console.log(r.x, r.y, r.width, r.height);
 
 ## 对应的 iOS API
 
-`-[UITextField textRectForBounds:]`。ObjC 里子类覆写它来改摆放的位置；JS 里不能继承，只能调用它读出系统算的矩形。
+`-[UITextField textRectForBounds:]`。ObjC 里子类覆写它来改摆放的位置；系统不调用 JS 子类覆写的方法，所以 JS 只能调用它，读出系统算的矩形。
 
 ## 参见
 

@@ -137,4 +137,4 @@ application.addEventListener('sceneconnect', (e) => {
 - [`application`](application.md)：`sceneconnect` 事件在它上面派发
 - [`UIViewController`](ui-view-controller.md)：`rootViewController` 的类型
 - [`UIView`](ui-view.md)：窗口的父类，`isHidden` 等继承来的成员
-- [原生类](native-classes.md)：不能继承，以及几种「没有原生对象」的报错
+- [原生类](native-classes.md)：继承原生类、系统不调用覆写的方法，以及几种「没有原生对象」的报错

@@ -42,6 +42,7 @@
     toRect,
     toSize,
     toText,
+    nearestNative,
   } = ctx;
 
   // ---- Attribute names and the kind of value each takes ----
@@ -448,7 +449,7 @@
       super();
       // A subclass's super() also arrives here. Then it is the subclass that builds the native
       // object, so the arguments needn't be computed twice
-      if (new.target !== NSAttributedString) return;
+      if (nearestNative(new.target) !== NSAttributedString) return;
       constructNative(this, new.target, 'NSAttributedString',
                       initArgs(this, 'NSAttributedString', string, attributes));
     }
@@ -487,7 +488,8 @@
       attributeKind(name);
       const o = options || {};
       if (!has(o, 'atIndex')) throw new TypeError('attribute needs { atIndex }');
-      const value = this.attributesAtIndex(o.atIndex)[name];
+      // The class's own method, not this.attributesAtIndex: a subclass may override it
+      const value = NSAttributedString.prototype.attributesAtIndex.call(this, o.atIndex)[name];
       return value === undefined ? null : value;
     }
     // Iterates over "consecutive runs with identical attributes". All runs are fetched at once

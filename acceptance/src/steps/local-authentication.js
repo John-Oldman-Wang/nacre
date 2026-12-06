@@ -57,10 +57,11 @@ export function stepLocalAuthentication(ctx) {
   assert('new 出来的是 LAContext', context instanceof LAContext, true);
   assert('它也是 NSObject', context instanceof NSObject, true);
   assert('每次 new 是新的对象', new LAContext() !== context, true);
-  throwsTypeError(assert, '不能继承', () => {
+  {
     class Mine extends LAContext {}
-    new Mine();
-  }, ['Illegal constructor']);
+    const mine = new Mine();
+    assert('能继承：子类 new 出来是 LAContext', mine instanceof LAContext && mine instanceof Mine, true);
+  }
 
   // ---- biometryType: a read-only string enum ----
   const kinds = ['none', 'touchID', 'faceID', 'opticID'];
