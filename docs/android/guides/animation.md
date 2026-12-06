@@ -287,7 +287,7 @@ setTimeout(() => cancelAnimationFrame(handle), 5000);
 
 **效果**：`card` 匀速旋转，每秒转半圈，5 秒后停下。**未在真机验证。**
 
-回调收到的 `time` 是毫秒，和 [`performance.now()`](../../api/performance.md) 用同一个时钟。取消时用最近一次请求返回的编号。
+回调收到的 `time` 是毫秒，和 [`performance.now()`](../api/performance.md) 用同一个时钟。取消时用最近一次请求返回的编号。
 
 ## 用户关掉了动画
 

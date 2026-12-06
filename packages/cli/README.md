@@ -22,7 +22,7 @@ npx nacre generate .
 
 `ios/` is generated: keep it out of version control and don't edit files inside it. Delete and regenerate it at any time.
 
-After generating, two more steps: bundle your JS into `ios/JS/main.js`, then run `xcodegen generate` inside `ios/`. [Building your own app](https://john-oldman-wang.github.io/nacre/guides/your-own-app) puts the three steps into one `npm run ios` script.
+After generating, two more steps: bundle your JS into `ios/JS/main.js`, then run `xcodegen generate` inside `ios/`. [Building your own app](https://john-oldman-wang.github.io/nacre/ios/guides/your-own-app) puts the three steps into one `npm run ios` script.
 
 ```
 nacre generate <project-dir> [--runtime=framework|source] [--runtime-path=<dir>]
@@ -34,11 +34,11 @@ nacre generate <project-dir> [--runtime=framework|source] [--runtime-path=<dir>]
 | `--runtime=source` | The project builds the runtime from its source tree. Only for working on Nacre itself |
 | `--runtime-path=<dir>` | Where the runtime's source tree is, for `--runtime=source` |
 
-The project's settings (platform, name, bundle ID, languages, orientations, usage descriptions, app icon, launch screen) are in `nacre.config.json`. Its `"platform": "ios"` is required: it tells the command which folder to generate. See [Configuring the app](https://john-oldman-wang.github.io/nacre/guides/project-config).
+The project's settings (platform, name, bundle ID, languages, orientations, usage descriptions, app icon, launch screen) are in `nacre.config.json`. Its `"platform": "ios"` is required: it tells the command which folder to generate. See [Configuring the app](https://john-oldman-wang.github.io/nacre/ios/guides/project-config).
 
 ## Capability packages
 
-Capability packages such as `@nacrejs/core-location` are added to the generated project when they are in the project's own `dependencies` or `devDependencies`. There is nothing else to declare. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
+Capability packages such as `@nacrejs/core-location` are added to the generated project when they are in the project's own `dependencies` or `devDependencies`. There is nothing else to declare. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
 
 ## Errors
 
@@ -50,7 +50,7 @@ Errors start with `nacre:`. **When there is an error, the command stops before c
 | `@nacrejs/ios` and `@nacrejs/cli` are versions that don't match | `the installed @nacrejs/ios uses manifest version …, but this @nacrejs/cli reads manifest version 1. Update @nacrejs/cli and @nacrejs/ios so that they match` |
 | A package is missing its compiled framework | `<package>: <file> is missing from <dir>. The package is incomplete; reinstall it` |
 | A dependency is listed in `package.json` but not installed | `dependency <package> is not installed. Run npm install in the project first` |
-| A mistake in `nacre.config.json` | See [Errors for invalid configuration](https://john-oldman-wang.github.io/nacre/guides/project-config#errors-for-invalid-configuration) |
+| A mistake in `nacre.config.json` | See [Errors for invalid configuration](https://john-oldman-wang.github.io/nacre/ios/guides/project-config#errors-for-invalid-configuration) |
 
 ## License
 

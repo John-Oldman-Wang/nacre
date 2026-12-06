@@ -19,7 +19,7 @@ status: partial
 
 The web page exists only once the `WebView` is put in an activity: while the view is free, actions such as loading and running scripts throw `InvalidStateError` on the spot, and the read methods return the "nothing loaded yet" values. See [Before the view is in an activity](#before-the-view-is-in-an-activity).
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `WebContents`
+**Inheritance**: [`EventTarget`](event-target.md) → `WebContents`
 
 For how to use it to display a web page, handle load failures, and restrict navigation, see the guide [Displaying web pages](../guides/web-pages.md); for exchanging messages with the web page, see [Messaging between a web page and the app](../guides/web-page-messaging.md).
 

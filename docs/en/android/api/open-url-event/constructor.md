@@ -73,4 +73,4 @@ There is no corresponding system API. When an activity receives an `Intent` with
 
 - [`OpenURLEvent`](../open-url-event.md)
 - [`openurl`](../application/openurl-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you created yourself

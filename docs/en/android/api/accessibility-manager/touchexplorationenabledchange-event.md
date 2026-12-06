@@ -15,7 +15,7 @@ application.accessibilityManager.addEventListener('touchexplorationenabledchange
 
 ## Event object
 
-An [`Event`](../../../api/event.md). `target` is `application.accessibilityManager`. It can't be canceled and carries no other data. Read `isTouchExplorationEnabled` for the new value.
+An [`Event`](../event.md). `target` is `application.accessibilityManager`. It can't be canceled and carries no other data. Read `isTouchExplorationEnabled` for the new value.
 
 ## When it is dispatched
 

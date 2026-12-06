@@ -20,6 +20,15 @@ files = [p for p in pathlib.Path('.').rglob('*.md')
          if 'node_modules' not in p.parts
          and not str(p).startswith(('ios/build', 'ios/Vendor', 'android/Vendor', 'android/build'))]
 bad = []
+
+def site(q):
+    p = q.parts
+    if q.as_posix() in ('docs/index.md', 'docs/en/index.md'): return 'home'
+    if p[:2] == ('docs', 'en'): p = ('docs',) + p[2:]
+    if p[:2] == ('docs', 'ios'): return 'ios'
+    if p[:2] == ('docs', 'android'): return 'android'
+    return None
+
 for f in files:
     text = f.read_text()
     for m in re.finditer(r'\[[^\]]*\]\(([^)\s]+)\)', text):
@@ -32,13 +41,17 @@ for f in files:
             continue
         if frag and frag not in anchors(target):
             bad.append(f'{f}: anchor not found → {href}')
-        # The site publishes only docs/api, docs/guides, docs/android, their English versions
-        # docs/en/… and the two home pages. Links from them to pages not on the site are broken links
+        # The docs are three sites built separately: the home page (docs/index.md, docs/en/index.md),
+        # iOS (docs/ios, docs/en/ios) and Android (docs/android, docs/en/android). A relative link
+        # only works inside one site; a link to an unpublished page or to another site is broken
         # on the site
-        published = lambda q: q.parts[:2] in (('docs', 'api'), ('docs', 'guides'), ('docs', 'android')) or q.parts[:3] in (('docs', 'en', 'api'), ('docs', 'en', 'guides'), ('docs', 'en', 'android')) or q.as_posix() in ('docs/index.md', 'docs/en/index.md')
         rel = pathlib.Path(f)
-        if published(rel) and not published(target.relative_to(pathlib.Path('.').resolve())) and target.suffix == '.md':
-            bad.append(f'{f}: links to a page that is not published on the site → {href}')
+        dst = target.relative_to(pathlib.Path('.').resolve())
+        if site(rel) and target.suffix == '.md':
+            if not site(dst):
+                bad.append(f'{f}: links to a page that is not published on the site → {href}')
+            elif site(dst) != site(rel):
+                bad.append(f'{f}: links to a page on another site ({site(dst)}) → {href}')
 if bad:
     print(f'Link check: {len(bad)} problem(s)\n')
     for b in bad: print('  ✗', b)

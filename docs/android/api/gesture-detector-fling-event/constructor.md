@@ -6,7 +6,7 @@ type: reference
 
 **`GestureDetectorFlingEvent()`** 构造函数创建一个 [`GestureDetectorFlingEvent`](../gesture-detector-fling-event.md)。
 
-识别器派发 `fling` 时运行时自己创建它。App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+识别器派发 `fling` 时运行时自己创建它。App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 语法
 
@@ -67,4 +67,4 @@ console.log(event.velocityX, event.velocityY);
 ## 参见
 
 - [`GestureDetectorFlingEvent`](../gesture-detector-fling-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)
+- [`dispatchEvent()`](../event-target/dispatchevent.md)

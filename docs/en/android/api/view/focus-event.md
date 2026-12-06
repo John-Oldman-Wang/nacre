@@ -15,7 +15,7 @@ view.addEventListener('focus', (event) => { })
 
 ## Event object
 
-[`Event`](../../../api/event.md). `type` is `'focus'` and `target` is the view that took focus. It cannot be canceled and carries no other fields.
+[`Event`](../event.md). `type` is `'focus'` and `target` is the view that took focus. It cannot be canceled and carries no other fields.
 
 ## When it fires
 

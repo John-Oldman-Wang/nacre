@@ -54,4 +54,4 @@ There is no corresponding Java API. When the user presses the action key, the ru
 ## See also
 
 - [`ImeActionEvent`](../ime-action-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

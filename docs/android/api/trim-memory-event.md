@@ -8,7 +8,7 @@ status: partial
 
 **`TrimMemoryEvent`** 是 `application` 上 [`trimmemory`](application/trimmemory-event.md) 事件的事件对象：系统要 App 释放内存。它带着内存有多紧 [`level`](trim-memory-event/level.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `TrimMemoryEvent`
+**继承关系**：[`Event`](event.md) → `TrimMemoryEvent`
 
 ## 构造函数
 
@@ -18,7 +18,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |

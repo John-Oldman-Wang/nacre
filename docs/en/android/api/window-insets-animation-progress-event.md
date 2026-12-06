@@ -10,7 +10,7 @@ status: partial
 
 It is the event object of the [`windowinsetsanimationprogress`](activity/windowinsetsanimationprogress-event.md) event on the activity. The events for the start and the end of the animation are another class, [`WindowInsetsAnimationEvent`](window-insets-animation-event.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `WindowInsetsAnimationProgressEvent`
+**Inheritance**: [`Event`](event.md) → `WindowInsetsAnimationProgressEvent`
 
 ## Constructor
 
@@ -20,7 +20,7 @@ Creates an event object yourself, to dispatch with `dispatchEvent()` and simulat
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md).
+It also inherits the properties of [`Event`](event.md).
 
 | Property | Description |
 | --- | --- |

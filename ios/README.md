@@ -2,7 +2,7 @@
 
 This directory is **the runtime itself**, the source of the deliverable `Nacre.xcframework`. There is no app here: the acceptance app is in [`acceptance/`](../acceptance/) and the examples are in `examples/`.
 
-For what the runtime can do and how to use it, see the [API reference](../docs/en/api/README.md).
+For what the runtime can do and how to use it, see the [API reference](../docs/en/ios/api/README.md).
 
 ## Requirements
 

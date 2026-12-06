@@ -1,6 +1,6 @@
 # Handling errors in one place
 
-This guide covers how to catch every uncaught exception and every unhandled `Promise` rejection in the app in one place. It uses two events on [`application`](../api/application.md): [`error`](../api/application/error-event.md) and [`unhandledrejection`](../api/application/unhandledrejection-event.md); the event objects are [`ErrorEvent`](../../api/error-event.md) and [`PromiseRejectionEvent`](../../api/promise-rejection-event.md).
+This guide covers how to catch every uncaught exception and every unhandled `Promise` rejection in the app in one place. It uses two events on [`application`](../api/application.md): [`error`](../api/application/error-event.md) and [`unhandledrejection`](../api/application/unhandledrejection-event.md); the event objects are [`ErrorEvent`](../api/error-event.md) and [`PromiseRejectionEvent`](../api/promise-rejection-event.md).
 
 An uncaught exception doesn't make the app exit: the piece of code that threw stops running, and the rest keeps running as usual, with listeners still in place, timers still firing and the interface still operable. See [How the runtime works](../api/how-it-works.md#what-happens-when-you-write-something-wrong).
 
@@ -69,7 +69,7 @@ setTimeout(() => {
 - The console prints `is it an Error object true`.
 - Because `preventDefault()` was called, the runtime no longer prints the default error log. Without it, the runtime prints an error-level log whose first line is `Uncaught Error: An exception nobody catches in a timer`, followed by the location of the error and the call stack.
 
-[`filename`](../../api/error-event/filename.md) and [`lineno`](../../api/error-event/lineno.md) point to the bundled `main.js`, not the source file before bundling. To find the code that failed, open the bundle and look at that line. [`message`](../../api/error-event/message.md) is a one-line summary that includes the description of the exception.
+[`filename`](../api/error-event/filename.md) and [`lineno`](../api/error-event/lineno.md) point to the bundled `main.js`, not the source file before bundling. To find the code that failed, open the bundle and look at that line. [`message`](../api/error-event/message.md) is a one-line summary that includes the description of the exception.
 
 The event object of `error` can be canceled: `cancelable` is `true`, and after `preventDefault()` is called `defaultPrevented` is `true`.
 
@@ -89,7 +89,7 @@ Promise.reject(new Error('A rejection nobody catches'));
 - The console prints `unhandled rejection Error: A rejection nobody catches`.
 - Because `preventDefault()` was called, the runtime no longer prints the default log. Without it, the runtime prints an error-level log that begins with `Uncaught (in promise)`, followed by the reason for the rejection.
 
-[`promise`](../../api/promise-rejection-event/promise.md) on the event object is the rejected `Promise`, and [`reason`](../../api/promise-rejection-event/reason.md) is the reason for the rejection.
+[`promise`](../api/promise-rejection-event/promise.md) on the event object is the rejected `Promise`, and [`reason`](../api/promise-rejection-event/reason.md) is the reason for the rejection.
 
 Exceptions thrown inside an `async` function that nobody `await`s also come here. A rejection whose handler is attached within the same turn isn't reported (verified in the acceptance cases). The runtime schedules the report at the end of the task queue, so attaching a handler afterwards with `setTimeout(fn, 0)` after the rejection is still in time.
 
@@ -117,8 +117,8 @@ application.addEventListener('unhandledrejection', (e) => send('rejection', e.re
 
 ## See also
 
-- [`error`](../api/application/error-event.md), [`ErrorEvent`](../../api/error-event.md)
-- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`PromiseRejectionEvent`](../../api/promise-rejection-event.md)
+- [`error`](../api/application/error-event.md), [`ErrorEvent`](../api/error-event.md)
+- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`PromiseRejectionEvent`](../api/promise-rejection-event.md)
 - [How the runtime works](../api/how-it-works.md#what-happens-when-you-write-something-wrong): which mistakes throw, and what they throw
-- [`DOMException`](../../api/dom-exception.md): the named errors the runtime throws
-- [Timers](../../api/timers.md): the timing of the `unhandledrejection` report is related to it
+- [`DOMException`](../api/dom-exception.md): the named errors the runtime throws
+- [Timers](../api/timers.md): the timing of the `unhandledrejection` report is related to it

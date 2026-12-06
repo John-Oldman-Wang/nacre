@@ -9,17 +9,17 @@ native: android.text.InputFilter
 
 The [`beforeinput`](edit-text/beforeinput-event.md) event of [`EditText`](edit-text.md) is a `BeforeInputEvent`. It says that this change will replace the part of the content from `start` to `end` with `data`. If a listener calls `preventDefault()`, the change is not made.
 
-**Inheritance**: [`Event`](../../api/event.md) → `BeforeInputEvent`
+**Inheritance**: [`Event`](event.md) → `BeforeInputEvent`
 
 ## Constructor
 
 [`BeforeInputEvent()`](before-input-event/constructor.md)
 
-Creates a `BeforeInputEvent`. The runtime creates it itself when it fires `beforeinput`. App code can also use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `BeforeInputEvent`. The runtime creates it itself when it fires `beforeinput`. App code can also use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-`BeforeInputEvent` also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type`, `target`, and `cancelable`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
+`BeforeInputEvent` also inherits the properties of [`Event`](event.md); the most commonly used are `type`, `target`, and `cancelable`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -28,7 +28,7 @@ Creates a `BeforeInputEvent`. The runtime creates it itself when it fires `befor
 | [`data`](before-input-event/data.md) <small>read-only</small> | The text to put in its place |
 | [`isComposing`](before-input-event/iscomposing.md) <small>read-only</small> | Whether the input method is composing text |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events use this class
 

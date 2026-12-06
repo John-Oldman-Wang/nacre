@@ -5,7 +5,7 @@ native: "java.nio.file.Files#write"
 
 # `FileSystem`: `writeBytes()` method
 
-The **`writeBytes()`** method writes the bytes in a [`Blob`](../../../api/blob.md) into a file, replacing all of the file's previous content.
+The **`writeBytes()`** method writes the bytes in a [`Blob`](../blob.md) into a file, replacing all of the file's previous content.
 
 ## Syntax
 
@@ -65,5 +65,5 @@ saveBytes();
 ## See also
 
 - [`readBytes()`](readbytes.md): read bytes
-- [`Blob`](../../../api/blob.md)
+- [`Blob`](../blob.md)
 - [Save downloaded images into the cache directory](../../guides/files.md#save-downloaded-images-into-the-cache-directory)

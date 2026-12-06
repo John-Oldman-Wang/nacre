@@ -14,7 +14,7 @@ native: "android.webkit.WebResourceRequest#getUrl"
 - 只读。给它赋值抛 `TypeError`。
 - 是系统给的原样：相对地址已经补全，比如本地网页里的脚本执行 `location.href = "next.html"`，它是 `file:///android_asset/app/web/next.html`。
 - 提交 `GET` 表单时带着表单的值；`tel:`、自定义协议（比如 `myapp://`）的链接原样给。
-- 来自网页，属于不可信的输入。按它做事之前先检查，比较时用 [`URL`](../../../api/url.md) 解析之后比主机名，不要只比前缀里的一段文字。
+- 来自网页，属于不可信的输入。按它做事之前先检查，比较时用 [`URL`](../url.md) 解析之后比主机名，不要只比前缀里的一段文字。
 - 用 [`new`](constructor.md) 创建时没给，是 `''`。
 
 ## 示例

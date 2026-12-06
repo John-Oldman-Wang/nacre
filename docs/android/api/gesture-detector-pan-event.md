@@ -7,17 +7,17 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorPanEvent`** 表示拖动中的一步：手指从上一次 [`pan`](gesture-detector/pan-event.md) 到这一次移动了多远，以及按下那一刻的触摸事件。
 
-**继承关系**：[`Event`](../../api/event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorPanEvent`
+**继承关系**：[`Event`](event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorPanEvent`
 
 ## 构造函数
 
 [`GestureDetectorPanEvent()`](gesture-detector-pan-event/constructor.md)
 
-创建一个 `GestureDetectorPanEvent`。识别器派发 `pan` 时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `GestureDetectorPanEvent`。识别器派发 `pan` 时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`GestureDetectorEvent`](gesture-detector-event.md) 的 [`motionEvent`](gesture-detector-event/motionevent.md)（这一次移动的触摸事件）和 [`Event`](../../api/event.md) 的属性。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`GestureDetectorEvent`](gesture-detector-event.md) 的 [`motionEvent`](gesture-detector-event/motionevent.md)（这一次移动的触摸事件）和 [`Event`](event.md) 的属性。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -25,7 +25,7 @@ native: android.view.GestureDetector.OnGestureListener
 | [`deltaX`](gesture-detector-pan-event/deltax.md) <small>只读</small> | 从上一次 `pan` 到这一次，手指往右移动了多少，dp |
 | [`deltaY`](gesture-detector-pan-event/deltay.md) <small>只读</small> | 从上一次 `pan` 到这一次，手指往下移动了多少，dp |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

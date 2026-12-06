@@ -15,7 +15,7 @@ field.addEventListener('selectionchange', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`type` 是 `'selectionchange'`，`target` 是这个输入框。不能取消。
+[`Event`](../event.md)。`type` 是 `'selectionchange'`，`target` 是这个输入框。不能取消。
 
 事件对象不带选区。现在的选区从 [`field.selection`](selection.md) 读。
 

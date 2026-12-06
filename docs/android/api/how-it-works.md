@@ -65,14 +65,14 @@ application.addEventListener('activitycreate', (e) => {
 ## 有什么
 
 - 完整的 JS 标准库：`Promise`、`Map`、`JSON`、类型化数组、迭代器等
-- `console`、[定时器](../../api/timers.md)（`setTimeout` 等）、[`performance`](../../api/performance.md)、[`crypto`](../../api/crypto.md)、[`Intl.NumberFormat`](../../api/intl.md)、[`Intl.DateTimeFormat`](../../api/intl-date.md)、[`requestAnimationFrame()`](request-animation-frame.md)
-- 网络：[`fetch`](../../api/fetch.md)、[`URL`](../../api/url.md)、[`WebSocket`](../../api/websocket.md)
-- [文字、字节和深拷贝](../../api/web-globals.md)：`TextEncoder`、`TextDecoder`、`btoa`、`atob`、`structuredClone`
-- 事件：[`EventTarget`](../../api/event-target.md)、`addEventListener()`
-- 错误：[`DOMException`](../../api/dom-exception.md)
+- `console`、[定时器](timers.md)（`setTimeout` 等）、[`performance`](performance.md)、[`crypto`](crypto.md)、[`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md)、[`requestAnimationFrame()`](request-animation-frame.md)
+- 网络：[`fetch`](fetch.md)、[`URL`](url.md)、[`WebSocket`](websocket.md)
+- [文字、字节和深拷贝](web-globals.md)：`TextEncoder`、`TextDecoder`、`btoa`、`atob`、`structuredClone`
+- 事件：[`EventTarget`](event-target.md)、`addEventListener()`
+- 错误：[`DOMException`](dom-exception.md)
 - Android 的原生类：`View`、`TextView`、`LinearLayout` 等，直接用 Java 的类名
 
-上面这些 Web 标准的 API 两个平台共用，页面在 iOS 的文档里，Android 上不一样的地方在那一页单独写明。能用的原生类只有 [API 总览](README.md)里列出的那些。没列出的 Java 类在 JS 里不存在，读它的名字会抛 `ReferenceError`。
+能用的原生类只有 [API 总览](README.md)里列出的那些。没列出的 Java 类在 JS 里不存在，读它的名字会抛 `ReferenceError`。
 
 ## JS 和界面在同一个线程上
 
@@ -189,7 +189,7 @@ label.addEventListener('click', (e) => {
 
 - 参数类型不对、少传必填的参数、给只读属性赋值，抛 `TypeError`。
 - 数值超出允许的范围，抛 `RangeError`，比如 `addView(child, { index: -1 })`。
-- 视图的树不对，抛 [`DOMException`](../../api/dom-exception.md)：把视图加成自己或自己祖先的子视图是 `HierarchyRequestError`，移除不是子视图的视图是 `NotFoundError`。
+- 视图的树不对，抛 [`DOMException`](dom-exception.md)：把视图加成自己或自己祖先的子视图是 `HierarchyRequestError`，移除不是子视图的视图是 `NotFoundError`。
 - 视图自由时调用要靠页面才能做的方法，抛 `DOMException` 的 `InvalidStateError`，比如自由的输入框调 `focus()`，报错是 `Failed to execute 'focus': the view is not attached to an activity`，引号里是方法名。
 - 方法参数里的[枚举](enums.md)写了不认识的名字，抛 `TypeError`，报错里列出全部可用的名字。
 - 参数通过了检查、系统还是不接受的，抛一个 `Error`：`name` 是系统给的异常名，`message` 是系统给的原因。比如 `AImageDecoder.decodeHeader()` 读一个不存在的文件，`Promise` 被拒绝，错误的 `name` 是 `'FileNotFoundException'`。

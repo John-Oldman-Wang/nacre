@@ -8,7 +8,7 @@ type: reference
 
 ## 值
 
-`NativeModules`。怎么用见[原生模块](../../../api/native-modules.md)。
+`NativeModules`。怎么用见[原生模块](../native-modules.md)。
 
 - 可读：是。
 - 可写：否。给它赋值抛 `TypeError`。
@@ -37,6 +37,6 @@ if (modules.has('example')) {
 
 ## 参见
 
-- [原生模块](../../../api/native-modules.md)：`NativeModules`、`NativeModule` 的用法
+- [原生模块](../native-modules.md)：`NativeModules`、`NativeModule` 的用法
 - [写自己的原生模块](../../guides/native-modules.md)
-- [从 JS 调原生模块](../../../guides/call-native-modules.md)
+- [从 JS 调原生模块](../../guides/call-native-modules.md)

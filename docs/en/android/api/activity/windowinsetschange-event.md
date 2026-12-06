@@ -15,7 +15,7 @@ activity.addEventListener('windowinsetschange', (event) => { })
 
 ## Event object
 
-A plain [`Event`](../../../api/event.md), with no fields besides `type` and `target`. Read the new insets from [`activity.windowInsets`](windowinsets.md).
+A plain [`Event`](../event.md), with no fields besides `type` and `target`. Read the new insets from [`activity.windowInsets`](windowinsets.md).
 
 - `target` is the activity.
 - Can't be canceled: `cancelable` is `false`.

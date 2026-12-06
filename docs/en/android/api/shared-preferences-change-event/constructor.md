@@ -67,4 +67,4 @@ There is no corresponding system API. When a value in the storage changes, the r
 ## See also
 
 - [`SharedPreferencesChangeEvent`](../shared-preferences-change-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

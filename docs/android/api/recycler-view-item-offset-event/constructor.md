@@ -71,4 +71,4 @@ console.log(event.id, event.dx, event.dy, event.isActive, event instanceof Recyc
 ## 参见
 
 - [`RecyclerViewItemOffsetEvent`](../recycler-view-item-offset-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

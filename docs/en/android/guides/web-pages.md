@@ -191,7 +191,7 @@ contents.addEventListener('will-navigate', (e) => {
 
 `will-navigate` only covers whole-page navigations the page starts itself. It isn't dispatched for the app calling `loadURL()`, `loadFile()`, `reload()`, or back and forward, for a page script calling `history.back()`, for navigations inside an `<iframe>`, or for changes to only the part after `#`.
 
-When comparing addresses, parse them with [`URL`](../../api/url.md) and compare the protocol and hostname. If you must compare only a string prefix, include the `/` after the hostname in the prefix (`'https://my.app/'`); otherwise `https://my.app.evil.example/` matches too.
+When comparing addresses, parse them with [`URL`](../api/url.md) and compare the protocol and hostname. If you must compare only a string prefix, include the `/` after the hostname in the prefix (`'https://my.app/'`); otherwise `https://my.app.evil.example/` matches too.
 
 ## Handling phone and custom protocol links
 

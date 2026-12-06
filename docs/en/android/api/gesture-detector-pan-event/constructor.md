@@ -6,7 +6,7 @@ type: reference
 
 The **`GestureDetectorPanEvent()`** constructor creates a [`GestureDetectorPanEvent`](../gesture-detector-pan-event.md).
 
-The runtime creates it itself when the detector dispatches `pan`. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) to try out listeners.
+The runtime creates it itself when the detector dispatches `pan`. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../event-target/dispatchevent.md) to try out listeners.
 
 ## Syntax
 
@@ -67,4 +67,4 @@ There is no corresponding system API. When the detector's `onScroll` callback ar
 ## See also
 
 - [`GestureDetectorPanEvent`](../gesture-detector-pan-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)
+- [`dispatchEvent()`](../event-target/dispatchevent.md)

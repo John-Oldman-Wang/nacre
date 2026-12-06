@@ -18,7 +18,7 @@ AImageDecoder.decodeDrawable(input, options)
 
 **`input`**
 
-Where the image comes from, the same as for [`decodeBitmap()`](decodebitmap.md): a path in the project's `assets/` directory, a [`Blob`](../../../api/blob.md), an `ArrayBuffer`, a typed array or a `DataView`.
+Where the image comes from, the same as for [`decodeBitmap()`](decodebitmap.md): a path in the project's `assets/` directory, a [`Blob`](../blob.md), an `ArrayBuffer`, a typed array or a `DataView`.
 
 **`options`** <small>Optional</small>
 

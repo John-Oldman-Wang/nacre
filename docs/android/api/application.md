@@ -19,7 +19,7 @@ status: partial
 
 App 级的成员不经过页面：一个页面都没有时，读 App 的信息、调 `openURL()`、收 `trimmemory` 都照常。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `Application`
+**继承关系**：[`EventTarget`](event-target.md) → `Application`
 
 怎么在页面来了时建界面、处理前后台和内存告警，见指南[处理页面和它的生命周期](../guides/activities.md)；怎么处理打开 App 的链接，见[处理打开 App 的链接](../guides/open-links.md)；怎么统一处理错误，见[统一处理错误](../guides/handle-errors.md)。
 
@@ -60,7 +60,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 
 ## 实例方法
 
-还继承 [`EventTarget`](../../api/event-target.md) 的 [`addEventListener()`](../../api/event-target/addeventlistener.md)、[`removeEventListener()`](../../api/event-target/removeeventlistener.md)、[`dispatchEvent()`](../../api/event-target/dispatchevent.md)。
+还继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 | 方法 | 说明 |
 | --- | --- |
@@ -200,4 +200,4 @@ application.addEventListener('activitycreate', (e) => {
 - [统一处理错误](../guides/handle-errors.md)
 - [运行时怎么工作](how-it-works.md)：代码怎么执行、页面怎么来去、事件什么时候派发
 - [`Activity`](activity.md)：页面，界面放在它上面
-- [`EventTarget`](../../api/event-target.md)、[`Event`](../../api/event.md)：事件模型
+- [`EventTarget`](event-target.md)、[`Event`](event.md)：事件模型

@@ -74,4 +74,4 @@ There is no corresponding system API. The runtime catches the exception the prel
 
 - [`WebContentsPreloadErrorEvent`](../web-contents-preload-error-event.md)
 - [`preload-error`](../web-contents/preload-error-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

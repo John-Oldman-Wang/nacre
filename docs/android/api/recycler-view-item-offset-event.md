@@ -10,17 +10,17 @@ status: partial
 
 这两个事件可以取消：监听器调了 `preventDefault()`，这一帧系统不按 `dx`、`dy` 平移格子，格子留在原处，由监听器自己决定怎么画，比如只挪格子里的一层、露出底下的背景。取消只影响格子画在哪里：被取消了平移的一项照样能划走。
 
-**继承关系**：[`Event`](../../api/event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemOffsetEvent`
+**继承关系**：[`Event`](event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemOffsetEvent`
 
 ## 构造函数
 
 [`RecyclerViewItemOffsetEvent()`](recycler-view-item-offset-event/constructor.md)
 
-创建一个 `RecyclerViewItemOffsetEvent`。列表派发这两个事件时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `RecyclerViewItemOffsetEvent`。列表派发这两个事件时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -30,7 +30,7 @@ status: partial
 | [`view`](recycler-view-item-event/view.md) <small>只读</small> | 被拖、被划的格子。继承自 `RecyclerViewItemEvent` |
 | [`id`](recycler-view-item-event/id.md) <small>只读</small> | 那一项的 id。继承自 `RecyclerViewItemEvent` |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

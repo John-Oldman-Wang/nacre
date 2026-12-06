@@ -68,4 +68,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsPageTitleUpdatedEvent`](../web-contents-page-title-updated-event.md)
 - [`page-title-updated`](../web-contents/page-title-updated-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

@@ -8,23 +8,23 @@ type: reference
 
 The [`page-title-updated`](web-contents/page-title-updated-event.md) event of [`WebContents`](web-contents.md) is this class.
 
-**Inheritance**: [`Event`](../../api/event.md) → `WebContentsPageTitleUpdatedEvent`
+**Inheritance**: [`Event`](event.md) → `WebContentsPageTitleUpdatedEvent`
 
 ## Constructor
 
 [`WebContentsPageTitleUpdatedEvent()`](web-contents-page-title-updated-event/constructor.md)
 
-Creates a `WebContentsPageTitleUpdatedEvent`. The runtime creates one itself when it fires `page-title-updated`; app code can use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `WebContentsPageTitleUpdatedEvent`. The runtime creates one itself when it fires `page-title-updated`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type` and `target`.
+Also inherits the properties of [`Event`](event.md); the most commonly used are `type` and `target`.
 
 | Property | Description |
 | --- | --- |
 | [`title`](web-contents-page-title-updated-event/title.md) <small>read-only</small> | The new title |
 
-This property lives on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include it. See [Events with fields](../../api/event.md#events-with-fields).
+This property lives on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include it. See [Events with fields](event.md#events-with-fields).
 
 ## Events that use this class
 

@@ -270,7 +270,7 @@ App 自己的原生代码和第三方的原生 SDK 通过原生模块交给 JS�
 npm install -D <模块的包名> && npm run android
 ```
 
-**效果**：生成时多一行 `Native modules: <模块的包名>`，模块的库被加进 App 的依赖。JS 里从 [`application.nativeModules`](../../api/native-modules.md) 拿到它。
+**效果**：生成时多一行 `Native modules: <模块的包名>`，模块的库被加进 App 的依赖。JS 里从 [`application.nativeModules`](../api/native-modules.md) 拿到它。
 
 只认你自己写进 `package.json` 的包：某个库依赖了一个模块包，不会让你的 App 悄悄多一个原生库，要用就自己装。怎么写一个模块，见[写自己的原生模块](native-modules.md)。
 

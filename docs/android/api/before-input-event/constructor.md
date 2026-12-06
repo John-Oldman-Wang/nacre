@@ -67,4 +67,4 @@ console.log(event.start, event.end, event.data, event.isComposing, event.cancela
 ## 参见
 
 - [`BeforeInputEvent`](../before-input-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

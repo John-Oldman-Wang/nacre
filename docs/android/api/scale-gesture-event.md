@@ -9,17 +9,17 @@ native: android.view.ScaleGestureDetector
 
 [`ScaleGestureDetector`](scale-gesture-detector.md) 的三个事件都是它。数值是派发这一步时识别器上的值，长度的单位是 [dp](units.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `ScaleGestureEvent`
+**继承关系**：[`Event`](event.md) → `ScaleGestureEvent`
 
 ## 构造函数
 
 [`ScaleGestureEvent()`](scale-gesture-event/constructor.md)
 
-创建一个 `ScaleGestureEvent`。识别器派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `ScaleGestureEvent`。识别器派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -35,7 +35,7 @@ native: android.view.ScaleGestureDetector
 | [`timeDelta`](scale-gesture-event/timedelta.md) <small>只读</small> | 离上一步过了多少毫秒 |
 | [`eventTime`](scale-gesture-event/eventtime.md) <small>只读</small> | 这一步的时刻，毫秒 |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

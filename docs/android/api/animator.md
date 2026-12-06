@@ -17,7 +17,7 @@ status: partial
 
 animator 和页面无关：建出来就能读写、能播放，不分自由和挂上。只有 `ObjectAnimator` 要求它的目标视图在页面上才能开始播放。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `Animator`
+**继承关系**：[`EventTarget`](event-target.md) → `Animator`
 
 怎么用它们做动画，见指南[让视图动起来](../guides/animation.md)。
 
@@ -57,7 +57,7 @@ Illegal constructor: Animator is abstract and cannot be constructed; use ValueAn
 
 ## 事件的顺序
 
-事件对象都是普通的 [`Event`](../../api/event.md)，`target` 是这个 animator，不能取消。事件在事情发生之后派发，不在 `start()` 这些方法里当场派发：调完 `start()`，下一行代码执行时还没有收到 `start`。
+事件对象都是普通的 [`Event`](event.md)，`target` 是这个 animator，不能取消。事件在事情发生之后派发，不在 `start()` 这些方法里当场派发：调完 `start()`，下一行代码执行时还没有收到 `start`。
 
 | 怎么播的 | 收到的事件 |
 | --- | --- |

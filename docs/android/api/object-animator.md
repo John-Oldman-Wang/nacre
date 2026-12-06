@@ -25,7 +25,7 @@ status: partial
 
 只播一次的视图动画，用 [`view.animate()`](view/animate.md) 更简单：它一次能改几个属性，返回一个 `Promise`。要反复播放、无限重复、中途暂停、跳到某一刻，用 `ObjectAnimator`。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → [`Animator`](animator.md) → [`ValueAnimator`](value-animator.md) → `ObjectAnimator`
+**继承关系**：[`EventTarget`](event-target.md) → [`Animator`](animator.md) → [`ValueAnimator`](value-animator.md) → `ObjectAnimator`
 
 ## 构造函数
 

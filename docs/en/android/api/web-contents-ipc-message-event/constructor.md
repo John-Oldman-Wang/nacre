@@ -74,4 +74,4 @@ There is no corresponding system API. A message from the web page arrives throug
 
 - [`WebContentsIpcMessageEvent`](../web-contents-ipc-message-event.md)
 - [`ipc-message`](../web-contents/ipc-message-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

@@ -14,7 +14,7 @@ status: partial
 
 它和页面无关：建出来就能读写、能播放，不需要放进页面。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → [`Animator`](animator.md) → `ValueAnimator`
+**继承关系**：[`EventTarget`](event-target.md) → [`Animator`](animator.md) → `ValueAnimator`
 
 怎么用它做动画，见指南[让视图动起来](../guides/animation.md)。
 

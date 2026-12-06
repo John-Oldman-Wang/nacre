@@ -7,7 +7,7 @@ native: "android.view.MotionEvent#obtain"
 
 The **`MotionEvent()`** constructor creates a [`MotionEvent`](../motion-event.md).
 
-The runtime creates it itself when the system dispatches a touch event. App code uses it to make up touch data to hand to the [`addMovement()`](../velocity-tracker/addmovement.md) of a [`VelocityTracker`](../velocity-tracker.md), or to dispatch with [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) to try out listeners.
+The runtime creates it itself when the system dispatches a touch event. App code uses it to make up touch data to hand to the [`addMovement()`](../velocity-tracker/addmovement.md) of a [`VelocityTracker`](../velocity-tracker.md), or to dispatch with [`dispatchEvent()`](../event-target/dispatchevent.md) to try out listeners.
 
 ## Syntax
 
@@ -108,4 +108,4 @@ label.dispatchEvent(new MotionEvent('touchstart', { pointers: [{ x: 12, y: 8 }],
 ## See also
 
 - [`VelocityTracker`: `addMovement()`](../velocity-tracker/addmovement.md): hand a made-up event to it to compute velocity
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)
+- [`dispatchEvent()`](../event-target/dispatchevent.md)

@@ -67,4 +67,4 @@ There is no corresponding Java API. Before the user changes the content, the run
 ## See also
 
 - [`BeforeInputEvent`](../before-input-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

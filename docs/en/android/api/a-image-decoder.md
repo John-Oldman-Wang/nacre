@@ -13,7 +13,7 @@ It is Android's `ImageDecoder`. The web already has an interface called `ImageDe
 `AImageDecoder` has only static methods. Where the image comes from is passed directly as the first argument:
 
 - A string: a path relative to the project's `assets/` directory. When the file is at `<project>/assets/images/photo.png`, write `'images/photo.png'`.
-- A [`Blob`](../../api/blob.md): for example an image downloaded with [`fetch()`](../../api/fetch.md) and read with `res.blob()`.
+- A [`Blob`](blob.md): for example an image downloaded with [`fetch()`](fetch.md) and read with `res.blob()`.
 - An `ArrayBuffer`, or a typed array such as `Uint8Array`, or a `DataView`. A typed array or `DataView` reads only the range of bytes it can see.
 
 Decoding happens in the background. All three decoding methods return a `Promise`, and the UI keeps responding while you wait. If an argument is wrong, the file doesn't exist, or the content isn't an image, the `Promise` is rejected with an error and nothing is thrown on the spot. An image's width and height, the decoded size and the crop range are all in pixels, see [Units](units.md#pixels-in-images).

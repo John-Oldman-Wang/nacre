@@ -15,7 +15,7 @@ application.accessibilityManager.addEventListener('enabledchange', (event) => { 
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`target` 是 `application.accessibilityManager`，不能取消，不带别的数据。新的值读 `isEnabled`。
+[`Event`](../event.md)。`target` 是 `application.accessibilityManager`，不能取消，不带别的数据。新的值读 `isEnabled`。
 
 ## 什么时候派发
 

@@ -15,7 +15,7 @@ application.accessibilityManager.addEventListener('enabledchange', (event) => { 
 
 ## Event object
 
-An [`Event`](../../../api/event.md). `target` is `application.accessibilityManager`. It can't be canceled and carries no other data. Read `isEnabled` for the new value.
+An [`Event`](../event.md). `target` is `application.accessibilityManager`. It can't be canceled and carries no other data. Read `isEnabled` for the new value.
 
 ## When it is dispatched
 

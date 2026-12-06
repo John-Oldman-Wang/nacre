@@ -78,4 +78,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsWillNavigateEvent`](../web-contents-will-navigate-event.md)
 - [`will-navigate`](../web-contents/will-navigate-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

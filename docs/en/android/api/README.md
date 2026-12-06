@@ -8,10 +8,10 @@ If you're new to Nacre, read [How the runtime works](how-it-works.md) and [Nativ
 
 The APIs fall into two kinds:
 
-- **Defined by the runtime itself**: `application`, `console`, `fetch`, timers, local storage, `WebView`, and so on. Nacre decides their names and how they are written. The Web-standard ones among them (`fetch`, `URL`, `WebSocket`, `Event`, and so on) are shared by both platforms; see [Shared by both platforms](#shared-by-both-platforms) below.
+- **Defined by the runtime itself**: `application`, `console`, `fetch`, timers, local storage, `WebView`, and so on. Nacre decides their names and how they are written. The Web-standard ones among them (`fetch`, `URL`, `WebSocket`, `Event`, and so on) follow the Web standards for their names and how they are written; see [Web standards](#web-standards) below.
 - **Android native classes**: `View`, `TextView`, `LinearLayout`, and so on. They use the Java class names directly, and property and method names correspond to Android's documentation. The end of every class page and member page gives the corresponding Java form.
 
-**Only what is listed under "Reference" below is available.** Java classes that aren't listed don't exist in JS; reading their names throws `ReferenceError`. Capabilities of the app's own native code and of third-party native SDKs must first be wrapped as a native module and then called from [`application.nativeModules`](../../api/native-modules.md); see [Writing your own native module](../guides/native-modules.md).
+**Only what is listed under "Reference" below is available.** Java classes that aren't listed don't exist in JS; reading their names throws `ReferenceError`. Capabilities of the app's own native code and of third-party native SDKs must first be wrapped as a native module and then called from [`application.nativeModules`](native-modules.md); see [Writing your own native module](../guides/native-modules.md).
 
 ## How to read these docs
 
@@ -184,30 +184,35 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | --- | --- |
 | [`AccessibilityManager`](accessibility-manager.md) | Whether accessibility services such as the screen reader are on: `application.accessibilityManager` |
 
-### Shared by both platforms
-
-The APIs below are the same on iOS and Android, and their pages are in the iOS documentation. Where Android differs, the "On Android" section of that page says so.
+### Native modules
 
 | Page | Description |
 | --- | --- |
-| [`EventTarget`](../../api/event-target.md) | The base class of objects that can dispatch events |
-| [`Event`](../../api/event.md) | An event object |
-| [`CustomEvent`](../../api/custom-event.md) | An event you dispatch yourself, carrying data |
-| [`ErrorEvent`](../../api/error-event.md) | An uncaught exception |
-| [`PromiseRejectionEvent`](../../api/promise-rejection-event.md) | An unhandled `Promise` rejection |
-| [`DOMException`](../../api/dom-exception.md) | A named error |
-| [`application.nativeModules`](../../api/native-modules.md) | Calls the app's own and third-party native modules |
-| [`NativeModule`](../../api/native-module.md) | One native module |
-| [`fetch()`](../../api/fetch.md) | Makes network requests |
-| [`Request`](../../api/request.md), [`Response`](../../api/response.md), [`Headers`](../../api/headers.md) | Requests, responses, and headers |
-| [`Blob`](../../api/blob.md) | A piece of binary data |
-| [`ReadableStream`](../../api/readable-stream.md), [`ReadableStreamDefaultReader`](../../api/readable-stream-default-reader.md) | Reading a response while it downloads |
-| [`AbortController`](../../api/abort-controller.md), [`AbortSignal`](../../api/abort-signal.md) | Canceling requests |
-| [`URL`](../../api/url.md), [`URLSearchParams`](../../api/url-search-params.md) | Building and parsing URLs |
-| [`WebSocket`](../../api/websocket.md), [`MessageEvent`](../../api/message-event.md), [`CloseEvent`](../../api/close-event.md) | Long-lived connections |
-| [Timers](../../api/timers.md) | `setTimeout`, `setInterval` |
-| [`performance`](../../api/performance.md) | Measuring time |
-| [`Intl.NumberFormat`](../../api/intl.md), [`Intl.DateTimeFormat`](../../api/intl-date.md) | Showing numbers and dates by locale |
-| [`crypto`](../../api/crypto.md) | Random numbers and unique IDs |
-| [`TextEncoder`](../../api/text-encoder.md), [`TextDecoder`](../../api/text-decoder.md) | Converting between text and bytes |
-| [`atob`, `btoa`, `structuredClone`](../../api/web-globals.md) | Base64 and deep copies |
+| [`application.nativeModules`](native-modules.md) | Calls the app's own and third-party native modules |
+| [`NativeModule`](native-module.md) | One native module |
+
+### Web standards
+
+The APIs below follow the Web standards for their names and how they are written.
+
+| Page | Description |
+| --- | --- |
+| [`EventTarget`](event-target.md) | The base class of objects that can dispatch events |
+| [`Event`](event.md) | An event object |
+| [`CustomEvent`](custom-event.md) | An event you dispatch yourself, carrying data |
+| [`ErrorEvent`](error-event.md) | An uncaught exception |
+| [`PromiseRejectionEvent`](promise-rejection-event.md) | An unhandled `Promise` rejection |
+| [`DOMException`](dom-exception.md) | A named error |
+| [`fetch()`](fetch.md) | Makes network requests |
+| [`Request`](request.md), [`Response`](response.md), [`Headers`](headers.md) | Requests, responses, and headers |
+| [`Blob`](blob.md) | A piece of binary data |
+| [`ReadableStream`](readable-stream.md), [`ReadableStreamDefaultReader`](readable-stream-default-reader.md) | Reading a response while it downloads |
+| [`AbortController`](abort-controller.md), [`AbortSignal`](abort-signal.md) | Canceling requests |
+| [`URL`](url.md), [`URLSearchParams`](url-search-params.md) | Building and parsing URLs |
+| [`WebSocket`](websocket.md), [`MessageEvent`](message-event.md), [`CloseEvent`](close-event.md) | Long-lived connections |
+| [Timers](timers.md) | `setTimeout`, `setInterval` |
+| [`performance`](performance.md) | Measuring time |
+| [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md) | Showing numbers and dates by locale |
+| [`crypto`](crypto.md) | Random numbers and unique IDs |
+| [`TextEncoder`](text-encoder.md), [`TextDecoder`](text-decoder.md) | Converting between text and bytes |
+| [`atob`, `btoa`, `structuredClone`](web-globals.md) | Base64 and deep copies |

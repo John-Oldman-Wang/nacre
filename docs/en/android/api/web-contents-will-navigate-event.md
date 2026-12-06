@@ -9,17 +9,17 @@ native: android.webkit.WebResourceRequest
 
 The [`will-navigate`](web-contents/will-navigate-event.md) event of [`WebContents`](web-contents.md) is this class. If a listener calls `preventDefault()`, the web page stays where it is.
 
-**Inheritance**: [`Event`](../../api/event.md) → `WebContentsWillNavigateEvent`
+**Inheritance**: [`Event`](event.md) → `WebContentsWillNavigateEvent`
 
 ## Constructor
 
 [`WebContentsWillNavigateEvent()`](web-contents-will-navigate-event/constructor.md)
 
-Creates a `WebContentsWillNavigateEvent`. The runtime creates one itself when it fires `will-navigate`; app code can use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `WebContentsWillNavigateEvent`. The runtime creates one itself when it fires `will-navigate`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type`, `target`, and `defaultPrevented`. The properties below are read-only; assigning to them throws `TypeError`.
+Also inherits the properties of [`Event`](event.md); the most commonly used are `type`, `target`, and `defaultPrevented`. The properties below are read-only; assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -27,7 +27,7 @@ Also inherits the properties of [`Event`](../../api/event.md); the most commonly
 | [`hasGesture`](web-contents-will-navigate-event/hasgesture.md) <small>read-only</small> | Whether it was caused by a user tap |
 | [`isMainFrame`](web-contents-will-navigate-event/ismainframe.md) <small>read-only</small> | Always `true` |
 
-These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Events that use this class
 

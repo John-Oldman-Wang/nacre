@@ -31,7 +31,7 @@ requestAnimationFrame(callback)
 
 **`callback`**
 
-A function. It is called before the next frame is drawn, with one argument, `time`: the time of this frame, in milliseconds, on the same clock as [`performance.now()`](../../api/performance.md), so the two can be subtracted directly.
+A function. It is called before the next frame is drawn, with one argument, `time`: the time of this frame, in milliseconds, on the same clock as [`performance.now()`](performance.md), so the two can be subtracted directly.
 
 ### Return value
 
@@ -150,5 +150,5 @@ Cancel with the handle returned by `requestAnimationFrame()`, not with the callb
 - [Making views move](../guides/animation.md): how to choose between `animate()`, `ValueAnimator` and frame-by-frame animation
 - [`View.animate()`](view/animate.md): animate a view's properties to given values
 - [`ValueAnimator`](value-animator.md): compute a series of values over time
-- [`performance`](../../api/performance.md): `performance.now()`
+- [`performance`](performance.md): `performance.now()`
 - [Units](units.md#time-milliseconds)

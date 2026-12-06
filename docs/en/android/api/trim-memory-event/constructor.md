@@ -67,4 +67,4 @@ There is no corresponding system API. When the system calls `ComponentCallbacks2
 
 - [`TrimMemoryEvent`](../trim-memory-event.md)
 - [`trimmemory`](../application/trimmemory-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you created yourself

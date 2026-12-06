@@ -10,7 +10,7 @@
 | 异步方法 | `addAsyncMethod`：一个处理函数，做完调 `resolve` 或 `reject` | `module.callAsync('方法名', ...参数)`，是一个 Promise |
 | 事件 | `addEvent` 声明，`emit` 发出 | `module.addEventListener('事件名', 回调)` |
 
-这一页按步骤做一个模块，名字叫 `risk`，包着一个假想的第三方 SDK（`RiskSdk`）。做完之后它是一个 npm 包，别的 Nacre 项目装上就能用。JS 那一侧的完整说明见 [`application.nativeModules`](../../api/native-modules.md) 和[从 JS 调原生模块](../../guides/call-native-modules.md)。
+这一页按步骤做一个模块，名字叫 `risk`，包着一个假想的第三方 SDK（`RiskSdk`）。做完之后它是一个 npm 包，别的 Nacre 项目装上就能用。JS 那一侧的完整说明见 [`application.nativeModules`](../api/native-modules.md) 和[从 JS 调原生模块](call-native-modules.md)。
 
 ## 一个模块的包里有什么
 
@@ -391,7 +391,7 @@ JS 那边得到一个 `Error`，`name`、`message`、`code` 就是这里给的�
 
 `maven` 和 `repositories` 都不写时，库从 Google 的仓库和 Maven Central 取。
 
-一个包可以同时带 iOS 的清单 `nacre-ios.json`，两个平台各认各的。iOS 的模块怎么写见 [iOS 的这篇指南](../../guides/native-modules.md)。
+一个包可以同时带 iOS 的清单 `nacre-ios.json`，两个平台各认各的。iOS 的模块怎么写见 iOS 文档里的[写自己的原生模块](https://john-oldman-wang.github.io/nacre/ios/zh/guides/native-modules)。
 
 ### 包自己的 JS
 
@@ -562,7 +562,7 @@ JS 里 `application.nativeModules.get('risk')` 抛 `nativeModules.get: no native
 
 ## 参见
 
-- [`application.nativeModules`](../../api/native-modules.md)：JS 那一侧的完整说明
-- [`NativeModule`](../../api/native-module.md)：一个模块的方法和事件
-- [从 JS 调原生模块](../../guides/call-native-modules.md)：在 App 里调已经装好的模块
+- [`application.nativeModules`](../api/native-modules.md)：JS 那一侧的完整说明
+- [`NativeModule`](../api/native-module.md)：一个模块的方法和事件
+- [从 JS 调原生模块](call-native-modules.md)：在 App 里调已经装好的模块
 - [建一个 Android App](your-own-app.md)：生成工程、编译、看日志

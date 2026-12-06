@@ -7,7 +7,7 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorEvent`** represents a gesture recognized by a [`GestureDetector`](gesture-detector.md), carrying the touch event at the moment it was recognized.
 
-**Inheritance**: [`Event`](../../api/event.md) → `GestureDetectorEvent`
+**Inheritance**: [`Event`](event.md) → `GestureDetectorEvent`
 
 It has two subclasses that carry a few more fields: [`GestureDetectorPanEvent`](gesture-detector-pan-event.md) for pans and [`GestureDetectorFlingEvent`](gesture-detector-fling-event.md) for flings.
 
@@ -15,17 +15,17 @@ It has two subclasses that carry a few more fields: [`GestureDetectorPanEvent`](
 
 [`GestureDetectorEvent()`](gesture-detector-event/constructor.md)
 
-Creates a `GestureDetectorEvent`. The runtime creates it itself when the detector dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out listeners.
+Creates a `GestureDetectorEvent`. The runtime creates it itself when the detector dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out listeners.
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md); the most used are `type` and `target`. The property in the table below is read-only, and assigning to it throws `TypeError`.
+It also inherits the properties of [`Event`](event.md); the most used are `type` and `target`. The property in the table below is read-only, and assigning to it throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
 | [`motionEvent`](gesture-detector-event/motionevent.md) <small>read-only</small> | The touch event at the moment the gesture was recognized |
 
-This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get it. See [Events with fields](../../api/event.md#events-with-fields).
+This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get it. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

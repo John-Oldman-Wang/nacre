@@ -10,7 +10,7 @@ status: partial
 
 页面（Activity）是系统为 App 创建的窗口，界面放在它上面，见 [`Activity`](activity.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `ActivityEvent`
+**继承关系**：[`Event`](event.md) → `ActivityEvent`
 
 ## 构造函数
 
@@ -20,7 +20,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |

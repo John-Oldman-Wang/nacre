@@ -9,23 +9,23 @@ native: android.widget.TextView.OnEditorActionListener
 
 The [`imeaction`](edit-text/imeaction-event.md) event of [`EditText`](edit-text.md) is an `ImeActionEvent`. It says which action the system reported. If a listener calls `preventDefault()`, the system does not perform the default action of the key (inserting a line break, moving focus to the next view, hiding the keyboard).
 
-**Inheritance**: [`Event`](../../api/event.md) → `ImeActionEvent`
+**Inheritance**: [`Event`](event.md) → `ImeActionEvent`
 
 ## Constructor
 
 [`ImeActionEvent()`](ime-action-event/constructor.md)
 
-Creates an `ImeActionEvent`. The runtime creates it itself when it fires `imeaction`. App code can also use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates an `ImeActionEvent`. The runtime creates it itself when it fires `imeaction`. App code can also use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-`ImeActionEvent` also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type`, `target`, and `cancelable`.
+`ImeActionEvent` also inherits the properties of [`Event`](event.md); the most commonly used are `type`, `target`, and `cancelable`.
 
 | Property | Description |
 | --- | --- |
 | [`action`](ime-action-event/action.md) <small>read-only</small> | The action the system reported |
 
-This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return it, so read it directly. See [Events with fields](../../api/event.md#events-with-fields).
+This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return it, so read it directly. See [Events with fields](event.md#events-with-fields).
 
 ## Which events use this class
 

@@ -66,4 +66,4 @@ There is no corresponding system API. The runtime creates this event object when
 ## See also
 
 - [`ActivityEvent`](../activity-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

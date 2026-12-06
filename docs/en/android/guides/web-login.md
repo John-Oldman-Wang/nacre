@@ -157,7 +157,7 @@ A partition name must start with `persist:`; one that doesn't throws `NotSupport
 
 ## A page's cookies and `fetch` are separate
 
-Cookies in a partition belong only to pages. [`fetch`](../../api/fetch.md) doesn't carry the cookies here when it sends requests, and cookies the server writes in a `fetch` response aren't stored here. When the app calls an API with `fetch` itself, put the token in the request headers yourself:
+Cookies in a partition belong only to pages. [`fetch`](../api/fetch.md) doesn't carry the cookies here when it sends requests, and cookies the server writes in a `fetch` response aren't stored here. When the app calls an API with `fetch` itself, put the token in the request headers yourself:
 
 ```js
 const token = 'abc123';

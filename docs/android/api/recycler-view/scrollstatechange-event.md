@@ -15,7 +15,7 @@ list.addEventListener('scrollstatechange', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)，不带别的字段。新的状态在回调里读 `list.scrollState`。
+[`Event`](../event.md)，不带别的字段。新的状态在回调里读 `list.scrollState`。
 
 - 不能取消：`cancelable` 是 `false`。
 

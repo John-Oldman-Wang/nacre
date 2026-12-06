@@ -7,7 +7,7 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorEvent`** 表示 [`GestureDetector`](gesture-detector.md) 认出的一个手势，带着认出它的那一刻的触摸事件。
 
-**继承关系**：[`Event`](../../api/event.md) → `GestureDetectorEvent`
+**继承关系**：[`Event`](event.md) → `GestureDetectorEvent`
 
 它有两个子类，多带几个字段：拖动的 [`GestureDetectorPanEvent`](gesture-detector-pan-event.md) 和快速滑动的 [`GestureDetectorFlingEvent`](gesture-detector-fling-event.md)。
 
@@ -15,17 +15,17 @@ native: android.view.GestureDetector.OnGestureListener
 
 [`GestureDetectorEvent()`](gesture-detector-event/constructor.md)
 
-创建一个 `GestureDetectorEvent`。识别器派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `GestureDetectorEvent`。识别器派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性是只读的，给它赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性是只读的，给它赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`motionEvent`](gesture-detector-event/motionevent.md) <small>只读</small> | 认出手势那一刻的触摸事件 |
 
-这个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它。见[带字段的事件](../../api/event.md#带字段的事件)。
+这个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

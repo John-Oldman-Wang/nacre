@@ -10,7 +10,7 @@ status: partial
 
 The back gesture is the user swiping inward from the left or right edge of the screen: letting go after swiping far enough is a back, and letting go after swiping back to the edge is giving up. Pressing the back button also counts as a back. These events are dispatched to JS only when the activity's [`handlesBack`](activity/handlesback.md) is `true`; see the guide [Handle the back button and the back gesture](../guides/back.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `BackEvent`
+**Inheritance**: [`Event`](event.md) → `BackEvent`
 
 ## Constructor
 
@@ -20,7 +20,7 @@ Creates an event object yourself, to dispatch with `dispatchEvent()` and simulat
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md).
+It also inherits the properties of [`Event`](event.md).
 
 | Property | Description |
 | --- | --- |
@@ -37,7 +37,7 @@ The properties are on the prototype, not on the event object itself: `Object.key
 | --- | --- |
 | [`Activity`](activity.md) | [`backstart`](activity/backstart-event.md), [`backprogress`](activity/backprogress-event.md) |
 
-[`back`](activity/back-event.md) and [`backcancel`](activity/backcancel-event.md), which mark the end of a back gesture, are ordinary [`Event`](../../api/event.md) objects and don't carry these fields.
+[`back`](activity/back-event.md) and [`backcancel`](activity/backcancel-event.md), which mark the end of a back gesture, are ordinary [`Event`](event.md) objects and don't carry these fields.
 
 `backstart` and `backprogress` exist only from Android 14. Android 13 and earlier dispatch only `back`. **Not verified on a device.**
 

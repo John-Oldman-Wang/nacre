@@ -78,21 +78,21 @@
 | 页面 | 说明 |
 | --- | --- |
 | [写自己的原生模块](native-modules.md) | 用 Kotlin 写一个原生模块，把 App 自己的或第三方的原生能力交给 JS |
-| [从 JS 调原生模块](../../guides/call-native-modules.md) | 两个平台共用 |
+| [从 JS 调原生模块](call-native-modules.md) | JS 这一侧怎么用原生模块：调方法、处理原生报的错、听事件 |
 
-## 两个平台共用
+## Web 标准
 
-下面这些指南在 iOS 和 Android 上一样。
+下面这些指南讲名字和写法照 Web 标准的那些 API。
 
 | 页面 | 说明 |
 | --- | --- |
-| [从网络取数据](../../guides/fetch.md) | `fetch()` |
-| [边下载边读响应](../../guides/streaming-response.md) | 读 `response.body` |
-| [拼接和解析网址](../../guides/urls.md) | `URL`、`URLSearchParams` |
-| [用 WebSocket 收发消息](../../guides/websocket.md) | `WebSocket` |
-| [延迟和重复执行代码](../../guides/timers.md) | 定时器 |
-| [量一段代码花了多久](../../guides/measure-time.md) | `performance.now()` |
-| [生成随机数和唯一编号](../../guides/random.md) | `crypto` |
-| [在文字和字节之间转换](../../guides/text-and-bytes.md) | `TextEncoder`、`TextDecoder` |
-| [按地区显示数字和金额](../../guides/format-numbers.md) | `Intl.NumberFormat` |
-| [按地区显示日期和时间](../../guides/format-dates.md) | `Intl.DateTimeFormat` |
+| [从网络取数据](fetch.md) | `fetch()` |
+| [边下载边读响应](streaming-response.md) | 读 `response.body` |
+| [拼接和解析网址](urls.md) | `URL`、`URLSearchParams` |
+| [用 WebSocket 收发消息](websocket.md) | `WebSocket` |
+| [延迟和重复执行代码](timers.md) | 定时器 |
+| [量一段代码花了多久](measure-time.md) | `performance.now()` |
+| [生成随机数和唯一编号](random.md) | `crypto` |
+| [在文字和字节之间转换](text-and-bytes.md) | `TextEncoder`、`TextDecoder` |
+| [按地区显示数字和金额](format-numbers.md) | `Intl.NumberFormat` |
+| [按地区显示日期和时间](format-dates.md) | `Intl.DateTimeFormat` |

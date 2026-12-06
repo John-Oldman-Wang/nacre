@@ -6,7 +6,7 @@ type: reference
 
 **`GestureDetectorEvent()`** 构造函数创建一个 [`GestureDetectorEvent`](../gesture-detector-event.md)。
 
-识别器派发事件时运行时自己创建它。App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+识别器派发事件时运行时自己创建它。App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 语法
 
@@ -61,4 +61,4 @@ detector.dispatchEvent(new GestureDetectorEvent('down', { motionEvent: touch }))
 ## 参见
 
 - [`GestureDetectorEvent`](../gesture-detector-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

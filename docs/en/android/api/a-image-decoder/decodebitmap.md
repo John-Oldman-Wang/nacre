@@ -21,7 +21,7 @@ AImageDecoder.decodeBitmap(input, options)
 Where the image comes from, one of these:
 
 - A string: a path relative to the project's `assets/` directory. When the file is at `<project>/assets/images/photo.png`, write `'images/photo.png'`.
-- A [`Blob`](../../../api/blob.md): for example an image read from a `fetch()` response with `res.blob()`.
+- A [`Blob`](../blob.md): for example an image read from a `fetch()` response with `res.blob()`.
 - An `ArrayBuffer`, a typed array (such as `Uint8Array`) or a `DataView`. A typed array or `DataView` reads only the range of bytes it can see.
 
 **`options`** <small>Optional</small>

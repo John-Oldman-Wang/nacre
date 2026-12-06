@@ -82,4 +82,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsConsoleMessageEvent`](../web-contents-console-message-event.md)
 - [`console-message`](../web-contents/console-message-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

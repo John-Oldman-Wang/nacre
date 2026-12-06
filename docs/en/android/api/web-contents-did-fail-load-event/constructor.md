@@ -81,4 +81,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsDidFailLoadEvent`](../web-contents-did-fail-load-event.md)
 - [`did-fail-load`](../web-contents/did-fail-load-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

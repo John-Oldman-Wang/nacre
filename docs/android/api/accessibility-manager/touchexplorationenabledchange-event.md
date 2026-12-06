@@ -15,7 +15,7 @@ application.accessibilityManager.addEventListener('touchexplorationenabledchange
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`target` 是 `application.accessibilityManager`，不能取消，不带别的数据。新的值读 `isTouchExplorationEnabled`。
+[`Event`](../event.md)。`target` 是 `application.accessibilityManager`，不能取消，不带别的数据。新的值读 `isTouchExplorationEnabled`。
 
 ## 什么时候派发
 

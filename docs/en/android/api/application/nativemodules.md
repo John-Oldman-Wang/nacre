@@ -8,7 +8,7 @@ The read-only **`nativeModules`** property gives the native modules registered i
 
 ## Value
 
-`NativeModules`. For how to use it, see [Native modules](../../../api/native-modules.md).
+`NativeModules`. For how to use it, see [Native modules](../native-modules.md).
 
 - Readable: yes.
 - Writable: no. Assigning to it throws `TypeError`.
@@ -37,6 +37,6 @@ There is no corresponding system API. For how to write a native module on the Ko
 
 ## See also
 
-- [Native modules](../../../api/native-modules.md): how to use `NativeModules` and `NativeModule`
+- [Native modules](../native-modules.md): how to use `NativeModules` and `NativeModule`
 - [Write your own native module](../../guides/native-modules.md)
-- [Call native modules from JS](../../../guides/call-native-modules.md)
+- [Call native modules from JS](../../guides/call-native-modules.md)

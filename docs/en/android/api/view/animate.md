@@ -45,7 +45,7 @@ The speed curve: an [interpolator](../base-interpolator.md) or `null`. When omit
 
 **`options.signal`**
 
-An [`AbortSignal`](../../../api/abort-signal.md). When it is aborted, the animation stops where it is and the `Promise` is fulfilled with `false`. If it is already aborted at the time of the call, the animation doesn't start and the `Promise` is fulfilled with `false` immediately.
+An [`AbortSignal`](../abort-signal.md). When it is aborted, the animation stops where it is and the `Promise` is fulfilled with `false`. If it is already aborted at the time of the call, the animation doesn't start and the `Promise` is fulfilled with `false` immediately.
 
 ### Return value
 
@@ -175,5 +175,5 @@ In JS, each call is an independent animation with its own result. When `interpol
 
 - [`ObjectAnimator`](../object-animator.md): a view animation that can play repeatedly
 - [`BaseInterpolator`](../base-interpolator.md): speed curves
-- [`AbortController`](../../../api/abort-controller.md): aborting
+- [`AbortController`](../abort-controller.md): aborting
 - [Making views move](../../guides/animation.md)

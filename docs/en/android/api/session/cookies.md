@@ -22,7 +22,7 @@ An object with the three methods below.
 | [`cookies.set(details)`](cookies-set.md) | Writes one. The one with the same name, domain, and path is overwritten |
 | [`cookies.remove(url, name)`](cookies-remove.md) | Deletes the cookie with this name under this URL |
 
-It is also an [`EventTarget`](../../../api/event-target.md), but it dispatches no events: the app is not notified when a web page writes a cookie itself or when a cookie expires. To know what is there now, read again with `get()`; for how, see [Reading the cookies after a web page signs in](../../guides/web-login.md#reading-the-cookies-after-a-page-signs-in).
+It is also an [`EventTarget`](../event-target.md), but it dispatches no events: the app is not notified when a web page writes a cookie itself or when a cookie expires. To know what is there now, read again with `get()`; for how, see [Reading the cookies after a web page signs in](../../guides/web-login.md#reading-the-cookies-after-a-page-signs-in).
 
 ## The fields of a cookie
 

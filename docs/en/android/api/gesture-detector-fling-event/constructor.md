@@ -6,7 +6,7 @@ type: reference
 
 The **`GestureDetectorFlingEvent()`** constructor creates a [`GestureDetectorFlingEvent`](../gesture-detector-fling-event.md).
 
-The runtime creates it itself when the detector dispatches `fling`. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) to try out listeners.
+The runtime creates it itself when the detector dispatches `fling`. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../event-target/dispatchevent.md) to try out listeners.
 
 ## Syntax
 
@@ -67,4 +67,4 @@ There is no corresponding system API. When the detector's `onFling` callback arr
 ## See also
 
 - [`GestureDetectorFlingEvent`](../gesture-detector-fling-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)
+- [`dispatchEvent()`](../event-target/dispatchevent.md)

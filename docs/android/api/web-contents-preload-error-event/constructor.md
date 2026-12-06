@@ -74,4 +74,4 @@ console.log(result);
 
 - [`WebContentsPreloadErrorEvent`](../web-contents-preload-error-event.md)
 - [`preload-error`](../web-contents/preload-error-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

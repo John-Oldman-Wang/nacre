@@ -69,4 +69,4 @@ console.log(result);
 
 - [`WebContentsRenderProcessGoneEvent`](../web-contents-render-process-gone-event.md)
 - [`render-process-gone`](../web-contents/render-process-gone-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

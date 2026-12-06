@@ -15,14 +15,14 @@ application.addEventListener('error', (event) => { })
 
 ## 事件对象
 
-[`ErrorEvent`](../../../api/error-event.md)：
+[`ErrorEvent`](../error-event.md)：
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| [`message`](../../../api/error-event/message.md) | 字符串 | 错误的摘要文字 |
-| [`error`](../../../api/error-event/error.md) | `unknown` | 抛出来的那个值 |
-| [`filename`](../../../api/error-event/filename.md) | 字符串 | 出错的脚本名，是 `'main.js'` |
-| [`lineno`](../../../api/error-event/lineno.md) | 数字 | 出错的行号 |
+| [`message`](../error-event/message.md) | 字符串 | 错误的摘要文字 |
+| [`error`](../error-event/error.md) | `unknown` | 抛出来的那个值 |
+| [`filename`](../error-event/filename.md) | 字符串 | 出错的脚本名，是 `'main.js'` |
+| [`lineno`](../error-event/lineno.md) | 数字 | 出错的行号 |
 
 `target` 是 `application`。`cancelable` 是 `true`：调 `preventDefault()` 的效果是运行时不再输出默认的错误日志。
 
@@ -63,5 +63,5 @@ setTimeout(() => {
 ## 参见
 
 - [统一处理错误](../../guides/handle-errors.md)
-- [`ErrorEvent`](../../../api/error-event.md)
+- [`ErrorEvent`](../error-event.md)
 - [没处理的异常不会让 App 退出](../application.md#没处理的异常不会让-app-退出)

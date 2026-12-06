@@ -8,7 +8,7 @@ status: partial
 
 **`OpenURLEvent`** 是 `application` 上 [`openurl`](application/openurl-event.md) 事件的事件对象：一条链接打开了本 App。它带着这条链接的地址 [`url`](open-url-event/url.md)，和收到它的页面 [`activity`](open-url-event/activity.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `OpenURLEvent`
+**继承关系**：[`Event`](event.md) → `OpenURLEvent`
 
 ## 构造函数
 
@@ -18,7 +18,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |

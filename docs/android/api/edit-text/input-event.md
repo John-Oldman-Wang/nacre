@@ -15,7 +15,7 @@ field.addEventListener('input', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`type` 是 `'input'`，`target` 是这个输入框。不能取消。
+[`Event`](../event.md)。`type` 是 `'input'`，`target` 是这个输入框。不能取消。
 
 事件对象不带内容。改完的内容从 [`field.text`](text.md) 读。
 

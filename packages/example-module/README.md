@@ -2,7 +2,7 @@
 
 An example native module. It serves two purposes:
 
-- A working example for [Writing your own native module](../../docs/en/guides/native-modules.md). The native half is written in Swift for iOS and in Kotlin for Android, and uses only the runtime's public interface (`import Nacre` on iOS, `nacre.runtime.NativeModule` and its companions on Android).
+- A working example for [Writing your own native module](../../docs/en/ios/guides/native-modules.md). The native half is written in Swift for iOS and in Kotlin for Android, and uses only the runtime's public interface (`import Nacre` on iOS, `nacre.runtime.NativeModule` and its companions on Android).
 - The module the acceptance suites call (`acceptance/src/steps/native-modules.js` and `acceptance-android/src/steps/native-modules.js`). That's why most of its methods hand values straight back, fail on purpose, or settle on a background thread.
 
 ```
@@ -42,4 +42,4 @@ console.log(digest.byteLength);
 
 **Result** (not verified in the simulator): the console prints `32`.
 
-You can also skip the package's JS and get the module by name: `application.nativeModules.get('example')`; see the [API reference](../../docs/en/api/native-modules.md).
+You can also skip the package's JS and get the module by name: `application.nativeModules.get('example')`; see the [API reference](../../docs/en/ios/api/native-modules.md).

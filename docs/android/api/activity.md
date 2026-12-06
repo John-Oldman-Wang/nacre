@@ -12,7 +12,7 @@ status: partial
 
 页面管一个窗口自己的事：它的内容、在不在前台（生命周期）、返回键、配置（屏幕大小、深色模式、语言）、窗口边衬（状态栏、导航条、键盘各占了窗口四边的多少）。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `Activity`
+**继承关系**：[`EventTarget`](event-target.md) → `Activity`
 
 怎么在页面来了时建界面、跟着前后台做事，见指南[处理页面和它的生命周期](../guides/activities.md)；怎么接返回键，见[处理返回键和返回手势](../guides/back.md)；怎么让内容避开状态栏和导航条，见[避开系统栏和刘海](../guides/window-insets.md)。
 
@@ -56,7 +56,7 @@ status: partial
 
 ## 实例方法
 
-继承 [`EventTarget`](../../api/event-target.md) 的 [`addEventListener()`](../../api/event-target/addeventlistener.md)、[`removeEventListener()`](../../api/event-target/removeeventlistener.md)、[`dispatchEvent()`](../../api/event-target/dispatchevent.md)。
+继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 ## 事件
 
@@ -178,4 +178,4 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 - [避开系统栏和刘海](../guides/window-insets.md)
 - [`Application`](application.md)
 - [运行时怎么工作](how-it-works.md#页面会来也会走)
-- [`EventTarget`](../../api/event-target.md)、[`Event`](../../api/event.md)：事件模型
+- [`EventTarget`](event-target.md)、[`Event`](event.md)：事件模型

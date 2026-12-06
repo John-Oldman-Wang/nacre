@@ -270,7 +270,7 @@ The app's own native code and third-party native SDKs are handed to JS through n
 npm install -D <the module's package name> && npm run android
 ```
 
-**Effect**: generation prints an extra line, `Native modules: <the module's package name>`, and the module's library is added to the app's dependencies. In JS you get it from [`application.nativeModules`](../../api/native-modules.md).
+**Effect**: generation prints an extra line, `Native modules: <the module's package name>`, and the module's library is added to the app's dependencies. In JS you get it from [`application.nativeModules`](../api/native-modules.md).
 
 Only packages you write into your own `package.json` count: a library that depends on a module package doesn't quietly make your app gain a native library; if you want it, install it yourself. For how to write a module, see [Write your own native module](native-modules.md).
 

@@ -6,7 +6,7 @@ type: reference
 
 The **`GestureDetectorEvent()`** constructor creates a [`GestureDetectorEvent`](../gesture-detector-event.md).
 
-The runtime creates it itself when the detector dispatches an event. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) to try out listeners.
+The runtime creates it itself when the detector dispatches an event. App code can use it to build an event object and dispatch it with [`dispatchEvent()`](../event-target/dispatchevent.md) to try out listeners.
 
 ## Syntax
 
@@ -61,4 +61,4 @@ There is no corresponding system API. When a callback of the detector arrives, t
 ## See also
 
 - [`GestureDetectorEvent`](../gesture-detector-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

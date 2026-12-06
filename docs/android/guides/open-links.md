@@ -27,7 +27,7 @@ nacre: urlSchemes: "MyApp" must be lowercase: Android matches schemes case-sensi
 
 改了 `urlSchemes` 之后重新生成工程、重新装到手机上，见[配置 App](project-config.md)。
 
-然后在 `main.js` 的顶层监听 `openurl`。`e.url` 是一个字符串，用 [`URL`](../../api/url.md) 拆开：
+然后在 `main.js` 的顶层监听 `openurl`。`e.url` 是一个字符串，用 [`URL`](../api/url.md) 拆开：
 
 ```js
 application.addEventListener('openurl', (e) => {
@@ -137,6 +137,6 @@ console.log(opened);
 - [`openurl`](../api/application/openurl-event.md)、[`OpenURLEvent`](../api/open-url-event.md)
 - [`openURL()`](../api/application/openurl.md)：往外打开链接
 - [配置 App](project-config.md)：`nacre.config.json` 里的 `urlSchemes`
-- [`URL`](../../api/url.md)：拆开地址
+- [`URL`](../api/url.md)：拆开地址
 - [处理页面和它的生命周期](activities.md)：`activitycreate` 和页面的事件
 - [处理返回键和返回手势](back.md)

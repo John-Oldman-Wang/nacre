@@ -7,17 +7,17 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorFlingEvent`** represents a fling: the finger is lifted while moving fast. It carries the velocity at the moment of lifting and the touch event at the moment of the press.
 
-**Inheritance**: [`Event`](../../api/event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorFlingEvent`
+**Inheritance**: [`Event`](event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorFlingEvent`
 
 ## Constructor
 
 [`GestureDetectorFlingEvent()`](gesture-detector-fling-event/constructor.md)
 
-Creates a `GestureDetectorFlingEvent`. The runtime creates it itself when the detector dispatches `fling`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out listeners.
+Creates a `GestureDetectorFlingEvent`. The runtime creates it itself when the detector dispatches `fling`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out listeners.
 
 ## Instance properties
 
-It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`GestureDetectorEvent`](gesture-detector-event.md) (the touch event of the lift) and the properties of [`Event`](../../api/event.md). The properties in the table below are all read-only, and assigning to them throws `TypeError`.
+It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`GestureDetectorEvent`](gesture-detector-event.md) (the touch event of the lift) and the properties of [`Event`](event.md). The properties in the table below are all read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -25,7 +25,7 @@ It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`G
 | [`velocityX`](gesture-detector-fling-event/velocityx.md) <small>read-only</small> | The horizontal velocity at the moment of lifting, in dp/s, positive to the right |
 | [`velocityY`](gesture-detector-fling-event/velocityy.md) <small>read-only</small> | The vertical velocity at the moment of lifting, in dp/s, positive downward |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

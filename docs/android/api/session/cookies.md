@@ -22,7 +22,7 @@ native: "androidx.webkit.Profile#getCookieManager"
 | [`cookies.set(details)`](cookies-set.md) | 写一条。同名、同域名、同路径的那条被盖掉 |
 | [`cookies.remove(url, name)`](cookies-remove.md) | 删掉这个地址下这个名字的 cookie |
 
-它也是一个 [`EventTarget`](../../../api/event-target.md)，但不派发任何事件：网页自己写了 cookie、cookie 过期了，App 都不会收到通知。要知道现在有哪些，用 `get()` 再读一次，写法见[读网页登录之后的 cookie](../../guides/web-login.md#读网页登录之后的-cookie)。
+它也是一个 [`EventTarget`](../event-target.md)，但不派发任何事件：网页自己写了 cookie、cookie 过期了，App 都不会收到通知。要知道现在有哪些，用 `get()` 再读一次，写法见[读网页登录之后的 cookie](../../guides/web-login.md#读网页登录之后的-cookie)。
 
 ## 一条 cookie 的字段
 

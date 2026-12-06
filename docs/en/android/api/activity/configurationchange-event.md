@@ -15,7 +15,7 @@ activity.addEventListener('configurationchange', (event) => { })
 
 ## Event object
 
-A plain [`Event`](../../../api/event.md), which doesn't carry the new configuration. `target` is the activity. `cancelable` is `false` and `preventDefault()` has no effect.
+A plain [`Event`](../event.md), which doesn't carry the new configuration. `target` is the activity. `cancelable` is `false` and `preventDefault()` has no effect.
 
 ## When it is dispatched
 

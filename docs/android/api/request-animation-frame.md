@@ -31,7 +31,7 @@ requestAnimationFrame(callback)
 
 **`callback`**
 
-一个函数。下一帧画出来之前调用它，传一个参数 `time`：这一帧的时刻，单位是毫秒，和 [`performance.now()`](../../api/performance.md) 用同一个时钟，可以直接相减。
+一个函数。下一帧画出来之前调用它，传一个参数 `time`：这一帧的时刻，单位是毫秒，和 [`performance.now()`](performance.md) 用同一个时钟，可以直接相减。
 
 ### 返回值
 
@@ -150,5 +150,5 @@ setTimeout(() => {
 - [让视图动起来](../guides/animation.md)：`animate()`、`ValueAnimator` 和逐帧动画怎么选
 - [`View.animate()`](view/animate.md)：把视图的属性动到给定的值
 - [`ValueAnimator`](value-animator.md)：在一段时间里算出一串值
-- [`performance`](../../api/performance.md)：`performance.now()`
+- [`performance`](performance.md)：`performance.now()`
 - [单位](units.md#时间毫秒)

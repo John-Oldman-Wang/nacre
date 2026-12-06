@@ -15,7 +15,7 @@ view.addEventListener('blur', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`type` 是 `'blur'`，`target` 是失去焦点的视图。不能取消，不带别的字段。
+[`Event`](../event.md)。`type` 是 `'blur'`，`target` 是失去焦点的视图。不能取消，不带别的字段。
 
 ## 什么时候派发
 

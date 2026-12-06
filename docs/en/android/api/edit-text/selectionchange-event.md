@@ -15,7 +15,7 @@ field.addEventListener('selectionchange', (event) => { })
 
 ## Event object
 
-[`Event`](../../../api/event.md). `type` is `'selectionchange'` and `target` is this text field. It cannot be canceled.
+[`Event`](../event.md). `type` is `'selectionchange'` and `target` is this text field. It cannot be canceled.
 
 The event object does not carry the selection. Read the current selection from [`field.selection`](selection.md).
 

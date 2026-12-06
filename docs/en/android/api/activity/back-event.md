@@ -15,7 +15,7 @@ activity.addEventListener('back', (event) => { })
 
 ## Event object
 
-A plain [`Event`](../../../api/event.md), with no other fields. `target` is the activity. `cancelable` is `false` and `preventDefault()` has no effect.
+A plain [`Event`](../event.md), with no other fields. `target` is the activity. `cancelable` is `false` and `preventDefault()` has no effect.
 
 ## When it is dispatched
 

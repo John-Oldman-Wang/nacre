@@ -61,4 +61,4 @@ There is no corresponding system API. When the system calls `onPrepare`, `onStar
 ## See also
 
 - [`WindowInsetsAnimationEvent`](../window-insets-animation-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you created yourself

@@ -77,4 +77,4 @@ adb shell am start -n com.example.shop/nacre.app.MainActivity -a android.intent.
 - [处理打开 App 的链接](../../guides/open-links.md)
 - [`OpenURLEvent`](../open-url-event.md)
 - [`openURL()`](openurl.md)：反过来，从本 App 打开一个网址
-- [`URL`](../../../api/url.md)：拆开地址
+- [`URL`](../url.md)：拆开地址

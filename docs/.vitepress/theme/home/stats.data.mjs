@@ -35,16 +35,20 @@ function capabilityPackages(packages) {
 }
 
 export default {
-  // Only watch the docs directory: a change in the number of capability packages shows up only
+  // Only watch the docs directories: a change in the number of capability packages shows up only
   // after restarting the dev server (the build counts as usual)
-  watch: ['api/*.md', 'api/**/*.md', 'guides/*.md'],
+  watch: ['ios/api/**/*.md', 'ios/guides/*.md', 'android/api/**/*.md', 'android/guides/*.md'],
   load() {
     const src = globalThis.VITEPRESS_CONFIG?.srcDir ?? process.cwd();
-    const api = path.join(src, 'api');
-    const classes = fs.readdirSync(api).filter((f) => f.endsWith('.md'))
-      .filter((f) => isNativeClassPage(path.join(api, f))).length;
-    const members = walk(api, 0, []).length;
-    const guides = fs.readdirSync(path.join(src, 'guides')).filter((f) => f.endsWith('.md') && f !== 'README.md').length;
+    // The iOS and Android docs together (docs/ios, docs/android)
+    let classes = 0, members = 0, guides = 0;
+    for (const platform of ['ios', 'android']) {
+      const api = path.join(src, platform, 'api');
+      classes += fs.readdirSync(api).filter((f) => f.endsWith('.md'))
+        .filter((f) => isNativeClassPage(path.join(api, f))).length;
+      members += walk(api, 0, []).length;
+      guides += fs.readdirSync(path.join(src, platform, 'guides')).filter((f) => f.endsWith('.md') && f !== 'README.md').length;
+    }
     const capabilities = capabilityPackages(path.join(src, '..', 'packages'));
     return { classes, members, guides, capabilities };
   },

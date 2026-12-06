@@ -78,4 +78,4 @@ console.log(result);
 
 - [`WebContentsWillNavigateEvent`](../web-contents-will-navigate-event.md)
 - [`will-navigate`](../web-contents/will-navigate-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

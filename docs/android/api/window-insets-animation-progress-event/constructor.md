@@ -74,4 +74,4 @@ application.addEventListener('activitycreate', (e) => {
 ## 参见
 
 - [`WindowInsetsAnimationProgressEvent`](../window-insets-animation-progress-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

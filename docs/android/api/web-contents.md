@@ -19,7 +19,7 @@ status: partial
 
 网页只在 `WebView` 放进页面之后才有：视图自由时，加载、执行脚本这类动作当场抛 `InvalidStateError`，读的那几个方法给「还没加载」的值。见[没放进页面时](#没放进页面时)。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `WebContents`
+**继承关系**：[`EventTarget`](event-target.md) → `WebContents`
 
 怎么用它显示网页、处理加载失败、限制跳转，见指南[显示网页](../guides/web-pages.md)；和网页互发消息见[让网页和 App 互发消息](../guides/web-page-messaging.md)。
 

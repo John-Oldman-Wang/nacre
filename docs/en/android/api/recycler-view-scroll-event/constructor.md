@@ -61,4 +61,4 @@ There is no corresponding system API. When the list scrolls, the runtime convert
 ## See also
 
 - [`RecyclerViewScrollEvent`](../recycler-view-scroll-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

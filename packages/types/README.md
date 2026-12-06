@@ -60,9 +60,9 @@ view.convertPoint(p, { toView: other });        // convertPoint:toView:
 label.textAlignment = 'center';                 // NSTextAlignmentCenter
 ```
 
-See [Native classes](https://john-oldman-wang.github.io/nacre/api/native-classes) for all the rules, and the [API reference](https://john-oldman-wang.github.io/nacre/api/) for every class.
+See [Native classes](https://john-oldman-wang.github.io/nacre/ios/api/native-classes) for all the rules, and the [API reference](https://john-oldman-wang.github.io/nacre/ios/api/) for every class.
 
-Capability packages such as `@nacrejs/core-location` ship their own types; add a `/// <reference types="…" />` line for each one you install. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
+Capability packages such as `@nacrejs/core-location` ship their own types; add a `/// <reference types="…" />` line for each one you install. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
 
 ## License
 

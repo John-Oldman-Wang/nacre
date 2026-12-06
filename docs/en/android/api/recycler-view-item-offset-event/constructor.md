@@ -71,4 +71,4 @@ There is no corresponding system API. On each frame of a drag or swipe, the runt
 ## See also
 
 - [`RecyclerViewItemOffsetEvent`](../recycler-view-item-offset-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

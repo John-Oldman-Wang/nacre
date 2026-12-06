@@ -15,7 +15,7 @@ activity.addEventListener('windowinsetschange', (event) => { })
 
 ## 事件对象
 
-普通的 [`Event`](../../../api/event.md)，除 `type`、`target` 外不带字段。新的边衬从 [`activity.windowInsets`](windowinsets.md) 读。
+普通的 [`Event`](../event.md)，除 `type`、`target` 外不带字段。新的边衬从 [`activity.windowInsets`](windowinsets.md) 读。
 
 - `target` 是页面。
 - 不能取消：`cancelable` 是 `false`。

@@ -67,4 +67,4 @@ There is no corresponding system API. When an item is swiped away, the runtime p
 ## See also
 
 - [`RecyclerViewItemDismissEvent`](../recycler-view-item-dismiss-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

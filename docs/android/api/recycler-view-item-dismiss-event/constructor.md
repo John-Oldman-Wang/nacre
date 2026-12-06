@@ -67,4 +67,4 @@ console.log(event.id, event.direction, event.cancelable, event instanceof Recycl
 ## 参见
 
 - [`RecyclerViewItemDismissEvent`](../recycler-view-item-dismiss-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

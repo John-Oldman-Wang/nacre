@@ -15,7 +15,7 @@ list.addEventListener('scrollstatechange', (event) => { })
 
 ## Event object
 
-[`Event`](../../../api/event.md), with no other fields. Read the new state from `list.scrollState` in the callback.
+[`Event`](../event.md), with no other fields. Read the new state from `list.scrollState` in the callback.
 
 - It can't be canceled: `cancelable` is `false`.
 

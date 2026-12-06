@@ -45,7 +45,7 @@ animate(to, { duration, delay, interpolator, signal })
 
 **`options.signal`**
 
-一个 [`AbortSignal`](../../../api/abort-signal.md)。中止它，动画停在当时的位置，`Promise` 兑现 `false`。调用时它已经中止了，动画不开始，`Promise` 马上兑现 `false`。
+一个 [`AbortSignal`](../abort-signal.md)。中止它，动画停在当时的位置，`Promise` 兑现 `false`。调用时它已经中止了，动画不开始，`Promise` 马上兑现 `false`。
 
 ### 返回值
 
@@ -175,5 +175,5 @@ JS 里每调一次是独立的一次动画，有自己的结果。`interpolator`
 
 - [`ObjectAnimator`](../object-animator.md)：能反复播放的视图动画
 - [`BaseInterpolator`](../base-interpolator.md)：速度曲线
-- [`AbortController`](../../../api/abort-controller.md)：中止
+- [`AbortController`](../abort-controller.md)：中止
 - [让视图动起来](../../guides/animation.md)

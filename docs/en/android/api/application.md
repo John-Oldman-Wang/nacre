@@ -19,7 +19,7 @@ The interface isn't on `application`; it's on the activity ([`Activity`](activit
 
 App-level members don't go through an activity: when there is no activity at all, reading app information, calling `openURL()`, and receiving `trimmemory` all work as usual.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `Application`
+**Inheritance**: [`EventTarget`](event-target.md) → `Application`
 
 To build the interface when an activity arrives and to handle foreground and background changes and memory warnings, see the guide [Handle activities and their lifecycle](../guides/activities.md). To handle links that open the app, see [Handle links that open the app](../guides/open-links.md). To handle errors in one place, see [Handle errors in one place](../guides/handle-errors.md).
 
@@ -60,7 +60,7 @@ Entry points to capabilities. What you read is always the same object:
 
 ## Instance methods
 
-It also inherits [`addEventListener()`](../../api/event-target/addeventlistener.md), [`removeEventListener()`](../../api/event-target/removeeventlistener.md), and [`dispatchEvent()`](../../api/event-target/dispatchevent.md) from [`EventTarget`](../../api/event-target.md).
+It also inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
 | Method | Description |
 | --- | --- |
@@ -200,4 +200,4 @@ This code hasn't been run as a whole on a device. Every API used in it has been 
 - [Handle errors in one place](../guides/handle-errors.md)
 - [How the runtime works](how-it-works.md): how code runs, how activities come and go, when events are dispatched
 - [`Activity`](activity.md): the activity, where the interface goes
-- [`EventTarget`](../../api/event-target.md), [`Event`](../../api/event.md): the event model
+- [`EventTarget`](event-target.md), [`Event`](event.md): the event model

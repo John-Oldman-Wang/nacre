@@ -73,4 +73,4 @@ console.log(event.view instanceof TextView);
 ## 参见
 
 - [`RecyclerViewCreateEvent`](../recycler-view-create-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

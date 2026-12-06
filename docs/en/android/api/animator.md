@@ -17,7 +17,7 @@ Once built, an animator can be played many times, and each completed play dispat
 
 An animator has nothing to do with activities: once created it can be read, written and played, and there is no free or attached state. Only an `ObjectAnimator` requires its target view to be in an activity before it can start playing.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `Animator`
+**Inheritance**: [`EventTarget`](event-target.md) → `Animator`
 
 For how to build animations with them, see the guide [Making views move](../guides/animation.md).
 
@@ -57,7 +57,7 @@ Create a [`ValueAnimator`](value-animator.md) or an [`ObjectAnimator`](object-an
 
 ## Order of events
 
-The event objects are plain [`Event`](../../api/event.md) objects whose `target` is this animator, and they cannot be canceled. Events are dispatched after the thing happens, not synchronously inside methods such as `start()`: when the next line of code runs after `start()` returns, `start` has not been received yet.
+The event objects are plain [`Event`](event.md) objects whose `target` is this animator, and they cannot be canceled. Events are dispatched after the thing happens, not synchronously inside methods such as `start()`: when the next line of code runs after `start()` returns, `start` has not been received yet.
 
 | How it played | Events received |
 | --- | --- |

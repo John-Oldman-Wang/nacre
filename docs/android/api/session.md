@@ -64,7 +64,7 @@ status: partial
 - 分区名必须带 `persist:`。不带的抛 `DOMException`，`name` 是 `NotSupportedError`，见 [`session.fromPartition()`](session/frompartition.md)。
 - 默认的那一份以外的分区要手机上的 Android System WebView 支持多个分区；不支持时同样抛 `NotSupportedError`。
 
-> **注意**：分区里的 cookie 只属于网页。[`fetch`](../../api/fetch.md) 发请求时不带这里的 cookie，也不往这里存；在这里清数据也和 `fetch` 无关。
+> **注意**：分区里的 cookie 只属于网页。[`fetch`](fetch.md) 发请求时不带这里的 cookie，也不往这里存；在这里清数据也和 `fetch` 无关。
 
 ## 手机上的 WebView 版本
 

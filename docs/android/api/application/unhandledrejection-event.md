@@ -15,12 +15,12 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 ## 事件对象
 
-[`PromiseRejectionEvent`](../../../api/promise-rejection-event.md)：
+[`PromiseRejectionEvent`](../promise-rejection-event.md)：
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
-| [`promise`](../../../api/promise-rejection-event/promise.md) | `Promise` | 被拒绝的那个 `Promise` |
-| [`reason`](../../../api/promise-rejection-event/reason.md) | `unknown` | 拒绝的原因 |
+| [`promise`](../promise-rejection-event/promise.md) | `Promise` | 被拒绝的那个 `Promise` |
+| [`reason`](../promise-rejection-event/reason.md) | `unknown` | 拒绝的原因 |
 
 `target` 是 `application`。`cancelable` 是 `true`：调 `preventDefault()` 的效果是运行时不再输出默认的错误日志。
 
@@ -53,5 +53,5 @@ Promise.reject(new Error('没人接的拒绝'));
 ## 参见
 
 - [统一处理错误](../../guides/handle-errors.md)
-- [`PromiseRejectionEvent`](../../../api/promise-rejection-event.md)
+- [`PromiseRejectionEvent`](../promise-rejection-event.md)
 - [`error`](error-event.md)：没被捕获的异常

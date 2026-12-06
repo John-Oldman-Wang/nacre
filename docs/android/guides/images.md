@@ -202,7 +202,7 @@ console.log(right.width, right.height);
 
 ## 显示从网络下载的图
 
-用 [`fetch()`](../../api/fetch.md) 下载，用 [`res.blob()`](../../api/response/blob.md) 读成 `Blob`，直接交给 `decodeBitmap()`：
+用 [`fetch()`](../api/fetch.md) 下载，用 [`res.blob()`](../api/response/blob.md) 读成 `Blob`，直接交给 `decodeBitmap()`：
 
 ```js
 photo.layout = { width: 'matchParent', height: 200 };
@@ -403,5 +403,5 @@ console.log(big.isRecycled);
 - [`BitmapDrawable`](../api/bitmap-drawable.md)：把图画在视图上
 - [`AnimatedImageDrawable`](../api/animated-image-drawable.md)：动图
 - [单位](../api/units.md#图片的像素)：图片的尺寸为什么是像素
-- [从网络取数据](../../guides/fetch.md)：`fetch()`
+- [从网络取数据](fetch.md)：`fetch()`
 - [读写文件](files.md)：`application.fileSystem`

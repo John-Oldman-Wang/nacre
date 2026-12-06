@@ -8,26 +8,26 @@ status: partial
 
 **`RecyclerViewScrollEvent`** 表示列表滚了一段：列表上的 [`scroll`](recycler-view/scroll-event.md) 事件是它。[`dx`](recycler-view-scroll-event/dx.md)、[`dy`](recycler-view-scroll-event/dy.md) 是这一次滚了多远，单位是 [dp](units.md)。
 
-列表没有可以读写的滚动位置，这个事件说的是距离，不是滚到了哪里，见 [`RecyclerView`](recycler-view.md#没有绝对的滚动位置)。别的视图上的 `scroll` 是不带数据的 [`Event`](../../api/event.md)，只有列表上的是这个类。
+列表没有可以读写的滚动位置，这个事件说的是距离，不是滚到了哪里，见 [`RecyclerView`](recycler-view.md#没有绝对的滚动位置)。别的视图上的 `scroll` 是不带数据的 [`Event`](event.md)，只有列表上的是这个类。
 
-**继承关系**：[`Event`](../../api/event.md) → `RecyclerViewScrollEvent`
+**继承关系**：[`Event`](event.md) → `RecyclerViewScrollEvent`
 
 ## 构造函数
 
 [`RecyclerViewScrollEvent()`](recycler-view-scroll-event/constructor.md)
 
-创建一个 `RecyclerViewScrollEvent`。列表派发 `scroll` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `RecyclerViewScrollEvent`。列表派发 `scroll` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`dx`](recycler-view-scroll-event/dx.md) <small>只读</small> | 这一次横着滚了多远，dp |
 | [`dy`](recycler-view-scroll-event/dy.md) <small>只读</small> | 这一次竖着滚了多远，dp |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 
