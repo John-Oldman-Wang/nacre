@@ -16,8 +16,8 @@
 # fetched from the network anyway and are not in the package). If a library is missing from the
 # package, the build fails.
 #
-# @nacrejs/android is not published yet (scripts/release.mjs pack does not pack it), so this calls
-# npm pack directly.
+# scripts/release.mjs pack checks and packs every package, the iOS frameworks included, which are not
+# built where this runs (Linux in CI), so this packs the two packages it needs with npm pack directly.
 # Requires android/scripts/build-maven.sh to have run, and ANDROID_HOME to be set.
 set -euo pipefail
 
