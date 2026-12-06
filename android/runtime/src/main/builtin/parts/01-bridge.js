@@ -17,7 +17,7 @@
 (function (ctx) {
   'use strict';
 
-  const { define, initWrapper, kHandle, native } = ctx;
+  const { define, dispatchEventOn, initWrapper, kHandle, native } = ctx;
 
   // A public view carries its state (defined in 10-view.js): free or attached, stand-in, tree,
   // written states
@@ -372,7 +372,7 @@
     // (text field beforeinput, the action key) it is true, and the return value is the answer
     init.cancelable = cancelable === true;
     const event = new EventClass(type, init);
-    wrapper.dispatchEvent(event);
+    dispatchEventOn(wrapper, event);
     // The WebSocket closed: the system no longer holds it, so let go here too. Done after the
     // dispatch, since listeners still use it. A failed connection also ends up here: native always
     // adds a close after error

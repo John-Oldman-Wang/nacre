@@ -20,9 +20,11 @@
   const {
     Application,
     EventTarget,
+    addEventListenerOn,
     application,
     define,
     defineNativeClass,
+    dispatchEventOn,
     kSubscribe,
     nativeCall,
     nativeCallAsync,
@@ -356,12 +358,12 @@
   // Events fired by native modules. Native fires them on application under the name @nativemodule
   // (names starting with @ are the runtime's own), a CustomEvent whose detail is
   // { module, type, detail, bytes }, and they are forwarded to the matching module object here
-  application.addEventListener('@nativemodule', (event) => {
+  addEventListenerOn(application, '@nativemodule', (event) => {
     const payload = /** @type {CustomEvent} */ (event).detail;
     if (payload === null || typeof payload !== 'object') return;
     const module = modules.get(payload.module);
     if (module === undefined) return;
-    module.dispatchEvent(new ctx.CustomEvent(String(payload.type), {
+    dispatchEventOn(module, new ctx.CustomEvent(String(payload.type), {
       detail: decode(payload.detail, payload.bytes),
     }));
   });

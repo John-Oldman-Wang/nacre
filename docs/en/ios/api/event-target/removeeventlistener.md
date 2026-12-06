@@ -31,6 +31,10 @@ None (`undefined`).
 
 None. A function that was never registered doesn't throw; nothing happens.
 
+## Description
+
+- When the runtime removes a listener itself (for example, one registered with `once` after it runs), it doesn't go through this method. If a subclass overrides `removeEventListener()`, or one object has its `removeEventListener` replaced, only `removeEventListener()` calls written in JS go through the override. This matches the browser.
+
 ## Examples
 
 ```js

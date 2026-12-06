@@ -13,6 +13,7 @@
   'use strict';
 
   const {
+    addEventListenerOn,
     constructNative,
     define,
     defineNativeClass,
@@ -24,6 +25,7 @@
     nativeGetOwned,
     nativeOnly,
     nativeSet,
+    removeEventListenerOn,
     requireNative,
     subscribeNative,
     toBoolean,
@@ -119,13 +121,13 @@
     return new Promise((resolve, reject) => {
       const onChange = () => {
         if (!wanted.includes(scene.effectiveGeometry.interfaceOrientation)) return;
-        scene.removeEventListener('geometrychange', onChange);
+        removeEventListenerOn(scene, 'geometrychange', onChange);
         resolve();
       };
-      scene.addEventListener('geometrychange', onChange);
+      addEventListenerOn(scene, 'geometrychange', onChange);
       const refused = nativeCall(scene, 'requestGeometryUpdateWithPreferences:', [preferences]);
       if (refused !== null) {
-        scene.removeEventListener('geometrychange', onChange);
+        removeEventListenerOn(scene, 'geometrychange', onChange);
         reject(ctx.makeError('NSError', refused.message, refused));
       }
     });

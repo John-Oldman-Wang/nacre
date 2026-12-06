@@ -36,12 +36,14 @@
     Activity,
     Event,
     EventTarget,
+    addEventListenerOn,
     constructNative,
     define,
     defineEventClass,
     defineNativeClass,
     defineViewState,
     describeValue,
+    dispatchEventOn,
     enumArgument,
     eventClasses,
     kHandle,
@@ -510,7 +512,7 @@
     for (const key of ['deltaX', 'deltaY', 'velocityX', 'velocityY']) {
       if (d[key] !== undefined) init[key] = d[key];
     }
-    this.dispatchEvent(new Cls(d.type, init));
+    dispatchEventOn(this, new Cls(d.type, init));
   }
 
   class GestureDetector extends EventTarget {
@@ -518,7 +520,7 @@
     constructor() {
       super();
       Object.defineProperty(this, kDetector, { value: newDetectorRecord(new.target, gestureTypes) });
-      EventTarget.prototype.addEventListener.call(this, '@gesture', relayGesture);
+      addEventListenerOn(this, '@gesture', relayGesture);
     }
 
     get view() { return detectorOf(this, 'view').view; }

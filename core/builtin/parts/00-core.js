@@ -169,7 +169,7 @@
         for (const entry of list.slice()) {
           if (entry.removed) continue;
           // once listeners are removed before they are called, consistent with the standard
-          if (entry.once) this.removeEventListener(event.type, entry.callback);
+          if (entry.once) removeListener.call(this, event.type, entry.callback);
           try {
             entry.callback.call(this, event);
           } catch (e) {
@@ -186,6 +186,24 @@
       return !event[kDefaultPrevented];
     }
   }
+
+  // The runtime's own dispatches and listeners go through these, not through the methods on the
+  // object, the same as in browsers: an event the browser delivers never calls a dispatchEvent that
+  // a custom element overrides; only a call written in JS does. A subclass can override the three
+  // methods (a JS class extending a native class) and code can replace them on one object
+  // (signal.dispatchEvent = …); either way the runtime's events and listeners keep working. These
+  // are the methods EventTarget.prototype had when this part ran, so replacing them on the
+  // prototype later doesn't reach the runtime either. Section 13 of ios/scripts/check-api.sh and
+  // android/scripts/check-event-calls.mjs check that no built-in script calls them on an object
+  const {
+    addEventListener: addListener,
+    removeEventListener: removeListener,
+    dispatchEvent: dispatch,
+  } = EventTarget.prototype;
+  const dispatchEventOn = (target, event) => dispatch.call(target, event);
+  const addEventListenerOn = (target, type, callback, options) =>
+    addListener.call(target, type, callback, options);
+  const removeEventListenerOn = (target, type, callback) => removeListener.call(target, type, callback);
 
   // Puts a read-only, enumerable field on an object. Event fields no longer use it (event class
   // fields are getters on the prototype, see core's 05-events.js), but other places still do
@@ -204,13 +222,16 @@
   Object.assign(ctx, {
     Event,
     EventTarget,
+    addEventListenerOn,
     define,
     defineField,
+    dispatchEventOn,
     has,
     initWrapper,
     kHandle,
     kListeners,
     kSubscribe,
     native,
+    removeEventListenerOn,
   });
 })

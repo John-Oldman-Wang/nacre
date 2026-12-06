@@ -10,8 +10,10 @@
     EventTarget,
     URL,
     URLSearchParams,
+    addEventListenerOn,
     define,
     defineNativeClass,
+    dispatchEventOn,
     has,
     kHandle,
     nativeGet,
@@ -120,7 +122,7 @@
     } else {
       signal[kReason] = reason;
     }
-    signal.dispatchEvent(new Event('abort'));
+    dispatchEventOn(signal, new Event('abort'));
   }
 
   define(globalThis, 'AbortController', class AbortController {
@@ -733,7 +735,7 @@
     // native data from ever being released)
     let bodyRef = null;
     if (signal !== null) {
-      signal.addEventListener('abort', () => {
+      addEventListenerOn(signal, 'abort', () => {
         native.fetchCancel(requestId);
         const body = bodyRef === null ? undefined : bodyRef.deref();
         if (body !== undefined) abortBody(body);

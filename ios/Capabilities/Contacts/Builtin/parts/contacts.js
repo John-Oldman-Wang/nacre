@@ -12,6 +12,7 @@
     constructNative,
     defineNativeClass,
     describeValue,
+    dispatchEventOn,
     finalCheck,
     internalEventHandlers,
     kSubscribe,
@@ -221,7 +222,7 @@
                                           { contactProperty: ['CNContactProperty?', null] }),
   };
   function dispatch(picker, type, field, value) {
-    picker.dispatchEvent(new eventClasses[field](type, { [field]: value }));
+    dispatchEventOn(picker, new eventClasses[field](type, { [field]: value }));
   }
   internalEventHandlers.set('@contactpicker:contact', (picker, contact) => {
     dispatch(picker, 'contactselect', 'contact', contact);

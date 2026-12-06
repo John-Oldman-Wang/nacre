@@ -21,10 +21,12 @@
     Activity,
     Application,
     Event,
+    addEventListenerOn,
     application,
     define,
     defineEventClass,
     describeValue,
+    dispatchEventOn,
     eventClasses,
     isDestroyed,
     kHandle,
@@ -34,6 +36,7 @@
     nativeGet,
     nativeSet,
     onActivityRelease,
+    removeEventListenerOn,
     subscribeNative,
     toText,
   } = ctx;
@@ -227,15 +230,15 @@
   // subscribes to @openurl and forwards it
   let watchingOpenURL = false;
   const forwardOpenURL = (e) => {
-    application.dispatchEvent(new OpenURLEvent('openurl', { url: e.url, activity: e.target }));
+    dispatchEventOn(application, new OpenURLEvent('openurl', { url: e.url, activity: e.target }));
   };
   function watchOpenURL(activity, on) {
-    if (on) activity.addEventListener('@openurl', forwardOpenURL);
-    else activity.removeEventListener('@openurl', forwardOpenURL);
+    if (on) addEventListenerOn(activity, '@openurl', forwardOpenURL);
+    else removeEventListenerOn(activity, '@openurl', forwardOpenURL);
   }
   // 21-application.js registers the activity in activities before dispatching, and this listener
   // runs before the app's
-  application.addEventListener('activitycreate', (e) => {
+  addEventListenerOn(application, 'activitycreate', (e) => {
     if (watchingOpenURL) watchOpenURL(e.activity, true);
   });
 

@@ -157,6 +157,7 @@ Inheritance exists only at the JS level:
 
 - **What the system creates is the nearest native class on the prototype chain.** When `Badge` is put in an activity, what's in the system is a plain `TextView`. What you read back from `parent` and `children` is still the same `Badge` object, with the subclass's methods and fields intact.
 - **Methods overridden in the subclass are never called by the system.** The only way the system tells JS something is through events. If you write an `onDraw()` in a subclass, the system won't call it.
+- **The runtime doesn't go through overridden methods to dispatch events either.** If a subclass overrides `dispatchEvent()`, `addEventListener()` or `removeEventListener()`, the system's events still reach the listeners; only calls written in JS go through the override. This is the same as a custom element overriding `dispatchEvent()` in the browser.
 - **Abstract classes and classes created by the system can't be created with `new` even when extended.** A class that directly extends `ViewGroup` or `Activity` throws `TypeError` on `new`.
 
 You can do the same thing without inheritance: write a function that creates and configures a view and returns it. The two ways have the same effect; choose according to how you organize your code.

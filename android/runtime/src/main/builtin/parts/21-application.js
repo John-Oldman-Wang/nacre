@@ -15,7 +15,8 @@
   'use strict';
 
   const {
-    Activity, ErrorEvent, Event, EventTarget, PromiseRejectionEvent, native, pageOf, releaseActivity,
+    Activity, ErrorEvent, Event, EventTarget, PromiseRejectionEvent, dispatchEventOn, native, pageOf,
+    releaseActivity,
   } = ctx;
 
   const kToken = Symbol('application');
@@ -56,14 +57,14 @@
       const activity = payload.activity;
       pageOf(activity);
       activities = Object.freeze([...activities, activity]);
-      application.dispatchEvent(new ActivityEvent(type, { activity }));
+      dispatchEventOn(application, new ActivityEvent(type, { activity }));
       return true;
     }
     if (type === 'activitydestroy') {
       // Dispatch first, then remove: listeners can still use the activity and its content. After
       // dispatching, the content becomes free again
       const activity = payload.activity;
-      application.dispatchEvent(new ActivityEvent(type, { activity }));
+      dispatchEventOn(application, new ActivityEvent(type, { activity }));
       releaseActivity(activity);
       activities = Object.freeze(activities.filter((a) => a !== activity));
       return true;
@@ -73,10 +74,10 @@
     // PromiseRejectionEvent. If preventDefault() is called the engine does not print its default
     // log line. Same as the iOS file of the same name
     if (type === 'error') {
-      return application.dispatchEvent(new ErrorEvent(type, Object.assign({ cancelable: true }, payload)));
+      return dispatchEventOn(application, new ErrorEvent(type, Object.assign({ cancelable: true }, payload)));
     }
     if (type === 'unhandledrejection') {
-      return application.dispatchEvent(
+      return dispatchEventOn(application,
         new PromiseRejectionEvent(type, Object.assign({ cancelable: true }, payload)));
     }
     return true;

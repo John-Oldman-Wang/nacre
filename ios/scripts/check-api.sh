@@ -917,6 +917,34 @@ else:
     if _unknown:
         complain('event classes', f'native code names these event classes when it dispatches events, but the built-in scripts do not define them: {sorted(_unknown)}')
 
+# ------------- 13. built-in scripts don't use dispatchEvent / addEventListener /
+# removeEventListener on an object
+# The same as in browsers: an event the runtime dispatches itself, or a listener it registers
+# itself, does not go through those methods on the object. A subclass can override them and code
+# can replace them on one object (signal.dispatchEvent = …); the runtime's own events and listeners
+# must keep working either way, so the built-in scripts use ctx.dispatchEventOn,
+# ctx.addEventListenerOn and ctx.removeEventListenerOn, which call the methods EventTarget.prototype
+# had when the built-in scripts loaded. obj.dispatchEvent(...) works and passes every test that
+# doesn't override the method, so it is checked here. Any .dispatchEvent (and the other two) counts,
+# called or not: EventTarget.prototype.addEventListener.call(…) reads the prototype at call time,
+# after code may have replaced it there. super.dispatchEvent(...) is allowed; code in
+# template literals is skipped (the page side of the web view runs in the web page). The rules are
+# the same as Android's android/scripts/check-event-calls.mjs
+def _event_call_code(text):
+    """Strip comments and template literals, keeping line numbers"""
+    blank = lambda m: re.sub(r'[^\n]', ' ', m.group(0))
+    text = re.sub(r'/\*.*?\*/', blank, text, flags=re.S)
+    text = re.sub(r'(^|[^:\'"`\\])(//[^\n]*)', lambda m: m.group(1) + ' ' * len(m.group(2)), text, flags=re.M)
+    return re.sub(r'`(?:\\[\s\S]|[^`\\])*`', blank, text)
+
+for _f in _part_files + _cap_part_files:
+    for _i, _line in enumerate(_event_call_code(open(_f).read()).split('\n'), 1):
+        for _m in re.finditer(r'(\bsuper\s*)?\.\s*(dispatchEvent|addEventListener|removeEventListener)\b', _line):
+            if _m.group(1):
+                continue
+            complain('event calls', f'{_f}:{_i} uses .{_m.group(2)}; use ctx.{_m.group(2)}On(target, …) so '
+                                    'an override or replacement of the method doesn\'t intercept the runtime')
+
 # ------------------------------------------------------------------ report
 if problems:
     print('API three-way check: %d inconsistencies found\n' % len(problems))

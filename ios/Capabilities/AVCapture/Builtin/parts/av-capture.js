@@ -20,6 +20,7 @@
     defineNativeClass,
     describeValue,
     disown,
+    dispatchEventOn,
     has,
     internalEventHandlers,
     kSubscribe,
@@ -313,7 +314,7 @@
     if (batch === null || batch === undefined) return;
     const objects = valuesFrom(batch);
     if (objects.length === 0) return;
-    output.dispatchEvent(new AVCaptureMetadataOutputDetectEvent('detect', { objects }));
+    dispatchEventOn(output, new AVCaptureMetadataOutputDetectEvent('detect', { objects }));
   });
 
   // ---------- Session ----------

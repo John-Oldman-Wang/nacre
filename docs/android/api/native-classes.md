@@ -157,6 +157,7 @@ console.log(badge.text, badge instanceof TextView);
 
 - **系统那边建的是原型链上最近的原生类。** `Badge` 放进页面时，系统里是一个普通的 `TextView`。从 `parent`、`children` 读回来的还是同一个 `Badge` 对象，子类的方法和字段都在。
 - **子类覆写的方法系统不会来调。** 系统要告诉 JS 的事只通过事件。在子类里写一个 `onDraw()`，系统不会调用它。
+- **运行时派发事件也不经过子类覆写的方法。** 子类覆写了 `dispatchEvent()`、`addEventListener()` 或 `removeEventListener()`，系统的事件照样送到监听器；只有 JS 里写的调用走覆写的那个。和浏览器里自定义元素覆写 `dispatchEvent()` 一样。
 - **抽象类和系统创建的类继承了也不能 `new`。** 直接继承 `ViewGroup`、`Activity` 的类，`new` 时抛 `TypeError`。
 
 不用继承也能做到同样的事：写一个函数，创建并配置好视图再返回。两种写法效果一样，按代码组织的习惯选。

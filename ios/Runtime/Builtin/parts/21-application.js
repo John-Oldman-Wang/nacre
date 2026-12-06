@@ -13,6 +13,7 @@
     PromiseRejectionEvent,
     define,
     disown,
+    dispatchEventOn,
     nativeClassObject,
     internalEventHandlers,
     own,
@@ -135,7 +136,7 @@
       if (type === 'sceneconnect') ownOne(application, 'scenes', scene);
       else if (type === 'scenedisconnect') disown(application, 'scenes', scene);
     }
-    return application.dispatchEvent(event);
+    return dispatchEventOn(application, event);
   });
 
 
@@ -165,7 +166,7 @@
   // which is turned into application's openurl here. Native has already deferred it, so it isn't
   // cancelable
   internalEventHandlers.set('@openurl', (scene, payload) => {
-    application.dispatchEvent(new OpenURLEvent('openurl', {
+    dispatchEventOn(application, new OpenURLEvent('openurl', {
       url: payload.url,
       scene,
       sourceApplication: payload.sourceApplication,
