@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/example-module",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "type": "module",
   "description": "An example native module, written in Swift for iOS and Kotlin for Android using only Nacre's public interface. It is also the module the acceptance suites use",
@@ -19,13 +19,19 @@
   },
   "types": "./index.d.ts",
   "peerDependencies": {
-    "@nacrejs/android": "0.0.3",
-    "@nacrejs/ios": "0.0.3",
-    "@nacrejs/types": "0.0.3"
+    "@nacrejs/android": "0.0.4",
+    "@nacrejs/ios": "0.0.4",
+    "@nacrejs/types": "0.0.4"
   },
   "peerDependenciesMeta": {
-    "@nacrejs/android": { "optional": true },
-    "@nacrejs/ios": { "optional": true },
-    "@nacrejs/types": { "optional": true }
+    "@nacrejs/android": {
+      "optional": true
+    },
+    "@nacrejs/ios": {
+      "optional": true
+    },
+    "@nacrejs/types": {
+      "optional": true
+    }
   }
 }

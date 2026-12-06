@@ -6,7 +6,7 @@ This package is what goes into a Nacre project's `android/` folder: the app shel
 
 `maven/` is a local Maven repository. It holds the runtime (`nacre:runtime`, an AAR) and, unchanged under their own coordinates, the libraries the runtime and the app shell depend on. The generated project takes these libraries from here first; versions that are not here come from Google's Maven repository and Maven Central.
 
-It is not published yet.
+To build an app with it, follow [Building an Android app](https://john-oldman-wang.github.io/nacre/android/guides/your-own-app).
 
 ## License
 

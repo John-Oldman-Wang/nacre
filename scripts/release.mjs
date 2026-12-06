@@ -21,8 +21,8 @@
 // package already has this version and skips those that do. If it stops halfway, running it again
 // publishes the rest. CI also relies on pending to decide whether a merge should publish.
 //
-// Unpublished packages (those marked private: the example module and the unfinished
-// @nacrejs/android) still get their version bumped, but are not checked, packed or published.
+// Unpublished packages (those marked private: the example module) still get their version bumped,
+// but are not checked, packed or published.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,10 +36,8 @@ const REGISTRY = 'https://registry.npmjs.org/';
 const SCOPE = '@nacrejs/';
 // Packages that are deliberately not published. They must be marked private; every other package
 // must not be. Listing them explicitly is what tells "forgot to remove private" apart from "never
-// meant to be published". The prebuilt runtime of @nacrejs/android (framework mode) can already be
-// built (android/scripts/build-maven.sh); its first version is published once the types and the
-// public docs are done
-const UNPUBLISHED = ['@nacrejs/example-module', '@nacrejs/android'];
+// meant to be published"
+const UNPUBLISHED = ['@nacrejs/example-module'];
 // Other packages depend on these, so they are published first
 const FIRST = ['@nacrejs/types', '@nacrejs/ios', '@nacrejs/cli'];
 
@@ -396,8 +394,8 @@ function main(argv) {
     process.exit(problems.length === 0 ? 0 : 1);
   }
 
-  // Only check what @nacrejs/android has built (it is not published yet, so check does not check
-  // these): used by scripts/smoke-android.sh
+  // Only check what @nacrejs/android has built, without the iOS packages (check needs their
+  // frameworks): used by scripts/smoke-android.sh, which runs where the frameworks are not built
   if (command === 'check-android') {
     const version = currentVersion(root);
     const problems = checkAndroid(root, version, { built: true });

@@ -57,8 +57,8 @@ jobs:
           fi
 
   # The prebuilt runtime of @nacrejs/android (packages/android/maven/) is built on Linux, the user's
-  # workflow is rehearsed with it, and it is handed to the publish job below. @nacrejs/android is
-  # still marked private and not published; for now this job only proves the pipeline works
+  # workflow is rehearsed with it, and it is handed to the publish job below, which publishes it
+  # with the other packages
   android:
     needs: pending
     if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'

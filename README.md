@@ -2,19 +2,19 @@
 
 > Node.js for servers, browsers for the web, Nacre for apps.
 
-A JavaScript runtime for apps: native APIs are exposed to JS in full, rendering uses native views, and all orchestration happens in JS. iOS comes first.
+A JavaScript runtime for apps: native APIs are exposed to JS in full, rendering uses native views, and all orchestration happens in JS. It runs on iOS and Android.
 
 ## Status
 
 An early release that can already build a real app.
 
-**What JS can do today**: create windows and pages, navigation stacks, tab bars and modals, Auto Layout and `UIStackView`, scrolling and lists (`UICollectionView`), text, images, colors and attributed text, rounded corners, shadows and Core Animation, controls and gestures, text fields and the keyboard, light and dark mode, alerts and sharing, `fetch` / `WebSocket` / `URL`, WebView (including running scripts in the page, exchanging messages with it, and reading and writing cookies), local storage and file access, timers, `crypto`, `performance`, and locale-aware number and date formatting. Every native class JS can reach is listed in the [API reference](docs/en/ios/api/README.md).
+**What JS can do on iOS today**: create windows and pages, navigation stacks, tab bars and modals, Auto Layout and `UIStackView`, scrolling and lists (`UICollectionView`), text, images, colors and attributed text, rounded corners, shadows and Core Animation, controls and gestures, text fields and the keyboard, light and dark mode, alerts and sharing, `fetch` / `WebSocket` / `URL`, WebView (including running scripts in the page, exchanging messages with it, and reading and writing cookies), local storage and file access, timers, `crypto`, `performance`, and locale-aware number and date formatting. Every native class JS can reach is listed in the [iOS API reference](docs/en/ios/api/README.md).
 
 **Capabilities outside the core each ship as a package, and exist only when installed**: Keychain, Face ID, tracking authorization, picking and saving photos, taking pictures, location, contact picking, local notifications, remote notifications, and camera capture with live barcode scanning. See [Core and capability packages](docs/en/ios/api/capabilities.md). Your own native SDKs and third-party ones plug in through [native modules](docs/en/ios/guides/native-modules.md).
 
 **Not there yet**: subclassing native classes from JS (so overriding methods like `drawRect:` isn't possible), hot reload that shows a JS change immediately, and iOS classes not listed in the API reference.
 
-**Android**: the runtime is in this repository (`android/`), but its package, `@nacrejs/android`, isn't published yet.
+**Android**: the same approach with Android's own classes (`View`, `TextView`, `EditText`, `RecyclerView`, `WebView` …), in the package `@nacrejs/android`. Every class JS can reach is listed in the [Android API reference](docs/en/android/api/README.md).
 
 ## Getting started
 
@@ -25,10 +25,12 @@ npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types
 | Package | What it provides |
 | --- | --- |
 | `@nacrejs/ios` | The compiled runtime and the host shell |
-| `@nacrejs/cli` | The `nacre` command: generates the iOS project from your project |
+| `@nacrejs/cli` | The `nacre` command: generates the iOS or Android project from your project |
 | `@nacrejs/types` | Types for writing code |
 
-To build and run an app from scratch, follow [Building your own app](docs/en/ios/guides/your-own-app.md). To work on the runtime itself, see [ios/README.md](ios/README.md).
+For an Android app, install `@nacrejs/android` instead of `@nacrejs/ios`.
+
+To build and run an app from scratch, follow [Building your own app](docs/en/ios/guides/your-own-app.md) for iOS or [Building an Android app](docs/en/android/guides/your-own-app.md) for Android. To work on the runtime itself, see [ios/README.md](ios/README.md).
 
 ## The hard rule
 
@@ -36,7 +38,7 @@ The native layer orchestrates nothing. It only exposes capabilities to JS throug
 
 - **Host shell**: starts the runtime and forwards system events to JS
 - **Runtime**: V8 setup, the event loop, memory management
-- **Capability bindings**: bridge code that exposes iOS APIs to JS
+- **Capability bindings**: bridge code that exposes the platform's APIs to JS
 
 Anything that decides what the app does (creating UI, navigating between pages, network requests, data processing) must live in JS.
 
@@ -44,20 +46,20 @@ Anything that decides what the app does (creating UI, navigating between pages, 
 
 | Directory | Contents | Shipped? |
 | --- | --- | --- |
-| `docs/` | [Guides](docs/en/ios/guides/README.md) and the [API reference](docs/en/ios/api/README.md) | Guides and API reference are shipped |
+| `docs/` | Guides and API reference for [iOS](docs/en/ios/guides/README.md) and [Android](docs/en/android/guides/README.md) | Guides and API reference are shipped |
 | `core/` | Runtime source shared by both platforms: the engine and the Web-standard built-in scripts | **Yes**, built into each platform's runtime |
 | `ios/` | iOS runtime source, the source of `Nacre.xcframework` | **Yes** |
 | `packages/types/` | TypeScript type definitions (`@nacrejs/types`) | **Yes** |
 | `packages/ios/` | [`@nacrejs/ios`](packages/ios/README.md): template + manifest + xcframework | **Yes** |
 | `packages/cli/` | [`@nacrejs/cli`](packages/cli/README.md): the `nacre` command | **Yes** |
-| `packages/android/` | `@nacrejs/android`: template + manifest + prebuilt runtime | Not yet |
+| `packages/android/` | [`@nacrejs/android`](packages/android/README.md): template + manifest + prebuilt runtime | **Yes** |
 | `packages/<capability>/` | Capability packages, one directory each, for example `packages/keychain/` | **Yes** |
 | `acceptance/` | The acceptance suite and the app that runs it | No |
 | `scripts/` | Scripts for publishing the npm packages | No |
 | `examples/hello/` | A minimal example | **Yes** |
-| `android/` | Android runtime source | Not yet |
+| `android/` | Android runtime source, the source of the prebuilt runtime in `@nacrejs/android` | **Yes** |
 | `acceptance-android/` | The Android acceptance suite | No |
-| `examples/hello-android/` | A minimal Android example | Not yet |
+| `examples/hello-android/` | A minimal Android example | **Yes** |
 
 ## Constraints of the first phase
 
