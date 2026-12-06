@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-release dry run: go through it the way a real user would.
 #
-# Packs each package to publish into a tarball, creates a new project outside the repository,
+# Packs the packages a project installs into tarballs, creates a new project outside the repository,
 # **installs only these tarballs**, then
 # type check -> generate the project -> bundle the JS -> generate the Xcode project -> build. The
 # acceptance tests always run pointing straight at the directories in the repository; only here
@@ -17,6 +17,10 @@
 #
 # Requires ios/scripts/build-xcframework.sh to have run (the package must contain the prebuilt
 # framework).
+#
+# scripts/release.mjs pack checks and packs every package, @nacrejs/android included, whose maven/ is
+# not built where this runs (the macOS job in CI), so this checks with check-ios and packs the
+# packages it installs with npm pack directly, the same way scripts/smoke-android.sh does.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -33,10 +37,18 @@ echo "Smoke test directory: $WORK"
 
 step() { echo; echo "== $1"; }
 
+step "Check the packages (without Android's maven/)"
+node "$ROOT/scripts/release.mjs" check-ios
+
 step "Pack the tarballs"
-(cd "$ROOT" && node scripts/release.mjs pack "$WORK/npm")
+PACKAGES="ios cli types keychain local-authentication"
+mkdir -p "$WORK/npm"
+for name in $PACKAGES; do
+  (cd "$ROOT/packages/$name" && npm pack --silent --pack-destination "$WORK/npm" >/dev/null)
+done
 VERSION="$(node -p "require('$ROOT/packages/types/package.json').version")"
 tarball() { echo "$WORK/npm/nacrejs-$1-$VERSION.tgz"; }
+ls -l "$WORK/npm" | awk 'NR>1 { printf "  %s  %.1f MB\n", $9, $5 / 1048576 }'
 
 step "Create a project outside the repository"
 APP="$WORK/app"
@@ -98,7 +110,7 @@ npm install -D --no-audit --no-fund \
   "$(tarball keychain)" "$(tarball local-authentication)" \
   esbuild@0.28.2 typescript@5.9.3 > "$WORK/npm-install.log" 2>&1 \
   || { cat "$WORK/npm-install.log"; exit 1; }
-for name in ios cli types keychain local-authentication; do
+for name in $PACKAGES; do
   if [ -L "node_modules/@nacrejs/$name" ]; then
     echo "node_modules/@nacrejs/$name is a link, not an installed package"; exit 1
   fi
