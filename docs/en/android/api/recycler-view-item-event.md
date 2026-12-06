@@ -10,7 +10,7 @@ status: partial
 
 It is also the base class of the other event objects for dragging and swiping: [`RecyclerViewItemOffsetEvent`](recycler-view-item-offset-event.md) (each frame), [`RecyclerViewItemMoveEvent`](recycler-view-item-move-event.md) (swapping places), and [`RecyclerViewItemDismissEvent`](recycler-view-item-dismiss-event.md) (swiped away). They all carry `view` and `id`.
 
-**Inheritance**: [`Event`](../../api/event.md) → `RecyclerViewItemEvent`
+**Inheritance**: [`Event`](event.md) → `RecyclerViewItemEvent`
 
 For how to make a list support drag to reorder and swipe to delete, see the guide [Drag to reorder and swipe to dismiss](../guides/list-drag-and-swipe.md).
 
@@ -18,18 +18,18 @@ For how to make a list support drag to reorder and swipe to delete, see the guid
 
 [`RecyclerViewItemEvent()`](recycler-view-item-event/constructor.md)
 
-Creates a `RecyclerViewItemEvent`. The list creates it itself when it dispatches these events; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `RecyclerViewItemEvent`. The list creates it itself when it dispatches these events; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits properties from [`Event`](../../api/event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
+Also inherits properties from [`Event`](event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
 | [`view`](recycler-view-item-event/view.md) <small>read-only</small> | The row being dragged or swiped |
 | [`id`](recycler-view-item-event/id.md) <small>read-only</small> | The id of that item |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

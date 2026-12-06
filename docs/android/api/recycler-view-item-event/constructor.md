@@ -62,4 +62,4 @@ console.log(event.view === cell, event.id, event.cancelable);
 ## 参见
 
 - [`RecyclerViewItemEvent`](../recycler-view-item-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

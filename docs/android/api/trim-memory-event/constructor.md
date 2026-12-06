@@ -67,4 +67,4 @@ console.log(cache.size);
 
 - [`TrimMemoryEvent`](../trim-memory-event.md)
 - [`trimmemory`](../application/trimmemory-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

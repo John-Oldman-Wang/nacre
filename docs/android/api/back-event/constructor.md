@@ -72,4 +72,4 @@ console.log(empty.progress, empty.touchX, empty.touchY, empty.swipeEdge);
 ## 参见
 
 - [`BackEvent`](../back-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

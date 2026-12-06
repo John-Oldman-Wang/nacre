@@ -15,7 +15,7 @@ contents.addEventListener('did-stop-loading', (event) => {})
 
 ## Event object
 
-[`Event`](../../../api/event.md), with no fields besides `type` and `target`. It can't be canceled.
+[`Event`](../event.md), with no fields besides `type` and `target`. It can't be canceled.
 
 ## When it is dispatched
 

@@ -18,7 +18,7 @@ AImageDecoder.decodeDrawable(input, options)
 
 **`input`**
 
-图片从哪里来，和 [`decodeBitmap()`](decodebitmap.md) 一样：项目 `assets/` 目录里的路径、[`Blob`](../../../api/blob.md)、`ArrayBuffer`、类型化数组或 `DataView`。
+图片从哪里来，和 [`decodeBitmap()`](decodebitmap.md) 一样：项目 `assets/` 目录里的路径、[`Blob`](../blob.md)、`ArrayBuffer`、类型化数组或 `DataView`。
 
 **`options`** <small>可选</small>
 

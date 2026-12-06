@@ -20,7 +20,7 @@ AImageDecoder.decodeHeader(input)
 图片从哪里来，下面几种之一：
 
 - 字符串：相对于项目 `assets/` 目录的路径。文件在 `<项目>/assets/images/photo.png` 时写 `'images/photo.png'`。
-- [`Blob`](../../../api/blob.md)。
+- [`Blob`](../blob.md)。
 - `ArrayBuffer`、类型化数组（比如 `Uint8Array`）或 `DataView`。类型化数组和 `DataView` 只读它看得到的那一段字节。
 
 ### 返回值

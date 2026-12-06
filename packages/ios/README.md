@@ -22,7 +22,7 @@ npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types esbuild typescript
 | `esbuild` | Bundles your JS into one file |
 | `typescript` | Type checking |
 
-For the full walkthrough from an empty folder to the app running in the simulator, see [Building your own app](https://john-oldman-wang.github.io/nacre/guides/your-own-app).
+For the full walkthrough from an empty folder to the app running in the simulator, see [Building your own app](https://john-oldman-wang.github.io/nacre/ios/guides/your-own-app).
 
 ## Requirements
 
@@ -52,13 +52,13 @@ my-app/
 { "platform": "ios", "name": "MyApp", "bundleId": "com.example.myapp" }
 ```
 
-The display name, supported languages, orientations, usage descriptions, URL schemes, entitlements, app icon and launch screen are all set in the project, not in Xcode. See [Configuring the app](https://john-oldman-wang.github.io/nacre/guides/project-config).
+The display name, supported languages, orientations, usage descriptions, URL schemes, entitlements, app icon and launch screen are all set in the project, not in Xcode. See [Configuring the app](https://john-oldman-wang.github.io/nacre/ios/guides/project-config).
 
 ## Capability packages
 
-Location, the camera, Face ID and a few other system capabilities are separate packages. The app has a capability only if the project installs its package. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
+Location, the camera, Face ID and a few other system capabilities are separate packages. The app has a capability only if the project installs its package. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
 
-Your own native code and third-party native SDKs come in as [native modules](https://john-oldman-wang.github.io/nacre/guides/native-modules).
+Your own native code and third-party native SDKs come in as [native modules](https://john-oldman-wang.github.io/nacre/ios/guides/native-modules).
 
 ## Privacy manifest
 

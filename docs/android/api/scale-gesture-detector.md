@@ -12,7 +12,7 @@ status: partial
 
 和 [`GestureDetector`](gesture-detector.md) 一样，识别器不用 App 喂触摸事件：把视图写进它的 [`view`](scale-gesture-detector/view.md)，视图放进页面之后，这个视图上的触摸由运行时交给它。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `ScaleGestureDetector`
+**继承关系**：[`EventTarget`](event-target.md) → `ScaleGestureDetector`
 
 怎么用它缩放一张图，见指南[响应触摸和手势](../guides/touch.md#双指缩放)。
 

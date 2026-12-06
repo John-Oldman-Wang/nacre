@@ -25,7 +25,7 @@ The target view must be in an activity before playback can start. If the target 
 
 For a view animation that plays only once, [`view.animate()`](view/animate.md) is simpler: it can change several properties at once and returns a `Promise`. For repeated playback, endless repeating, pausing midway, or jumping to a moment, use `ObjectAnimator`.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → [`Animator`](animator.md) → [`ValueAnimator`](value-animator.md) → `ObjectAnimator`
+**Inheritance**: [`EventTarget`](event-target.md) → [`Animator`](animator.md) → [`ValueAnimator`](value-animator.md) → `ObjectAnimator`
 
 ## Constructor
 

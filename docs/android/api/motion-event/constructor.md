@@ -7,7 +7,7 @@ native: "android.view.MotionEvent#obtain"
 
 **`MotionEvent()`** 构造函数创建一个 [`MotionEvent`](../motion-event.md)。
 
-系统派发触摸事件时运行时自己创建它。App 的代码用它造一段触摸数据，交给 [`VelocityTracker`](../velocity-tracker.md) 的 [`addMovement()`](../velocity-tracker/addmovement.md)，或者用 [`dispatchEvent()`](../../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+系统派发触摸事件时运行时自己创建它。App 的代码用它造一段触摸数据，交给 [`VelocityTracker`](../velocity-tracker.md) 的 [`addMovement()`](../velocity-tracker/addmovement.md)，或者用 [`dispatchEvent()`](../event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 语法
 
@@ -108,4 +108,4 @@ label.dispatchEvent(new MotionEvent('touchstart', { pointers: [{ x: 12, y: 8 }],
 ## 参见
 
 - [`VelocityTracker`：`addMovement()`](../velocity-tracker/addmovement.md)：把造的事件交给它算速度
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)
+- [`dispatchEvent()`](../event-target/dispatchevent.md)

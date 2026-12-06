@@ -73,4 +73,4 @@ console.log(result);
 
 - [`WebContentsDidNavigateEvent`](../web-contents-did-navigate-event.md)
 - [`did-navigate`](../web-contents/did-navigate-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

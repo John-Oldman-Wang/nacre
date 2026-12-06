@@ -151,7 +151,7 @@ async function loadSettings() {
 
 ## 把下载的图片存进缓存目录
 
-[`fetch()`](../../api/fetch.md) 取回的内容用 `blob()` 读成 `Blob`，直接交给 [`writeBytes()`](../api/file-system/writebytes.md)。
+[`fetch()`](../api/fetch.md) 取回的内容用 `blob()` 读成 `Blob`，直接交给 [`writeBytes()`](../api/file-system/writebytes.md)。
 
 ```js
 async function cacheAvatar() {
@@ -176,7 +176,7 @@ async function cacheAvatar() {
 
 ## 写入和读取二进制数据
 
-`writeBytes()` 的第二个参数是 [`Blob`](../../api/blob.md)。手里是 `Uint8Array` 或 `ArrayBuffer` 时，先用 `new Blob([...])` 包一层。`readBytes()` 得到 `ArrayBuffer`。
+`writeBytes()` 的第二个参数是 [`Blob`](../api/blob.md)。手里是 `Uint8Array` 或 `ArrayBuffer` 时，先用 `new Blob([...])` 包一层。`readBytes()` 得到 `ArrayBuffer`。
 
 ```js
 async function roundTripBytes() {
@@ -269,4 +269,4 @@ async function readMaybe() {
 
 - [`FileSystem`](../api/file-system.md)：全部属性和方法
 - [保存用户设置](save-settings.md)：设置和少量状态放 `application.storage`
-- [`fetch()`](../../api/fetch.md)：下载内容
+- [`fetch()`](../api/fetch.md)：下载内容

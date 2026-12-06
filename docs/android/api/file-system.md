@@ -80,13 +80,13 @@ App 的进程结束后重新打开，`files` 里的文件还在：验收里上�
 
 ## 出错时得到什么
 
-操作失败时 `Promise` 被拒绝，拒绝的值是一个 [`DOMException`](../../api/dom-exception.md)（类型定义里叫 `FileSystemError`）：
+操作失败时 `Promise` 被拒绝，拒绝的值是一个 [`DOMException`](dom-exception.md)（类型定义里叫 `FileSystemError`）：
 
 | 属性 | 类型 | 含义 |
 | --- | --- | --- |
 | `name` | `string` | 出了什么错，取值见下表。用它判断 |
 | `message` | `string` | `<方法名>: <说明>: <路径>`，比如 `readText: no such file or directory: /data/user/0/com.example.shop/files/a.txt`。路径是方法的第一个参数。只适合打日志 |
-| `code` | `number` | `name` 对应的 Web 老数字码，比如 `'NotFoundError'` 是 `8`。见 [`DOMException`](../../api/dom-exception.md#运行时给出的名字) |
+| `code` | `number` | `name` 对应的 Web 老数字码，比如 `'NotFoundError'` 是 `8`。见 [`DOMException`](dom-exception.md#运行时给出的名字) |
 | `cause` | `Error` | Java 抛的异常：`cause.name` 是异常的类名（比如 `'NoSuchFileException'`），`cause.message` 是 Java 给的说明 |
 
 `name` 的取值：
@@ -191,5 +191,5 @@ Java 的这些方法在调用的线程上同步执行；这里都在后台的线
 
 - [读写文件](../guides/files.md)：选哪个目录、存 JSON、缓存下载的图片、按错误类别处理
 - [`application.fileSystem`](application/filesystem.md)：从哪里拿到它
-- [`Blob`](../../api/blob.md)：`writeBytes()` 收的值
+- [`Blob`](blob.md)：`writeBytes()` 收的值
 - [`SharedPreferences`](shared-preferences.md)：设置和少量状态放那里

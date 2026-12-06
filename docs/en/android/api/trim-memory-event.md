@@ -8,7 +8,7 @@ status: partial
 
 **`TrimMemoryEvent`** is the event object of the [`trimmemory`](application/trimmemory-event.md) event on `application`: the system wants the app to free memory. It carries how tight memory is, [`level`](trim-memory-event/level.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `TrimMemoryEvent`
+**Inheritance**: [`Event`](event.md) → `TrimMemoryEvent`
 
 ## Constructor
 
@@ -18,7 +18,7 @@ Creates an event object yourself, to dispatch with `dispatchEvent()` and simulat
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md).
+It also inherits the properties of [`Event`](event.md).
 
 | Property | Description |
 | --- | --- |

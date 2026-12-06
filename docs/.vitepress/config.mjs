@@ -35,8 +35,8 @@ function readmeLinksToIndex(md) {
   md.core.ruler.push('readme_links_to_index', (state) => fix(state.tokens));
 }
 
-// The site defaults to English (sources in docs/en/), with Chinese under /zh/ (sources are
-// docs/api and docs/guides themselves). The sidebars for both languages are generated from the
+// Each site defaults to English (sources in docs/en/), with Chinese under /zh/ (sources are
+// docs/ios and docs/android themselves). The sidebars for both languages are generated from the
 // same structure; only the directory read, the link prefix and the titles differ.
 //
 // A class page (api/ui-button.md) with a directory of the same name next to it (api/ui-button/)
@@ -78,7 +78,7 @@ const GROUP_EN = {
   '动画': 'Animation',
   '无障碍': 'Accessibility',
   '数据': 'Data',
-  '两个平台共用': 'Shared by both platforms',
+  'Web 标准': 'Web standards',
 };
 
 const CJK = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
@@ -107,12 +107,12 @@ function memberName(file) {
   return name;
 }
 
-// base is '' for the iOS docs (docs/api, docs/guides) and 'android/' for the Android docs
-// (docs/android/api, docs/android/guides)
-function helpers(lang, base = '') {
+// dir is the platform's source directory: 'ios/' (docs/ios/api, docs/ios/guides) or 'android/'
+// (docs/android/api, docs/android/guides). Each platform is its own site, so links don't carry it
+function helpers(lang, dir) {
   const { src, link } = LANGS[lang];
-  const apiDir = `${docsDir}${src}${base}api/`;
-  const guideDir = `${docsDir}${src}${base}guides/`;
+  const apiDir = `${docsDir}${src}${dir}api/`;
+  const guideDir = `${docsDir}${src}${dir}guides/`;
   const label = (text, path) =>
     lang === 'en' && CJK.test(text) ? (text === '总览' ? 'Overview' : pageTitle(path) ?? text) : text;
 
@@ -126,7 +126,7 @@ function helpers(lang, base = '') {
       seen.add(m[1]);
       const path = `${apiDir}${file}/${m[1]}.md`;
       if (!existsSync(path)) continue;
-      items.push({ text: memberName(path) ?? m[1], link: `${link}${base}api/${file}/${m[1]}` });
+      items.push({ text: memberName(path) ?? m[1], link: `${link}api/${file}/${m[1]}` });
     }
     return items.length ? items : null;
   }
@@ -135,19 +135,19 @@ function helpers(lang, base = '') {
     const name = label(text, `${apiDir}${file || 'README'}.md`);
     const items = file ? members(file) : null;
     return items
-      ? { text: name, link: `${link}${base}api/${file}`, collapsed: true, items }
-      : { text: name, link: `${link}${base}api/${file}` };
+      ? { text: name, link: `${link}api/${file}`, collapsed: true, items }
+      : { text: name, link: `${link}api/${file}` };
   };
   const guide = (text, file) => ({
     text: label(text, `${guideDir}${file || 'README'}.md`),
-    link: `${link}${base}guides/${file}`,
+    link: `${link}guides/${file}`,
   });
   const group = (text) => (lang === 'en' ? GROUP_EN[text] ?? text : text);
   return { api, guide, group, link };
 }
 
-function sidebar(lang) {
-  const { api, guide, group, link } = helpers(lang);
+function iosSidebar(lang) {
+  const { api, guide, group, link } = helpers(lang, 'ios/');
   return {
       [`${link}guides/`]: [
         {
@@ -610,9 +610,7 @@ function sidebar(lang) {
   };
 }
 
-// The Android docs: docs/android/api and docs/android/guides (English in docs/en/android/…). The
-// Web standards and the JS side of native modules are the same on both platforms; their pages stay
-// in docs/api and docs/guides, and the Android sidebar links to them in its last group.
+// The Android docs: docs/android/api and docs/android/guides (English in docs/en/android/…).
 // Group titles whose English differs on Android (an Android page is an activity, not a view controller)
 const GROUP_EN_ANDROID = {
   'App 和页面': 'App and activities',
@@ -621,9 +619,8 @@ const GROUP_EN_ANDROID = {
 function androidSidebar(lang) {
   const { api, guide, group: baseGroup, link } = helpers(lang, 'android/');
   const group = (text) => (lang === 'en' ? GROUP_EN_ANDROID[text] ?? baseGroup(text) : text);
-  const shared = helpers(lang);
   return {
-    [`${link}android/guides/`]: [
+    [`${link}guides/`]: [
       {
         text: group('开始'),
         items: [
@@ -700,26 +697,26 @@ function androidSidebar(lang) {
         text: group('原生模块'),
         items: [
           guide('写自己的原生模块', 'native-modules'),
-          shared.guide('从 JS 调原生模块', 'call-native-modules'),
+          guide('从 JS 调原生模块', 'call-native-modules'),
         ],
       },
       {
-        text: group('两个平台共用'),
+        text: group('Web 标准'),
         items: [
-          shared.guide('从网络取数据', 'fetch'),
-          shared.guide('边下载边读响应', 'streaming-response'),
-          shared.guide('拼接和解析网址', 'urls'),
-          shared.guide('用 WebSocket 收发消息', 'websocket'),
-          shared.guide('延迟和重复执行代码', 'timers'),
-          shared.guide('量一段代码花了多久', 'measure-time'),
-          shared.guide('生成随机数和唯一编号', 'random'),
-          shared.guide('在文字和字节之间转换', 'text-and-bytes'),
-          shared.guide('按地区显示数字和金额', 'format-numbers'),
-          shared.guide('按地区显示日期和时间', 'format-dates'),
+          guide('从网络取数据', 'fetch'),
+          guide('边下载边读响应', 'streaming-response'),
+          guide('拼接和解析网址', 'urls'),
+          guide('用 WebSocket 收发消息', 'websocket'),
+          guide('延迟和重复执行代码', 'timers'),
+          guide('量一段代码花了多久', 'measure-time'),
+          guide('生成随机数和唯一编号', 'random'),
+          guide('在文字和字节之间转换', 'text-and-bytes'),
+          guide('按地区显示数字和金额', 'format-numbers'),
+          guide('按地区显示日期和时间', 'format-dates'),
         ],
       },
     ],
-    [`${link}android/api/`]: [
+    [`${link}api/`]: [
       {
         text: group('开始'),
         items: [
@@ -862,83 +859,145 @@ function androidSidebar(lang) {
         ],
       },
       {
-        text: group('两个平台共用'),
+        text: group('原生模块'),
         items: [
-          shared.api('EventTarget', 'event-target'),
-          shared.api('Event', 'event'),
-          shared.api('CustomEvent', 'custom-event'),
-          shared.api('ErrorEvent', 'error-event'),
-          shared.api('PromiseRejectionEvent', 'promise-rejection-event'),
-          shared.api('DOMException', 'dom-exception'),
-          shared.api('application.nativeModules', 'native-modules'),
-          shared.api('NativeModule', 'native-module'),
-          shared.api('fetch()', 'fetch'),
-          shared.api('Request', 'request'),
-          shared.api('Response', 'response'),
-          shared.api('Headers', 'headers'),
-          shared.api('Blob', 'blob'),
-          shared.api('ReadableStream', 'readable-stream'),
-          shared.api('ReadableStreamDefaultReader', 'readable-stream-default-reader'),
-          shared.api('AbortController', 'abort-controller'),
-          shared.api('AbortSignal', 'abort-signal'),
-          shared.api('URL', 'url'),
-          shared.api('URLSearchParams', 'url-search-params'),
-          shared.api('WebSocket', 'websocket'),
-          shared.api('MessageEvent', 'message-event'),
-          shared.api('CloseEvent', 'close-event'),
-          shared.api('定时器', 'timers'),
-          shared.api('performance', 'performance'),
-          shared.api('Intl.NumberFormat', 'intl'),
-          shared.api('Intl.DateTimeFormat', 'intl-date'),
-          shared.api('crypto', 'crypto'),
-          shared.api('TextEncoder', 'text-encoder'),
-          shared.api('TextDecoder', 'text-decoder'),
-          shared.api('atob、btoa、structuredClone', 'web-globals'),
+          api('application.nativeModules', 'native-modules'),
+          api('NativeModule', 'native-module'),
+        ],
+      },
+      {
+        text: group('Web 标准'),
+        items: [
+          api('EventTarget', 'event-target'),
+          api('Event', 'event'),
+          api('CustomEvent', 'custom-event'),
+          api('ErrorEvent', 'error-event'),
+          api('PromiseRejectionEvent', 'promise-rejection-event'),
+          api('DOMException', 'dom-exception'),
+          api('fetch()', 'fetch'),
+          api('Request', 'request'),
+          api('Response', 'response'),
+          api('Headers', 'headers'),
+          api('Blob', 'blob'),
+          api('ReadableStream', 'readable-stream'),
+          api('ReadableStreamDefaultReader', 'readable-stream-default-reader'),
+          api('AbortController', 'abort-controller'),
+          api('AbortSignal', 'abort-signal'),
+          api('URL', 'url'),
+          api('URLSearchParams', 'url-search-params'),
+          api('WebSocket', 'websocket'),
+          api('MessageEvent', 'message-event'),
+          api('CloseEvent', 'close-event'),
+          api('定时器', 'timers'),
+          api('performance', 'performance'),
+          api('Intl.NumberFormat', 'intl'),
+          api('Intl.DateTimeFormat', 'intl-date'),
+          api('crypto', 'crypto'),
+          api('TextEncoder', 'text-encoder'),
+          api('TextDecoder', 'text-decoder'),
+          api('atob、btoa、structuredClone', 'web-globals'),
         ],
       },
     ],
   };
 }
 
+// The docs are three sites, built separately from this one config and deployed together:
+//
+//   home     docs/index.md, docs/en/index.md                 /nacre/          /nacre/zh/
+//   ios      docs/ios/…, docs/en/ios/…                       /nacre/ios/      /nacre/ios/zh/
+//   android  docs/android/…, docs/en/android/…               /nacre/android/  /nacre/android/zh/
+//
+// NACRE_SITE picks the site (docs/build.mjs builds all three). The two platforms have different
+// APIs, so each has its own navigation, sidebar and search, and a relative link never crosses
+// from one site to another (docs/check-links.sh checks this). Links between sites are absolute
+// URLs on ORIGIN; set NACRE_ORIGIN to preview the merged build locally.
+const SITE = process.env.NACRE_SITE ?? 'home';
+if (!['home', 'ios', 'android'].includes(SITE)) {
+  throw new Error(`NACRE_SITE must be home, ios or android, not ${SITE}`);
+}
+const ORIGIN = process.env.NACRE_ORIGIN ?? 'https://john-oldman-wang.github.io';
+const ROOT = '/nacre/';
+const siteUrl = (site, lang) => `${ORIGIN}${ROOT}${site === 'home' ? '' : `${site}/`}${lang === 'zh' ? 'zh/' : ''}`;
+
+// Where each site's pages come from, as rewrites from source path to URL path (relative to the
+// site's base). README.md in a directory is that directory's index page
+const REWRITES = {
+  home: {
+    'en/index.md': 'index.md',
+    'index.md': 'zh/index.md',
+  },
+  ios: {
+    'en/ios/api/README.md': 'api/index.md',
+    'en/ios/guides/README.md': 'guides/index.md',
+    'en/ios/:rest*': ':rest*',
+    'ios/api/README.md': 'zh/api/index.md',
+    'ios/guides/README.md': 'zh/guides/index.md',
+    'ios/:rest*': 'zh/:rest*',
+  },
+  android: {
+    'en/android/api/README.md': 'api/index.md',
+    'en/android/guides/README.md': 'guides/index.md',
+    'en/android/:rest*': ':rest*',
+    'android/api/README.md': 'zh/api/index.md',
+    'android/guides/README.md': 'zh/guides/index.md',
+    'android/:rest*': 'zh/:rest*',
+  },
+};
+// Sources that belong to the other sites. docs/README.md is the in-repository docs index and isn't
+// published on any site
+const EXCLUDE = {
+  home: ['README.md', 'ios/**', 'android/**', 'en/ios/**', 'en/android/**'],
+  ios: ['README.md', 'index.md', 'en/index.md', 'android/**', 'en/android/**'],
+  android: ['README.md', 'index.md', 'en/index.md', 'ios/**', 'en/ios/**'],
+};
+
+const SIDEBAR = { home: () => ({}), ios: iosSidebar, android: androidSidebar };
+
+// The top bar. On a platform site: its guides and API, then a link to the other platform's site.
+// On the home page: the two platform sites. Links to another site carry target: '_self', so the
+// browser loads that site instead of the current site's router looking for the page, and noIcon:
+// they are part of the same docs, not external links
+function nav(lang) {
+  const zh = lang === 'zh';
+  const p = zh ? '/zh/' : '/';
+  const other = (site, text) => ({ text, link: siteUrl(site, lang), target: '_self', noIcon: true });
+  if (SITE === 'home') return [other('ios', 'iOS'), other('android', 'Android')];
+  return [
+    { text: zh ? '指南' : 'Guides', link: `${p}guides/`, activeMatch: `^${p}guides/` },
+    { text: 'API', link: `${p}api/`, activeMatch: `^${p}api/` },
+    SITE === 'ios' ? other('android', 'Android') : other('ios', 'iOS'),
+  ];
+}
+
+// The title in the top bar: "Nacre" on the home page, "Nacre iOS" / "Nacre Android" on a platform
+// site. The logo goes back to the home page
+const TITLE = { home: 'Nacre', ios: 'Nacre iOS', android: 'Nacre Android' };
+const DESCRIPTION = {
+  home: { en: 'Write native apps in JavaScript', zh: '用 JavaScript 写原生 App' },
+  ios: { en: 'Write native iOS apps in JavaScript', zh: '用 JavaScript 写原生 iOS App' },
+  android: { en: 'Write native Android apps in JavaScript', zh: '用 JavaScript 写原生 Android App' },
+};
+
 export default defineConfig({
-  title: 'Nacre',
+  title: TITLE[SITE],
 
-  // A GitHub Pages project site lives under /<repository name>/
-  base: '/nacre/',
+  // A GitHub Pages project site lives under /<repository name>/; the platform sites live under it
+  base: SITE === 'home' ? ROOT : `${ROOT}${SITE}/`,
+  outDir: SITE === 'home' ? '.vitepress/dist' : `.vitepress/dist/${SITE}`,
+  cacheDir: `.vitepress/cache/${SITE}`,
 
-  // The favicon and logo are under docs/public/; addresses in head don't get base added
-  // automatically, so write it out
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/nacre/favicon.svg' }]],
+  // The favicon and logo are under docs/public/, copied into every site; addresses in head don't
+  // get base added automatically, so write it out
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${ROOT}favicon.svg` }]],
 
-  // Each directory's README.md is that directory's index page, and still reads normally on GitHub
   // A few links in the guides point to repository files outside the docs directory (such as the
   // notes in packages/ios/). They open on GitHub but have no page on the site, so the build doesn't
   // treat them as dead links.
   ignoreDeadLinks: [/\/packages\//],
 
-  // Only the API and guides go on the site. docs/README.md is the in-repository docs index and
-  // isn't published; the site home page is docs/index.md
-  srcExclude: ['README.md'],
-
-  // Source files stay where they are (Chinese in docs/api, docs/guides and docs/android, English in
-  // docs/en/…); URLs are split by language: English at the root, Chinese under /zh/. Each
-  // directory's README.md is that directory's index page
-  rewrites: {
-    'en/index.md': 'index.md',
-    'en/api/README.md': 'api/index.md',
-    'en/guides/README.md': 'guides/index.md',
-    'en/android/api/README.md': 'android/api/index.md',
-    'en/android/guides/README.md': 'android/guides/index.md',
-    'en/:rest*': ':rest*',
-    'index.md': 'zh/index.md',
-    'api/README.md': 'zh/api/index.md',
-    'guides/README.md': 'zh/guides/index.md',
-    'android/api/README.md': 'zh/android/api/index.md',
-    'android/guides/README.md': 'zh/android/guides/index.md',
-    'api/:rest*': 'zh/api/:rest*',
-    'guides/:rest*': 'zh/guides/:rest*',
-    'android/:rest*': 'zh/android/:rest*',
-  },
+  srcExclude: EXCLUDE[SITE],
+  rewrites: REWRITES[SITE],
 
   markdown: {
     anchor: { slugify },
@@ -953,27 +1012,11 @@ export default defineConfig({
     root: {
       label: 'English',
       lang: 'en-US',
-      description: 'Write native apps in JavaScript',
+      description: DESCRIPTION[SITE].en,
       themeConfig: {
-        nav: [
-          {
-            text: 'iOS',
-            activeMatch: '^/(guides|api)/',
-            items: [
-              { text: 'Guides', link: '/guides/', activeMatch: '^/guides/' },
-              { text: 'API', link: '/api/', activeMatch: '^/api/' },
-            ],
-          },
-          {
-            text: 'Android',
-            activeMatch: '^/android/',
-            items: [
-              { text: 'Guides', link: '/android/guides/', activeMatch: '^/android/guides/' },
-              { text: 'API', link: '/android/api/', activeMatch: '^/android/api/' },
-            ],
-          },
-        ],
-        sidebar: { ...sidebar('en'), ...androidSidebar('en') },
+        nav: nav('en'),
+        sidebar: SIDEBAR[SITE]('en'),
+        logoLink: { link: siteUrl('home', 'en'), target: '_self' },
         // The docs are generally long, so the on-this-page outline on the right goes down to level-3
         // headings
         outline: { level: [2, 3], label: 'On this page' },
@@ -983,27 +1026,11 @@ export default defineConfig({
       label: '简体中文',
       lang: 'zh-CN',
       link: '/zh/',
-      description: '用 JavaScript 写原生 App',
+      description: DESCRIPTION[SITE].zh,
       themeConfig: {
-        nav: [
-          {
-            text: 'iOS',
-            activeMatch: '^/zh/(guides|api)/',
-            items: [
-              { text: '指南', link: '/zh/guides/', activeMatch: '^/zh/guides/' },
-              { text: 'API', link: '/zh/api/', activeMatch: '^/zh/api/' },
-            ],
-          },
-          {
-            text: 'Android',
-            activeMatch: '^/zh/android/',
-            items: [
-              { text: '指南', link: '/zh/android/guides/', activeMatch: '^/zh/android/guides/' },
-              { text: 'API', link: '/zh/android/api/', activeMatch: '^/zh/android/api/' },
-            ],
-          },
-        ],
-        sidebar: { ...sidebar('zh'), ...androidSidebar('zh') },
+        nav: nav('zh'),
+        sidebar: SIDEBAR[SITE]('zh'),
+        logoLink: { link: siteUrl('home', 'zh'), target: '_self' },
         outline: { level: [2, 3], label: '本页目录' },
         docFooter: { prev: '上一篇', next: '下一篇' },
         returnToTopLabel: '回到顶部',
@@ -1020,9 +1047,34 @@ export default defineConfig({
     // The logo in the top bar: the brackets and the pearl are cut-out windows showing the color
     // underneath. The same file for dark and light
     logo: '/logo.svg',
-    search: {
+    // Each site searches only its own pages; the home page has nothing to search
+    search: SITE === 'home' ? undefined : {
       provider: 'local',
       options: {
+        miniSearch: {
+          options: {
+            // Search splits text into words at spaces and punctuation, so a run of Chinese is one
+            // word and only its start can be found. Chinese is split into every two adjacent
+            // characters instead, the same way for the pages and for what's typed in the search
+            // box: 水波纹 becomes 水波 and 波纹, and finds 按下时的水波纹. A single character stays as
+            // it is and, since search matches word starts, finds the pairs that begin with it.
+            // Everything else is split as before.
+            //
+            // VitePress sends this function to the browser as source text, so it can't use
+            // anything from outside its own body
+            tokenize(text) {
+              const out = [];
+              for (const word of text.split(/[\n\r\p{Z}\p{P}]+/u)) {
+                for (const part of word.match(/\p{Script=Han}+|\P{Script=Han}+/gu) ?? []) {
+                  const chars = Array.from(part);
+                  if (chars.length < 2 || !/\p{Script=Han}/u.test(part)) out.push(part);
+                  else for (let i = 0; i < chars.length - 1; i++) out.push(chars[i] + chars[i + 1]);
+                }
+              }
+              return out;
+            },
+          },
+        },
         locales: {
           zh: {
             translations: {

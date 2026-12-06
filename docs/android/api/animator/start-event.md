@@ -15,7 +15,7 @@ animator.addEventListener('start', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`target` 是这个 animator，不能取消，不带别的数据。
+[`Event`](../event.md)。`target` 是这个 animator，不能取消，不带别的数据。
 
 ## 什么时候派发
 

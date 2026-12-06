@@ -15,7 +15,7 @@ application.addEventListener('animatordurationscalechange', (event) => { })
 
 ## Event object
 
-An [`Event`](../../../api/event.md). `target` is `application`; it can't be canceled and carries no other data.
+An [`Event`](../event.md). `target` is `application`; it can't be canceled and carries no other data.
 
 ## When it is dispatched
 

@@ -12,7 +12,7 @@ It is the event object of the four view events [`touchstart`](view/touchstart-ev
 
 Positions and lengths are in [dp](units.md). Times are in milliseconds, on the same clock as `performance.now()`, so they can be subtracted directly.
 
-**Inheritance**: [`Event`](../../api/event.md) → `MotionEvent`
+**Inheritance**: [`Event`](event.md) → `MotionEvent`
 
 For how to use touch events to follow a finger and compute velocity, see the guide [Responding to touch and gestures](../guides/touch.md).
 
@@ -20,11 +20,11 @@ For how to use touch events to follow a finger and compute velocity, see the gui
 
 [`MotionEvent()`](motion-event/constructor.md)
 
-Creates a `MotionEvent`. The runtime creates it itself when the system dispatches a touch event; app code uses it to make up touch data to hand to a [`VelocityTracker`](velocity-tracker.md), or to dispatch with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out listeners.
+Creates a `MotionEvent`. The runtime creates it itself when the system dispatches a touch event; app code uses it to make up touch data to hand to a [`VelocityTracker`](velocity-tracker.md), or to dispatch with [`dispatchEvent()`](event-target/dispatchevent.md) to try out listeners.
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md); the most used are `type` and `target`. The properties in the table below are all read-only, and assigning to them throws `TypeError`.
+It also inherits the properties of [`Event`](event.md); the most used are `type` and `target`. The properties in the table below are all read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -34,7 +34,7 @@ It also inherits the properties of [`Event`](../../api/event.md); the most used 
 | [`eventTime`](motion-event/eventtime.md) <small>read-only</small> | The time of this event, in milliseconds |
 | [`history`](motion-event/history.md) <small>read-only</small> | The samples accumulated since the previous event |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

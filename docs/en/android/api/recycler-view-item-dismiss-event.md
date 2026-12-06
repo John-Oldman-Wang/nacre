@@ -16,17 +16,17 @@ At the moment it is dispatched, the item is still in the list's [`items`](recycl
 
 [`itemswipeend`](recycler-view/itemswipeend-event.md) is dispatched only after the spring-back animation finishes.
 
-**Inheritance**: [`Event`](../../api/event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemDismissEvent`
+**Inheritance**: [`Event`](event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemDismissEvent`
 
 ## Constructor
 
 [`RecyclerViewItemDismissEvent()`](recycler-view-item-dismiss-event/constructor.md)
 
-Creates a `RecyclerViewItemDismissEvent`. The list creates it itself when it dispatches `itemdismiss`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `RecyclerViewItemDismissEvent`. The list creates it itself when it dispatches `itemdismiss`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits properties from [`Event`](../../api/event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
+Also inherits properties from [`Event`](event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -34,7 +34,7 @@ Also inherits properties from [`Event`](../../api/event.md); the most commonly u
 | [`view`](recycler-view-item-event/view.md) <small>read-only</small> | The row that was swiped away. Inherited from `RecyclerViewItemEvent` |
 | [`id`](recycler-view-item-event/id.md) <small>read-only</small> | The id of the item that was swiped away. Inherited from `RecyclerViewItemEvent` |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

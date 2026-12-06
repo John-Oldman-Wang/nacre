@@ -157,7 +157,7 @@ console.log(elsewhere.some((c) => c.value === 'work-token'));
 
 ## 网页的 cookie 和 `fetch` 的不通
 
-分区里的 cookie 只属于网页。[`fetch`](../../api/fetch.md) 发请求时不带这里的 cookie，服务器在 `fetch` 的回应里写的 cookie 也不会存进来。App 自己用 `fetch` 调接口时，令牌要自己放进请求头：
+分区里的 cookie 只属于网页。[`fetch`](../api/fetch.md) 发请求时不带这里的 cookie，服务器在 `fetch` 的回应里写的 cookie 也不会存进来。App 自己用 `fetch` 调接口时，令牌要自己放进请求头：
 
 ```js
 const token = 'abc123';

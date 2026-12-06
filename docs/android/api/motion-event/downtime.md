@@ -41,4 +41,4 @@ button.addEventListener('touchend', (e) => {
 ## 参见
 
 - [`eventTime`](eventtime.md)
-- [`performance`](../../../api/performance.md)
+- [`performance`](../performance.md)

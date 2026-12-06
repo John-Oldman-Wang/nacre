@@ -15,7 +15,7 @@ view.addEventListener('focus', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`type` 是 `'focus'`，`target` 是拿到焦点的视图。不能取消，不带别的字段。
+[`Event`](../event.md)。`type` 是 `'focus'`，`target` 是拿到焦点的视图。不能取消，不带别的字段。
 
 ## 什么时候派发
 

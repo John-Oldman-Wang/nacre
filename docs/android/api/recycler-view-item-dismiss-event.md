@@ -16,17 +16,17 @@ status: partial
 
 弹回原位的动画做完，才派发 [`itemswipeend`](recycler-view/itemswipeend-event.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemDismissEvent`
+**继承关系**：[`Event`](event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemDismissEvent`
 
 ## 构造函数
 
 [`RecyclerViewItemDismissEvent()`](recycler-view-item-dismiss-event/constructor.md)
 
-创建一个 `RecyclerViewItemDismissEvent`。列表派发 `itemdismiss` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `RecyclerViewItemDismissEvent`。列表派发 `itemdismiss` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -34,7 +34,7 @@ status: partial
 | [`view`](recycler-view-item-event/view.md) <small>只读</small> | 被划走的格子。继承自 `RecyclerViewItemEvent` |
 | [`id`](recycler-view-item-event/id.md) <small>只读</small> | 被划走的那一项的 id。继承自 `RecyclerViewItemEvent` |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

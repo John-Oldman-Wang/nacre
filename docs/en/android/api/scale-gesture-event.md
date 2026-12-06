@@ -9,17 +9,17 @@ native: android.view.ScaleGestureDetector
 
 All three events of a [`ScaleGestureDetector`](scale-gesture-detector.md) are it. The values are the values on the detector when this step was dispatched, and lengths are in [dp](units.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `ScaleGestureEvent`
+**Inheritance**: [`Event`](event.md) → `ScaleGestureEvent`
 
 ## Constructor
 
 [`ScaleGestureEvent()`](scale-gesture-event/constructor.md)
 
-Creates a `ScaleGestureEvent`. The runtime creates it itself when the detector dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out listeners.
+Creates a `ScaleGestureEvent`. The runtime creates it itself when the detector dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out listeners.
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md); the most used are `type` and `target`. The properties in the table below are all read-only, and assigning to them throws `TypeError`.
+It also inherits the properties of [`Event`](event.md); the most used are `type` and `target`. The properties in the table below are all read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -35,7 +35,7 @@ It also inherits the properties of [`Event`](../../api/event.md); the most used 
 | [`timeDelta`](scale-gesture-event/timedelta.md) <small>read-only</small> | How many milliseconds have passed since the previous step |
 | [`eventTime`](scale-gesture-event/eventtime.md) <small>read-only</small> | The time of this step, in milliseconds |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

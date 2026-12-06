@@ -9,23 +9,23 @@ native: android.content.SharedPreferences.OnSharedPreferenceChangeListener
 
 The [`change`](shared-preferences/change-event.md) event of [`application.storage`](application/storage.md) is one.
 
-**Inheritance**: [`Event`](../../api/event.md) → `SharedPreferencesChangeEvent`
+**Inheritance**: [`Event`](event.md) → `SharedPreferencesChangeEvent`
 
 ## Constructor
 
 [`SharedPreferencesChangeEvent()`](shared-preferences-change-event/constructor.md)
 
-Creates a `SharedPreferencesChangeEvent`. The runtime creates it itself when the storage dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `SharedPreferencesChangeEvent`. The runtime creates it itself when the storage dispatches an event; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type` and `target`.
+It also inherits the properties of [`Event`](event.md); the most commonly used are `type` and `target`.
 
 | Property | Description |
 | --- | --- |
 | [`key`](shared-preferences-change-event/key.md) <small>read-only</small> | The key that changed; `null` when everything was cleared |
 
-This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not get it, so read `event.key` directly. See [Events with fields](../../api/event.md#events-with-fields).
+This property is on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not get it, so read `event.key` directly. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

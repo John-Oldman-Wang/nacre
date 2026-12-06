@@ -8,10 +8,10 @@
 
 API 分两类：
 
-- **运行时自己定义的**：`application`、`console`、`fetch`、定时器、本地存储、`WebView` 等。名字和写法由 Nacre 决定。其中 Web 标准的那些（`fetch`、`URL`、`WebSocket`、`Event` 等）两个平台共用，见下面的[两个平台共用](#两个平台共用)。
+- **运行时自己定义的**：`application`、`console`、`fetch`、定时器、本地存储、`WebView` 等。名字和写法由 Nacre 决定。其中 Web 标准的那些（`fetch`、`URL`、`WebSocket`、`Event` 等）名字和写法照 Web 标准，见下面的 [Web 标准](#web-标准)。
 - **Android 的原生类**：`View`、`TextView`、`LinearLayout` 等，直接用 Java 的类名，属性和方法的名字也和 Android 的文档对应。每个类页和成员页末尾都写了对应的 Java 写法。
 
-**能用的只有下面「参考」里列出的这些。** 没列出的 Java 类在 JS 里不存在，读它的名字会抛 `ReferenceError`。App 自己的原生代码和第三方原生 SDK 的能力要先包成原生模块，再从 [`application.nativeModules`](../../api/native-modules.md) 调，做法见[写自己的原生模块](../guides/native-modules.md)。
+**能用的只有下面「参考」里列出的这些。** 没列出的 Java 类在 JS 里不存在，读它的名字会抛 `ReferenceError`。App 自己的原生代码和第三方原生 SDK 的能力要先包成原生模块，再从 [`application.nativeModules`](native-modules.md) 调，做法见[写自己的原生模块](../guides/native-modules.md)。
 
 ## 怎么读这些文档
 
@@ -184,30 +184,35 @@ API 分两类：
 | --- | --- |
 | [`AccessibilityManager`](accessibility-manager.md) | 读屏等无障碍服务开没开：`application.accessibilityManager` |
 
-### 两个平台共用
-
-下面这些 API 在 iOS 和 Android 上一样，页面在 iOS 的文档里。Android 上不一样的地方，在那一页的「Android 上」一节写明。
+### 原生模块
 
 | 页面 | 说明 |
 | --- | --- |
-| [`EventTarget`](../../api/event-target.md) | 能发事件的对象的基类 |
-| [`Event`](../../api/event.md) | 事件对象 |
-| [`CustomEvent`](../../api/custom-event.md) | 自己派发、带数据的事件 |
-| [`ErrorEvent`](../../api/error-event.md) | 没被捕获的异常 |
-| [`PromiseRejectionEvent`](../../api/promise-rejection-event.md) | 没被处理的 `Promise` 拒绝 |
-| [`DOMException`](../../api/dom-exception.md) | 带名字的错误 |
-| [`application.nativeModules`](../../api/native-modules.md) | 调用 App 自己的和第三方的原生模块 |
-| [`NativeModule`](../../api/native-module.md) | 一个原生模块 |
-| [`fetch()`](../../api/fetch.md) | 发网络请求 |
-| [`Request`](../../api/request.md)、[`Response`](../../api/response.md)、[`Headers`](../../api/headers.md) | 请求、响应和头 |
-| [`Blob`](../../api/blob.md) | 一段二进制数据 |
-| [`ReadableStream`](../../api/readable-stream.md)、[`ReadableStreamDefaultReader`](../../api/readable-stream-default-reader.md) | 边下载边读响应 |
-| [`AbortController`](../../api/abort-controller.md)、[`AbortSignal`](../../api/abort-signal.md) | 取消请求 |
-| [`URL`](../../api/url.md)、[`URLSearchParams`](../../api/url-search-params.md) | 拼接和解析网址 |
-| [`WebSocket`](../../api/websocket.md)、[`MessageEvent`](../../api/message-event.md)、[`CloseEvent`](../../api/close-event.md) | 长连接 |
-| [定时器](../../api/timers.md) | `setTimeout`、`setInterval` |
-| [`performance`](../../api/performance.md) | 量时间 |
-| [`Intl.NumberFormat`](../../api/intl.md)、[`Intl.DateTimeFormat`](../../api/intl-date.md) | 按地区显示数字和日期 |
-| [`crypto`](../../api/crypto.md) | 随机数和唯一编号 |
-| [`TextEncoder`](../../api/text-encoder.md)、[`TextDecoder`](../../api/text-decoder.md) | 文字和字节互转 |
-| [`atob`、`btoa`、`structuredClone`](../../api/web-globals.md) | Base64 和深拷贝 |
+| [`application.nativeModules`](native-modules.md) | 调用 App 自己的和第三方的原生模块 |
+| [`NativeModule`](native-module.md) | 一个原生模块 |
+
+### Web 标准
+
+下面这些 API 的名字和写法照 Web 标准。
+
+| 页面 | 说明 |
+| --- | --- |
+| [`EventTarget`](event-target.md) | 能发事件的对象的基类 |
+| [`Event`](event.md) | 事件对象 |
+| [`CustomEvent`](custom-event.md) | 自己派发、带数据的事件 |
+| [`ErrorEvent`](error-event.md) | 没被捕获的异常 |
+| [`PromiseRejectionEvent`](promise-rejection-event.md) | 没被处理的 `Promise` 拒绝 |
+| [`DOMException`](dom-exception.md) | 带名字的错误 |
+| [`fetch()`](fetch.md) | 发网络请求 |
+| [`Request`](request.md)、[`Response`](response.md)、[`Headers`](headers.md) | 请求、响应和头 |
+| [`Blob`](blob.md) | 一段二进制数据 |
+| [`ReadableStream`](readable-stream.md)、[`ReadableStreamDefaultReader`](readable-stream-default-reader.md) | 边下载边读响应 |
+| [`AbortController`](abort-controller.md)、[`AbortSignal`](abort-signal.md) | 取消请求 |
+| [`URL`](url.md)、[`URLSearchParams`](url-search-params.md) | 拼接和解析网址 |
+| [`WebSocket`](websocket.md)、[`MessageEvent`](message-event.md)、[`CloseEvent`](close-event.md) | 长连接 |
+| [定时器](timers.md) | `setTimeout`、`setInterval` |
+| [`performance`](performance.md) | 量时间 |
+| [`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md) | 按地区显示数字和日期 |
+| [`crypto`](crypto.md) | 随机数和唯一编号 |
+| [`TextEncoder`](text-encoder.md)、[`TextDecoder`](text-decoder.md) | 文字和字节互转 |
+| [`atob`、`btoa`、`structuredClone`](web-globals.md) | Base64 和深拷贝 |

@@ -15,12 +15,12 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 ## Event object
 
-[`PromiseRejectionEvent`](../../../api/promise-rejection-event.md):
+[`PromiseRejectionEvent`](../promise-rejection-event.md):
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| [`promise`](../../../api/promise-rejection-event/promise.md) | `Promise` | The `Promise` that was rejected |
-| [`reason`](../../../api/promise-rejection-event/reason.md) | `unknown` | The reason for the rejection |
+| [`promise`](../promise-rejection-event/promise.md) | `Promise` | The `Promise` that was rejected |
+| [`reason`](../promise-rejection-event/reason.md) | `unknown` | The reason for the rejection |
 
 `target` is `application`. `cancelable` is `true`: calling `preventDefault()` makes the runtime stop printing the default error log.
 
@@ -53,5 +53,5 @@ There is no corresponding system API. It corresponds to the `unhandledrejection`
 ## See also
 
 - [Handle errors in one place](../../guides/handle-errors.md)
-- [`PromiseRejectionEvent`](../../../api/promise-rejection-event.md)
+- [`PromiseRejectionEvent`](../promise-rejection-event.md)
 - [`error`](error-event.md): exceptions that aren't caught

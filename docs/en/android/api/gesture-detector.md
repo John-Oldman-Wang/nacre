@@ -10,7 +10,7 @@ A **`GestureDetector`** represents a gesture detector: it watches the touches on
 
 The app doesn't feed touch events to a detector. Write a view into its [`view`](gesture-detector/view.md), and once the view is put in an activity, the runtime hands the touches on that view to it. The thresholds it uses to judge (how far counts as a pan, how long counts as a long press, how far apart two taps can be to count as a double tap) are the system's, the same as the [`ViewConfiguration`](view-configuration.md) of that activity.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `GestureDetector`
+**Inheritance**: [`EventTarget`](event-target.md) → `GestureDetector`
 
 For how to tell a single tap from a double tap and how to drag a view, see the guide [Responding to touch and gestures](../guides/touch.md).
 

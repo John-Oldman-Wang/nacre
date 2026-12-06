@@ -7,17 +7,17 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorPanEvent`** represents one step of a pan: how far the finger has moved from the previous [`pan`](gesture-detector/pan-event.md) to this one, and the touch event at the moment of the press.
 
-**Inheritance**: [`Event`](../../api/event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorPanEvent`
+**Inheritance**: [`Event`](event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorPanEvent`
 
 ## Constructor
 
 [`GestureDetectorPanEvent()`](gesture-detector-pan-event/constructor.md)
 
-Creates a `GestureDetectorPanEvent`. The runtime creates it itself when the detector dispatches `pan`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out listeners.
+Creates a `GestureDetectorPanEvent`. The runtime creates it itself when the detector dispatches `pan`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out listeners.
 
 ## Instance properties
 
-It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`GestureDetectorEvent`](gesture-detector-event.md) (the touch event of this move) and the properties of [`Event`](../../api/event.md). The properties in the table below are all read-only, and assigning to them throws `TypeError`.
+It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`GestureDetectorEvent`](gesture-detector-event.md) (the touch event of this move) and the properties of [`Event`](event.md). The properties in the table below are all read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -25,7 +25,7 @@ It also inherits [`motionEvent`](gesture-detector-event/motionevent.md) from [`G
 | [`deltaX`](gesture-detector-pan-event/deltax.md) <small>read-only</small> | How far the finger has moved to the right from the previous `pan` to this one, in dp |
 | [`deltaY`](gesture-detector-pan-event/deltay.md) <small>read-only</small> | How far the finger has moved down from the previous `pan` to this one, in dp |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

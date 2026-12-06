@@ -202,7 +202,7 @@ When `targetSize` or `targetSampleSize` is also written, `crop` is counted at th
 
 ## Showing an image downloaded from the network
 
-Download with [`fetch()`](../../api/fetch.md), read it into a `Blob` with [`res.blob()`](../../api/response/blob.md), and hand it directly to `decodeBitmap()`:
+Download with [`fetch()`](../api/fetch.md), read it into a `Blob` with [`res.blob()`](../api/response/blob.md), and hand it directly to `decodeBitmap()`:
 
 ```js
 photo.layout = { width: 'matchParent', height: 200 };
@@ -403,5 +403,5 @@ console.log(big.isRecycled);
 - [`BitmapDrawable`](../api/bitmap-drawable.md): draws an image on a view
 - [`AnimatedImageDrawable`](../api/animated-image-drawable.md): animated images
 - [Units](../api/units.md#pixels-in-images): why an image's size is in pixels
-- [Fetching data from the network](../../guides/fetch.md): `fetch()`
+- [Fetching data from the network](fetch.md): `fetch()`
 - [Reading and writing files](files.md): `application.fileSystem`

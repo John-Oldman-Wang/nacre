@@ -120,7 +120,7 @@ status: partial
 
 分区里的 cookie 由 App 读写、数据由 App 清掉，见 [`Session`](session.md)。
 
-网页的 cookie 只属于网页。[`fetch`](../../api/fetch.md) 发请求时不带这些 cookie，也不存服务器回来的 cookie。
+网页的 cookie 只属于网页。[`fetch`](fetch.md) 发请求时不带这些 cookie，也不存服务器回来的 cookie。
 
 ## 手机上的 WebView 版本
 
@@ -227,4 +227,4 @@ console.log(other.webContents.session === session.defaultSession);
 - [`WebContents`](web-contents.md)：视图里的那张网页，加载和事件都在它上面
 - [`Session`](session.md)：读写网页的 cookie、清数据
 - [`View`](view.md)：`WebView` 的位置、大小、显示隐藏都用它的成员
-- [`fetch`](../../api/fetch.md)：只要数据、不需要显示网页时用它
+- [`fetch`](fetch.md)：只要数据、不需要显示网页时用它

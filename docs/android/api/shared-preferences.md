@@ -41,7 +41,7 @@ App 里只有一个 `SharedPreferences`，从 [`application.storage`](applicatio
 | --- | --- |
 | [`change`](shared-preferences/change-event.md) | 一个键被写入或删除之后，或者全部清空之后。事件对象是 [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md)，`key` 是变了的那个键 |
 
-`SharedPreferences` 会派发的只有 `change`。监听别的名字不报错：它被当成自定义事件，只有自己用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发时才会触发。
+`SharedPreferences` 会派发的只有 `change`。监听别的名字不报错：它被当成自定义事件，只有自己用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发时才会触发。
 
 ## 能存哪些值
 
@@ -56,7 +56,7 @@ App 里只有一个 `SharedPreferences`，从 [`application.storage`](applicatio
 
 对象里值是 `undefined` 的属性当作没有，不写进去：存 `{ a: undefined, b: 1 }` 读回 `{ b: 1 }`。同一个对象在值里出现两次可以存，不算自己引用自己。
 
-存一个不能存的值时，[`set()`](shared-preferences/set.md) 当场抛错，这个键原来的值不变：值是 `undefined` 时抛 `TypeError`，别的情况抛 [`DOMException`](../../api/dom-exception.md)，`name` 是 `'DataCloneError'`。每种情况的信息见 [`set()`](shared-preferences/set.md#异常)。
+存一个不能存的值时，[`set()`](shared-preferences/set.md) 当场抛错，这个键原来的值不变：值是 `undefined` 时抛 `TypeError`，别的情况抛 [`DOMException`](dom-exception.md)，`name` 是 `'DataCloneError'`。每种情况的信息见 [`set()`](shared-preferences/set.md#异常)。
 
 读出来的值和存进去时类型一样：存数读到数，存 `false` 读到 `false`，存对象读到对象，`0.1` 读回来还是 `0.1`。读到的数组和对象是一份新的副本，改它不会改变存着的值，要再调一次 `set()` 才会保存。
 

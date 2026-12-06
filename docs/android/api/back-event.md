@@ -10,7 +10,7 @@ status: partial
 
 返回手势是用户从屏幕左边或右边的边缘往里滑：滑过去松手是返回，滑回边缘松手是放弃。按返回键也算一次返回。只有页面的 [`handlesBack`](activity/handlesback.md) 是 `true` 时，这些事件才派发给 JS，见指南[处理返回键和返回手势](../guides/back.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `BackEvent`
+**继承关系**：[`Event`](event.md) → `BackEvent`
 
 ## 构造函数
 
@@ -20,7 +20,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -37,7 +37,7 @@ status: partial
 | --- | --- |
 | [`Activity`](activity.md) | [`backstart`](activity/backstart-event.md)、[`backprogress`](activity/backprogress-event.md) |
 
-返回手势结束的 [`back`](activity/back-event.md)、[`backcancel`](activity/backcancel-event.md) 是普通的 [`Event`](../../api/event.md)，不带这些字段。
+返回手势结束的 [`back`](activity/back-event.md)、[`backcancel`](activity/backcancel-event.md) 是普通的 [`Event`](event.md)，不带这些字段。
 
 `backstart`、`backprogress` 从 Android 14 起才有。Android 13 及以前只派发 `back`。**未在真机验证。**
 

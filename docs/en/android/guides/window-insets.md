@@ -87,7 +87,7 @@ On a Pixel 6 (Android 17, gesture navigation) in portrait, `systemBars` is left 
 
 Everything except the rotation and split-screen row has been verified in the acceptance cases. Rotation and split screen were verified by hand on a Pixel 6 (Android 17): every change dispatched `windowinsetschange`; the activity wasn't recreated on rotation.
 
-- `windowinsetschange` is a plain [`Event`](../../api/event.md); it doesn't carry the insets values and can't be canceled. Read `activity.windowInsets` once in the listener.
+- `windowinsetschange` is a plain [`Event`](../api/event.md); it doesn't carry the insets values and can't be canceled. Read `activity.windowInsets` once in the listener.
 - It is dispatched on the spot: the listener is called as the system distributes the insets, and isn't scheduled for the next turn.
 - Each read of `activity.windowInsets` is a new snapshot, and the one you hold doesn't change along with it. To get the new value, read again.
 - Occasionally it arrives twice in a row with the same values. So the listener sets the padding from the current values; don't accumulate.

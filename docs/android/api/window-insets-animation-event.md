@@ -10,7 +10,7 @@ status: partial
 
 它是页面上三个事件的事件对象。动画进行中每一帧的事件是另一个类 [`WindowInsetsAnimationProgressEvent`](window-insets-animation-progress-event.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `WindowInsetsAnimationEvent`
+**继承关系**：[`Event`](event.md) → `WindowInsetsAnimationEvent`
 
 ## 构造函数
 
@@ -20,7 +20,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |

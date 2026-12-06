@@ -74,4 +74,4 @@ There is no corresponding system API. When the system calls `WindowInsetsAnimati
 ## See also
 
 - [`WindowInsetsAnimationProgressEvent`](../window-insets-animation-progress-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you created yourself

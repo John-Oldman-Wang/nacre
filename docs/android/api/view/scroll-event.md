@@ -15,7 +15,7 @@ view.addEventListener('scroll', (event) => { })
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)。`target` 是滚动的视图，不能取消，不带别的数据。
+[`Event`](../event.md)。`target` 是滚动的视图，不能取消，不带别的数据。
 
 列表 [`RecyclerView`](../recycler-view.md) 的 `scroll` 用的是另一个事件对象，带这次滚了多远，见 [`RecyclerViewScrollEvent`](../recycler-view-scroll-event.md)。
 

@@ -27,7 +27,7 @@ nacre: urlSchemes: "MyApp" must be lowercase: Android matches schemes case-sensi
 
 After changing `urlSchemes`, generate the project again and install it on the phone again, see [Configuring the app](project-config.md).
 
-Then listen for `openurl` at the top level of `main.js`. `e.url` is a string; take it apart with [`URL`](../../api/url.md):
+Then listen for `openurl` at the top level of `main.js`. `e.url` is a string; take it apart with [`URL`](../api/url.md):
 
 ```js
 application.addEventListener('openurl', (e) => {
@@ -137,6 +137,6 @@ console.log(opened);
 - [`openurl`](../api/application/openurl-event.md), [`OpenURLEvent`](../api/open-url-event.md)
 - [`openURL()`](../api/application/openurl.md): opening a link outward
 - [Configuring the app](project-config.md): `urlSchemes` in `nacre.config.json`
-- [`URL`](../../api/url.md): taking an address apart
+- [`URL`](../api/url.md): taking an address apart
 - [Handling activities and their lifecycle](activities.md): `activitycreate` and the activity's events
 - [Handling the back button and the back gesture](back.md)

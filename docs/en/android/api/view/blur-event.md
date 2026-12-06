@@ -15,7 +15,7 @@ view.addEventListener('blur', (event) => { })
 
 ## Event object
 
-[`Event`](../../../api/event.md). `type` is `'blur'` and `target` is the view that lost focus. It cannot be canceled and carries no other fields.
+[`Event`](../event.md). `type` is `'blur'` and `target` is the view that lost focus. It cannot be canceled and carries no other fields.
 
 ## When it fires
 

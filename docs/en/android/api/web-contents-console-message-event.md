@@ -9,17 +9,17 @@ native: android.webkit.ConsoleMessage
 
 The [`console-message`](web-contents/console-message-event.md) event of [`WebContents`](web-contents.md) is this class.
 
-**Inheritance**: [`Event`](../../api/event.md) → `WebContentsConsoleMessageEvent`
+**Inheritance**: [`Event`](event.md) → `WebContentsConsoleMessageEvent`
 
 ## Constructor
 
 [`WebContentsConsoleMessageEvent()`](web-contents-console-message-event/constructor.md)
 
-Creates a `WebContentsConsoleMessageEvent`. The runtime creates one itself when it fires `console-message`; app code can use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `WebContentsConsoleMessageEvent`. The runtime creates one itself when it fires `console-message`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type` and `target`. The properties below are read-only; assigning to them throws `TypeError`.
+Also inherits the properties of [`Event`](event.md); the most commonly used are `type` and `target`. The properties below are read-only; assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -28,7 +28,7 @@ Also inherits the properties of [`Event`](../../api/event.md); the most commonly
 | [`lineNumber`](web-contents-console-message-event/linenumber.md) <small>read-only</small> | The line it was called from |
 | [`sourceId`](web-contents-console-message-event/sourceid.md) <small>read-only</small> | The script file or web page it was called from |
 
-These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Events that use this class
 

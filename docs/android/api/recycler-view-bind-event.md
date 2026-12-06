@@ -10,17 +10,17 @@ status: partial
 
 同一个格子会先后显示不同的项，每换一项派发一次，见 [`RecyclerView`](recycler-view.md#格子建填复用)。
 
-**继承关系**：[`Event`](../../api/event.md) → `RecyclerViewBindEvent`
+**继承关系**：[`Event`](event.md) → `RecyclerViewBindEvent`
 
 ## 构造函数
 
 [`RecyclerViewBindEvent()`](recycler-view-bind-event/constructor.md)
 
-创建一个 `RecyclerViewBindEvent`。列表派发 `bindview` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `RecyclerViewBindEvent`。列表派发 `bindview` 时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -29,7 +29,7 @@ status: partial
 | [`position`](recycler-view-bind-event/position.md) <small>只读</small> | 那一项在 `items` 里的下标 |
 | [`viewType`](recycler-view-bind-event/viewtype.md) <small>只读</small> | 那一项的种类 |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

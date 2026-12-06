@@ -10,17 +10,17 @@ status: partial
 
 These two events can be canceled: if a listener calls `preventDefault()`, the system doesn't translate the row by `dx` and `dy` this frame and the row stays where it is, and the listener decides how to draw it, for example moving only one layer inside the row to reveal the background underneath. Canceling affects only where the row is drawn: an item whose translation was canceled can still be swiped away.
 
-**Inheritance**: [`Event`](../../api/event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemOffsetEvent`
+**Inheritance**: [`Event`](event.md) → [`RecyclerViewItemEvent`](recycler-view-item-event.md) → `RecyclerViewItemOffsetEvent`
 
 ## Constructor
 
 [`RecyclerViewItemOffsetEvent()`](recycler-view-item-offset-event/constructor.md)
 
-Creates a `RecyclerViewItemOffsetEvent`. The list creates it itself when it dispatches these two events; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `RecyclerViewItemOffsetEvent`. The list creates it itself when it dispatches these two events; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits properties from [`Event`](../../api/event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
+Also inherits properties from [`Event`](event.md); the most commonly used are `type` and `target`. All the properties in the table below are read-only, and assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
@@ -30,7 +30,7 @@ Also inherits properties from [`Event`](../../api/event.md); the most commonly u
 | [`view`](recycler-view-item-event/view.md) <small>read-only</small> | The row being dragged or swiped. Inherited from `RecyclerViewItemEvent` |
 | [`id`](recycler-view-item-event/id.md) <small>read-only</small> | The id of that item. Inherited from `RecyclerViewItemEvent` |
 
-These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

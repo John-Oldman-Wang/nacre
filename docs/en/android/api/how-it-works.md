@@ -65,14 +65,14 @@ For how to write activity lifecycles, the back key, and configuration changes, s
 ## What's available
 
 - The complete JS standard library: `Promise`, `Map`, `JSON`, typed arrays, iterators, and so on
-- `console`, [timers](../../api/timers.md) (`setTimeout` and others), [`performance`](../../api/performance.md), [`crypto`](../../api/crypto.md), [`Intl.NumberFormat`](../../api/intl.md), [`Intl.DateTimeFormat`](../../api/intl-date.md), [`requestAnimationFrame()`](request-animation-frame.md)
-- Networking: [`fetch`](../../api/fetch.md), [`URL`](../../api/url.md), [`WebSocket`](../../api/websocket.md)
-- [Text, bytes, and deep copies](../../api/web-globals.md): `TextEncoder`, `TextDecoder`, `btoa`, `atob`, `structuredClone`
-- Events: [`EventTarget`](../../api/event-target.md), `addEventListener()`
-- Errors: [`DOMException`](../../api/dom-exception.md)
+- `console`, [timers](timers.md) (`setTimeout` and others), [`performance`](performance.md), [`crypto`](crypto.md), [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md), [`requestAnimationFrame()`](request-animation-frame.md)
+- Networking: [`fetch`](fetch.md), [`URL`](url.md), [`WebSocket`](websocket.md)
+- [Text, bytes, and deep copies](web-globals.md): `TextEncoder`, `TextDecoder`, `btoa`, `atob`, `structuredClone`
+- Events: [`EventTarget`](event-target.md), `addEventListener()`
+- Errors: [`DOMException`](dom-exception.md)
 - Android native classes: `View`, `TextView`, `LinearLayout`, and so on, using the Java class names directly
 
-The Web-standard APIs above are shared by both platforms. Their pages are in the iOS documentation, and where Android differs, that page says so separately. The only native classes available are those listed in the [API overview](README.md). Java classes that aren't listed don't exist in JS; reading their names throws `ReferenceError`.
+The only native classes available are those listed in the [API overview](README.md). Java classes that aren't listed don't exist in JS; reading their names throws `ReferenceError`.
 
 ## JS and the interface are on the same thread
 
@@ -189,7 +189,7 @@ Wrong code gets a clear error rather than silently doing nothing.
 
 - A wrong argument type, a missing required argument, or assigning to a read-only property throws `TypeError`.
 - A number outside the allowed range throws `RangeError`, such as `addView(child, { index: -1 })`.
-- A wrong view tree throws [`DOMException`](../../api/dom-exception.md): adding a view as a child of itself or of its own ancestor is `HierarchyRequestError`, and removing a view that isn't a child is `NotFoundError`.
+- A wrong view tree throws [`DOMException`](dom-exception.md): adding a view as a child of itself or of its own ancestor is `HierarchyRequestError`, and removing a view that isn't a child is `NotFoundError`.
 - Calling a method that needs an activity while the view is free throws `DOMException` with `InvalidStateError`, such as calling `focus()` on a free input; the error is `Failed to execute 'focus': the view is not attached to an activity`, where the name in quotes is the method name.
 - An [enum](enums.md) in a method argument with an unrecognized name throws `TypeError`, and the error lists all available names.
 - If an argument passes the checks but the system still rejects it, an `Error` is thrown: `name` is the exception name the system gave, and `message` is the reason the system gave. For example, when `AImageDecoder.decodeHeader()` reads a file that doesn't exist, the `Promise` is rejected, and the error's `name` is `'FileNotFoundException'`.

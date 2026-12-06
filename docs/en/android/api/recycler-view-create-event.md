@@ -10,24 +10,24 @@ status: partial
 
 A row is the view that shows one item in the list, created in JS; see [`RecyclerView`](recycler-view.md#rows-create-bind-reuse). [`viewType`](recycler-view-create-event/viewtype.md) says which kind of row is wanted.
 
-**Inheritance**: [`Event`](../../api/event.md) → `RecyclerViewCreateEvent`
+**Inheritance**: [`Event`](event.md) → `RecyclerViewCreateEvent`
 
 ## Constructor
 
 [`RecyclerViewCreateEvent()`](recycler-view-create-event/constructor.md)
 
-Creates a `RecyclerViewCreateEvent`. The list creates it itself when it dispatches `createview`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `RecyclerViewCreateEvent`. The list creates it itself when it dispatches `createview`; app code can use it to build an event object and dispatch it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits properties from [`Event`](../../api/event.md); the most commonly used are `type` and `target`.
+Also inherits properties from [`Event`](event.md); the most commonly used are `type` and `target`.
 
 | Property | Description |
 | --- | --- |
 | [`viewType`](recycler-view-create-event/viewtype.md) <small>read-only</small> | Which kind of row is wanted |
 | [`view`](recycler-view-create-event/view.md) | The row: the listener writes the view it created here |
 
-`view` is the only writable field in this group of events. These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+`view` is the only writable field in this group of events. These properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't get them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Which events are this class
 

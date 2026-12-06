@@ -151,7 +151,7 @@ What each operation does when it meets a file or directory that does not exist:
 
 ## Save downloaded images into the cache directory
 
-Read what [`fetch()`](../../api/fetch.md) fetched into a `Blob` with `blob()`, and hand it straight to [`writeBytes()`](../api/file-system/writebytes.md).
+Read what [`fetch()`](../api/fetch.md) fetched into a `Blob` with `blob()`, and hand it straight to [`writeBytes()`](../api/file-system/writebytes.md).
 
 ```js
 async function cacheAvatar() {
@@ -176,7 +176,7 @@ This code is **not verified on a device**; replace the URL with the address of y
 
 ## Write and read binary data
 
-The second parameter of `writeBytes()` is a [`Blob`](../../api/blob.md). If what you have is a `Uint8Array` or `ArrayBuffer`, wrap it first with `new Blob([...])`. `readBytes()` gives an `ArrayBuffer`.
+The second parameter of `writeBytes()` is a [`Blob`](../api/blob.md). If what you have is a `Uint8Array` or `ArrayBuffer`, wrap it first with `new Blob([...])`. `readBytes()` gives an `ArrayBuffer`.
 
 ```js
 async function roundTripBytes() {
@@ -269,4 +269,4 @@ For all the values of `name`, see [What you get on errors](../api/file-system.md
 
 - [`FileSystem`](../api/file-system.md): all the properties and methods
 - [Save user settings](save-settings.md): settings and small amounts of state go in `application.storage`
-- [`fetch()`](../../api/fetch.md): download content
+- [`fetch()`](../api/fetch.md): download content

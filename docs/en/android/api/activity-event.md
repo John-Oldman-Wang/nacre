@@ -10,7 +10,7 @@ status: partial
 
 An activity is a window the system creates for the app; the interface lives in it. See [`Activity`](activity.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `ActivityEvent`
+**Inheritance**: [`Event`](event.md) → `ActivityEvent`
 
 ## Constructor
 
@@ -20,7 +20,7 @@ Creates an event object yourself, to dispatch with `dispatchEvent()` and simulat
 
 ## Instance properties
 
-Also inherits the properties of [`Event`](../../api/event.md).
+Also inherits the properties of [`Event`](event.md).
 
 | Property | Description |
 | --- | --- |

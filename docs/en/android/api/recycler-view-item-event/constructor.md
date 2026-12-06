@@ -62,4 +62,4 @@ There is no corresponding system API. When a drag or swipe starts or ends, the r
 ## See also
 
 - [`RecyclerViewItemEvent`](../recycler-view-item-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself

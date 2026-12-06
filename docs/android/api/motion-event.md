@@ -12,7 +12,7 @@ status: partial
 
 位置和长度的单位是 [dp](units.md)，时刻是毫秒，和 `performance.now()` 用同一个时钟，可以直接相减。
 
-**继承关系**：[`Event`](../../api/event.md) → `MotionEvent`
+**继承关系**：[`Event`](event.md) → `MotionEvent`
 
 怎么用触摸事件跟着手指移动、算速度，见指南[响应触摸和手势](../guides/touch.md)。
 
@@ -20,11 +20,11 @@ status: partial
 
 [`MotionEvent()`](motion-event/constructor.md)
 
-创建一个 `MotionEvent`。系统派发触摸事件时运行时自己创建它；App 的代码用它造一段触摸数据交给 [`VelocityTracker`](velocity-tracker.md)，或者用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去试一试监听器。
+创建一个 `MotionEvent`。系统派发触摸事件时运行时自己创建它；App 的代码用它造一段触摸数据交给 [`VelocityTracker`](velocity-tracker.md)，或者用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -34,7 +34,7 @@ status: partial
 | [`eventTime`](motion-event/eventtime.md) <small>只读</small> | 这次事件的时刻，毫秒 |
 | [`history`](motion-event/history.md) <small>只读</small> | 上一次事件之后攒下的采样 |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

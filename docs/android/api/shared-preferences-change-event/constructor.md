@@ -67,4 +67,4 @@ storage.dispatchEvent(new SharedPreferencesChangeEvent('change', { key: 'theme' 
 ## 参见
 
 - [`SharedPreferencesChangeEvent`](../shared-preferences-change-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

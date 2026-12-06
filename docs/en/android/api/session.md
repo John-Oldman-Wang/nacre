@@ -64,7 +64,7 @@ Gets a partition by its name. A partition name is written the same way as `webPr
 - A partition name must have `persist:`. A name without it throws `DOMException`, with `name` `NotSupportedError`; see [`session.fromPartition()`](session/frompartition.md).
 - Partitions other than the default set need the phone's Android System WebView to support multiple partitions; when it doesn't, `NotSupportedError` is likewise thrown.
 
-> **Note**: The cookies in a partition belong only to web pages. When [`fetch`](../../api/fetch.md) sends a request it does not carry the cookies here, and does not store any here; clearing data here has nothing to do with `fetch` either.
+> **Note**: The cookies in a partition belong only to web pages. When [`fetch`](fetch.md) sends a request it does not carry the cookies here, and does not store any here; clearing data here has nothing to do with `fetch` either.
 
 ## The WebView version on the phone
 

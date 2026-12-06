@@ -69,4 +69,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsRenderProcessGoneEvent`](../web-contents-render-process-gone-event.md)
 - [`render-process-gone`](../web-contents/render-process-gone-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

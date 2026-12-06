@@ -12,7 +12,7 @@ A quick scale is a one-finger scale: tap once, hold the second tap without lifti
 
 Like a [`GestureDetector`](gesture-detector.md), a detector doesn't need the app to feed it touch events: write a view into its [`view`](scale-gesture-detector/view.md), and once the view is put in an activity, the runtime hands the touches on that view to it.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `ScaleGestureDetector`
+**Inheritance**: [`EventTarget`](event-target.md) → `ScaleGestureDetector`
 
 For how to use it to scale a picture, see the guide [Responding to touch and gestures](../guides/touch.md#pinch-to-zoom).
 

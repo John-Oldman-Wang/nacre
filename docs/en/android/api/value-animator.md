@@ -14,7 +14,7 @@ A `ValueAnimator` is created with options. Its settings (duration, delay, speed 
 
 It has nothing to do with activities: once created it can be read, written and played, and it doesn't need to be put in an activity.
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → [`Animator`](animator.md) → `ValueAnimator`
+**Inheritance**: [`EventTarget`](event-target.md) → [`Animator`](animator.md) → `ValueAnimator`
 
 For how to build animations with it, see the guide [Making views move](../guides/animation.md).
 

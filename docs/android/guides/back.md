@@ -86,7 +86,7 @@ application.addEventListener('activitycreate', (e) => {
 | [`touchX`](../api/back-event/touchx.md)、[`touchY`](../api/back-event/touchy.md) | 手指在窗口里的位置，dp。按返回键时没有手指，是 `null` |
 | [`swipeEdge`](../api/back-event/swipeedge.md) | 手势从哪条边滑进来：`'left'`、`'right'`；按返回键时是 `'none'` |
 
-`back` 和 `backcancel` 是普通的 [`Event`](../../api/event.md)，不带字段。
+`back` 和 `backcancel` 是普通的 [`Event`](../api/event.md)，不带字段。
 
 ```js
 application.addEventListener('activitycreate', (e) => {

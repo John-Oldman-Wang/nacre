@@ -15,14 +15,14 @@ application.addEventListener('error', (event) => { })
 
 ## Event object
 
-[`ErrorEvent`](../../../api/error-event.md):
+[`ErrorEvent`](../error-event.md):
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| [`message`](../../../api/error-event/message.md) | string | A short text describing the error |
-| [`error`](../../../api/error-event/error.md) | `unknown` | The value that was thrown |
-| [`filename`](../../../api/error-event/filename.md) | string | The name of the script where the error occurred, `'main.js'` |
-| [`lineno`](../../../api/error-event/lineno.md) | number | The line number where the error occurred |
+| [`message`](../error-event/message.md) | string | A short text describing the error |
+| [`error`](../error-event/error.md) | `unknown` | The value that was thrown |
+| [`filename`](../error-event/filename.md) | string | The name of the script where the error occurred, `'main.js'` |
+| [`lineno`](../error-event/lineno.md) | number | The line number where the error occurred |
 
 `target` is `application`. `cancelable` is `true`: calling `preventDefault()` makes the runtime stop printing the default error log.
 
@@ -63,5 +63,5 @@ There is no corresponding system API. It corresponds to the `error` event on `wi
 ## See also
 
 - [Handle errors in one place](../../guides/handle-errors.md)
-- [`ErrorEvent`](../../../api/error-event.md)
+- [`ErrorEvent`](../error-event.md)
 - [An unhandled exception doesn't make the app quit](../application.md#an-unhandled-exception-doesnt-make-the-app-quit)

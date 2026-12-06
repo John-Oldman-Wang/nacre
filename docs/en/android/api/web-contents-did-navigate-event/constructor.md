@@ -73,4 +73,4 @@ There is no corresponding system API. The runtime creates this event object in `
 
 - [`WebContentsDidNavigateEvent`](../web-contents-did-navigate-event.md)
 - [`did-navigate`](../web-contents/did-navigate-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): fire an event you created yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): fire an event you created yourself

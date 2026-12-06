@@ -10,7 +10,7 @@ status: partial
 
 识别器不用 App 喂触摸事件。把视图写进它的 [`view`](gesture-detector/view.md)，视图放进页面之后，这个视图上的触摸由运行时交给它。判断用的阈值（多远算拖动、多久算长按、两下隔多久算双击）是系统的，和那个页面上的 [`ViewConfiguration`](view-configuration.md) 一致。
 
-**继承关系**：[`EventTarget`](../../api/event-target.md) → `GestureDetector`
+**继承关系**：[`EventTarget`](event-target.md) → `GestureDetector`
 
 怎么区分单击和双击、怎么拖动一个视图，见指南[响应触摸和手势](../guides/touch.md)。
 

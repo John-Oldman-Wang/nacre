@@ -10,7 +10,7 @@ status: partial
 
 它是页面上 [`windowinsetsanimationprogress`](activity/windowinsetsanimationprogress-event.md) 事件的事件对象。动画开始、结束的事件是另一个类 [`WindowInsetsAnimationEvent`](window-insets-animation-event.md)。
 
-**继承关系**：[`Event`](../../api/event.md) → `WindowInsetsAnimationProgressEvent`
+**继承关系**：[`Event`](event.md) → `WindowInsetsAnimationProgressEvent`
 
 ## 构造函数
 
@@ -20,7 +20,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性。
+还继承 [`Event`](event.md) 的属性。
 
 | 属性 | 说明 |
 | --- | --- |

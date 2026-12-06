@@ -83,4 +83,4 @@ console.log(cell.text);
 ## 参见
 
 - [`RecyclerViewBindEvent`](../recycler-view-bind-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

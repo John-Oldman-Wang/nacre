@@ -81,4 +81,4 @@ console.log(result);
 
 - [`WebContentsDidFailLoadEvent`](../web-contents-did-fail-load-event.md)
 - [`did-fail-load`](../web-contents/did-fail-load-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

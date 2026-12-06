@@ -8,24 +8,24 @@ type: reference
 
 The [`preload-error`](web-contents/preload-error-event.md) event of [`WebContents`](web-contents.md) is this class.
 
-**Inheritance**: [`Event`](../../api/event.md) → `WebContentsPreloadErrorEvent`
+**Inheritance**: [`Event`](event.md) → `WebContentsPreloadErrorEvent`
 
 ## Constructor
 
 [`WebContentsPreloadErrorEvent()`](web-contents-preload-error-event/constructor.md)
 
-Creates a `WebContentsPreloadErrorEvent`. The runtime creates one itself when it fires `preload-error`; app code can use it to build an event object and fire it with [`dispatchEvent()`](../../api/event-target/dispatchevent.md) to try out a listener.
+Creates a `WebContentsPreloadErrorEvent`. The runtime creates one itself when it fires `preload-error`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
-Also inherits the properties of [`Event`](../../api/event.md); the most commonly used are `type` and `target`. The properties below are read-only; assigning to them throws `TypeError`.
+Also inherits the properties of [`Event`](event.md); the most commonly used are `type` and `target`. The properties below are read-only; assigning to them throws `TypeError`.
 
 | Property | Description |
 | --- | --- |
 | [`preloadPath`](web-contents-preload-error-event/preloadpath.md) <small>read-only</small> | The path of the preload script |
 | [`error`](web-contents-preload-error-event/error.md) <small>read-only</small> | The error that was thrown |
 
-These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](../../api/event.md#events-with-fields).
+These properties live on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` don't include them, so read them one by one. See [Events with fields](event.md#events-with-fields).
 
 ## Events that use this class
 

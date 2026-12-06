@@ -68,4 +68,4 @@ console.log(result);
 
 - [`WebContentsPageTitleUpdatedEvent`](../web-contents-page-title-updated-event.md)
 - [`page-title-updated`](../web-contents/page-title-updated-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

@@ -9,23 +9,23 @@ native: android.content.SharedPreferences.OnSharedPreferenceChangeListener
 
 [`application.storage`](application/storage.md) 的 [`change`](shared-preferences/change-event.md) 事件是它。
 
-**继承关系**：[`Event`](../../api/event.md) → `SharedPreferencesChangeEvent`
+**继承关系**：[`Event`](event.md) → `SharedPreferencesChangeEvent`
 
 ## 构造函数
 
 [`SharedPreferencesChangeEvent()`](shared-preferences-change-event/constructor.md)
 
-创建一个 `SharedPreferencesChangeEvent`。存储派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `SharedPreferencesChangeEvent`。存储派发事件时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`Event`](../../api/event.md) 的属性，最常用的是 `type` 和 `target`。
+还继承 [`Event`](event.md) 的属性，最常用的是 `type` 和 `target`。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`key`](shared-preferences-change-event/key.md) <small>只读</small> | 变了的那个键；清空时是 `null` |
 
-这个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它，要直接读 `event.key`。见[带字段的事件](../../api/event.md#带字段的事件)。
+这个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它，要直接读 `event.key`。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

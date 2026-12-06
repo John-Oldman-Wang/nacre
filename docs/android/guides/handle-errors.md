@@ -1,6 +1,6 @@
 # 统一处理错误
 
-这一篇讲怎么在一个地方接住 App 里所有没被捕获的异常和没被处理的 `Promise` 拒绝。用到 [`application`](../api/application.md) 上的两个事件：[`error`](../api/application/error-event.md) 和 [`unhandledrejection`](../api/application/unhandledrejection-event.md)，事件对象分别是 [`ErrorEvent`](../../api/error-event.md) 和 [`PromiseRejectionEvent`](../../api/promise-rejection-event.md)。
+这一篇讲怎么在一个地方接住 App 里所有没被捕获的异常和没被处理的 `Promise` 拒绝。用到 [`application`](../api/application.md) 上的两个事件：[`error`](../api/application/error-event.md) 和 [`unhandledrejection`](../api/application/unhandledrejection-event.md)，事件对象分别是 [`ErrorEvent`](../api/error-event.md) 和 [`PromiseRejectionEvent`](../api/promise-rejection-event.md)。
 
 没被捕获的异常不会让 App 退出：抛出异常的那一段代码停止执行，其余部分照常运行，监听器还在，定时器照常触发，界面可以继续操作。见[运行时怎么工作](../api/how-it-works.md#写错了会怎样)。
 
@@ -69,7 +69,7 @@ setTimeout(() => {
 - 控制台输出 `是 Error 对象吗 true`。
 - 因为调了 `preventDefault()`，运行时不再输出默认的错误日志。不调时，运行时输出一条错误级别的日志，第一行是 `Uncaught Error: 定时器里没人接的异常`，下面是出错的位置和调用栈。
 
-[`filename`](../../api/error-event/filename.md) 和 [`lineno`](../../api/error-event/lineno.md) 指向打包后的 `main.js`，不是打包前的源文件。要找到出错的代码，打开打包产物看这一行。[`message`](../../api/error-event/message.md) 是一行摘要，包含异常的说明。
+[`filename`](../api/error-event/filename.md) 和 [`lineno`](../api/error-event/lineno.md) 指向打包后的 `main.js`，不是打包前的源文件。要找到出错的代码，打开打包产物看这一行。[`message`](../api/error-event/message.md) 是一行摘要，包含异常的说明。
 
 `error` 的事件对象可以取消：`cancelable` 是 `true`，调了 `preventDefault()` 之后 `defaultPrevented` 是 `true`。
 
@@ -89,7 +89,7 @@ Promise.reject(new Error('没人接的拒绝'));
 - 控制台输出 `没处理的拒绝 Error: 没人接的拒绝`。
 - 因为调了 `preventDefault()`，运行时不再输出默认日志。不调时，运行时输出一条错误级别的日志，开头是 `Uncaught (in promise)`，后面是拒绝的原因。
 
-事件对象的 [`promise`](../../api/promise-rejection-event/promise.md) 就是被拒绝的那个 `Promise`，[`reason`](../../api/promise-rejection-event/reason.md) 是拒绝的原因。
+事件对象的 [`promise`](../api/promise-rejection-event/promise.md) 就是被拒绝的那个 `Promise`，[`reason`](../api/promise-rejection-event/reason.md) 是拒绝的原因。
 
 `async` 函数里抛出、没人 `await` 的异常也走这里。同一轮里就挂上了处理函数的拒绝不会被上报（验收里验证过）。运行时把上报排到任务队列的末尾，拒绝之后用 `setTimeout(fn, 0)` 补挂处理函数也来得及。
 
@@ -117,8 +117,8 @@ application.addEventListener('unhandledrejection', (e) => send('rejection', e.re
 
 ## 参见
 
-- [`error`](../api/application/error-event.md)、[`ErrorEvent`](../../api/error-event.md)
-- [`unhandledrejection`](../api/application/unhandledrejection-event.md)、[`PromiseRejectionEvent`](../../api/promise-rejection-event.md)
+- [`error`](../api/application/error-event.md)、[`ErrorEvent`](../api/error-event.md)
+- [`unhandledrejection`](../api/application/unhandledrejection-event.md)、[`PromiseRejectionEvent`](../api/promise-rejection-event.md)
 - [运行时怎么工作](../api/how-it-works.md#写错了会怎样)：哪些写错会抛、抛什么
-- [`DOMException`](../../api/dom-exception.md)：运行时抛的带名字的错误
-- [定时器](../../api/timers.md)：`unhandledrejection` 的上报时机和它有关
+- [`DOMException`](../api/dom-exception.md)：运行时抛的带名字的错误
+- [定时器](../api/timers.md)：`unhandledrejection` 的上报时机和它有关

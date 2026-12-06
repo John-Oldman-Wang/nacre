@@ -15,7 +15,7 @@ field.addEventListener('input', (event) => { })
 
 ## Event object
 
-[`Event`](../../../api/event.md). `type` is `'input'` and `target` is this text field. It cannot be canceled.
+[`Event`](../event.md). `type` is `'input'` and `target` is this text field. It cannot be canceled.
 
 The event object does not carry the content. Read the content as it is after the change from [`field.text`](text.md).
 

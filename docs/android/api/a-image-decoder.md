@@ -13,7 +13,7 @@ status: partial
 `AImageDecoder` 只有静态方法。图片从哪里来，直接作为第一个参数传：
 
 - 字符串：相对于项目 `assets/` 目录的路径。文件在 `<项目>/assets/images/photo.png` 时写 `'images/photo.png'`。
-- [`Blob`](../../api/blob.md)：比如 [`fetch()`](../../api/fetch.md) 下载下来、用 `res.blob()` 读成的图片。
+- [`Blob`](blob.md)：比如 [`fetch()`](fetch.md) 下载下来、用 `res.blob()` 读成的图片。
 - `ArrayBuffer`，或者 `Uint8Array` 这类类型化数组、`DataView`。类型化数组和 `DataView` 只读它看得到的那一段字节。
 
 解码在后台进行，三个解码的方法都返回 `Promise`，等待时界面照常响应。参数写错、文件不存在、内容不是图片，`Promise` 都以错误被拒绝，不会当场抛。图片的宽高、解码的尺寸、裁剪的范围，单位都是像素，见[单位](units.md#图片的像素)。

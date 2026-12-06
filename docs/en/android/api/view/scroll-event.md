@@ -15,7 +15,7 @@ view.addEventListener('scroll', (event) => { })
 
 ## Event object
 
-An [`Event`](../../../api/event.md). `target` is the view that scrolled. It can't be canceled and carries no other data.
+An [`Event`](../event.md). `target` is the view that scrolled. It can't be canceled and carries no other data.
 
 The `scroll` of the list [`RecyclerView`](../recycler-view.md) uses a different event object, which carries how far this scroll went; see [`RecyclerViewScrollEvent`](../recycler-view-scroll-event.md).
 

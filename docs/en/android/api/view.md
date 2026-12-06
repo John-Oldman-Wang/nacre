@@ -167,7 +167,7 @@ Accessibility (what a screen reader says and how):
 | [`performLongClick()`](view/performlongclick.md) | Long-presses it from code |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | Vibrates once |
 
-Inherited from [`EventTarget`](../../api/event-target.md): [`addEventListener()`](../../api/event-target/addeventlistener.md), [`removeEventListener()`](../../api/event-target/removeeventlistener.md), [`dispatchEvent()`](../../api/event-target/dispatchevent.md).
+Inherited from [`EventTarget`](event-target.md): [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), [`dispatchEvent()`](event-target/dispatchevent.md).
 
 ## Events
 

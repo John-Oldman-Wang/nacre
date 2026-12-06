@@ -12,10 +12,16 @@ import HeroLogo from './HeroLogo.vue';
 
 const props = defineProps({ lang: { type: String, default: 'en' } });
 const t = computed(() => copy[props.lang] ?? copy.en);
-const prefix = computed(() => (props.lang === 'zh' ? '/zh' : ''));
-const href = (p) => withBase(prefix.value + p);
-// Off-site links in the footer are used as is; on-site ones get the language prefix
-const link = (p) => (p.startsWith('http') ? p : href(p));
+// The iOS and Android docs are separate sites under /ios/ and /android/, each with Chinese under
+// zh/. Links to them load that site (target="_self"), so this page's router doesn't look for them
+const site = (platform, path) => withBase(`/${platform}/${props.lang === 'zh' ? 'zh/' : ''}${path}`);
+// Footer links: 'ios:…' / 'android:…' are on a platform site; the rest are off-site
+const link = (p) => {
+  const m = /^(ios|android):(.*)$/.exec(p);
+  return m ? site(m[1], m[2]) : p;
+};
+// The platform the capability map and the three commands show
+const platform = ref('ios');
 
 const statList = computed(() => [stats.classes, stats.members, stats.guides, stats.capabilities].map((n, i) => ({ n, label: t.value.stats[i] })));
 const shown = ref(statList.value.map((s) => s.n));
@@ -25,7 +31,7 @@ const heroPlaying = ref(false);
 
 const copied = ref(-1);
 function copyCmd(i) {
-  navigator.clipboard?.writeText(commands[i]).catch(() => {});
+  navigator.clipboard?.writeText(commands[platform.value][i]).catch(() => {});
   copied.value = i;
   setTimeout(() => (copied.value = -1), 1200);
 }
@@ -117,15 +123,15 @@ onBeforeUnmount(() => ios.forEach((o) => o.disconnect()));
         <h1>{{ t.hero.title1 }}<br />{{ t.hero.title2 }}<span class="sheen">{{ t.hero.titleSheen }}</span></h1>
         <p class="lead">{{ t.hero.lead }}</p>
         <div class="cta">
-          <a class="btn primary" :href="href('/guides/your-own-app')">{{ t.hero.primary }}</a>
-          <a class="btn ghost" :href="href('/api/')">{{ t.hero.secondary }}</a>
+          <a class="btn primary" :href="site('ios', 'guides/your-own-app')" target="_self">{{ t.hero.ios }}</a>
+          <a class="btn primary" :href="site('android', 'guides/your-own-app')" target="_self">{{ t.hero.android }}</a>
         </div>
       </div>
     </header>
 
     <!-- 2 Demo -->
     <section class="band">
-      <div class="wrap">
+      <div class="wrap wide">
         <div class="eyebrow reveal">{{ t.demo.eyebrow }}</div>
         <h2 class="reveal">{{ t.demo.title }}</h2>
         <p class="sub reveal">{{ t.demo.sub }}</p>
@@ -144,9 +150,12 @@ onBeforeUnmount(() => ios.forEach((o) => o.disconnect()));
             <span class="tag">{{ p.tag }}</span>
             <h3>{{ p.title }}</h3>
             <p>{{ p.text }}</p>
-            <pre v-if="i === 0"><span class="k">const</span> view = <span class="k">new</span> <span class="ty">UIView</span>();
-view.layer.cornerRadius = <span class="n">16</span>;
-view.backgroundColor = <span class="s">'systemTeal'</span>;</pre>
+            <pre v-if="i === 0"><span class="c">// iOS</span>
+<span class="k">const</span> view = <span class="k">new</span> <span class="ty">UIView</span>();
+view.backgroundColor = <span class="s">'systemTeal'</span>;
+<span class="c">// Android</span>
+<span class="k">const</span> text = <span class="k">new</span> <span class="ty">TextView</span>();
+text.textSize = <span class="n">17</span>;</pre>
             <pre v-else-if="i === 1"><span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://api.example.com/me'</span>);
 <span class="k">const</span> me = <span class="k">await</span> res.json();
 label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pre>
@@ -171,15 +180,20 @@ label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pr
       <div class="wrap">
         <div class="eyebrow reveal">{{ t.caps.eyebrow }}</div>
         <h2 class="reveal">{{ t.caps.title }}</h2>
-        <p class="sub reveal">{{ t.caps.sub }}</p>
+        <div class="switch reveal" role="tablist">
+          <button v-for="p in ['ios', 'android']" :key="p" type="button" role="tab" :aria-selected="platform === p" :class="{ on: platform === p }" @click="platform = p">{{ p === 'ios' ? 'iOS' : 'Android' }}</button>
+        </div>
+        <p class="sub reveal">{{ t.caps.sub[platform] }}</p>
         <div class="cap-head reveal"><h3>{{ t.caps.core }}</h3><span>{{ t.caps.coreNote }}</span></div>
         <div class="caps">
-          <a v-for="c in caps.core" :key="c.link" class="cap reveal" :href="href(c.link)"><b>{{ c[lang] ?? c.en }}</b><code>{{ lang === 'zh' && c.zhApi ? c.zhApi : c.api }}</code></a>
+          <a v-for="c in caps[platform].core" :key="platform + c.link" class="cap" :href="site(platform, c.link)" target="_self"><b>{{ c[lang] ?? c.en }}</b><code>{{ lang === 'zh' && c.zhApi ? c.zhApi : c.api }}</code></a>
         </div>
-        <div class="cap-head reveal"><h3>{{ t.caps.pkgs }}</h3><span>{{ t.caps.pkgsNote }}</span></div>
-        <div class="caps">
-          <a v-for="c in caps.pkgs" :key="c.link" class="cap pkg reveal" :href="href(c.link)"><b>{{ c[lang] ?? c.en }}</b><code>{{ c.api }}</code></a>
-        </div>
+        <template v-if="caps[platform].pkgs.length">
+          <div class="cap-head"><h3>{{ t.caps.pkgs }}</h3><span>{{ t.caps.pkgsNote }}</span></div>
+          <div class="caps">
+            <a v-for="c in caps[platform].pkgs" :key="c.link" class="cap pkg" :href="site(platform, c.link)" target="_self"><b>{{ c[lang] ?? c.en }}</b><code>{{ c.api }}</code></a>
+          </div>
+        </template>
       </div>
     </section>
 
@@ -189,15 +203,18 @@ label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pr
         <div class="eyebrow reveal">{{ t.start.eyebrow }}</div>
         <h2 class="reveal">{{ t.start.title }}</h2>
         <p class="sub reveal">{{ t.start.sub }}</p>
+        <div class="switch reveal" role="tablist">
+          <button v-for="p in ['ios', 'android']" :key="p" type="button" role="tab" :aria-selected="platform === p" :class="{ on: platform === p }" @click="platform = p">{{ p === 'ios' ? 'iOS' : 'Android' }}</button>
+        </div>
         <div class="steps">
-          <div v-for="(s, i) in t.start.steps" :key="i" class="step reveal">
+          <div v-for="(s, i) in t.start.steps[platform]" :key="i" class="step reveal">
             <span class="no">{{ i + 1 }}</span>
             <h3>{{ s[0] }}</h3>
             <p>{{ s[1] }}</p>
-            <div class="term"><code>{{ commands[i] }}</code><button type="button" class="copy" @click="copyCmd(i)">{{ copied === i ? t.start.copied : t.start.copy }}</button></div>
+            <div class="term"><code>{{ commands[platform][i] }}</code><button type="button" class="copy" @click="copyCmd(i)">{{ copied === i ? t.start.copied : t.start.copy }}</button></div>
           </div>
         </div>
-        <p class="more reveal"><a :href="href('/guides/your-own-app')">{{ t.start.guide }} →</a></p>
+        <p class="more reveal"><a :href="site(platform, 'guides/your-own-app')" target="_self">{{ t.start.guide }} →</a></p>
       </div>
     </section>
 
@@ -233,8 +250,8 @@ label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pr
         <h2 class="reveal">{{ t.end.title }}</h2>
         <p class="sub reveal">{{ t.end.sub }}</p>
         <div class="cta reveal">
-          <a class="btn primary" :href="href('/guides/your-own-app')">{{ t.hero.primary }}</a>
-          <a class="btn ghost" :href="href('/api/')">{{ t.hero.secondary }}</a>
+          <a class="btn primary" :href="site('ios', 'guides/your-own-app')" target="_self">{{ t.hero.ios }}</a>
+          <a class="btn primary" :href="site('android', 'guides/your-own-app')" target="_self">{{ t.hero.android }}</a>
         </div>
       </div>
     </section>
@@ -245,7 +262,7 @@ label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pr
         <div class="foot-cols">
           <div v-for="c in t.footer.cols" :key="c.title" class="foot-col">
             <h4>{{ c.title }}</h4>
-            <a v-for="l in c.links" :key="l[1]" :href="link(l[1])" :target="l[1].startsWith('http') ? '_blank' : undefined" :rel="l[1].startsWith('http') ? 'noopener' : undefined">{{ l[0] }}</a>
+            <a v-for="l in c.links" :key="l[1]" :href="link(l[1])" :target="l[1].startsWith('http') ? '_blank' : '_self'" :rel="l[1].startsWith('http') ? 'noopener' : undefined">{{ l[0] }}</a>
           </div>
         </div>
         <p class="foot-note">
@@ -260,6 +277,8 @@ label.text = <span class="s">`Hi, ${</span>me.name<span class="s">}`</span>;</pr
 <style scoped>
 .nh { color: var(--vp-c-text-1); }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+/* The demo shows an editor and two phones side by side, so it gets more width */
+.wrap.wide { max-width: 1320px; }
 .inner { position: relative; z-index: 1; }
 .end svg { display: block; margin: 0 auto; }
 
@@ -292,10 +311,17 @@ h2 { font-size: 40px; line-height: 1.15; letter-spacing: -0.03em; text-align: ce
 .pillar h3 { font-size: 21px; letter-spacing: -0.02em; margin: 10px 0 8px; }
 .pillar p { margin: 0 0 18px; color: var(--vp-c-text-2); font-size: 15px; line-height: 1.55; flex: 1; }
 .pillar pre { margin: 0; background: var(--vp-c-bg-alt); border-radius: 12px; padding: 14px 16px; font: 12.5px/1.65 var(--vp-font-family-mono); color: var(--vp-c-text-1); overflow-x: auto; white-space: pre; }
+.pillar .c { color: #8a8a8e; }
 .pillar .k { color: #ad3da4; } .pillar .ty { color: #0b6bcb; } .pillar .s { color: #c41a16; } .pillar .n { color: #1c00cf; }
 .err { text-decoration: underline wavy #ff3b30; text-underline-offset: 3px; }
 .hint { display: block; margin-top: 6px; font-size: 11.5px; color: #ff3b30; white-space: normal; }
 
+.switch { display: flex; justify-content: center; gap: 4px; width: max-content; margin: 20px auto 0; padding: 4px; border-radius: 99px; background: var(--vp-c-bg); border: 1px solid var(--vp-c-divider); }
+.band:not(.alt) .switch { background: var(--vp-c-bg-alt); }
+.switch button { padding: 6px 18px; border-radius: 99px; font-size: 14px; font-weight: 500; color: var(--vp-c-text-2); cursor: pointer; transition: background .2s, color .2s; }
+.switch button.on { background: var(--vp-button-brand-bg); color: var(--vp-button-brand-text); }
+.switch + .sub { margin-top: 18px; }
+.switch + .steps { margin-top: 28px; }
 .cap-head { display: flex; align-items: baseline; gap: 12px; margin: 40px 0 14px; }
 .cap-head h3 { margin: 0; font-size: 19px; }
 .cap-head span { color: var(--vp-c-text-2); font-size: 14px; }
@@ -334,7 +360,7 @@ h2 { font-size: 40px; line-height: 1.15; letter-spacing: -0.03em; text-align: ce
 .end h2 { font-size: 48px; }
 
 .foot { border-top: 1px solid var(--vp-c-divider); padding: 48px 0 40px; }
-.foot-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.foot-cols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px; }
 .foot-col h4 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--vp-c-text-1); }
 .foot-col a { display: block; margin: 0 0 8px; font-size: 13.5px; color: var(--vp-c-text-2); text-decoration: none; }
 .foot-col a:hover { color: var(--vp-c-brand-1); }

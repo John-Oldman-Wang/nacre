@@ -287,7 +287,7 @@ setTimeout(() => cancelAnimationFrame(handle), 5000);
 
 **Effect**: `card` rotates at a constant speed, half a turn per second, and stops after 5 seconds. **Not verified on a device.**
 
-The `time` the callback receives is in milliseconds and uses the same clock as [`performance.now()`](../../api/performance.md). To cancel, use the handle returned by the most recent request.
+The `time` the callback receives is in milliseconds and uses the same clock as [`performance.now()`](../api/performance.md). To cancel, use the handle returned by the most recent request.
 
 ## When the user has turned animations off
 

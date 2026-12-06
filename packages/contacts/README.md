@@ -2,7 +2,7 @@
 
 A capability package for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps: letting the user pick contacts with the system contact picker. It provides `CNContactPickerViewController` and `CNContact`. The app has it only if the project installs this package.
 
-[Documentation](https://john-oldman-wang.github.io/nacre/api/contacts) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/api/contacts)
+[Documentation](https://john-oldman-wang.github.io/nacre/ios/api/contacts) · [中文文档](https://john-oldman-wang.github.io/nacre/ios/zh/api/contacts)
 
 The system picker gives the app only the contacts the user picks, so no contacts permission is needed.
 
@@ -27,7 +27,7 @@ npm install @nacrejs/contacts
 
 Without the package, its classes don't exist: reading one throws `ReferenceError`, and type checking reports it first.
 
-For how to use it, see [Contact picker](https://john-oldman-wang.github.io/nacre/api/contacts). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/api/capabilities).
+For how to use it, see [Contact picker](https://john-oldman-wang.github.io/nacre/ios/api/contacts). For all capability packages, see [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
 
 ## License
 

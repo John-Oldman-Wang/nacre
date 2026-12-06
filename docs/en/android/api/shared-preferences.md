@@ -41,7 +41,7 @@ To listen for events, use the inherited `addEventListener()` and `removeEventLis
 | --- | --- |
 | [`change`](shared-preferences/change-event.md) | After a key is written or deleted, or after everything is cleared. The event object is a [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md), and `key` is the key that changed |
 
-`change` is the only event `SharedPreferences` fires. Listening for any other name does not raise an error: it is treated as a custom event, and fires only when you dispatch it yourself with [`dispatchEvent()`](../../api/event-target/dispatchevent.md).
+`change` is the only event `SharedPreferences` fires. Listening for any other name does not raise an error: it is treated as a custom event, and fires only when you dispatch it yourself with [`dispatchEvent()`](event-target/dispatchevent.md).
 
 ## Which values can be stored
 
@@ -56,7 +56,7 @@ To listen for events, use the inherited `addEventListener()` and `removeEventLis
 
 A property whose value is `undefined` in an object is treated as absent and not written: storing `{ a: undefined, b: 1 }` reads back `{ b: 1 }`. The same object may appear twice in a value; that does not count as referencing itself.
 
-When you store a value that cannot be stored, [`set()`](shared-preferences/set.md) throws on the spot and the key keeps its old value: it throws a `TypeError` when the value is `undefined`, and in every other case a [`DOMException`](../../api/dom-exception.md) whose `name` is `'DataCloneError'`. For the message in each case, see [`set()`](shared-preferences/set.md#exceptions).
+When you store a value that cannot be stored, [`set()`](shared-preferences/set.md) throws on the spot and the key keeps its old value: it throws a `TypeError` when the value is `undefined`, and in every other case a [`DOMException`](dom-exception.md) whose `name` is `'DataCloneError'`. For the message in each case, see [`set()`](shared-preferences/set.md#exceptions).
 
 A value read back has the same type as the one stored: store a number and you read a number, store `false` and you read `false`, store an object and you read an object, and `0.1` reads back as `0.1`. A read array or object is a fresh copy; changing it does not change the stored value, and you have to call `set()` again to save it.
 

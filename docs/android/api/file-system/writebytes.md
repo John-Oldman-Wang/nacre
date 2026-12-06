@@ -5,7 +5,7 @@ native: "java.nio.file.Files#write"
 
 # `FileSystem`：`writeBytes()` 方法
 
-**`writeBytes()`** 方法把一个 [`Blob`](../../../api/blob.md) 里的字节写进一个文件，替换文件原来的全部内容。
+**`writeBytes()`** 方法把一个 [`Blob`](../blob.md) 里的字节写进一个文件，替换文件原来的全部内容。
 
 ## 语法
 
@@ -65,5 +65,5 @@ saveBytes();
 ## 参见
 
 - [`readBytes()`](readbytes.md)：读字节
-- [`Blob`](../../../api/blob.md)
+- [`Blob`](../blob.md)
 - [把下载的图片存进缓存目录](../../guides/files.md#把下载的图片存进缓存目录)

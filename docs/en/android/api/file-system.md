@@ -80,13 +80,13 @@ After the app's process ends and the app is opened again, the files in `files` a
 
 ## What you get on errors
 
-When an operation fails, the `Promise` is rejected, and the rejection value is a [`DOMException`](../../api/dom-exception.md) (called `FileSystemError` in the type definitions):
+When an operation fails, the `Promise` is rejected, and the rejection value is a [`DOMException`](dom-exception.md) (called `FileSystemError` in the type definitions):
 
 | Property | Type | Meaning |
 | --- | --- | --- |
 | `name` | `string` | What went wrong; the values are in the table below. Use it to decide |
 | `message` | `string` | `<method name>: <description>: <path>`, for example `readText: no such file or directory: /data/user/0/com.example.shop/files/a.txt`. The path is the method's first argument. Only suitable for logging |
-| `code` | `number` | The old Web numeric code for `name`, for example `8` for `'NotFoundError'`. See [`DOMException`](../../api/dom-exception.md#names-the-runtime-gives) |
+| `code` | `number` | The old Web numeric code for `name`, for example `8` for `'NotFoundError'`. See [`DOMException`](dom-exception.md#names-the-runtime-gives) |
 | `cause` | `Error` | The exception Java threw: `cause.name` is the exception's class name (for example `'NoSuchFileException'`), and `cause.message` is the description Java gave |
 
 The values of `name`:
@@ -191,5 +191,5 @@ These Java methods run synchronously on the calling thread; here they all run on
 
 - [Read and write files](../guides/files.md): choosing a directory, storing JSON, caching downloaded images, handling errors by category
 - [`application.fileSystem`](application/filesystem.md): where to get it
-- [`Blob`](../../api/blob.md): the value `writeBytes()` takes
+- [`Blob`](blob.md): the value `writeBytes()` takes
 - [`SharedPreferences`](shared-preferences.md): settings and small amounts of state belong there

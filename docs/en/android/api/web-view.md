@@ -120,7 +120,7 @@ A storage partition is the set of data where a web page's cookies, `localStorage
 
 The cookies in a partition are read and written by the app, and its data is cleared by the app; see [`Session`](session.md).
 
-A web page's cookies belong only to the web page. When [`fetch`](../../api/fetch.md) sends a request it does not carry these cookies, and it does not store the cookies the server sends back.
+A web page's cookies belong only to the web page. When [`fetch`](fetch.md) sends a request it does not carry these cookies, and it does not store the cookies the server sends back.
 
 ## The WebView version on the phone
 
@@ -227,4 +227,4 @@ The names and style of the `webContents` and `session` group follow Electron.
 - [`WebContents`](web-contents.md): the web page inside the view; loading and events are on it
 - [`Session`](session.md): read and write the web page's cookies, clear data
 - [`View`](view.md): the position, size, and show/hide of a `WebView` all use its members
-- [`fetch`](../../api/fetch.md): use it when you only want data and don't need to display a web page
+- [`fetch`](fetch.md): use it when you only want data and don't need to display a web page

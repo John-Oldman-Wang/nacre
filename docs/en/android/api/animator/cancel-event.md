@@ -15,7 +15,7 @@ animator.addEventListener('cancel', (event) => { })
 
 ## Event object
 
-An [`Event`](../../../api/event.md). `target` is this animator. It cannot be canceled and carries no other data.
+An [`Event`](../event.md). `target` is this animator. It cannot be canceled and carries no other data.
 
 ## When it is dispatched
 

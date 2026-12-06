@@ -167,7 +167,7 @@ status: partial
 | [`performLongClick()`](view/performlongclick.md) | 用代码长按一下 |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | 振动一下 |
 
-继承自 [`EventTarget`](../../api/event-target.md)：[`addEventListener()`](../../api/event-target/addeventlistener.md)、[`removeEventListener()`](../../api/event-target/removeeventlistener.md)、[`dispatchEvent()`](../../api/event-target/dispatchevent.md)。
+继承自 [`EventTarget`](event-target.md)：[`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 ## 事件
 

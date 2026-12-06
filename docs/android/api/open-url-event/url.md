@@ -12,7 +12,7 @@ native: "android.content.Intent#getData"
 字符串。
 
 - 只读。给它赋值抛 `TypeError`。
-- 是系统给的地址原样，运行时不解析、不改写。要拆开用 [`new URL(e.url)`](../../../api/url.md)。
+- 是系统给的地址原样，运行时不解析、不改写。要拆开用 [`new URL(e.url)`](../url.md)。
 - 协议是项目 `nacre.config.json` 的 `urlSchemes` 里声明的某一个，见[配置 App](../../guides/project-config.md)。
 - 地址是外部输入。任何 App 都可以拼出一条用本 App 协议的地址来打开本 App，里面的内容不能直接相信，见指南[处理打开 App 的链接](../../guides/open-links.md)。
 
@@ -34,5 +34,5 @@ application.addEventListener('openurl', (e) => {
 ## 参见
 
 - [`OpenURLEvent`](../open-url-event.md)
-- [`URL`](../../../api/url.md)
+- [`URL`](../url.md)
 - [处理打开 App 的链接](../../guides/open-links.md)

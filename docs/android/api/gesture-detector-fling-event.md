@@ -7,17 +7,17 @@ native: android.view.GestureDetector.OnGestureListener
 
 **`GestureDetectorFlingEvent`** 表示一次快速滑动：手指移动得很快时抬起，带着抬起那一刻的速度和按下那一刻的触摸事件。
 
-**继承关系**：[`Event`](../../api/event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorFlingEvent`
+**继承关系**：[`Event`](event.md) → [`GestureDetectorEvent`](gesture-detector-event.md) → `GestureDetectorFlingEvent`
 
 ## 构造函数
 
 [`GestureDetectorFlingEvent()`](gesture-detector-fling-event/constructor.md)
 
-创建一个 `GestureDetectorFlingEvent`。识别器派发 `fling` 时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](../../api/event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个 `GestureDetectorFlingEvent`。识别器派发 `fling` 时运行时自己创建它；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
-还继承 [`GestureDetectorEvent`](gesture-detector-event.md) 的 [`motionEvent`](gesture-detector-event/motionevent.md)（抬起的触摸事件）和 [`Event`](../../api/event.md) 的属性。下表的属性都是只读的，给它们赋值抛 `TypeError`。
+还继承 [`GestureDetectorEvent`](gesture-detector-event.md) 的 [`motionEvent`](gesture-detector-event/motionevent.md)（抬起的触摸事件）和 [`Event`](event.md) 的属性。下表的属性都是只读的，给它们赋值抛 `TypeError`。
 
 | 属性 | 说明 |
 | --- | --- |
@@ -25,7 +25,7 @@ native: android.view.GestureDetector.OnGestureListener
 | [`velocityX`](gesture-detector-fling-event/velocityx.md) <small>只读</small> | 抬起时水平方向的速度，dp/秒，往右是正 |
 | [`velocityY`](gesture-detector-fling-event/velocityy.md) <small>只读</small> | 抬起时竖直方向的速度，dp/秒，往下是正 |
 
-这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](../../api/event.md#带字段的事件)。
+这些属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要一个一个读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 

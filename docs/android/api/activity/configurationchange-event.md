@@ -15,7 +15,7 @@ activity.addEventListener('configurationchange', (event) => { })
 
 ## 事件对象
 
-普通的 [`Event`](../../../api/event.md)，不带新的配置。`target` 是页面。`cancelable` 是 `false`，`preventDefault()` 没有效果。
+普通的 [`Event`](../event.md)，不带新的配置。`target` 是页面。`cancelable` 是 `false`，`preventDefault()` 没有效果。
 
 ## 什么时候派发
 

@@ -12,7 +12,7 @@ Activities are created and destroyed by the system; JS can't create one. When th
 
 An activity manages things that belong to one window: its content, whether it is in the foreground (the lifecycle), the back key, the configuration (screen size, dark mode, language), and the window insets (how much of each edge of the window the status bar, navigation bar, and keyboard take up).
 
-**Inheritance**: [`EventTarget`](../../api/event-target.md) → `Activity`
+**Inheritance**: [`EventTarget`](event-target.md) → `Activity`
 
 To build the interface when an activity arrives and to react to foreground and background, see the guide [Handle activities and their lifecycle](../guides/activities.md). To handle back, see [Handle the back key and back gesture](../guides/back.md). To keep content clear of the status bar and navigation bar, see [Avoid the system bars and display cutout](../guides/window-insets.md).
 
@@ -56,7 +56,7 @@ Window insets and keyboard:
 
 ## Instance methods
 
-Inherits [`addEventListener()`](../../api/event-target/addeventlistener.md), [`removeEventListener()`](../../api/event-target/removeeventlistener.md), and [`dispatchEvent()`](../../api/event-target/dispatchevent.md) from [`EventTarget`](../../api/event-target.md).
+Inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
 ## Events
 
@@ -178,4 +178,4 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 - [Avoid the system bars and display cutout](../guides/window-insets.md)
 - [`Application`](application.md)
 - [How the runtime works](how-it-works.md#activities-come-and-go)
-- [`EventTarget`](../../api/event-target.md), [`Event`](../../api/event.md): the event model
+- [`EventTarget`](event-target.md), [`Event`](event.md): the event model

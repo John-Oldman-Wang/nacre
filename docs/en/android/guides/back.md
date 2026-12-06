@@ -86,7 +86,7 @@ The event object of `backstart` and `backprogress` is [`BackEvent`](../api/back-
 | [`touchX`](../api/back-event/touchx.md), [`touchY`](../api/back-event/touchy.md) | The position of the finger in the window, in dp. There is no finger when the back button is pressed, and it is `null` |
 | [`swipeEdge`](../api/back-event/swipeedge.md) | The edge the gesture swiped in from: `'left'`, `'right'`; `'none'` when the back button is pressed |
 
-`back` and `backcancel` are plain [`Event`](../../api/event.md)s and carry no fields.
+`back` and `backcancel` are plain [`Event`](../api/event.md)s and carry no fields.
 
 ```js
 application.addEventListener('activitycreate', (e) => {

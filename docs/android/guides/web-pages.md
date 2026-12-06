@@ -191,7 +191,7 @@ contents.addEventListener('will-navigate', (e) => {
 
 `will-navigate` 只管网页自己发起的、整张网页的跳转。App 调 `loadURL()`、`loadFile()`、`reload()`、后退前进，网页的脚本调 `history.back()`，`<iframe>` 里的跳转，只改 `#` 后面的部分，都不派发它。
 
-比较地址时用 [`URL`](../../api/url.md) 解析之后比协议和主机名。要只比字符串前缀，前缀要带上主机名后面的 `/`（`'https://my.app/'`），否则 `https://my.app.evil.example/` 也对得上。
+比较地址时用 [`URL`](../api/url.md) 解析之后比协议和主机名。要只比字符串前缀，前缀要带上主机名后面的 `/`（`'https://my.app/'`），否则 `https://my.app.evil.example/` 也对得上。
 
 ## 处理电话和自定义协议的链接
 

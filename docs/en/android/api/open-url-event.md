@@ -8,7 +8,7 @@ status: partial
 
 **`OpenURLEvent`** is the event object of the [`openurl`](application/openurl-event.md) event on `application`: a link opened this app. It carries the address of the link, [`url`](open-url-event/url.md), and the activity that received it, [`activity`](open-url-event/activity.md).
 
-**Inheritance**: [`Event`](../../api/event.md) → `OpenURLEvent`
+**Inheritance**: [`Event`](event.md) → `OpenURLEvent`
 
 ## Constructor
 
@@ -18,7 +18,7 @@ Creates an event object yourself, to dispatch with `dispatchEvent()` and simulat
 
 ## Instance properties
 
-It also inherits the properties of [`Event`](../../api/event.md).
+It also inherits the properties of [`Event`](event.md).
 
 | Property | Description |
 | --- | --- |

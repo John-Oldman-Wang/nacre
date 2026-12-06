@@ -73,4 +73,4 @@ application.addEventListener('activitycreate', (e) => {
 
 - [`OpenURLEvent`](../open-url-event.md)
 - [`openurl`](../application/openurl-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

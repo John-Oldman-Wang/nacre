@@ -87,7 +87,7 @@ application.addEventListener('activitycreate', (e) => {
 
 除了转屏和分屏那一行，都在验收用例里验证过。转屏和分屏在 Pixel 6（Android 17）上手动验证过：每次变化都派发了 `windowinsetschange`；转屏时页面没有被重建。
 
-- `windowinsetschange` 是普通的 [`Event`](../../api/event.md)，不带边衬的值，也不能取消。在监听器里读一次 `activity.windowInsets`。
+- `windowinsetschange` 是普通的 [`Event`](../api/event.md)，不带边衬的值，也不能取消。在监听器里读一次 `activity.windowInsets`。
 - 它是当场派发的：系统分发边衬时就调监听器，不排到下一轮。
 - `activity.windowInsets` 每次读都是一份新的快照，手里那一份不会跟着变。要新的值就再读一次。
 - 偶尔会连着来两次、值一样。所以监听器按当时的值设内边距，不要累加。

@@ -69,4 +69,4 @@ console.log(event.id, event.from, event.to, event.defaultPrevented);
 ## 参见
 
 - [`RecyclerViewItemMoveEvent`](../recycler-view-item-move-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md)：把自己建的事件派发出去
+- [`dispatchEvent()`](../event-target/dispatchevent.md)：把自己建的事件派发出去

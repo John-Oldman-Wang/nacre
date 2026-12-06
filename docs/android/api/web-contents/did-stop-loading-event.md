@@ -15,7 +15,7 @@ contents.addEventListener('did-stop-loading', (event) => {})
 
 ## 事件对象
 
-[`Event`](../../../api/event.md)，除 `type`、`target` 以外不带字段。不能取消。
+[`Event`](../event.md)，除 `type`、`target` 以外不带字段。不能取消。
 
 ## 什么时候派发
 

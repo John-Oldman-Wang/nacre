@@ -78,21 +78,21 @@ Each guide walks through getting one thing done on Android, step by step. For th
 | Page | Description |
 | --- | --- |
 | [Writing your own native module](native-modules.md) | Write a native module in Kotlin to hand the app's own or third-party native capabilities to JS |
-| [Calling native modules from JS](../../guides/call-native-modules.md) | Shared by both platforms |
+| [Calling native modules from JS](call-native-modules.md) | Using native modules from JS: calling methods, handling native errors, listening for events |
 
-## Shared by both platforms
+## Web standards
 
-The guides below are the same on iOS and Android.
+The guides below cover the APIs that follow the Web standards for their names and how they are written.
 
 | Page | Description |
 | --- | --- |
-| [Getting data from the network](../../guides/fetch.md) | `fetch()` |
-| [Reading a response as it downloads](../../guides/streaming-response.md) | Reading `response.body` |
-| [Building and parsing URLs](../../guides/urls.md) | `URL`, `URLSearchParams` |
-| [Sending and receiving messages with WebSocket](../../guides/websocket.md) | `WebSocket` |
-| [Delaying and repeating code](../../guides/timers.md) | Timers |
-| [Measuring how long code takes](../../guides/measure-time.md) | `performance.now()` |
-| [Generating random numbers and unique IDs](../../guides/random.md) | `crypto` |
-| [Converting between text and bytes](../../guides/text-and-bytes.md) | `TextEncoder`, `TextDecoder` |
-| [Formatting numbers and currency by locale](../../guides/format-numbers.md) | `Intl.NumberFormat` |
-| [Formatting dates and times by locale](../../guides/format-dates.md) | `Intl.DateTimeFormat` |
+| [Getting data from the network](fetch.md) | `fetch()` |
+| [Reading a response as it downloads](streaming-response.md) | Reading `response.body` |
+| [Building and parsing URLs](urls.md) | `URL`, `URLSearchParams` |
+| [Sending and receiving messages with WebSocket](websocket.md) | `WebSocket` |
+| [Delaying and repeating code](timers.md) | Timers |
+| [Measuring how long code takes](measure-time.md) | `performance.now()` |
+| [Generating random numbers and unique IDs](random.md) | `crypto` |
+| [Converting between text and bytes](text-and-bytes.md) | `TextEncoder`, `TextDecoder` |
+| [Formatting numbers and currency by locale](format-numbers.md) | `Intl.NumberFormat` |
+| [Formatting dates and times by locale](format-dates.md) | `Intl.DateTimeFormat` |

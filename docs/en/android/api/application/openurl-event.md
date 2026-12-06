@@ -77,4 +77,4 @@ adb shell am start -n com.example.shop/nacre.app.MainActivity -a android.intent.
 - [Handle links that open the app](../../guides/open-links.md)
 - [`OpenURLEvent`](../open-url-event.md)
 - [`openURL()`](openurl.md): the other way round, opening a URL from this app
-- [`URL`](../../../api/url.md): taking a URL apart
+- [`URL`](../url.md): taking a URL apart

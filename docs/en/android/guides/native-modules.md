@@ -10,7 +10,7 @@ A native module is a name with three kinds of things under it:
 | Asynchronous method | `addAsyncMethod`: a handler that calls `resolve` or `reject` when done | `module.callAsync('method name', ...args)`, which is a Promise |
 | Event | declared with `addEvent`, sent with `emit` | `module.addEventListener('event name', callback)` |
 
-This page builds a module step by step, named `risk`, wrapping an imaginary third-party SDK (`RiskSdk`). When it is done it is an npm package, and any other Nacre project can install it and use it. For the full description of the JS side, see [`application.nativeModules`](../../api/native-modules.md) and [Call native modules from JS](../../guides/call-native-modules.md).
+This page builds a module step by step, named `risk`, wrapping an imaginary third-party SDK (`RiskSdk`). When it is done it is an npm package, and any other Nacre project can install it and use it. For the full description of the JS side, see [`application.nativeModules`](../api/native-modules.md) and [Call native modules from JS](call-native-modules.md).
 
 ## What is in a module's package
 
@@ -391,7 +391,7 @@ After you change the Kotlin code, run it again.
 
 When neither `maven` nor `repositories` is written, the library is fetched from Google's repository and Maven Central.
 
-A package can also carry the iOS manifest `nacre-ios.json`, and each of the two platforms recognizes its own. For how to write an iOS module, see [the iOS version of this guide](../../guides/native-modules.md).
+A package can also carry the iOS manifest `nacre-ios.json`, and each of the two platforms recognizes its own. For how to write an iOS module, see [Writing your own native module](https://john-oldman-wang.github.io/nacre/ios/guides/native-modules) in the iOS documentation.
 
 ### JS in the package
 
@@ -562,7 +562,7 @@ When `application.nativeModules.get('risk')` in JS throws `nativeModules.get: no
 
 ## See also
 
-- [`application.nativeModules`](../../api/native-modules.md): the full description of the JS side
-- [`NativeModule`](../../api/native-module.md): the methods and events of a module
-- [Call native modules from JS](../../guides/call-native-modules.md): call modules that are already installed, in the app
+- [`application.nativeModules`](../api/native-modules.md): the full description of the JS side
+- [`NativeModule`](../api/native-module.md): the methods and events of a module
+- [Call native modules from JS](call-native-modules.md): call modules that are already installed, in the app
 - [Building an Android app](your-own-app.md): generate the project, build, look at the log

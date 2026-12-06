@@ -12,7 +12,7 @@ The read-only **`url`** property is the full address of the link that opened thi
 A string.
 
 - Read-only. Assigning to it throws `TypeError`.
-- It is the address the system gave, as is; the runtime doesn't parse or rewrite it. To take it apart, use [`new URL(e.url)`](../../../api/url.md).
+- It is the address the system gave, as is; the runtime doesn't parse or rewrite it. To take it apart, use [`new URL(e.url)`](../url.md).
 - The scheme is one of those declared in `urlSchemes` in the project's `nacre.config.json`; see [Configure the app](../../guides/project-config.md).
 - The address is external input. Any app can build an address that uses this app's scheme to open this app, so its content can't be trusted directly; see the guide [Handle links that open the app](../../guides/open-links.md).
 
@@ -34,5 +34,5 @@ The string form of `Intent.getData()` (`intent.getData().toString()`). JS gets a
 ## See also
 
 - [`OpenURLEvent`](../open-url-event.md)
-- [`URL`](../../../api/url.md)
+- [`URL`](../url.md)
 - [Handle links that open the app](../../guides/open-links.md)

@@ -73,4 +73,4 @@ There is no corresponding system API. When the system needs a new row, the runti
 ## See also
 
 - [`RecyclerViewCreateEvent`](../recycler-view-create-event.md)
-- [`dispatchEvent()`](../../../api/event-target/dispatchevent.md): dispatch an event you built yourself
+- [`dispatchEvent()`](../event-target/dispatchevent.md): dispatch an event you built yourself
