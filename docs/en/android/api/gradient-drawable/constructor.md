@@ -34,7 +34,6 @@ A new `GradientDrawable` with every property at its default:
 | `innerRadius`, `thickness` | `null` |
 | `innerRadiusRatio` | `3` |
 | `thicknessRatio` | `9` |
-| `useLevel` | `false` |
 | `intrinsicWidth`, `intrinsicHeight` | `null` |
 | `strokeWidth`, `strokeDashWidth`, `strokeDashGap` | `0` |
 | `strokeColor` | `'#000000'` |

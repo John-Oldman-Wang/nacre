@@ -13,7 +13,7 @@ type: reference
 - 只读。给它赋值抛 `TypeError`。
 - 列表派发 `bindview` 时，它和 [`items`](../recycler-view/items.md) 里写的 id 一样：写的是字符串就是字符串，写的是整数就是整数。`'1'` 和 `1` 是两个不同的 id，读到的类型和写进去的一致。
 - 按它去 App 自己存的数据里找这一项的内容。id 不随增删变，比 [`position`](position.md) 可靠。
-- 用 [`new`](constructor.md) 创建时没给，是 `null`。给了什么就是什么，不检查。
+- 用 [`new`](constructor.md) 创建时必传，检查是字符串或整数。
 
 ## 示例
 

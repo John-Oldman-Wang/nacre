@@ -41,7 +41,7 @@ loadFile(filePath, { query, search, hash })
 
 ### 返回值
 
-`Promise<void>`，和 [`loadURL()`](loadurl.md) 的一样：加载完兑现；文件不存在时以 `DOMException` 拒绝，`name` 是 `'NetworkError'`；被停掉、被取代、被销毁时以 `AbortError` 拒绝。和现在的地址只差 `#` 后面的部分时，地址换好就兑现，网页不重新加载。
+`Promise<void>`，和 [`loadURL()`](loadurl.md) 的一样：加载完兑现；文件不存在时以 `DOMException` 拒绝，`name` 是 `'NetworkError'`；被停掉、被取代、被销毁或页面关闭时以 `AbortError` 拒绝。和现在的地址只差 `#` 后面的部分时，地址换好就兑现，网页不重新加载。
 
 ### 异常
 

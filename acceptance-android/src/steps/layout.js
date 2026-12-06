@@ -391,16 +391,8 @@ export async function stepLayout(ctx) {
   assert('isMeasureWithLargestChildEnabled 默认 false', lin0.isMeasureWithLargestChildEnabled, false);
   lin0.isMeasureWithLargestChildEnabled = 'yes';
   assert('isMeasureWithLargestChildEnabled 写了读回来', lin0.isMeasureWithLargestChildEnabled, true);
-  assert('showDividers 默认空数组', Array.isArray(lin0.showDividers) && lin0.showDividers.length === 0, true);
-  lin0.showDividers = ['end', 'middle'];
-  assert('showDividers 照写进去的读回来', lin0.showDividers.join(','), 'end,middle');
-  assert('showDividers 写错打警告', oneListingWarning(warnings(() => { lin0.showDividers = ['side']; })), true);
-  assert('showDividers 写错保持原值', lin0.showDividers.join(','), 'end,middle');
-  assert('showDividers 写字符串抛 TypeError', thrown(() => { lin0.showDividers = 'middle'; }), 'TypeError');
-  assert('dividerPadding 默认 0', lin0.dividerPadding, 0);
-  lin0.dividerPadding = 4.5;
-  assert('dividerPadding 写了读回来（dp）', lin0.dividerPadding, 4.5);
-  assert('dividerPadding 写负数抛 RangeError', thrown(() => { lin0.dividerPadding = -1; }), 'RangeError');
+  assert('LinearLayout 没有 showDividers 和 dividerPadding 了',
+         'showDividers' in lin0 || 'dividerPadding' in lin0, false);
 
   assert('clipChildren、clipToPadding 默认 true', lin0.clipChildren + ',' + fl0.clipToPadding, 'true,true');
   fl0.clipChildren = false;

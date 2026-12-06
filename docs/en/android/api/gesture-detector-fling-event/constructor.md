@@ -46,8 +46,8 @@ The new `GestureDetectorFlingEvent`. It is also an instance of [`GestureDetector
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'GestureDetectorFlingEvent': 1 argument required, but only 0 present.`
-- `motionEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got a Object` (when a plain object is passed).
-- `downEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorFlingEvent: init.downEvent must be null or a MotionEvent, got a Object` (when a plain object is passed).
+- `motionEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorFlingEvent: init.motionEvent must be null or a MotionEvent, got an Object` (when a plain object is passed).
+- `downEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorFlingEvent: init.downEvent must be null or a MotionEvent, got an Object` (when a plain object is passed).
 - `velocityX` or `velocityY` can't be converted to a finite number, for example `GestureDetectorFlingEvent: init.velocityX must be a finite number, got "abc"`.
 - Called as a function, without `new`.
 

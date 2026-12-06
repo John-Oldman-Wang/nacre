@@ -9,7 +9,7 @@ The **`RecyclerViewBindEvent()`** constructor creates a [`RecyclerViewBindEvent`
 ## Syntax
 
 ```
-new RecyclerViewBindEvent(type)
+new RecyclerViewBindEvent(type, { id })
 new RecyclerViewBindEvent(type, { view, id, position, viewType, cancelable })
 ```
 
@@ -25,7 +25,7 @@ Optional, corresponds to [`view`](view.md). A view or `null`; when not given, it
 
 **`options.id`**
 
-Optional, corresponds to [`id`](id.md). Stored as is, without conversion or checking. When not given, it is `null`.
+Required, corresponds to [`id`](id.md). Must be a string or an integer.
 
 **`options.position`**
 
@@ -39,8 +39,6 @@ Optional, corresponds to [`viewType`](viewtype.md). Converted to a string with `
 
 Optional, a boolean, converted by truthiness. When not given, it is `false`.
 
-When the whole options is `null` or `undefined`, it is the same as an empty object.
-
 ### Return value
 
 The new `RecyclerViewBindEvent`.
@@ -50,6 +48,8 @@ The new `RecyclerViewBindEvent`.
 **`TypeError`**
 
 - The event name wasn't passed: `Failed to construct 'RecyclerViewBindEvent': 1 argument required, but only 0 present.`
+- `options` is missing, `null`, or `options.id` is missing: `Failed to construct 'RecyclerViewBindEvent': init.id is required`.
+- `options.id` is neither a string nor an integer: for example `RecyclerViewBindEvent: init.id: ids must be strings or integers, got {}`.
 - `options.view` is neither a view nor `null`: for example `RecyclerViewBindEvent: init.view must be null or a View, got "x"`.
 - `options.position` isn't a finite number: for example `RecyclerViewBindEvent: init.position must be a finite number, got "x"`.
 - Called as a function, without `new`.

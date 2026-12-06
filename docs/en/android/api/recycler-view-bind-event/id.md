@@ -13,7 +13,7 @@ A string or an integer.
 - Read-only. Assigning to it throws `TypeError`.
 - When the list dispatches `bindview`, it is the same as the id written in [`items`](../recycler-view/items.md): if a string was written it is a string, and if an integer was written it is an integer. `'1'` and `1` are two different ids, and the type you read matches the one that was written.
 - Use it to look up this item's content in the data the app stores itself. The id doesn't change with additions and removals, so it is more reliable than [`position`](position.md).
-- When created with [`new`](constructor.md) without giving it, it is `null`. Whatever is given is kept, unchecked.
+- Required when created with [`new`](constructor.md), and checked to be a string or an integer.
 
 ## Examples
 

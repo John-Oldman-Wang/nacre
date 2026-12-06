@@ -151,6 +151,12 @@ export async function stepListTouch(ctx) {
   assert('RecyclerViewItemMoveEvent 的字段', [me.id, me.from, me.to].join(','), 'a,1,3');
   const de = new g.RecyclerViewItemDismissEvent('itemdismiss', { view: tv, id: 'a', direction: 'left' });
   assert('RecyclerViewItemDismissEvent 的字段', [de.id, de.direction].join(','), 'a,left');
+  assert('RecyclerViewItemDismissEvent 不给 init 抛 TypeError',
+         thrown(() => new /** @type {any} */ (g.RecyclerViewItemDismissEvent)('itemdismiss')), 'TypeError');
+  assert('RecyclerViewItemDismissEvent 缺少 direction 抛 TypeError',
+         thrown(() => new /** @type {any} */ (g.RecyclerViewItemDismissEvent)('itemdismiss', {})), 'TypeError');
+  assert('RecyclerViewItemDismissEvent 的 direction 写错抛 TypeError',
+         thrown(() => new g.RecyclerViewItemDismissEvent('itemdismiss', { direction: /** @type {any} */ ('diagonal') })), 'TypeError');
 
   // ===== Attach =====
   console.log('  --- 列表 2b：挂上 ---');

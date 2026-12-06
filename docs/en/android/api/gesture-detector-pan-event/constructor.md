@@ -46,8 +46,8 @@ The new `GestureDetectorPanEvent`. It is also an instance of [`GestureDetectorEv
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'GestureDetectorPanEvent': 1 argument required, but only 0 present.`
-- `motionEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got a Object` (when a plain object is passed).
-- `downEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorPanEvent: init.downEvent must be null or a MotionEvent, got a Object` (when a plain object is passed).
+- `motionEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorPanEvent: init.motionEvent must be null or a MotionEvent, got an Object` (when a plain object is passed).
+- `downEvent` is neither a `MotionEvent` nor `null`: `GestureDetectorPanEvent: init.downEvent must be null or a MotionEvent, got an Object` (when a plain object is passed).
 - `deltaX` or `deltaY` can't be converted to a finite number, for example `GestureDetectorPanEvent: init.deltaX must be a finite number, got "abc"`.
 - Called as a function, without `new`.
 

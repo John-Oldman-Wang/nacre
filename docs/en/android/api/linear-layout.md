@@ -31,8 +31,6 @@ It also inherits the properties of [`ViewGroup`](view-group.md) and [`View`](vie
 | [`weightSum`](linear-layout/weightsum.md) | The total number of weight shares; `null` means the children's `weight` values added up |
 | [`isBaselineAligned`](linear-layout/isbaselinealigned.md) | In a row, align several pieces of text by their baselines |
 | [`isMeasureWithLargestChildEnabled`](linear-layout/ismeasurewithlargestchildenabled.md) | Children with weight are all sized by the largest one |
-| [`showDividers`](linear-layout/showdividers.md) | Where to draw dividers |
-| [`dividerPadding`](linear-layout/dividerpadding.md) | How far in the two ends of a divider are inset |
 
 ## Instance methods
 
@@ -135,10 +133,8 @@ application.addEventListener('activitycreate', (e) => {
 | `ll.setWeightSum(4f)` | `ll.weightSum = 4` |
 | `new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)` | `child.layout = { width: 0, height: 'wrapContent', weight: 1 }` |
 | `params.gravity = Gravity.CENTER_VERTICAL` | `child.layout.gravity = ['centerVertical']` |
-| `ll.setShowDividers(SHOW_DIVIDER_MIDDLE)` | `ll.showDividers = ['middle']` |
 
 - How a child is placed is no longer the `LinearLayout.LayoutParams` class; it is written on the child's [`layout`](view/layout.md).
-- Dividers are built from thin `View`s; see [`showDividers`](linear-layout/showdividers.md).
 
 ## See also
 

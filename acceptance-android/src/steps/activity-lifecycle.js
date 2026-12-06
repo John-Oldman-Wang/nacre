@@ -196,6 +196,28 @@ export async function stepActivityLifecycle(ctx) {
   const moved = new TextView();
   moved.text = '动过的字';
   tree.addView(moved);
+  const pendingWeb = new WebView();
+  pendingWeb.layout.width = 'matchParent';
+  pendingWeb.layout.height = 40;
+  tree.addView(pendingWeb);
+  /** @type {string} */
+  let loadResult = '还没兑现';
+  pendingWeb.webContents.loadURL(TEST_SERVER_ORIGIN + '/endless').then(
+    () => { loadResult = '兑现'; },
+    (err) => { loadResult = '拒绝了：' + (err instanceof Error ? err.name : String(err)); });
+  const slowFilePath = application.fileSystem.files + '/acceptance-destroy-loadfile.html';
+  await application.fileSystem.writeText(
+    slowFilePath,
+    '<!doctype html><script src="' + TEST_SERVER_ORIGIN + '/chunks?count=1&size=1&delay=15000&type=text/javascript"></script>');
+  const pendingFileWeb = new WebView();
+  pendingFileWeb.layout.width = 'matchParent';
+  pendingFileWeb.layout.height = 40;
+  tree.addView(pendingFileWeb);
+  /** @type {string} */
+  let fileLoadResult = '还没兑现';
+  pendingFileWeb.webContents.loadFile(slowFilePath).then(
+    () => { fileLoadResult = '兑现'; },
+    (err) => { fileLoadResult = '拒绝了：' + (err instanceof Error ? err.name : String(err)); });
   const played = new ObjectAnimator({ target: moved, propertyName: 'translationX', values: [0, 8], duration: 50 });
   let playedEnds = 0;
   played.addEventListener('end', () => { playedEnds++; });
@@ -260,7 +282,8 @@ export async function stepActivityLifecycle(ctx) {
   assert('它原来的内容变成自由的', tree.activity, null);
   assert('内容的子视图也是自由的', inner.activity, null);
   assert('内容还是那棵树（JS 里的树不动）',
-         tree.children.length === 2 && tree.children[0] === inner && tree.children[1] === moved, true);
+         tree.children.length === 4 && tree.children[0] === inner && tree.children[1] === moved &&
+         tree.children[2] === pendingWeb && tree.children[3] === pendingFileWeb, true);
   assert('内容的 parent 是 null', tree.parent, null);
   assert('销毁的页面 contentView 读出 null', old.contentView, null);
   assert('销毁的页面写一个视图抛 InvalidStateError',
@@ -282,6 +305,13 @@ export async function stepActivityLifecycle(ctx) {
   assert('stop 派发时 lifecycleState 已经是 destroyed', stopSeen?.state, 'destroyed');
   await until(() => animationResult !== '还没兑现', 5000);
   assert('跑着的 animate() 兑现 false', animationResult, false);
+  await until(() => loadResult !== '还没兑现', 5000);
+  assert('关页面时没加载完的 loadURL() 拒绝 AbortError', loadResult, '拒绝了：AbortError');
+  await until(() => fileLoadResult !== '还没兑现', 5000);
+  assert('关页面时没加载完的 loadFile() 拒绝 AbortError', fileLoadResult, '拒绝了：AbortError');
+  tree.removeView(pendingFileWeb);
+  tree.removeView(pendingWeb);
+  await application.fileSystem.remove(slowFilePath);
   await until(() => loopLog.length >= 2, 5000);
   assert('关页面时还在播的 ObjectAnimator 被取消（cancel、end）', loopLog.join(','), 'cancel,end');
 

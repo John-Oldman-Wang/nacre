@@ -201,7 +201,8 @@
         if (sameSite === 'lax') text += '; SameSite=Lax';
         if (sameSite === 'strict') text += '; SameSite=Strict';
       }
-      await nativeCallAsync(cookiesOwner.get(this), 'cookiesSet', [url.href, text]);
+      const ok = await nativeCallAsync(cookiesOwner.get(this), 'cookiesSet', [url.href, text]);
+      if (ok !== true) throw new TypeError('cookies.set: these details do not make a valid cookie');
     }
     // Remove the cookie with this name under this URL. Nothing happens if there is none
     async remove(url, name) {
@@ -228,8 +229,10 @@
     // Partitions on Android are all persisted to disk
     isPersistent() { return true; }
     // Clear data. With nothing given: cookies, cache and data stored by web pages are all cleared.
-    //   storages  clear only these kinds. The system cannot separate the kinds web pages store
-    //             (localstorage, indexdb…), so writing any one of them clears them all
+    //   storages  clear only these kinds. Without origin, writing any web-storage kind
+    //             (localstorage, indexdb…) clears all of them; with origin, per-origin deletion
+    //             cannot clear localstorage without wiping the whole site (cookies and cache),
+    //             so origin + 'localstorage' rejects with NotSupportedError
     //   origin    clear only this site's
     async clearStorageData(options) {
       const o = options == null ? {} : options;
@@ -246,25 +249,35 @@
           }
         }
       }
+      let hostname = null;
       let host = null;
       if (o.origin !== undefined) {
-        try { host = new globalThis.URL(toText(o.origin)).hostname; } catch { host = ''; }
-        if (host === '') throw new TypeError('clearStorageData: the origin is invalid');
+        let url;
+        try { url = new globalThis.URL(toText(o.origin)); } catch { url = null; }
+        hostname = url === null ? '' : url.hostname;
+        if (hostname === '') throw new TypeError('clearStorageData: the origin is invalid');
+        host = url.host;
+      }
+      if (hostname !== null && storages !== null && storages.includes('localstorage')) {
+        throw notSupported(
+          'clearStorageData: clearing localStorage by origin is not supported on Android; ' +
+          'omit storages to clear all site data',
+        );
       }
       if (storages === null) {
         if (!support().deleteBrowsingData) {
           throw notSupported('clearStorageData: clearing everything needs a newer Android System WebView (DELETE_BROWSING_DATA)');
         }
-        await nativeCallAsync(this, 'clearAll', [host]);
+        await nativeCallAsync(this, 'clearAll', [hostname]);
         return;
       }
       if (storages.includes('cookies')) {
-        if (host === null) {
+        if (hostname === null) {
           await nativeCallAsync(this, 'cookiesRemoveAll', []);
         } else {
           // The ones requests to this host carry (this host's, and those set on a parent domain)
           for (const scheme of ['https://', 'http://']) {
-            const url = cookieURL(scheme + host + '/', 'clearStorageData');
+            const url = cookieURL(scheme + hostname + '/', 'clearStorageData');
             for (const cookie of await readCookies(this, url, 'clearStorageData')) await expireCookie(this, url, cookie);
           }
         }

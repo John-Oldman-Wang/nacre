@@ -74,7 +74,13 @@
   });
   // The preload script threw while running
   const PreloadErrorEvent = defineEventClass('WebContentsPreloadErrorEvent', Event, {
-    preloadPath: ['string', ''], error: ['any', null],
+    preloadPath: ['string', ''], error: ['Error', null],
+  }, {
+    check(o, ctorName) {
+      if (o.error === undefined) {
+        throw new TypeError("Failed to construct '" + ctorName + "': init.error is required");
+      }
+    },
   });
   // The page's process is gone. reason: 'crashed' means it crashed, 'killed' means the system ended
   // it to reclaim memory

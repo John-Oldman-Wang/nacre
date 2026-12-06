@@ -92,9 +92,9 @@
   }
   const isObject = (v) => v !== null && (typeof v === 'object' || typeof v === 'function');
   // options: undefined and null are empty; anything else that is not an object throws TypeError
-  function dictionary(v, where) {
+  function dictionary(v, where, param = 1) {
     if (v == null) return {};
-    if (!isObject(v)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+    if (!isObject(v)) throw new TypeError(where + ': parameter ' + param + " is not of type 'object'.");
     return v;
   }
   function required(dict, key, where) {
@@ -593,7 +593,7 @@
       if (v === undefined) continue;
       props.push([name, animatable.get(name).convert(v, where + ': ' + name)]);
     }
-    const o = dictionary(options, where);
+    const o = dictionary(options, where, 2);
     const duration = o.duration === undefined ? 300 : nonNegative(o.duration, where + ': duration');
     const delay = o.delay === undefined ? 0 : nonNegative(o.delay, where + ': delay');
     const interpolator = interpolatorOrNull(o.interpolator, where + ': interpolator');
@@ -623,14 +623,21 @@
                                                  Math.round(duration), Math.round(delay), interpolator])
       .then((finished) => {
         cleanup();
-        // Properties still owned by this run: sync to the end value if completed, to native's value
-        // at that moment if interrupted (which is what reads give while attached)
+        // Properties still owned by this run: sync to the end value when the curve finishes at 1
+        // (matching target exactly rather than float-rounded); when interrupted or using a curve
+        // whose endpoint is not 1 (such as CycleInterpolator), sync to native's actual value
         const attached = attachedNative(view) !== null;
+        const endsAtOne = finished && (interpolator === null || Math.abs(interpolator.getInterpolation(1) - 1) < 1e-4);
         for (const [name, target] of props) {
           if (mine.get(name) !== id) continue;
           mine.delete(name);
-          if (finished) writeViewState(view, name, target);
-          else if (attached) writeViewState(view, name, readViewState(view, name));
+          if (endsAtOne) {
+            writeViewState(view, name, target);
+          } else if (attached) {
+            let value = readViewState(view, name);
+            if (name === 'alpha') value = Math.min(1, Math.max(0, value));
+            writeViewState(view, name, value);
+          }
         }
         return finished;
       }, (err) => {

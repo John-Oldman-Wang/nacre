@@ -46,8 +46,9 @@ new WindowInsetsAnimationProgressEvent(type, { windowInsets, animations, cancela
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'WindowInsetsAnimationProgressEvent': 1 argument required, but only 0 present.`
-- `options.windowInsets` 既不是 `WindowInsets` 也不是 `null`：比如传 `{}`，抛 `WindowInsetsAnimationProgressEvent: init.windowInsets must be null or a WindowInsets, got a Object`。
+- `options.windowInsets` 既不是 `WindowInsets` 也不是 `null`：比如传 `{}`，抛 `WindowInsetsAnimationProgressEvent: init.windowInsets must be null or a WindowInsets, got an Object`。
 - `options.animations` 不是数组：比如传 `null`，抛 `WindowInsetsAnimationProgressEvent: init.animations must be an array, got null`。
+- `options.animations` 里的元素不是 `WindowInsetsAnimation`：比如传 `[{}]`，抛 `WindowInsetsAnimationProgressEvent: init.animations: elements must be WindowInsetsAnimation, got an Object`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

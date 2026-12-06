@@ -38,7 +38,7 @@ The new `GestureDetectorEvent`.
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'GestureDetectorEvent': 1 argument required, but only 0 present.`
-- `motionEvent` is neither a `MotionEvent` nor `null`, for example a plain object: `GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got a Object`.
+- `motionEvent` is neither a `MotionEvent` nor `null`, for example a plain object: `GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got an Object`.
 - Called as a function, without `new`.
 
 ## Examples

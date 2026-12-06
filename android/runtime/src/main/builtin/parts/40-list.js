@@ -170,9 +170,15 @@
 
   const RecyclerViewBindEvent = defineEventClass('RecyclerViewBindEvent', Event, {
     view: ['View?', null],
-    id: ['any', null],
+    id: [(v, what) => checkId(v, what), ''],
     position: ['integer', 0],
     viewType: ['string', ''],
+  }, {
+    check(o, ctorName) {
+      if (o.id === undefined) {
+        throw new TypeError("Failed to construct '" + ctorName + "': init.id is required");
+      }
+    },
   });
 
   // How far it scrolled this time (dp). Also dispatched when the system finishes layout and the
@@ -202,7 +208,13 @@
   });
   // itemdismiss: swiped away, and in which direction
   const RecyclerViewItemDismissEvent = defineEventClass('RecyclerViewItemDismissEvent', RecyclerViewItemEvent, {
-    direction: ['string', ''],
+    direction: [(v, what) => enumArgument('itemTouchDirection', v, what), 'start'],
+  }, {
+    check(o, ctorName) {
+      if (o.direction === undefined) {
+        throw new TypeError("Failed to construct '" + ctorName + "': init.direction is required");
+      }
+    },
   });
 
   // ---- Layout managers: pure JS state ----
@@ -328,6 +340,9 @@
     constructor(options) {
       const o = toOptions(options, 'GridLayoutManager');
       if (o.spanCount === undefined) throw new TypeError('GridLayoutManager: spanCount is required');
+      if (o.stackFromEnd !== undefined && Boolean(o.stackFromEnd)) {
+        throw new TypeError('GridLayoutManager: stackFromEnd is not supported on GridLayoutManager; use reverseLayout instead');
+      }
       const spanCount = spanCountOf(o.spanCount, 'GridLayoutManager: spanCount');
       const spanSizes = o.spanSizes === undefined ? noSpanSizes : toSpanSizes(o.spanSizes, 'GridLayoutManager: spanSizes');
       super(options);
@@ -336,6 +351,21 @@
       c.spanCount = spanCount;
       c.spanSizes = spanSizes;
     }
+  }
+  {
+    const base = Object.getOwnPropertyDescriptor(LinearLayoutManager.prototype, 'stackFromEnd');
+    Object.defineProperty(GridLayoutManager.prototype, 'stackFromEnd', {
+      get: base.get,
+      set(v) {
+        if (Boolean(v)) {
+          console.warn('[Nacre] GridLayoutManager.stackFromEnd: not supported on GridLayoutManager (use reverseLayout instead), ignored');
+          return;
+        }
+        base.set.call(this, false);
+      },
+      enumerable: true,
+      configurable: true,
+    });
   }
   lmProperty(GridLayoutManager, 'spanCount', spanCountOf);
   lmProperty(GridLayoutManager, 'spanSizes', toSpanSizes);

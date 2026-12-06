@@ -68,14 +68,14 @@ declare class RecyclerViewCreateEvent extends Event {
 
 interface RecyclerViewBindEventInit extends EventInit {
   view?: View | null;
-  id?: RecyclerViewItemId;
+  id: RecyclerViewItemId;
   position?: number;
   viewType?: string;
 }
 
 /** `bindview`: fill an item into a cell. */
 declare class RecyclerViewBindEvent extends Event {
-  constructor(type: string, init?: RecyclerViewBindEventInit);
+  constructor(type: string, init: RecyclerViewBindEventInit);
   /** The cell to fill. Always set when the list dispatches it. */
   readonly view: View | null;
   /** The id of the item to fill. */
@@ -154,7 +154,7 @@ declare class RecyclerViewItemMoveEvent extends RecyclerViewItemEvent {
 }
 
 interface RecyclerViewItemDismissEventInit extends RecyclerViewItemEventInit {
-  direction?: ItemTouchDirection;
+  direction: ItemTouchDirection;
 }
 
 /**
@@ -162,7 +162,7 @@ interface RecyclerViewItemDismissEventInit extends RecyclerViewItemEventInit {
  * `preventDefault()` springs it back, and writing `items` in the listener takes over.
  */
 declare class RecyclerViewItemDismissEvent extends RecyclerViewItemEvent {
-  constructor(type: string, init?: RecyclerViewItemDismissEventInit);
+  constructor(type: string, init: RecyclerViewItemDismissEventInit);
   /** Which way it was swiped. */
   readonly direction: ItemTouchDirection;
 }
@@ -227,12 +227,14 @@ interface GridLayoutManagerOptions extends LinearLayoutManagerOptions {
 
 /**
  * A grid: `spanCount` cells per row (per column when horizontal); a row is as tall as its tallest
- * cell.
+ * cell. `stackFromEnd` cannot be `true` on a `GridLayoutManager`: passing `stackFromEnd: true` to
+ * the constructor throws a `TypeError`, and assigning `stackFromEnd = true` logs a warning and leaves
+ * it `false` (use `reverseLayout` instead).
  */
 declare class GridLayoutManager extends LinearLayoutManager {
   /**
-   * Throws a `TypeError` without `spanCount`, and a `RangeError` when it or a span size is less
-   * than 1.
+   * Throws a `TypeError` without `spanCount` or when `stackFromEnd` is `true`, and a `RangeError`
+   * when `spanCount` or a span size is less than 1.
    */
   constructor(options: GridLayoutManagerOptions);
   /** Cells per row. At least 1; less throws a `RangeError`. */

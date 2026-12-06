@@ -38,7 +38,7 @@ new GestureDetectorEvent(type, { motionEvent, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'GestureDetectorEvent': 1 argument required, but only 0 present.`
-- `motionEvent` 不是 `MotionEvent` 也不是 `null`，比如传普通对象：`GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got a Object`。
+- `motionEvent` 不是 `MotionEvent` 也不是 `null`，比如传普通对象：`GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got an Object`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

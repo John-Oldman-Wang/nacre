@@ -37,7 +37,7 @@ status: partial
 | --- | --- |
 | [`orientation`](linear-layout-manager/orientation.md) | 竖着排还是横着排 |
 | [`reverseLayout`](linear-layout-manager/reverselayout.md) | 从末尾往前排 |
-| [`stackFromEnd`](linear-layout-manager/stackfromend.md) | 内容不满一屏时贴着末尾放 |
+| [`stackFromEnd`](linear-layout-manager/stackfromend.md) | 内容不满一屏时贴着末尾放。`GridLayoutManager` 上不能设为 `true`（构造传 `true` 抛 `TypeError`，写 `true` 打警告、值保持 `false`） |
 | [`initialPrefetchItemCount`](linear-layout-manager/initialprefetchitemcount.md) | 套在另一个列表里时提前准备几项 |
 | [`recycleChildrenOnDetach`](linear-layout-manager/recyclechildrenondetach.md) | 列表从页面上拿下来时回收格子 |
 | [`smoothScrollbarEnabled`](linear-layout-manager/smoothscrollbarenabled.md) | 按看得见的格子的大小估算滚动条 |

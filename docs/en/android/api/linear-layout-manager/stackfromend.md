@@ -21,7 +21,7 @@ A boolean.
 
 ### Invalid values
 
-No error. Any value is converted by truthiness.
+No error on `LinearLayoutManager`: any value is converted by truthiness. On the subclass [`GridLayoutManager`](../grid-layout-manager.md), `stackFromEnd` cannot be enabled: passing `stackFromEnd: true` to `new GridLayoutManager()` throws `TypeError`, and assigning `true` to the `stackFromEnd` property logs a warning and keeps it `false` (use [`reverseLayout`](reverselayout.md) instead).
 
 ## Examples
 

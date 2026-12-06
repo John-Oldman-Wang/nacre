@@ -24,9 +24,13 @@ Required. How many cells per row (per column when laid out horizontally), an int
 
 Optional. How many cells each kind of item takes: an object whose keys are `viewType` and whose values are integers, 1 or greater. The default is `{}`, and all items take one cell. See [`spanSizes`](spansizes.md).
 
-**`options.orientation`**, **`options.reverseLayout`**, **`options.stackFromEnd`**, **`options.initialPrefetchItemCount`**, **`options.recycleChildrenOnDetach`**, **`options.smoothScrollbarEnabled`**
+**`options.orientation`**, **`options.reverseLayout`**, **`options.initialPrefetchItemCount`**, **`options.recycleChildrenOnDetach`**, **`options.smoothScrollbarEnabled`**
 
 Optional, the same as the members of the same name in [`LinearLayoutManager()`](../linear-layout-manager/constructor.md), with the same defaults.
+
+**`options.stackFromEnd`**
+
+Optional, inherited from `LinearLayoutManager`. Must be `false` (default); passing `true` throws `TypeError` (`GridLayoutManager` does not support `stackFromEnd`).
 
 A member whose value is `undefined` is the same as not given.
 
@@ -46,6 +50,7 @@ A new `GridLayoutManager` that isn't yet used by any list.
 - `spanSizes` isn't an object: `GridLayoutManager: spanSizes: expected an object mapping view types to span sizes, got "x"`.
 - A value in `spanSizes` isn't a finite number: `GridLayoutManager: spanSizes.header: expected a finite number, got "abc"`.
 - `orientation` is wrong: `GridLayoutManager: orientation has no value "diagonal"; expected one of: horizontal / vertical`.
+- `stackFromEnd` is `true`: `GridLayoutManager: stackFromEnd is not supported on GridLayoutManager; use reverseLayout instead`.
 - `initialPrefetchItemCount` isn't a finite number: `GridLayoutManager: initialPrefetchItemCount: expected a finite number, got "x"`.
 
 **`RangeError`**

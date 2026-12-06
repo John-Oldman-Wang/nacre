@@ -41,7 +41,6 @@ status: partial
 | [`gradientCenterX`](gradient-drawable/gradientcenterx.md) | 渐变中心的横坐标，宽度的比例 |
 | [`gradientCenterY`](gradient-drawable/gradientcentery.md) | 渐变中心的纵坐标，高度的比例 |
 | [`gradientRadius`](gradient-drawable/gradientradius.md) | 放射渐变的半径，dp |
-| [`useLevel`](gradient-drawable/uselevel.md) | 渐变是否按 `Drawable` 的级别缩放 |
 
 圆角：
 

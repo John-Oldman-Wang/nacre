@@ -9,7 +9,7 @@ type: reference
 ## 语法
 
 ```
-new RecyclerViewBindEvent(type)
+new RecyclerViewBindEvent(type, { id })
 new RecyclerViewBindEvent(type, { view, id, position, viewType, cancelable })
 ```
 
@@ -25,7 +25,7 @@ new RecyclerViewBindEvent(type, { view, id, position, viewType, cancelable })
 
 **`options.id`**
 
-可选，对应 [`id`](id.md)。原样保存，不转换、不检查。不给是 `null`。
+必填，对应 [`id`](id.md)。必须是字符串或整数。
 
 **`options.position`**
 
@@ -39,8 +39,6 @@ new RecyclerViewBindEvent(type, { view, id, position, viewType, cancelable })
 
 可选，布尔值，按真假值转换。不给是 `false`。
 
-整个 options 是 `null` 或 `undefined` 时等于空对象。
-
 ### 返回值
 
 新建的 `RecyclerViewBindEvent`。
@@ -50,6 +48,8 @@ new RecyclerViewBindEvent(type, { view, id, position, viewType, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'RecyclerViewBindEvent': 1 argument required, but only 0 present.`
+- 没传 options、`options` 是 `null` 或缺少 `options.id`：`Failed to construct 'RecyclerViewBindEvent': init.id is required`。
+- `options.id` 不是字符串也不是整数：比如 `RecyclerViewBindEvent: init.id: ids must be strings or integers, got {}`。
 - `options.view` 不是视图也不是 `null`：比如 `RecyclerViewBindEvent: init.view must be null or a View, got "x"`。
 - `options.position` 不是有限的数：比如 `RecyclerViewBindEvent: init.position must be a finite number, got "x"`。
 - 不带 `new`，当成函数调用。

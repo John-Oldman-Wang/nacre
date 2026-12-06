@@ -11,7 +11,7 @@ The `trimmemory` that `application` dispatches is created by the runtime. If you
 ## Syntax
 
 ```
-new TrimMemoryEvent(type)
+new TrimMemoryEvent(type, { level })
 new TrimMemoryEvent(type, { level, cancelable })
 ```
 
@@ -23,13 +23,11 @@ The event name, converted to a string by `String()`. To simulate a low-memory wa
 
 **`options.level`**
 
-Optional, corresponds to [`level`](level.md). For the values, see the table in [`level`](level.md); converted to a string by `String()`.
+Required, corresponds to [`level`](level.md). For the values, see the table in [`level`](level.md); converted to a string by `String()`.
 
 **`options.cancelable`**
 
 Optional, a boolean, converted by truthiness. If omitted, it is `false`.
-
-When the whole options is `null` or `undefined`, it is the same as an empty object.
 
 ### Return value
 
@@ -40,6 +38,8 @@ The new `TrimMemoryEvent`.
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'TrimMemoryEvent': 1 argument required, but only 0 present.`
+- `options` is missing, `null`, or `options.level` is missing: `Failed to construct 'TrimMemoryEvent': init.level is required`.
+- `options.level` is not one of the seven strings: `TrimMemoryEvent: init.level has no value "bogus"; expected one of: runningModerate / runningLow / runningCritical / uiHidden / background / moderate / complete`.
 - Called as a function, without `new`.
 
 ## Examples

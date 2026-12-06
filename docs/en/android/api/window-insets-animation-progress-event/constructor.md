@@ -46,8 +46,9 @@ The new `WindowInsetsAnimationProgressEvent`.
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'WindowInsetsAnimationProgressEvent': 1 argument required, but only 0 present.`
-- `options.windowInsets` is neither a `WindowInsets` nor `null`: for example, passing `{}` throws `WindowInsetsAnimationProgressEvent: init.windowInsets must be null or a WindowInsets, got a Object`.
+- `options.windowInsets` is neither a `WindowInsets` nor `null`: for example, passing `{}` throws `WindowInsetsAnimationProgressEvent: init.windowInsets must be null or a WindowInsets, got an Object`.
 - `options.animations` is not an array: for example, passing `null` throws `WindowInsetsAnimationProgressEvent: init.animations must be an array, got null`.
+- An element in `options.animations` is not a `WindowInsetsAnimation`: for example, passing `[{}]` throws `WindowInsetsAnimationProgressEvent: init.animations: elements must be WindowInsetsAnimation, got an Object`.
 - Called as a function, without `new`.
 
 ## Examples

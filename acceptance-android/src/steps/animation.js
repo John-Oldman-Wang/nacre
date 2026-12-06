@@ -136,6 +136,13 @@ export async function stepAnimation(ctx) {
   assert('Accelerate(null) 当成空的 options', near(new AccelerateInterpolator(/** @type {any} */ (null)).getInterpolation(0.5), 0.25), true);
   assert("Accelerate({ factor: '2' }) 照 Number()", near(new AccelerateInterpolator(/** @type {any} */ ({ factor: '2' })).getInterpolation(0.5), 0.0625), true);
   assert('Accelerate 照 Java 按位置传 factor 抛 TypeError', thrown(() => new AccelerateInterpolator(/** @type {any} */ (2))), 'TypeError');
+  let interpParamMsg = '';
+  try {
+    new AccelerateInterpolator(/** @type {any} */ (2));
+  } catch (err) {
+    interpParamMsg = err instanceof Error ? err.message : String(err);
+  }
+  assert('插值器构造函数 options 传错报 parameter 1', interpParamMsg.includes('parameter 1'), true);
   assert("Accelerate({ factor: 'x' }) 抛 TypeError", thrown(() => new AccelerateInterpolator(/** @type {any} */ ({ factor: 'x' }))), 'TypeError');
   assert('Decelerate() 是 1-(1-t)²', near(new DecelerateInterpolator().getInterpolation(0.5), 0.75), true);
   assert('Decelerate({ factor: 2 })', near(new DecelerateInterpolator({ factor: 2 }).getInterpolation(0.5), 0.9375), true);
@@ -589,6 +596,13 @@ export async function stepAnimation(ctx) {
          await settled(box.animate({ alpha: 0.5 }, /** @type {any} */ ({ interpolator: {} }))), '拒绝 TypeError');
   assert('signal 不是 AbortSignal：reject TypeError',
          await settled(box.animate({ alpha: 0.5 }, /** @type {any} */ ({ signal: {} }))), '拒绝 TypeError');
+  let animateParamMsg = '';
+  try {
+    await box.animate({ alpha: 0.5 }, /** @type {any} */ (5));
+  } catch (err) {
+    animateParamMsg = err instanceof Error ? err.message : String(err);
+  }
+  assert('animate() 第二个参数写错报 parameter 2', animateParamMsg.includes('parameter 2'), true);
   assert('参数写错时值不变', box.alpha, 1);
   assert('to 是空的：直接兑现 true', await within(box.animate({}), 100), '兑现 true');
   assert('to 里不认识的键不管（没有 x、y、z）', await within(box.animate(/** @type {any} */ ({ x: 10, z: 3 })), 100), '兑现 true');
@@ -607,6 +621,11 @@ export async function stepAnimation(ctx) {
   assert('跑完 alpha 0.3 读回正好 0.3', await settled(box.animate({ alpha: 0.3 }, { duration: 50 })), '兑现 true');
   assert('alpha 读回 0.3（不是 float 的 0.30000001）', box.alpha, 0.3);
   assert('translationX 0.1 dp 跑完读回 0.1', (await box.animate({ translationX: 0.1 }, { duration: 50 })) && box.translationX, 0.1);
+  box.translationX = 0;
+  const cycled = await box.animate({ translationX: 40 }, { duration: 120, interpolator: new CycleInterpolator(1) });
+  assert('CycleInterpolator(1) 跑完兑现 true', cycled, true);
+  assert('CycleInterpolator(1) 终点是 0，不跳到 40', Math.abs(box.translationX) < 1, true);
+  box.translationX = 0;
 
   // Midway you read intermediate values
   const slow = box.animate({ translationY: 100 }, { duration: 1000, interpolator: linear });

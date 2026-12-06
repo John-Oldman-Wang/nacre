@@ -9,7 +9,7 @@ type: reference
 ## 语法
 
 ```
-new RecyclerViewItemDismissEvent(type)
+new RecyclerViewItemDismissEvent(type, { direction })
 new RecyclerViewItemDismissEvent(type, { view, id, direction, cancelable })
 ```
 
@@ -29,13 +29,11 @@ new RecyclerViewItemDismissEvent(type, { view, id, direction, cancelable })
 
 **`options.direction`**
 
-可选，对应 [`direction`](direction.md)。按 `String()` 转成字符串，`null` 得到 `''`。不检查是不是方向的名字。不给是 `''`。
+必填，对应 [`direction`](direction.md)。按 `String()` 转成字符串，必须是那六个方向名之一。
 
 **`options.cancelable`**
 
 可选，布尔值，按真假值转换。不给是 `false`。要试监听器里的 `preventDefault()`，给 `true`。
-
-整个 options 是 `null` 或 `undefined` 时等于空对象。
 
 ### 返回值
 
@@ -46,6 +44,8 @@ new RecyclerViewItemDismissEvent(type, { view, id, direction, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'RecyclerViewItemDismissEvent': 1 argument required, but only 0 present.`
+- 没传 options、`options` 是 `null` 或缺少 `options.direction`：`Failed to construct 'RecyclerViewItemDismissEvent': init.direction is required`。
+- `options.direction` 不是那六个方向名之一：比如 `RecyclerViewItemDismissEvent: init.direction has no value "diagonal"; expected one of: up / down / left / right / start / end`。
 - `options.view` 不是视图也不是 `null`：比如 `RecyclerViewItemDismissEvent: init.view must be null or a View, got "x"`。
 - 不带 `new`，当成函数调用。
 

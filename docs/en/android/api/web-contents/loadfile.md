@@ -41,7 +41,7 @@ A string, the part of the address after `#`: `'refund'` or `'#refund'`.
 
 ### Return value
 
-`Promise<void>`, the same as for [`loadURL()`](loadurl.md): it fulfills when loading finishes; when the file doesn't exist it rejects with a `DOMException` whose `name` is `'NetworkError'`; when stopped, superseded, or destroyed it rejects with `AbortError`. When the address differs from the current one only in the part after `#`, it fulfills as soon as the address is switched, and the web page doesn't reload.
+`Promise<void>`, the same as for [`loadURL()`](loadurl.md): it fulfills when loading finishes; when the file doesn't exist it rejects with a `DOMException` whose `name` is `'NetworkError'`; when stopped, superseded, destroyed, or when the activity closes it rejects with `AbortError`. When the address differs from the current one only in the part after `#`, it fulfills as soon as the address is switched, and the web page doesn't reload.
 
 ### Exceptions
 

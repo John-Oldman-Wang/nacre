@@ -268,9 +268,17 @@ export async function stepApp(ctx) {
          thrown(() => new BackEvent('backprogress', { progress: /** @type {any} */ ('abc') })), 'TypeError');
   assert('BackEvent 的 touchX 不是数抛 TypeError',
          thrown(() => new BackEvent('backprogress', { touchX: /** @type {any} */ ('abc') })), 'TypeError');
+  assert('BackEvent.swipeEdge 写错抛 TypeError',
+         thrown(() => new BackEvent('backstart', { swipeEdge: /** @type {any} */ ('top') })), 'TypeError');
   const te = new TrimMemoryEvent('trimmemory', { level: 'runningLow' });
   assert('TrimMemoryEvent 继承 Event', te instanceof Event, true);
   assert('TrimMemoryEvent 的 level', te.level, 'runningLow');
+  assert('TrimMemoryEvent 不给 init 抛 TypeError',
+         thrown(() => new /** @type {any} */ (TrimMemoryEvent)('trimmemory')), 'TypeError');
+  assert('TrimMemoryEvent 缺少 level 抛 TypeError',
+         thrown(() => new /** @type {any} */ (TrimMemoryEvent)('trimmemory', {})), 'TypeError');
+  assert('TrimMemoryEvent.level 写错抛 TypeError',
+         thrown(() => new TrimMemoryEvent('trimmemory', { level: /** @type {any} */ ('bogus') })), 'TypeError');
   const oe = new OpenURLEvent('openurl', { url: 'nacre-test://a', activity });
   assert('OpenURLEvent 继承 Event', oe instanceof Event, true);
   assert('OpenURLEvent 的 url', oe.url, 'nacre-test://a');

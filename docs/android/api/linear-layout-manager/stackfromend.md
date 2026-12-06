@@ -21,7 +21,7 @@ native: "androidx.recyclerview.widget.LinearLayoutManager#setStackFromEnd"
 
 ### 写错时
 
-不报错。任何值都按真假值转换。
+`LinearLayoutManager` 上不报错，任何值都按真假值转换。在子类 [`GridLayoutManager`](../grid-layout-manager.md) 上不支持打开 `stackFromEnd`：构造时传 `stackFromEnd: true` 抛 `TypeError`，写属性 `stackFromEnd = true` 打警告、值保持 `false`（改用 [`reverseLayout`](reverselayout.md)）。
 
 ## 示例
 

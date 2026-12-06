@@ -67,7 +67,7 @@ animate(to, { duration, delay, interpolator, signal })
 - 不传参数：`Failed to execute 'animate': 1 argument required, but only 0 present.`
 - `to` 不是对象：`Failed to execute 'animate' on 'View': parameter 1 is not of type 'object'.`
 - `to` 里的值不是有限的数：比如 `Failed to execute 'animate' on 'View': alpha: expected a finite number, got "x"`。
-- options 不是对象。
+- options 不是对象：`Failed to execute 'animate' on 'View': parameter 2 is not of type 'object'.`
 - `interpolator` 不是插值器：`Failed to execute 'animate' on 'View': interpolator: expected a BaseInterpolator, got Object`。
 - `signal` 不是 `AbortSignal`：`Failed to execute 'animate' on 'View': signal: expected an AbortSignal, got Object`。
 
@@ -82,7 +82,7 @@ animate(to, { duration, delay, interpolator, signal })
 
 **动画中途读属性**，读到的是屏幕上此刻的中间值，比如 `view.translationY` 读到 0 到终点之间的数。
 
-**跑完时**，属性在 JS 里读到的正好是 `to` 里写的数：写 `alpha: 0.3`，跑完读回 `0.3`，没有浮点误差。
+**跑完时**，如果速度曲线在终点 `1` 处的取值是 `1`（默认曲线和大多数插值器），属性在 JS 里读到的正好是 `to` 里写的数：写 `alpha: 0.3`，跑完读回 `0.3`，没有浮点误差。如果速度曲线在终点 `1` 处不是 `1`（比如 [`CycleInterpolator`](../cycle-interpolator.md)），属性停在曲线结束时的位置，不会跳回 `to`。
 
 **被打断**有三种情况，`Promise` 都兑现 `false`，属性停在被打断那一刻的值：
 

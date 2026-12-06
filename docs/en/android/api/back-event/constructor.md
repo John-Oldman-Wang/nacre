@@ -50,6 +50,7 @@ The newly created `BackEvent`.
 - No event name is passed: `Failed to construct 'BackEvent': 1 argument required, but only 0 present.`
 - `progress` isn't a finite number after conversion: for example, passing `'abc'` throws `BackEvent: init.progress must be a finite number, got "abc"`.
 - `touchX` or `touchY` isn't `null` and isn't a finite number after conversion either: for example, passing `'abc'` for `touchX` throws `BackEvent: init.touchX must be a finite number, got "abc"`.
+- `swipeEdge` is not `'left'`, `'right'`, or `'none'`: for example, `BackEvent: init.swipeEdge has no value "top"; expected one of: left / right / none`.
 - It is called as a function, without `new`.
 
 ## Examples

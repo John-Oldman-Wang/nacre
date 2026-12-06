@@ -125,12 +125,12 @@ declare class WebContentsIpcMessageEvent extends Event {
 
 interface WebContentsPreloadErrorEventInit extends EventInit {
   preloadPath?: string;
-  error?: Error;
+  error: Error;
 }
 
 /** `preload-error`: the preload script threw while running. */
 declare class WebContentsPreloadErrorEvent extends Event {
-  constructor(type: string, init?: WebContentsPreloadErrorEventInit);
+  constructor(type: string, init: WebContentsPreloadErrorEventInit);
   /** The path given in `webPreferences.preload`. */
   readonly preloadPath: string;
   /** What was thrown; `message` is `String(error)` on the page side. */
@@ -237,8 +237,8 @@ declare class WebContents extends EventTarget {
    * Loads an address, which must include the scheme. Fulfills when loading finishes; rejects with a
    * `TypeError` for an invalid address, a `NetworkError` `DOMException` when loading fails (the
    * system's `WebResourceError` is its `cause`), and an `AbortError` `DOMException` when superseded
-   * by another load or stopped. A failure is not reported as an unhandled rejection, so listening
-   * only to events is fine.
+   * by another load, stopped, closed, or destroyed with its activity. A failure is not reported as
+   * an unhandled rejection, so listening only to events is fine.
    */
   loadURL(url: string): Promise<void>;
   /**
@@ -437,7 +437,7 @@ interface Cookies extends EventTarget {
   get(filter: CookieFilter): Promise<Cookie[]>;
   /**
    * Writes one; one with the same name, domain and path is overwritten. Rejects with a `TypeError`
-   * for a bad address, `expirationDate` or `sameSite`.
+   * for a bad address, `expirationDate` or `sameSite`, or if the system rejects the cookie.
    */
   set(details: CookieDetails): Promise<void>;
   /** Removes the cookie with this name under this address. Nothing happens if there is none. */
@@ -457,9 +457,11 @@ declare class Session {
   isPersistent(): boolean;
   /**
    * Clears data. With nothing given, cookies, cache and the data pages store are all cleared.
-   * `storages` clears only those kinds: the system cannot separate the kinds pages store, so any one
-   * of them other than `'cookies'` and `'shadercache'` clears them all. `origin` clears only that
-   * site's. Rejects with a `TypeError` for a misspelled storage name or an invalid origin.
+   * `storages` clears only those kinds: without `origin`, any web-storage kind other than
+   * `'cookies'` and `'shadercache'` clears them all together. `origin` clears only that site's;
+   * giving `origin` together with `'localstorage'` rejects with a `NotSupportedError` `DOMException`
+   * (omit `storages` to clear a site's `localStorage` along with its cookies and cache). Rejects
+   * with a `TypeError` for a misspelled storage name or an invalid origin.
    */
   clearStorageData(options?: { origin?: string; storages?: readonly SessionStorageType[] }): Promise<void>;
 }

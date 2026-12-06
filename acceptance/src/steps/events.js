@@ -209,6 +209,15 @@ export async function stepEvents(ctx) {
   target.addEventListener('ping', (e) => { got = /** @type {CustomEvent} */ (e).detail; });
   target.dispatchEvent(new CustomEvent('ping', { detail: 42 }));
   assert('CustomEvent：派发出去，监听器拿到 detail', got, 42);
+  class MyCustomEvent extends CustomEvent {}
+  let myErrMsg = '';
+  try {
+    new /** @type {any} */ (MyCustomEvent)();
+  } catch (err) {
+    myErrMsg = err instanceof Error ? err.message : String(err);
+  }
+  assert('用户继承 CustomEvent 构造报错带 CustomEvent（不带用户类名）',
+         myErrMsg.startsWith("Failed to construct 'CustomEvent':"), true);
 
   // ---- An event name containing \0: not handed to native, only a custom event ----
   // Native event names never contain \0. Subscribing to 'traitchange\0x' and then unsubscribing

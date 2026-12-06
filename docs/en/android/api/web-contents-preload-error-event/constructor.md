@@ -9,7 +9,7 @@ The **`WebContentsPreloadErrorEvent()`** constructor creates a [`WebContentsPrel
 ## Syntax
 
 ```
-new WebContentsPreloadErrorEvent(type)
+new WebContentsPreloadErrorEvent(type, { error })
 new WebContentsPreloadErrorEvent(type, { preloadPath, error, cancelable })
 ```
 
@@ -25,13 +25,13 @@ Optional. Corresponds to [`preloadPath`](preloadpath.md). A string, converted wi
 
 **`options.error`**
 
-Optional. Corresponds to [`error`](error.md). An `Error`, stored as given, without conversion. When omitted, it is `null`.
+Required. Corresponds to [`error`](error.md). An `Error`, stored as given, without conversion.
 
 **`options.cancelable`**
 
 Optional. A boolean, converted by truthiness. When omitted, it is `false`.
 
-When the whole options object is `null` or `undefined`, it is treated as an empty object; a member whose value is `undefined` is treated as not given.
+A member whose value is `undefined` is treated as not given.
 
 ### Return value
 
@@ -42,6 +42,8 @@ The new `WebContentsPreloadErrorEvent`.
 **`TypeError`**
 
 - No event name is passed: `Failed to construct 'WebContentsPreloadErrorEvent': 1 argument required, but only 0 present.`
+- `options` is missing, `null`, or `options.error` is missing: `Failed to construct 'WebContentsPreloadErrorEvent': init.error is required`.
+- `options.error` is not an `Error`: for example, passing `'boom'` throws `WebContentsPreloadErrorEvent: init.error must be an Error, got "boom"`.
 - It is called as a function, without `new`.
 
 ## Examples

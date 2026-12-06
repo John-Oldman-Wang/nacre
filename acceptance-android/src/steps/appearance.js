@@ -330,7 +330,7 @@ export async function stepAppearance(ctx) {
     ['shape', 'rectangle'], ['color', null], ['colors', null], ['gradientType', 'linearGradient'],
     ['orientation', 'topBottom'], ['gradientCenterX', 0.5], ['gradientCenterY', 0.5], ['gradientRadius', null],
     ['cornerRadius', 0], ['cornerRadii', null], ['innerRadius', null], ['innerRadiusRatio', 3],
-    ['thickness', null], ['thicknessRatio', 9], ['useLevel', false], ['intrinsicWidth', null],
+    ['thickness', null], ['thicknessRatio', 9], ['intrinsicWidth', null],
     ['intrinsicHeight', null], ['strokeWidth', 0], ['strokeColor', '#000000'], ['strokeDashWidth', 0],
     ['strokeDashGap', 0], ['alpha', 1],
   ];
@@ -485,9 +485,7 @@ export async function stepAppearance(ctx) {
   g.thicknessRatio = 4;
   assert('thicknessRatio 写 4', g.thicknessRatio, 4);
   assert('thicknessRatio 写负数抛 RangeError', thrown(() => { g.thicknessRatio = -2; }), 'RangeError');
-  g.useLevel = true;
-  assert('useLevel 写 true', g.useLevel, true);
-  g.useLevel = false;
+  assert('GradientDrawable 没有 useLevel 了', 'useLevel' in g, false);
 
   g.intrinsicWidth = 120;
   g.intrinsicHeight = 48.5;
@@ -747,8 +745,6 @@ export async function stepAppearance(ctx) {
     cardBg.thickness = 3;
     cardBg.thickness = null;
     cardBg.thicknessRatio = 9;
-    cardBg.useLevel = true;
-    cardBg.useLevel = false;
     cardBg.intrinsicWidth = null;
     cardBg.intrinsicHeight = null;
     cardBg.strokeWidth = 2;

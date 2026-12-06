@@ -9,7 +9,7 @@ The **`RecyclerViewItemDismissEvent()`** constructor creates a [`RecyclerViewIte
 ## Syntax
 
 ```
-new RecyclerViewItemDismissEvent(type)
+new RecyclerViewItemDismissEvent(type, { direction })
 new RecyclerViewItemDismissEvent(type, { view, id, direction, cancelable })
 ```
 
@@ -29,13 +29,11 @@ Optional, corresponds to [`id`](../recycler-view-item-event/id.md). Stored as is
 
 **`options.direction`**
 
-Optional, corresponds to [`direction`](direction.md). Converted to a string with `String()`, and `null` gives `''`. Whether it is a direction name isn't checked. When not given, it is `''`.
+Required, corresponds to [`direction`](direction.md). Converted to a string with `String()`, and must be one of the six direction names.
 
 **`options.cancelable`**
 
 Optional, a boolean, converted by truthiness. When not given, it is `false`. To try out `preventDefault()` in a listener, give `true`.
-
-When the whole options is `null` or `undefined`, it is the same as an empty object.
 
 ### Return value
 
@@ -46,6 +44,8 @@ The new `RecyclerViewItemDismissEvent`.
 **`TypeError`**
 
 - The event name wasn't passed: `Failed to construct 'RecyclerViewItemDismissEvent': 1 argument required, but only 0 present.`
+- `options` is missing, `null`, or `options.direction` is missing: `Failed to construct 'RecyclerViewItemDismissEvent': init.direction is required`.
+- `options.direction` is not one of the six direction names: for example `RecyclerViewItemDismissEvent: init.direction has no value "diagonal"; expected one of: up / down / left / right / start / end`.
 - `options.view` is neither a view nor `null`: for example `RecyclerViewItemDismissEvent: init.view must be null or a View, got "x"`.
 - Called as a function, without `new`.
 

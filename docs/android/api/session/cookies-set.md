@@ -48,6 +48,7 @@ cookies.set(details)
 - `url` 不是 `http` 或 `https`：`cookies.set: the url must be http or https`。
 - `expirationDate` 转换后不是有限数：`expirationDate must be a finite number, got "abc"`，最后是传进来的值。
 - `sameSite` 不是那四个之一：`sameSite has no value "none"; expected one of: unspecified / no_restriction / lax / strict`，引号里是传进来的值。
+- 系统不收这条 cookie（比如给 `http` 地址写 `secure: true`）：`cookies.set: these details do not make a valid cookie`。
 
 出错的这几种都什么也没写进去。
 
@@ -55,7 +56,7 @@ cookies.set(details)
 
 **一条已经过期的 cookie 等于删除。** `expirationDate` 是过去的时间时，同名、同域名、同路径的那条被盖掉，然后马上过期，读不到了。
 
-**系统不收的 cookie。** 有的组合系统不收，比如给 `http` 的地址写 `secure` 的 cookie。这时 `Promise` 照样兑现，但没有写进去。不确定时写完用 [`get()`](cookies-get.md) 读一次。**未在真机验证。**
+**系统不收的 cookie。** 有的组合系统不收，比如给 `http` 的地址写 `secure` 的 cookie；这时 `Promise` 拒绝成 `TypeError`。
 
 ## 示例
 
