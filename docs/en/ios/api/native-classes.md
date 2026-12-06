@@ -137,6 +137,8 @@ The moments the system reports are events: a view controller appearing and disap
 
 The runtime's own operations don't call overridden members either. For example, the options a constructor receives are set on the system object directly, without going through a property of the same name that the subclass redefines.
 
+Events work the same way: the system's events don't go through a [`dispatchEvent()`](event-target/dispatchevent.md) the subclass overrides; they go straight to the listeners. When the runtime registers or removes a listener itself, it doesn't go through an overridden `addEventListener()` or `removeEventListener()` either. Only calls written in JS go through the override, the same as a custom element overriding `dispatchEvent()` in the browser.
+
 Objects that the system creates itself are never subclass objects. Collection view cells are created by the system, so [`registerClass()`](ui-collection-view/registerclass.md) only takes native classes; passing a JS subclass throws `TypeError`.
 
 ### Classes that can't be `new`ed: their subclasses can't either

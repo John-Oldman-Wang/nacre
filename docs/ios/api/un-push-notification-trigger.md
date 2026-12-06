@@ -24,6 +24,8 @@ status: partial
 Illegal constructor: UNPushNotificationTrigger cannot be constructed with new; use UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()
 ```
 
+JS 里继承它的类也不能 `new`，抛同样的错误，报错里写的是 `UNPushNotificationTrigger`，不是子类的名字。
+
 它也不能放进请求里：`requestWithIdentifier()` 只收另外两种触发器。
 
 ## 示例

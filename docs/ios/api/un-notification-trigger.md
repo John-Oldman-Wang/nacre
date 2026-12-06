@@ -30,6 +30,8 @@ status: partial
 Illegal constructor: UNNotificationTrigger cannot be constructed with new; use UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()
 ```
 
+JS 里继承它的类也不能 `new`，抛同样的错误，报错里写的是 `UNNotificationTrigger`，不是子类的名字。
+
 ## 实例属性
 
 | 属性 | 说明 |

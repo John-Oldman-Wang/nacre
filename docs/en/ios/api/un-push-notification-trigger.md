@@ -24,6 +24,8 @@ Cannot be created with `new`; `new` throws `TypeError`:
 Illegal constructor: UNPushNotificationTrigger cannot be constructed with new; use UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()
 ```
 
+A class that extends it in JS can't be created with `new` either; it throws the same error, which names `UNPushNotificationTrigger`, not the subclass.
+
 It also cannot be put into a request: `requestWithIdentifier()` accepts only the other two kinds of trigger.
 
 ## Examples

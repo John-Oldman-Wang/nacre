@@ -470,6 +470,27 @@ export function stepUserNotifications(ctx) {
       // @ts-expect-error the constructor is not public
       new UNPushNotificationTrigger();
     }, 'Illegal constructor');
+    // A JS subclass can't be new'd either; the error names the nearest trigger class the runtime
+    // defines, not the subclass
+    throws('触发器的子类也不能 new，报错写原生的类名', () => {
+      // @ts-expect-error the constructor is private
+      class Daily extends UNCalendarNotificationTrigger {}
+      // @ts-expect-error the constructor is private
+      new Daily();
+    }, 'Illegal constructor: UNCalendarNotificationTrigger cannot');
+    throws('子类的子类也一样', () => {
+      // @ts-expect-error the constructor is private
+      class Soon extends UNTimeIntervalNotificationTrigger {}
+      // @ts-expect-error the constructor is private
+      class Sooner extends Soon {}
+      // @ts-expect-error the constructor is private
+      new Sooner();
+    }, 'Illegal constructor: UNTimeIntervalNotificationTrigger cannot');
+    throws('直接继承 UNNotificationTrigger 的子类，报错写 UNNotificationTrigger', () => {
+      class Mine extends UNNotificationTrigger {}
+      // @ts-expect-error the constructor is protected
+      new Mine();
+    }, 'Illegal constructor: UNNotificationTrigger cannot');
   });
 
   group('触发器：匹配日期的分量', () => {

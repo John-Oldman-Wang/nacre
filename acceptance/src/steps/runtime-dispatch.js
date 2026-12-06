@@ -3,9 +3,9 @@
 // the browser delivers never calls a dispatchEvent that a custom element overrides; only a call
 // written in JS (el.dispatchEvent(...)) does.
 //
-// The object's methods are replaced here by own properties, which is what an override in a
-// subclass amounts to for the lookup. Each case also checks that a call written in JS still goes
-// through the replacement.
+// Replaced by an own property (signals, the button, the module object) or overridden in a subclass
+// (a UIButton subclass). Each case also checks that a call written in JS still goes through the
+// replacement or the override.
 
 import { assert } from '../support.js';
 import { TEST_SERVER_ORIGIN } from '../test-server-config.js';
@@ -83,6 +83,26 @@ export async function stepRuntimeDispatch() {
     assert('原生事件不调换上去的 dispatchEvent', replaced, 0);
     button.dispatchEvent(new Event('touchupinside'));
     assert('自己调 button.dispatchEvent 走换上去的那个', replaced + ',' + got, '1,1');
+  }
+
+  // ---- A subclass that overrides dispatchEvent ----
+  {
+    class QuietButton extends UIButton {
+      /** @type {string[]} */
+      swallowed = [];
+      /** @param {Event} event */
+      dispatchEvent(event) { this.swallowed.push(event.type); return true; }
+    }
+    const button = new QuietButton();
+    let got = 0;
+    button.addEventListener('touchupinside', () => { got++; });
+    button.sendActionsForControlEvents(['touchupinside']);
+    await until(() => got > 0, 1000);
+    await sleep(50);
+    assert('UIButton 子类覆写了 dispatchEvent：原生的 touchupinside 照样到监听器', got, 1);
+    assert('原生事件不调子类覆写的 dispatchEvent', button.swallowed.join(','), '');
+    button.dispatchEvent(new Event('custom'));
+    assert('自己调 dispatchEvent 走子类覆写的那个', button.swallowed.join(','), 'custom');
   }
 
   // ---- A native module's event ----

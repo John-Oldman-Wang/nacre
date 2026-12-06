@@ -137,6 +137,8 @@ setTimeout(() => console.log(board.layouts), 500);
 
 运行时自己的操作也不调用子类覆写的成员。比如构造函数收到的 options 直接设给系统对象，不经过子类重新定义的同名属性。
 
+事件也是这样：系统的事件不经过子类覆写的 [`dispatchEvent()`](event-target/dispatchevent.md)，直接送到监听器；运行时自己登记、移除监听器，也不经过子类覆写的 `addEventListener()`、`removeEventListener()`。只有 JS 里写的调用走覆写的那个，和浏览器里自定义元素覆写 `dispatchEvent()` 一样。
+
 系统自己建的对象不会是子类的对象。列表的格子由系统建，所以 [`registerClass()`](ui-collection-view/registerclass.md) 只收原生类，传 JS 子类抛 `TypeError`。
 
 ### 不能 `new` 的类，子类也不能 `new`
