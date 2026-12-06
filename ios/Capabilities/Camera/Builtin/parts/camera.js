@@ -11,6 +11,7 @@
     Event,
     constructNative,
     defineNativeClass,
+    dispatchEventOn,
     internalEventHandlers,
     nativeCall,
     nativeCallObject,
@@ -115,7 +116,7 @@
     const originalImage = nativeCallObject(picker, 'nacre:takeImage:', [token, 'original']);
     const editedImage = nativeCallObject(picker, 'nacre:takeImage:', [token, 'edited']);
     nativeCall(picker, 'nacre:dropResult:', [token]);
-    picker.dispatchEvent(new UIImagePickerControllerMediaEvent('pick', {
+    dispatchEventOn(picker, new UIImagePickerControllerMediaEvent('pick', {
       originalImage, editedImage, cropRect: toRect(payload.cropRect),
     }));
   });

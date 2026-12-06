@@ -34,6 +34,7 @@ dispatchEvent(event)
 - 一个监听器抛出异常，不影响后面的监听器，也不会从 `dispatchEvent()` 抛出来。运行时为它在 `application` 上派发 [`error`](../application/error-event.md)（实测）。
 - 派发过程中被移除的监听器，如果还没轮到，这一次不再执行。派发过程中新加的监听器，这一次不执行，下一次派发才执行。这两条和浏览器一致。
 - 自定义的事件名不要和系统派发的事件名相同。
+- 运行时派发的事件不经过这个方法：原生通知的、用户操作的，以及 `abort()` 这类方法派发的，都直接送到监听器。子类覆写了 `dispatchEvent()`，或者在一个对象上换了 `dispatchEvent`，只有 JS 里写的 `dispatchEvent()` 调用走覆写的那个。这一条和浏览器一致。
 
 ## 示例
 
@@ -48,6 +49,20 @@ console.log(ok);
 ```
 
 **结果**：控制台输出 `false`，表示有监听器调了 `preventDefault()`。
+
+```js
+const controller = new AbortController();
+controller.signal.dispatchEvent = (event) => {
+  console.log('换上去的 dispatchEvent：' + event.type);
+  return true;
+};
+controller.signal.addEventListener('abort', () => {
+  console.log('收到 abort');
+});
+controller.abort();
+```
+
+**结果**：控制台只输出 `收到 abort`。`abort()` 派发的事件不经过换上去的 `dispatchEvent`。
 
 ## 对应的 Android API
 

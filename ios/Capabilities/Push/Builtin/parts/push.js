@@ -19,6 +19,7 @@
     EventTarget,
     define,
     defineNativeClass,
+    dispatchEventOn,
     internalEventHandlers,
     kSubscribe,
     nativeCall,
@@ -70,7 +71,7 @@
     const event = new PushEvent('push', { data: payload.data });
     event[kDispatching] = true;
     try {
-      target.dispatchEvent(event);
+      dispatchEventOn(target, event);
     } finally {
       event[kDispatching] = false;
     }

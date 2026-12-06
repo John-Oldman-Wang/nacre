@@ -29,11 +29,12 @@
   const {
     Activity,
     Event,
-    EventTarget,
     IGNORE,
+    addEventListenerOn,
     define,
     defineEventClass,
     describeValue,
+    dispatchEventOn,
     enumProperty,
     isDestroyed,
     kSubscribe,
@@ -42,6 +43,7 @@
     nativeGet,
     nativeSet,
     onActivityRelease,
+    removeEventListenerOn,
     subscribeNative,
   } = ctx;
 
@@ -136,7 +138,7 @@
     if (d.phase === 'prepare') {
       const animation = new WindowInsetsAnimation(kToken, d.animation);
       rec.running.set(d.animation.id, animation);
-      this.dispatchEvent(new WindowInsetsAnimationEvent(PREPARE, { animation }));
+      dispatchEventOn(this, new WindowInsetsAnimationEvent(PREPARE, { animation }));
     } else if (d.phase === 'start') {
       // Usually created at prepare already; for subscriptions made after prepare, create it here
       let animation = rec.running.get(d.animation.id);
@@ -146,7 +148,7 @@
       }
       setBounds(animation, d.animation);
       update(animation, d.animation);
-      this.dispatchEvent(new WindowInsetsAnimationEvent(START, { animation }));
+      dispatchEventOn(this, new WindowInsetsAnimationEvent(START, { animation }));
     } else if (d.phase === 'progress') {
       const animations = [];
       for (const raw of d.animations) {
@@ -155,7 +157,7 @@
         update(animation, raw);
         animations.push(animation);
       }
-      this.dispatchEvent(new WindowInsetsAnimationProgressEvent(PROGRESS, {
+      dispatchEventOn(this, new WindowInsetsAnimationProgressEvent(PROGRESS, {
         windowInsets: makeWindowInsets(d.windowInsets),
         animations,
       }));
@@ -164,7 +166,7 @@
       if (animation === undefined) return;
       rec.running.delete(d.animation.id);
       update(animation, d.animation);
-      this.dispatchEvent(new WindowInsetsAnimationEvent(END, { animation }));
+      dispatchEventOn(this, new WindowInsetsAnimationEvent(END, { animation }));
     }
   }
 
@@ -189,11 +191,11 @@
       }
       const first = rec.types.size === 0;
       rec.types.add(type);
-      if (first) EventTarget.prototype.addEventListener.call(this, INTERNAL, relay);
+      if (first) addEventListenerOn(this, INTERNAL, relay);
     } else if (rec !== undefined) {
       rec.types.delete(type);
       if (rec.types.size === 0) {
-        EventTarget.prototype.removeEventListener.call(this, INTERNAL, relay);
+        removeEventListenerOn(this, INTERNAL, relay);
         rec.running.clear();
       }
     }

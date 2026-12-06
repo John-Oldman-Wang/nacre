@@ -16,6 +16,7 @@
     Event,
     defineNativeClass,
     describeValue,
+    dispatchEventOn,
     has,
     internalEventHandlers,
     nativeCall,
@@ -270,7 +271,7 @@
   internalEventHandlers.set('@photos-picked', (picker, payload) => {
     const token = payload !== null && typeof payload === 'object' ? payload.token : null;
     const results = nativeCallObjectArray(picker, 'nacre:takeResults', [token]);
-    picker.dispatchEvent(new PHPickerViewControllerFinishEvent('pick', { results }));
+    dispatchEventOn(picker, new PHPickerViewControllerFinishEvent('pick', { results }));
   });
 
   // ---- Photo library ----

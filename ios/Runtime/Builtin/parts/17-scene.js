@@ -16,6 +16,7 @@
     constructNative,
     defineNativeClass,
     disown,
+    dispatchEventOn,
     has,
     initWrapper,
     kHandle,
@@ -862,7 +863,7 @@
       // The system says a partition's cookies changed. The event is dispatched on that partition's
       // cookies object and carries no data: the system doesn't say which one
       const jar = sessionCookies.get(wrapper);
-      if (jar !== undefined) jar.dispatchEvent(new Event('changed'));
+      if (jar !== undefined) dispatchEventOn(jar, new Event('changed'));
       return false;
     }
     if (type === '@ipc-invoke') {
@@ -903,7 +904,7 @@
     if (convert !== undefined) init = convert(init, wrapper);
     init.cancelable = cancelable === true || cancelableNativeEvents.has(type);
     const event = new EventClass(type, init);
-    wrapper.dispatchEvent(event);
+    dispatchEventOn(wrapper, event);
     if (typeof answerField === 'string') {
       // What goes back to native is plain data: structs are encoded by their fields (CGPoint's x
       // and y are its own enumerable properties), everything else as is. Native checks whether the

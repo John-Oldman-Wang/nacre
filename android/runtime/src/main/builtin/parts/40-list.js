@@ -29,8 +29,8 @@
 
   const {
     Event,
-    EventTarget,
     IGNORE,
+    addEventListenerOn,
     adoptManagedChild,
     attachedNative,
     define,
@@ -38,6 +38,7 @@
     defineNativeClass,
     defineViewState,
     describeValue,
+    dispatchEventOn,
     dropChild,
     enumArgument,
     enumProperty,
@@ -519,7 +520,7 @@
       placeView(cell);
     } else {
       const event = new RecyclerViewCreateEvent('createview', { viewType });
-      list.dispatchEvent(event);
+      dispatchEventOn(list, event);
       cell = event.view;
       // The listener wrote it and then put it somewhere else: also treated as not given
       if (cell !== null && (cell[kView].parent !== null || cell[kView].contentOf !== null)) cell = null;
@@ -544,7 +545,7 @@
     const { holder, position, key, viewType } = e.detail;
     const cell = recordOf(list).holders.get(holder);
     if (cell === undefined) return;
-    list.dispatchEvent(new RecyclerViewBindEvent('bindview', { view: cell, id: idOf(key), position, viewType }));
+    dispatchEventOn(list, new RecyclerViewBindEvent('bindview', { view: cell, id: idOf(key), position, viewType }));
   }
 
   // The system discarded a cell (the recycled pool is full, or the cell has an animation and cannot
@@ -577,24 +578,24 @@
     if (d.phase === 'start') {
       const id = d.key === null ? null : idOf(d.key);
       rec.touching.set(d.holder, { id, action: d.action });
-      list.dispatchEvent(new RecyclerViewItemEvent('item' + d.action + 'start', { view, id }));
+      dispatchEventOn(list, new RecyclerViewItemEvent('item' + d.action + 'start', { view, id }));
     } else if (d.phase === 'move') {
       const touching = rec.touching.get(d.holder);
       const id = touching === undefined ? null : touching.id;
       const event = new RecyclerViewItemOffsetEvent('item' + d.action + 'move',
         { view, id, dx: d.dx, dy: d.dy, isActive: d.isActive, cancelable: true });
-      list.dispatchEvent(event);
+      dispatchEventOn(list, event);
       if (event.defaultPrevented) e.preventDefault();
     } else if (d.phase === 'end') {
       const touching = rec.touching.get(d.holder);
       rec.touching.delete(d.holder);
       const id = touching === undefined ? null : touching.id;
-      list.dispatchEvent(new RecyclerViewItemEvent('item' + d.action + 'end', { view, id }));
+      dispatchEventOn(list, new RecyclerViewItemEvent('item' + d.action + 'end', { view, id }));
     } else if (d.phase === 'reorder') {
       const before = list.items;
       const event = new RecyclerViewItemMoveEvent('itemmove',
         { view, id: idOf(d.key), from: d.from, to: d.to, cancelable: true });
-      list.dispatchEvent(event);
+      dispatchEventOn(list, event);
       if (event.defaultPrevented || list.items !== before) return;
       const entry = before.find((x) => keyOf(itemId(x)) === d.key);
       if (entry === undefined) return;
@@ -605,7 +606,7 @@
       const before = list.items;
       const event = new RecyclerViewItemDismissEvent('itemdismiss',
         { view, id: idOf(d.key), direction: d.direction, cancelable: true });
-      list.dispatchEvent(event);
+      dispatchEventOn(list, event);
       if (event.defaultPrevented || list.items !== before) return;
       list.items = before.filter((x) => keyOf(itemId(x)) !== d.key);
     }
@@ -640,11 +641,10 @@
   class RecyclerView extends View {
     constructor() {
       super();
-      const add = EventTarget.prototype.addEventListener;
-      add.call(this, CREATE, onCreate);
-      add.call(this, BIND, onBind);
-      add.call(this, RELEASE, onRelease);
-      add.call(this, TOUCH, onTouch);
+      addEventListenerOn(this, CREATE, onCreate);
+      addEventListenerOn(this, BIND, onBind);
+      addEventListenerOn(this, RELEASE, onRelease);
+      addEventListenerOn(this, TOUCH, onTouch);
     }
 
     // Start dragging from a drag handle (call it in the handle's touchstart: the system needs the

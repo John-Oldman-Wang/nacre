@@ -35,6 +35,7 @@
     EventTarget,
     IGNORE,
     abstractOnly,
+    addEventListenerOn,
     defineNativeClass,
     describeValue,
     enumProperty,
@@ -52,6 +53,7 @@
     nativeSet,
     nearestNative,
     notAttached,
+    removeEventListenerOn,
     subscribeNative,
     toInteger,
     toText,
@@ -103,7 +105,7 @@
       pages.set(activity, page);
       // Native reports density and system font scale changes here on the spot (the activity is
       // not recreated)
-      activity.addEventListener('@metricschange', onMetricsChange);
+      addEventListenerOn(activity, '@metricschange', onMetricsChange);
     }
     return page;
   }
@@ -361,7 +363,7 @@
     st.layoutPending = true;
     if (!waitingViews.has(view)) {
       waitingViews.add(view);
-      view.addEventListener('@laidout', afterLaidOut);
+      addEventListenerOn(view, '@laidout', afterLaidOut);
     }
     return false;
   }
@@ -639,7 +641,7 @@
         st.standIn = null;
       }
       page.standIns.clear();
-      activity.removeEventListener('@metricschange', onMetricsChange);
+      removeEventListenerOn(activity, '@metricschange', onMetricsChange);
       pages.delete(activity);
     }
     for (const hook of releaseHooks) {

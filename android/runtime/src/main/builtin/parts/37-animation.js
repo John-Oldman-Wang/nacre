@@ -36,12 +36,14 @@
     EventTarget,
     Event,
     IGNORE,
+    addEventListenerOn,
     attachedNative,
     constructNative,
     define,
     defineNativeClass,
     defineViewState,
     describeValue,
+    dispatchEventOn,
     enumArgument,
     enumProperty,
     kHandle,
@@ -62,6 +64,7 @@
     colorText,
     px,
     pxFloat,
+    removeEventListenerOn,
     subscribeNative,
     toText,
   } = ctx;
@@ -271,7 +274,7 @@
   const playingAgain = (animator) => nativeGet(animator, 'isStarted') === true;
   function hold(animator) {
     running.add(animator);
-    animator.addEventListener('end', releaseRunning);
+    addEventListenerOn(animator, 'end', releaseRunning);
   }
 
   // Only update needs to be reported to native (once per frame, installed only when someone
@@ -468,7 +471,7 @@
       this[kState].set('propertyName', propertyName);
       if (options.autoCancel !== undefined) this.autoCancel = options.autoCancel;
       // Whether it completes or is canceled, sync the JS value of that property on the target
-      this.addEventListener('end', syncTarget);
+      addEventListenerOn(this, 'end', syncTarget);
     }
   }
   Object.defineProperty(ObjectAnimator.prototype, kIsObjectAnimator, { value: true });
@@ -613,11 +616,11 @@
     for (const [name] of props) mine.set(name, id);
     const cancel = () => { nativeClassCallValue('@animation', 'cancelViewAnimation', [id]); };
     const untrack = track(view, cancel);
-    if (signal !== undefined) signal.addEventListener('abort', cancel, { once: true });
+    if (signal !== undefined) addEventListenerOn(signal, 'abort', cancel, { once: true });
     const values = props.map(([name, v]) => (animatable.get(name).units === 'dp' ? pxFloat(page, v) : v));
     const cleanup = () => {
       untrack();
-      if (signal !== undefined) signal.removeEventListener('abort', cancel);
+      if (signal !== undefined) removeEventListenerOn(signal, 'abort', cancel);
     };
     return nativeCallAsync(standIn, '@animate', [id, props.map(([name]) => name), values,
                                                  Math.round(duration), Math.round(delay), interpolator])
@@ -680,7 +683,7 @@
   let current = null;         // this frame's batch (ones canceled meanwhile are skipped too)
   let nextHandle = 1;
 
-  clock.addEventListener('frame', (e) => {
+  addEventListenerOn(clock, 'frame', (e) => {
     const time = e.detail - offset;
     current = callbacks;
     callbacks = new Map();
@@ -729,8 +732,8 @@
     enumerable: false,
     configurable: true,
   });
-  clock.addEventListener('durationscalechange', () => {
-    ctx.application.dispatchEvent(new Event('animatordurationscalechange'));
+  addEventListenerOn(clock, 'durationscalechange', () => {
+    dispatchEventOn(ctx.application, new Event('animatordurationscalechange'));
   });
   // Chained after application's existing subscription
   const appSubscribe = appProto[kSubscribe];

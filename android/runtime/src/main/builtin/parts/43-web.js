@@ -30,10 +30,12 @@
     DOMException,
     Event,
     EventTarget,
+    addEventListenerOn,
     define,
     defineEventClass,
     defineNativeClass,
     describeValue,
+    dispatchEventOn,
     kView,
     nativeCall,
     nativeCallAsync,
@@ -437,7 +439,7 @@
     if (st.destroyed) return;
     st.destroyed = true;
     abortExecs(st, why);
-    setTimeout(() => { contents.dispatchEvent(new Event('destroyed')); }, 0);
+    setTimeout(() => { dispatchEventOn(contents, new Event('destroyed')); }, 0);
   }
 
   // When an activity is destroyed, the pages used on it are destroyed along with it. Only weak
@@ -633,12 +635,12 @@
     if (m === null || typeof m !== 'object') return;
     const st = contentsState.get(contents);
     if (m.kind === 'send' && typeof m.channel === 'string' && Array.isArray(m.args)) {
-      contents.dispatchEvent(new IpcMessageEvent('ipc-message', { channel: m.channel, args: m.args }));
+      dispatchEventOn(contents, new IpcMessageEvent('ipc-message', { channel: m.channel, args: m.args }));
     } else if (m.kind === 'invoke' && typeof m.channel === 'string' && Array.isArray(m.args) &&
                Number.isInteger(m.id)) {
       answerInvoke(contents, m.id, m.channel, m.args);
     } else if (m.kind === 'preload-error' && st.preloadPath !== null) {
-      contents.dispatchEvent(new PreloadErrorEvent('preload-error', {
+      dispatchEventOn(contents, new PreloadErrorEvent('preload-error', {
         preloadPath: st.preloadPath, error: new Error(String(m.error)),
       }));
     }
@@ -647,11 +649,11 @@
   // ---- Internal events native dispatches on the view, forwarded to webContents ----
 
   function forward(web, type, make) {
-    EventTarget.prototype.addEventListener.call(web, '@' + type, (e) => {
+    addEventListenerOn(web, '@' + type, (e) => {
       const contents = webContentsOf.get(web);
       const st = contentsState.get(contents);
       if (st.destroyed) return;
-      contents.dispatchEvent(make(e, st));
+      dispatchEventOn(contents, make(e, st));
     });
   }
 
@@ -678,20 +680,20 @@
       abortExecs(st, "the web page's process is gone");
       return new RenderProcessGoneEvent('render-process-gone', { reason: e.reason });
     });
-    EventTarget.prototype.addEventListener.call(web, '@ipc', (e) => {
+    addEventListenerOn(web, '@ipc', (e) => {
       const contents = webContentsOf.get(web);
       if (contentsState.get(contents).destroyed) return;
       received(contents, String(e.detail));
     });
     // Dispatched synchronously and cancelable: if a listener calls preventDefault(), tell the
     // system not to navigate
-    EventTarget.prototype.addEventListener.call(web, '@will-navigate', (e) => {
+    addEventListenerOn(web, '@will-navigate', (e) => {
       const contents = webContentsOf.get(web);
       if (contentsState.get(contents).destroyed) { e.preventDefault(); return; }
       const ask = new WillNavigateEvent('will-navigate', {
         url: e.url, isMainFrame: e.isMainFrame, hasGesture: e.hasGesture, cancelable: true,
       });
-      contents.dispatchEvent(ask);
+      dispatchEventOn(contents, ask);
       if (ask.defaultPrevented) e.preventDefault();
     });
   }

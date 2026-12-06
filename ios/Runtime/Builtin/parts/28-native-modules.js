@@ -20,6 +20,7 @@
     EventTarget,
     define,
     defineNativeClass,
+    dispatchEventOn,
     internalEventHandlers,
     kSubscribe,
     nativeCall,
@@ -360,7 +361,7 @@
     if (payload === null || typeof payload !== 'object') return;
     const module = modules.get(payload.module);
     if (module === undefined) return;
-    module.dispatchEvent(new ctx.CustomEvent(String(payload.type), {
+    dispatchEventOn(module, new ctx.CustomEvent(String(payload.type), {
       detail: decode(payload.detail, payload.bytes),
     }));
   });

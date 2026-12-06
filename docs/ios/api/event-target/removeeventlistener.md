@@ -31,6 +31,10 @@ removeEventListener(type, callback)
 
 无。没注册过的函数不报错，什么都不做。
 
+## 说明
+
+- 运行时自己移除监听器（比如用 `once` 注册的监听器触发之后）不经过这个方法。子类覆写了 `removeEventListener()`，或者在一个对象上换了 `removeEventListener`，只有 JS 里写的 `removeEventListener()` 调用走覆写的那个。这一条和浏览器一致。
+
 ## 示例
 
 ```js
