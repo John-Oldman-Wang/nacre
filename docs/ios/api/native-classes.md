@@ -7,7 +7,7 @@ status: partial
 
 **原生类**表示 iOS 系统提供的类：视图（`UIView`）、文字标签（`UILabel`）、页面（`UIViewController`）、图层（`CALayer`）等。它们是全局的类，不需要导入，名字和 iOS 里的类名相同。原生类的一个 JS 对象对应系统里的一个对象：写它的属性、调它的方法，改变的是系统里那个对象，界面随之变化。
 
-所有原生类有同一套规则：怎么得到对象、不能继承、可以往对象上加自己的属性、对象什么时候被回收、参数传错了会怎样。这些规则写在这一页，各个类的文档不再重复。
+所有原生类有同一套规则：怎么得到对象、怎么继承、可以往对象上加自己的属性、对象什么时候被回收、参数传错了会怎样。这些规则写在这一页，各个类的文档不再重复。
 
 运行时自己定义的类（`URL`、`Request`、`WebSocket`、`Blob` 等）和结构体（`CGRect` 等，见[结构体](structs.md)）不是原生类，这一页的规则不全适用于它们。
 
@@ -59,101 +59,94 @@ console.log(font instanceof UIFont, layer instanceof CALayer, device instanceof 
 
 - 输出 `true true true`。
 
-对后两组的类写 `new` 会抛 `TypeError`，报错信息见[三种「没有原生对象」](#三种没有原生对象话术不同)。类型检查也会在 `new` 的位置报错。
+对后两组的类写 `new` 会抛 `TypeError`，报错信息见[四种「没有原生对象」](#四种没有原生对象话术不同)。类型检查也会在 `new` 的位置报错。
 
 基类可以用在 `instanceof` 的右边：`label instanceof UIResponder` 是 `true`。
 
-## 不能继承
+## 继承原生类
 
-原生类不能被继承。`class` 声明本身不报错，报错发生在 `new` 的时候：
-
-```js
-class MyPage extends UIViewController {}
-
-try {
-  new MyPage();
-} catch (err) {
-  console.log(String(err));
-}
-```
-
-**结果**
-
-- 输出 `TypeError: Illegal constructor: MyPage extends UIViewController, but subclassing native classes is not supported yet`。
-- 没有创建出任何对象。
-
-读者此刻关心的几件事：
-
-- **哪些类不能继承。** 全部原生类，包括 `UILabel`、`UIStackView` 这类没有子类的类。
-- **编辑器会不会提前报错。** 对可以构造的类不会：`class MyPage extends UIViewController {}` 和 `new MyPage()` 都能通过类型检查，错误只在运行时出现。对只由运行时创建的类（如 `UIColor`）会，类型检查在 `extends` 处报错。
-- **报错指向哪里。** 指向 `new MyPage()` 那一行，不是 `class` 那一行。报错信息里写出了子类和父类的名字，可以按名字找到 `class` 声明。
-- **要得知页面出现和消失。** 不需要继承，它们是页面的事件，见 [`UIViewController`](ui-view-controller.md#页面的出现和消失)。
-
-### 推荐的做法：用函数组合
-
-需要「一种自己的视图」或「一种自己的页面」时，写一个函数：在函数里构造原生对象，配置好，返回它。需要额外的数据和方法时，返回一个包含原生对象的普通对象。
+能构造的原生类可以用 `class … extends` 继承，子类上可以加自己的字段和方法：
 
 ```js
-/** @param {string} title */
-function makeCard(title) {
-  const view = new UIView();
-  view.backgroundColor = 'secondarySystemBackground';
-  view.layer.cornerRadius = 12;
+class Card extends UIView {
+  #taps = 0;
 
-  const heading = new UILabel();
-  heading.frame = { x: 16, y: 12, width: 200, height: 24 };
-  heading.text = title;
-  view.addSubview(heading);
+  /** @param {string} title */
+  constructor(title) {
+    super();
+    this.backgroundColor = 'secondarySystemBackground';
+    this.layer.cornerRadius = 12;
+    this.heading = new UILabel();
+    this.heading.frame = { x: 16, y: 12, width: 200, height: 24 };
+    this.heading.text = title;
+    this.addSubview(this.heading);
+  }
 
-  let taps = 0;
-  return {
-    view,
-    /** @param {string} text */
-    setTitle(text) {
-      heading.text = text;
-    },
-    countTap() {
-      taps += 1;
-      return taps;
-    },
-  };
+  countTap() {
+    this.#taps += 1;
+    return this.#taps;
+  }
 }
 
-const card = makeCard('余额');
-card.view.frame = { x: 20, y: 160, width: 240, height: 80 };
-page.view.addSubview(card.view);
-card.setTitle('可用余额');
+const card = new Card('余额');
+card.frame = { x: 20, y: 160, width: 240, height: 80 };
+page.view.addSubview(card);
+card.heading.text = '可用余额';
+
+const again = page.view.subviews[page.view.subviews.length - 1];
+console.log(again === card, again instanceof Card, card.countTap());
 ```
 
 **效果**
 
 - 屏幕上有一张圆角卡片，里面的文字是「可用余额」。
+- 控制台输出 `true true 1`。
 
-这种写法能做到继承想做的三件事：
+子类的对象可以用在任何接受父类的地方：加进视图树、赋给属性、传给方法。之后从 `subviews`、`superview`、事件的 `target` 这些途径拿回来，得到的是同一个 `Card`，字段和方法都在。这一点和[挂自定义属性](#挂上去的属性会不会丢)一样：界面上的对象和代码里引用着的对象一直保留；对象被回收之后再从系统拿到它，得到的是一个新的 `UIView`，不再是 `Card`。
 
-| 想做的事 | 写法 |
-| --- | --- |
-| 给对象加自己的数据 | 函数里的局部变量（上面的 `taps`），或返回对象上的字段 |
-| 给对象加自己的方法 | 返回对象上的方法（上面的 `setTitle`） |
-| 复用同一套配置 | 多次调用这个函数 |
+### 系统里建的是哪个类
 
-需要把 `card` 交给接受视图的 API 时，传 `card.view`。
+`new Card()` 在系统里建的是一个 `UIView`，也就是原型链上离 `Card` 最近的原生类。多层继承也一样：`class B extends A`、`class A extends UILabel` 时，`new B()` 建的是 `UILabel`。
 
-只需要配置、不需要额外的数据和方法时，函数直接返回原生对象：
+构造参数经 `super(…)` 交给原生类，效果和直接构造那个原生类一样。页面的子类（`class MyPage extends UIViewController`）和 `UIViewController` 一样，能写 `prefersStatusBarHidden` 这类属性。
+
+### 系统不调用子类覆写的方法
+
+子类可以定义和父类同名的方法，比如 `layoutSubviews()`。这个方法只在 JS 代码调用它时运行，系统不调用它：
 
 ```js
-/** @param {string} title */
-function makeSettingsPage(title) {
-  const settings = new UIViewController();
-  settings.title = title;
-  settings.view.backgroundColor = 'systemBackground';
-  return settings;
+class Board extends UIView {
+  layouts = 0;
+
+  layoutSubviews() {
+    this.layouts += 1;
+  }
 }
+
+const board = new Board();
+board.frame = { x: 20, y: 260, width: 200, height: 100 };
+page.view.addSubview(board);
+setTimeout(() => console.log(board.layouts), 500);
 ```
 
 **效果**
 
-- 调用 `makeSettingsPage('设置')` 得到一个标题是「设置」的页面，可以交给导航控制器显示。
+- 视图显示在屏幕上，控制台输出 `0`。
+
+系统要通知的时机是事件：页面的出现和消失是[页面的事件](ui-view-controller.md#页面的出现和消失)，深浅色、文字大小这些外观特征的变化是 [`traitchange`](ui-view/traitchange-event.md) 事件。状态栏、支持的方向这类系统来问页面的值，是页面上的属性。
+
+运行时自己的操作也不调用子类覆写的成员。比如构造函数收到的 options 直接设给系统对象，不经过子类重新定义的同名属性。
+
+系统自己建的对象不会是子类的对象。列表的格子由系统建，所以 [`registerClass()`](ui-collection-view/registerclass.md) 只收原生类，传 JS 子类抛 `TypeError`。
+
+### 不能 `new` 的类，子类也不能 `new`
+
+[只由运行时创建的类和基类](#怎么得到一个对象)不能 `new`，继承它们的子类也不能。报错和 `new` 那个原生类时一样，写的是原生类的名字：
+
+| 写法 | 类型检查 | 运行时 |
+| --- | --- | --- |
+| `class X extends UIColor {}` | 在 `extends` 处报错 | `new X()` 抛 `TypeError: Illegal constructor: UIColor is created by the runtime, not by new` |
+| `class X extends UIResponder { constructor() { super(); } }` | 不报错 | `new X()` 抛 `TypeError: Illegal constructor: UIResponder cannot be constructed` |
 
 ## 可以挂自定义属性
 
@@ -192,7 +185,7 @@ console.log(orderRow.orderId);
 
 - 输出 `42`。
 
-数据只在创建它的那段代码里使用时，优先用[函数组合](#推荐的做法用函数组合)里的局部变量，不需要挂到对象上。挂属性适合的情况是：代码在别处拿到了这个界面对象（比如事件的 `target`、父视图的 `subviews`），需要从它找回对应的数据。
+数据只属于某一种视图或页面时，优先写成[子类](#继承原生类)的字段，不需要挂到对象上。挂属性适合的情况是：代码在别处拿到了这个界面对象（比如事件的 `target`、父视图的 `subviews`），需要从它找回对应的数据。
 
 ### 挂上去的属性会不会丢
 
@@ -381,15 +374,16 @@ try {
 - 输出以 `TypeError: addSubview: raised NS` 开头的一行，里面有系统的说明 `Can't add self as subview`。
 - 没有添加子视图。`loner` 之后可以照常使用，App 不会退出。
 
-## 三种「没有原生对象」，话术不同
+## 四种「没有原生对象」，话术不同
 
-JS 对象背后没有对应的系统对象时，报错按原因分成几种。前三种发生在 `new` 的时候：
+JS 对象背后没有对应的系统对象时，报错按原因分成几种。前两种发生在 `new` 的时候：
 
 | 写法 | 报错 | 原因 |
 | --- | --- | --- |
-| `class X extends UIView {}` 之后 `new X()` | `Illegal constructor: X extends UIView, but subclassing native classes is not supported yet` | 原生类不能继承，见[不能继承](#不能继承) |
 | `new UIColor()` | `Illegal constructor: UIColor is created by the runtime, not by new` | 这个类只由运行时创建，见[怎么得到一个对象](#怎么得到一个对象) |
 | `new NSObject()` | `Illegal constructor: NSObject cannot be constructed` | 基类。`UIResponder`、`UIScene` 的报错相同；`UIBarItem` 和 `UIGestureRecognizer` 的报错是 `… is abstract; construct … instead`，写出了该构造哪个类 |
+
+继承这两组类的子类，`new` 时的报错和父类相同，见[不能 `new` 的类，子类也不能 `new`](#不能-new-的类子类也不能-new)。
 
 后两种发生在使用对象的时候：
 
@@ -398,7 +392,7 @@ JS 对象背后没有对应的系统对象时，报错按原因分成几种。�
 | `Object.create(UIView.prototype).frame` | `frame: Illegal invocation` | 对象不是由构造函数或运行时创建的，只是原型相同。把它当参数传给别的方法时，报错是 `… has no native object yet, so it cannot be passed as an argument` |
 | `new UIWindow()` 之后读 `rootViewController` | `rootViewController: this object is not connected to a scene yet, so no native object exists` | **这不是写错了。** 不带参数构造的窗口要等写入 `windowScene` 之后才能使用，见 [`UIWindow`](ui-window.md) |
 
-五种都是 `TypeError`。
+四种都是 `TypeError`。
 
 ## 与 iOS 原生写法的对照
 
@@ -409,7 +403,7 @@ JS 对象背后没有对应的系统对象时，报错按原因分成几种。�
 | `[UIFont systemFontOfSize:17]` | `UIFont.systemFontOfSize(17)` |
 | `[view insertSubview:box atIndex:0]` | `view.insertSubview(box, { atIndex: 0 })` |
 | `[view isKindOfClass:UIView.class]` | `view instanceof UIView` |
-| `@interface MyPage : UIViewController` | 不支持，见[不能继承](#不能继承) |
+| `@interface MyPage : UIViewController` | `class MyPage extends UIViewController {}`，系统不调用 JS 覆写的方法，见[继承原生类](#继承原生类) |
 
 方法名的对应规则：ObjC 方法名的第一段是 JS 的方法名，其余各段是 options 对象的键。
 

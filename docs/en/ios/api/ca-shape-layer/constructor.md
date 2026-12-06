@@ -23,9 +23,11 @@ A new `CAShapeLayer`: `frame` is `(0, 0, 0, 0)`, [`path`](path.md) is `null`, [`
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-It cannot be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends CAShapeLayer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

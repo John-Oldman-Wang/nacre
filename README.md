@@ -12,7 +12,7 @@ An early release that can already build a real app.
 
 **Capabilities outside the core each ship as a package, and exist only when installed**: Keychain, Face ID, tracking authorization, picking and saving photos, taking pictures, location, contact picking, local notifications, remote notifications, and camera capture with live barcode scanning. See [Core and capability packages](docs/en/ios/api/capabilities.md). Your own native SDKs and third-party ones plug in through [native modules](docs/en/ios/guides/native-modules.md).
 
-**Not there yet**: subclassing native classes from JS (so overriding methods like `drawRect:` isn't possible), hot reload that shows a JS change immediately, and iOS classes not listed in the API reference.
+**Not there yet**: having the system call methods that a JS subclass overrides (such as `drawRect:`; JS can subclass native classes, but the overrides run only when JS calls them), hot reload that shows a JS change immediately, and iOS classes not listed in the API reference.
 
 **Android**: the same approach with Android's own classes (`View`, `TextView`, `EditText`, `RecyclerView`, `WebView` …), in the package `@nacrejs/android`. Every class JS can reach is listed in the [Android API reference](docs/en/android/api/README.md).
 

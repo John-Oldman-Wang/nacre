@@ -55,6 +55,7 @@
     toText,
     toTextOrNull,
     native,
+    nearestNative,
   } = ctx;
 
   // Rebuilds the ownership edges after the navigation stack changes; see UINavigationController
@@ -314,12 +315,21 @@
   // ObjC (windowScene is nullable).
   // An "item" on a navigation bar or toolbar. It is neither a UIView nor a UIControl: it is a
   // description object, and UIKit draws the button from it.
+  // Applies a constructor option through the class's own setter, not `this.x = …`: a subclass may
+  // override the setter, and the runtime's own code doesn't go through members a subclass overrides
+  function setAs(Cls, obj, key, value) {
+    for (let p = Cls.prototype; p !== null; p = Object.getPrototypeOf(p)) {
+      const desc = Object.getOwnPropertyDescriptor(p, key);
+      if (desc !== undefined) { desc.set.call(obj, value); return; }
+    }
+  }
+
   const UIBarItem = defineNativeClass('UIBarItem', class UIBarItem extends NSObject {
     constructor() {
       super();
       // UIBarItem is an abstract base class with no usable init on the ObjC side, so it can't be
       // constructed
-      if (new.target === UIBarItem) {
+      if (nearestNative(new.target) === UIBarItem) {
         throw new TypeError(
           'Illegal constructor: UIBarItem is abstract; construct UIBarButtonItem instead');
       }
@@ -354,10 +364,10 @@
       const o = options || {};
       constructNative(this, new.target, 'UIBarButtonItem',
                       o.customView == null ? [] : [o.customView]);
-      if (o.title !== undefined) this.title = o.title;
-      if (o.image !== undefined) this.image = o.image;
-      if (o.style !== undefined) this.style = o.style;
-      if (o.isEnabled !== undefined) this.isEnabled = o.isEnabled;
+      if (o.title !== undefined) setAs(UIBarButtonItem, this, 'title', o.title);
+      if (o.image !== undefined) setAs(UIBarButtonItem, this, 'image', o.image);
+      if (o.style !== undefined) setAs(UIBarButtonItem, this, 'style', o.style);
+      if (o.isEnabled !== undefined) setAs(UIBarButtonItem, this, 'isEnabled', o.isEnabled);
     }
 
     /** The twenty-odd items the system provides ('add', 'done', 'trash'…) */
@@ -630,12 +640,12 @@
       super();
       const o = options === undefined || options === null ? {} : options;
       constructNative(this, new.target, 'UITabBarItem', []);
-      if (has(o, 'title')) this.title = o.title;
-      if (has(o, 'image')) this.image = o.image;
-      if (has(o, 'selectedImage')) this.selectedImage = o.selectedImage;
-      if (has(o, 'tag')) this.tag = o.tag;
-      if (has(o, 'badgeValue')) this.badgeValue = o.badgeValue;
-      if (has(o, 'badgeColor')) this.badgeColor = o.badgeColor;
+      if (has(o, 'title')) setAs(UITabBarItem, this, 'title', o.title);
+      if (has(o, 'image')) setAs(UITabBarItem, this, 'image', o.image);
+      if (has(o, 'selectedImage')) setAs(UITabBarItem, this, 'selectedImage', o.selectedImage);
+      if (has(o, 'tag')) setAs(UITabBarItem, this, 'tag', o.tag);
+      if (has(o, 'badgeValue')) setAs(UITabBarItem, this, 'badgeValue', o.badgeValue);
+      if (has(o, 'badgeColor')) setAs(UITabBarItem, this, 'badgeColor', o.badgeColor);
     }
     // A different image when selected. Uses image if not set
     get selectedImage() { return nativeGetOwned(this, 'selectedImage'); }

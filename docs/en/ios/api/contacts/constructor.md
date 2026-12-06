@@ -25,9 +25,11 @@ Each picker is used once. What happens if you present it a second time after usi
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing it and calling `new`: native classes can't be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends CNContactPickerViewController`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

@@ -25,9 +25,11 @@ A new text view has the same background color as the page and no border, so once
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UITextView` can't be subclassed; `class X extends UITextView {}` throws on `new X()`. See [Native classes](../native-classes.md#no-subclassing).
+## Description
+
+It can be subclassed with `class … extends UITextView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

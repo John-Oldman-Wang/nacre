@@ -9,7 +9,6 @@
   const {
     EventTarget,
     defineNativeClass,
-    finalCheck,
     nativeCall,
     nativeGet,
     shellOnly,
@@ -17,9 +16,6 @@
 
   const NSObject = defineNativeClass('NSObject', class NSObject extends EventTarget {
     constructor() {
-      // Every native class's constructor chain passes through here, so "no subclassing" is enforced
-      // at this one spot
-      finalCheck(new.target);
       shellOnly(new.target, NSObject, 'NSObject');
       super();
     }

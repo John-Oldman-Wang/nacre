@@ -11,10 +11,9 @@
     colorString,
     constructNative,
     defineNativeClass,
-    finalCheck,
     has,
     nativeClassCall,
-    nativeClassNames,
+    nativeNameOf,
     nativeGet,
     nativeGetOwned,
     nativeSet,
@@ -34,9 +33,8 @@
   // Blur, vibrancy and glass are created by class methods, not `new`: in ObjC their -init is
   // inherited from NSObject and creates an effect that does nothing
   function factoryOnly(newTarget, hint) {
-    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
+      'Illegal constructor: ' + nativeNameOf(newTarget) +
       ' is not created with new; use ' + hint);
   }
 

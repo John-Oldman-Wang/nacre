@@ -23,7 +23,11 @@ A new `NSMutableParagraphStyle` with all properties at their defaults, the same 
 
 ### Exceptions
 
-It can't be subclassed: `class X extends NSMutableParagraphStyle {}` throws `TypeError` at `new X()`; see [Native classes](../native-classes.md).
+None.
+
+## Description
+
+It can be subclassed with `class … extends NSMutableParagraphStyle`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

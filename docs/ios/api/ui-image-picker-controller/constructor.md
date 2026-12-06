@@ -26,13 +26,13 @@ new UIImagePickerController()
 
 ### 异常
 
-**`TypeError`**
-
-- 继承它：`class MyPicker extends UIImagePickerController {}` 在 `new MyPicker()` 时抛。原生类不能被继承。
+无。
 
 ## 说明
 
 每次拍照新建一个。用完关掉之后不用保存它，没有变量指着它时它会被回收。
+
+可以用 `class … extends UIImagePickerController` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

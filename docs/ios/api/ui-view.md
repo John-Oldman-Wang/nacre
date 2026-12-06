@@ -24,7 +24,7 @@ status: partial
 
 [`UIView()`](ui-view/constructor.md)
 
-创建一个视图。新视图的 `frame` 是 `(0, 0, 0, 0)`，没有底色，没有父视图。`UIView` 不能被继承。
+创建一个视图。新视图的 `frame` 是 `(0, 0, 0, 0)`，没有底色，没有父视图。可以用 `class … extends UIView` 继承，系统不调用子类覆写的方法，见[继承原生类](native-classes.md#继承原生类)。
 
 ## 静态方法
 
@@ -533,4 +533,4 @@ application.addEventListener('sceneconnect', (e) => {
 - [`UIControl`](ui-control.md) 和 [`UIButton`](ui-button.md)：自带点按事件的视图
 - [`UIWindowScene`](ui-window-scene.md)：场景被销毁后界面怎样被回收
 - [让读屏念对你的界面](../guides/accessibility.md)：标签、提示、值、特征和弹层
-- [原生类](native-classes.md)：为什么不能继承，以及几种「没有原生对象」的报错
+- [原生类](native-classes.md)：继承原生类、系统不调用覆写的方法，以及几种「没有原生对象」的报错

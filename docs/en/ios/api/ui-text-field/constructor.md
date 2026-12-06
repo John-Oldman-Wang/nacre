@@ -23,9 +23,11 @@ A new `UITextField`. It has no border ([`borderStyle`](borderstyle.md) is `'none
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UITextField` cannot be subclassed; `class X extends UITextField {}` throws on `new X()`. See [Native classes](../native-classes.md#no-subclassing).
+## Description
+
+It can be subclassed with `class … extends UITextField`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

@@ -40,7 +40,11 @@ A new `NSMutableAttributedString`.
 
 **`TypeError`**
 
-Same as [`NSAttributedString()`](../ns-attributed-string/constructor.md): `attributes` is not an object, an attribute name is misspelled, an attribute value is of the wrong class, or a color value is `null`. It cannot be subclassed.
+Same as [`NSAttributedString()`](../ns-attributed-string/constructor.md): `attributes` is not an object, an attribute name is misspelled, an attribute value is of the wrong class, or a color value is `null`.
+
+## Description
+
+It can be subclassed with `class … extends NSMutableAttributedString`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

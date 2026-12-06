@@ -23,7 +23,11 @@ A new `NSTextAttachment`. [`image`](image.md) is `null` and [`bounds`](bounds.md
 
 ### Exceptions
 
-It cannot be subclassed: with `class X extends NSTextAttachment {}`, `new X()` throws `TypeError`. See [Native classes](../native-classes.md).
+None.
+
+## Description
+
+It can be subclassed with `class … extends NSTextAttachment`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

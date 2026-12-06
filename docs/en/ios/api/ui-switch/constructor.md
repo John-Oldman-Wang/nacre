@@ -31,7 +31,9 @@ The switch's size is decided by the system: when writing `frame`, the width and 
 
 None.
 
-Can't be subclassed: `class MySwitch extends UISwitch {}` throws `TypeError` on `new MySwitch()`; see [native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UISwitch`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

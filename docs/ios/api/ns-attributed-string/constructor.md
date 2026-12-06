@@ -50,9 +50,12 @@ new NSAttributedString(other)
 - 字体、段落样式、阴影、附件不是对应的类：比如 `font must be a UIFont, got "Helvetica"`。
 - 颜色的值写 `null`：`foregroundColor must be a color string or a UIColor, got null`。
 - 线型不是数组，或线型名写错，见[线型](../ns-attributed-string.md#线型)。
-- `NSAttributedString` 不能继承，`class X extends NSAttributedString {}` 在 `new X()` 时抛，见[原生类](../native-classes.md)。
 
 颜色字符串写错时不抛：打一条警告，这个键不生效，其他键照常。
+
+## 说明
+
+可以用 `class … extends NSAttributedString` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

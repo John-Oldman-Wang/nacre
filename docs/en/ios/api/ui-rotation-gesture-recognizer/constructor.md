@@ -23,9 +23,11 @@ A new `UIRotationGestureRecognizer`. [`rotation`](rotation.md) is 0, [`velocity`
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing with `class X extends UIRotationGestureRecognizer {}` and then calling `new X()` throws `TypeError`. Native classes cannot be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIRotationGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

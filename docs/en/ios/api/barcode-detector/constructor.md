@@ -54,7 +54,10 @@ A new `BarcodeDetector`.
 - `formats` is an empty array: `BarcodeDetector formats must not be empty` (verified by testing).
 - `formats` isn't an array (for example, a string): `BarcodeDetector formats must be an array of format names, got …` (verified by testing).
 - `options` isn't an object: `BarcodeDetector options must be an object, got …`.
-- Subclassing it: `class Mine extends BarcodeDetector {}` throws on `new Mine()`: `Illegal constructor: Mine extends BarcodeDetector, but subclassing native classes is not supported yet` (verified by testing to throw `TypeError`).
+
+## Description
+
+`BarcodeDetector` can be subclassed; instances of the subclass are `instanceof BarcodeDetector`.
 
 ## Examples
 

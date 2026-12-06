@@ -115,7 +115,7 @@ export async function stepAvCapture(ctx) {
   assert('取景：码对象不能 new',
          thrown(() => new /** @type {any} */ (AVMetadataMachineReadableCodeObject)()), 'TypeError');
   class SubSession extends AVCaptureSession {}
-  assert('取景：会话不能继承', thrown(() => new SubSession()), 'TypeError');
+  assert('取景：会话能继承', new SubSession() instanceof AVCaptureSession, true);
 
   // ---- Authorization status ----
   const status = AVCaptureDevice.authorizationStatusForMediaType('video');

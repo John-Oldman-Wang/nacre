@@ -22,7 +22,7 @@ For how to rebuild the UI after a scene is destroyed and where to store data, se
 
 ## Constructor
 
-Can't be created with `new`. `new UIWindowScene()` throws `TypeError: Illegal constructor: UIWindowScene is created by the runtime, not by new`. There are only two ways to get a scene: `e.scene` from the `sceneconnect` event, and `application.scenes`. Scenes can't be subclassed either; see [Native classes: no subclassing](native-classes.md#no-subclassing).
+Can't be created with `new`. `new UIWindowScene()` throws `TypeError: Illegal constructor: UIWindowScene is created by the runtime, not by new`. There are only two ways to get a scene: `e.scene` from the `sceneconnect` event, and `application.scenes`. A subclass of it can't be `new`ed either, and throws the same error; see [Classes that can't be `new`ed: their subclasses can't either](native-classes.md#classes-that-cant-be-newed-their-subclasses-cant-either).
 
 ## Instance properties
 
@@ -182,4 +182,4 @@ This code has not been run as a whole in the simulator. Every API it uses has be
 - [`UISceneSession`](ui-scene-session.md): the scene's session
 - [`application`](application.md): the `sceneconnect` / `scenedisconnect` events, the `scenes` property, and the App-level foreground/background events
 - [`UIWindow`](ui-window.md): building a window on a scene to make the UI appear
-- [Native classes](native-classes.md): which classes can be constructed, can't be subclassed, and accept custom properties
+- [Native classes](native-classes.md): which classes can be constructed and subclassed, and which accept custom properties

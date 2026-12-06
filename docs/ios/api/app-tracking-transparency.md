@@ -71,7 +71,7 @@ nacre: @nacrejs/app-tracking-transparency needs NSUserTrackingUsageDescription i
 不能用 `new` 创建。`ATTrackingManager` 没有实例，它的成员都在类上。
 
 - `new ATTrackingManager()` 抛 `TypeError: Illegal constructor: ATTrackingManager has no instances; use ATTrackingManager.trackingAuthorizationStatus and ATTrackingManager.requestTrackingAuthorization()`。
-- 继承它再 `new`，抛 `TypeError`，报错以 `Illegal constructor:` 开头。原生类都不能继承，见[原生类](native-classes.md)。
+- 继承它的子类也不能 `new`，报错和上面相同，见[不能 `new` 的类，子类也不能 `new`](native-classes.md#不能-new-的类子类也不能-new)。
 
 ## 静态属性
 

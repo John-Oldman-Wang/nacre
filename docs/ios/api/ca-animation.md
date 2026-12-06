@@ -29,7 +29,7 @@ status: partial
 
 动画对象的用法都一样：创建一个动画对象，设好属性，调图层的 `addAnimation()` 加到图层上。给视图做动画，是给它的图层（`view.layer`）做动画。往图层上加、查、移除动画的五个方法在 [`CALayer`](ca-layer.md) 上。
 
-这些类都不能被继承，见[原生类](native-classes.md)。
+`CABasicAnimation`、`CAKeyframeAnimation`、`CASpringAnimation`、`CAAnimationGroup` 可以用 `class … extends` 继承，系统不调用子类覆写的方法，见[继承原生类](native-classes.md#继承原生类)。
 
 **继承关系**：`EventTarget` → `NSObject` → `CAAnimation`
 
@@ -37,7 +37,7 @@ status: partial
 
 ## 构造函数
 
-不能用 `new` 创建。用子类的构造函数或 `animationWithKeyPath()` 静态方法创建，比如 [`CABasicAnimation.animationWithKeyPath()`](ca-basic-animation/animationwithkeypath.md)。
+不能用 `new` 创建，`class X extends CAAnimation {}` 这样直接继承它的子类也不能 `new`。用上表里子类的构造函数或 `animationWithKeyPath()` 静态方法创建，比如 [`CABasicAnimation.animationWithKeyPath()`](ca-basic-animation/animationwithkeypath.md)。
 
 ## 实例属性
 

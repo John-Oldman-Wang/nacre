@@ -16,13 +16,13 @@ status: partial
 
 ## 构造函数
 
-不能用 `new` 创建，也不能被继承。`new UIFont()` 抛：
+不能用 `new` 创建，继承它的子类也不能 `new`。`new UIFont()` 和 `new` 它的子类都抛：
 
 ```
 TypeError: Illegal constructor: UIFont is created by the runtime, not by new
 ```
 
-字体对象全部通过下面的静态方法得到。继承的限制见[原生类](native-classes.md)。
+字体对象全部通过下面的静态方法得到。子类的报错见[不能 `new` 的类，子类也不能 `new`](native-classes.md#不能-new-的类子类也不能-new)。
 
 ## 静态方法
 

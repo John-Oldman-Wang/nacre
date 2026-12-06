@@ -16,7 +16,7 @@ status: partial
 
 **继承关系**：`EventTarget` → `NSObject` → `UIBezierPath`
 
-`UIBezierPath` 不能被继承，见[原生类](native-classes.md)。怎么画出常见的形状，见指南[画一条路径](../guides/drawing-paths.md)。
+可以用 `class … extends UIBezierPath` 继承，系统不调用子类覆写的方法，见[继承原生类](native-classes.md#继承原生类)。怎么画出常见的形状，见指南[画一条路径](../guides/drawing-paths.md)。
 
 ## 构造函数
 

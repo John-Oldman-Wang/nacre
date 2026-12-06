@@ -2,8 +2,8 @@ import { customEventWorks } from '../support.js';
 // A page appearing and disappearing: the four events beforeappear / appear / beforedisappear /
 // disappear.
 //
-// Native classes cannot be subclassed (see docs/api/native-classes.md), so the moments that UIKit
-// provides by overriding viewWillAppear: are events on the page here.
+// The system doesn't call methods a JS subclass overrides (see docs/api/native-classes.md), so the
+// moments that UIKit provides by overriding viewWillAppear: are events on the page here.
 //
 // This step really presents pages and also uses focus once, both things only one can hold at a
 // time, so it returns "all done" as a Promise and the steps queued after it wait for it (see

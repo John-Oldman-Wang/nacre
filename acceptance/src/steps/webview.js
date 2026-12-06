@@ -44,9 +44,12 @@ export function stepWebView(ctx) {
          // @ts-expect-error the constructor is private
          thrown(() => new WebContents()),
          'TypeError: Illegal constructor: WebContents is created by the runtime, not by new');
-  assert('WebView 不能继承',
-         thrown(() => { class MyWeb extends WebView {} return new MyWeb(); }).split(':')[1],
-         ' Illegal constructor');
+  {
+    class MyWeb extends WebView {}
+    const mine = new MyWeb();
+    assert('WebView 能继承：子类 new 出来是 WebView', mine instanceof WebView && mine instanceof MyWeb, true);
+    assert('WebView 的子类有自己的 webContents', mine.webContents instanceof WebContents, true);
+  }
 
   assert('还没加载：getURL() 是空串', contents.getURL(), '');
   assert('还没加载：getTitle() 是空串', contents.getTitle(), '');

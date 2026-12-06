@@ -23,15 +23,15 @@ A new `UIControl`. Its position is `(0, 0)`, its width and height are 0 pt, and 
 
 ### Exceptions
 
-**`TypeError`**
-
-Subclassing it with `class MyControl extends UIControl {}` and then calling `new MyControl()` throws `TypeError`. No native class can be subclassed; see [Native classes](../native-classes.md).
+None.
 
 ## Description
 
 A `UIControl` created directly fires [`touchupinside`](touchupinside-event.md) when tapped, not [`click`](click-event.md) (measured). To respond to taps, listen for `touchupinside`.
 
 For text and icons added to the control, set their `isUserInteractionEnabled` to `false` so the control receives the touches. **The control receiving touches that land on its subviews is not verified in the simulator.**
+
+It can be subclassed with `class … extends UIControl`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

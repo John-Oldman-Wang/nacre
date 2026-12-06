@@ -29,15 +29,11 @@ new UILabel()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-`UILabel` 不能被继承。`class Title extends UILabel {}` 之后 `new Title()` 抛：
+## 说明
 
-```
-TypeError: Illegal constructor: Title extends UILabel, but subclassing native classes is not supported yet
-```
-
-要给标签附加自己的逻辑，用组合，见[原生类](../native-classes.md)。
+可以用 `class … extends UILabel` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

@@ -10,7 +10,7 @@ status: partial
 
 Once the content is written, hand it to [`UNNotificationRequest.requestWithIdentifier()`](un-notification-request/requestwithidentifier.md) to create a request. The content is copied when the request is created; changing this object afterward does not change requests already created, and the same content object can be tweaked and used to create the next request.
 
-It is a subclass of [`UNNotificationContent`](un-notification-content.md) with the same fields; the difference is that the fields here are writable. It is a plain JS value and does not inherit from `NSObject`; it cannot be subclassed, and other fields cannot be added to it.
+It is a subclass of [`UNNotificationContent`](un-notification-content.md) with the same fields; the difference is that the fields here are writable. It is a plain JS value and does not inherit from `NSObject`. It can be subclassed with `class … extends UNMutableNotificationContent`, and objects of the subclass can have fields of their own; other fields cannot be added to an object from `new UNMutableNotificationContent()`.
 
 Install `@nacrejs/user-notifications` first; for how, see [`UNUserNotificationCenter`](un-user-notification-center.md#installation), or [Core and capability packages](capabilities.md).
 

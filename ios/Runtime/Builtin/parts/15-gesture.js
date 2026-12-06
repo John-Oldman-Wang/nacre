@@ -25,6 +25,7 @@
     toInteger,
     toNumber,
     toPoint,
+    nearestNative,
   } = ctx;
 
   // ---- Gesture recognizers ----
@@ -47,7 +48,7 @@
     constructor() {
       super();
       // The base class recognizes no gesture itself; in ObjC it only exists to be subclassed
-      if (new.target === UIGestureRecognizer) {
+      if (nearestNative(new.target) === UIGestureRecognizer) {
         throw new TypeError(
           'Illegal constructor: UIGestureRecognizer is abstract; construct one of ' +
           'its subclasses instead: UITapGestureRecognizer, ' +

@@ -23,9 +23,11 @@ new LAContext()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-继承 `LAContext` 再 `new`：原生类都不能继承，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends LAContext` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

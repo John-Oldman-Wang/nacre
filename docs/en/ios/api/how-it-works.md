@@ -179,7 +179,7 @@ Instances of classes such as `UIView` and `UIButton` represent iOS native object
 - **Adding a listener doesn't keep an object alive.** An object removed from the interface and not referenced elsewhere is collected, and its listeners go with it. So when leaving a view controller, you don't need to call `removeEventListener()` one by one.
 - **Objects that are working aren't collected, even without a saved reference.** There are two kinds: a [`WebSocket`](websocket.md) that hasn't been closed, and a [`CADisplayLink`](ca-animation.md) on which `addToRunLoop()` has been called but `invalidate()` hasn't. After closing or invalidating, they are collected like ordinary objects.
 - **The same native object always corresponds to the same JS object.** So you can compare with `===`, for example `view.superview === parent`.
-- **Native classes can't be subclassed.** `class MyView extends UIView` throws on construction. To extend behavior, use composition: write a function that creates and configures the view. See [native classes](native-classes.md).
+- **Native classes can be subclassed.** With `class MyView extends UIView`, `new MyView()` creates a `UIView` in the system. A method the subclass overrides runs only when JS code calls it; the system doesn't call it. The moments the system reports are events, such as a view controller appearing and disappearing. See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 ## What happens when you get it wrong
 

@@ -23,9 +23,11 @@ A new `UISearchBar`. Its `frame` is 0 × 0 and its [`text`](text.md) is the empt
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UISearchBar` can't be subclassed: `class X extends UISearchBar` throws on `new X()`. See [native classes](../native-classes.md#no-subclassing).
+## Description
+
+It can be subclassed with `class … extends UISearchBar`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

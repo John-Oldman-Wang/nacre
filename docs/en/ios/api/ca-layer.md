@@ -113,7 +113,7 @@ Animation. For the animation objects themselves, see [`CAAnimation`](ca-animatio
 
 - For the structs `CGRect`, `CGPoint`, and `CGSize`, see [Structs](structs.md): fields of a struct you read are read-only; to change one, assign a whole new struct.
 - Numeric properties are converted with `Number()`, so `'0.5'` is treated as 0.5; a result that isn't a finite number throws `TypeError`. Boolean properties are converted by truthiness.
-- `CALayer`, `CAGradientLayer`, and `CAShapeLayer` can't be subclassed; see [Native classes](native-classes.md).
+- `CALayer`, `CAGradientLayer`, and `CAShapeLayer` can all be subclassed with `class … extends`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 ## Where layers come from
 

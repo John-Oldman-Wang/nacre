@@ -37,7 +37,9 @@ A new slider is 0 wide and not visible on screen. Its height is determined by th
 
 None.
 
-It can't be subclassed: `class MySlider extends UISlider {}` throws `TypeError` at `new MySlider()`; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UISlider`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

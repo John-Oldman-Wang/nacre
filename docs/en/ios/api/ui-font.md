@@ -16,13 +16,13 @@ For how to choose fonts for text and follow the system text size, see the guide 
 
 ## Constructor
 
-It cannot be created with `new` or subclassed. `new UIFont()` throws:
+It can't be created with `new`, and neither can a subclass of it. `new UIFont()` and `new` on a subclass both throw:
 
 ```
 TypeError: Illegal constructor: UIFont is created by the runtime, not by new
 ```
 
-All font objects are obtained through the static methods below. For the subclassing restriction, see [Native classes](native-classes.md).
+All font objects are obtained through the static methods below. For the error on subclasses, see [Classes that can't be `new`ed: their subclasses can't either](native-classes.md#classes-that-cant-be-newed-their-subclasses-cant-either).
 
 ## Static methods
 

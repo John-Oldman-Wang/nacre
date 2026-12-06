@@ -31,8 +31,7 @@ new UIWindow()
 
 **`TypeError`**
 
-- `scene` 不是场景对象（数字、字符串、别的原生对象）：`cannot construct UIWindow with these arguments`。
-- 继承 `UIWindow` 再构造：`Illegal constructor: MyWindow extends UIWindow, but subclassing native classes is not supported yet`（`MyWindow` 是子类的名字）。原因见[原生类](../native-classes.md)。
+`scene` 不是场景对象（数字、字符串、别的原生对象）：`cannot construct UIWindow with these arguments`。
 
 传入一个已经被系统销毁的场景时不报错，但建出的窗口不会显示。**未在模拟器验证。**
 
@@ -51,6 +50,8 @@ new UIWindow()
 makeKeyAndVisible(): this object is not connected to a scene yet, so no native object exists
 rootViewController: this object is not connected to a scene yet, so no native object exists
 ```
+
+可以用 `class … extends UIWindow` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

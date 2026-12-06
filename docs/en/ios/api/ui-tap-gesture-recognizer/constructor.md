@@ -23,9 +23,11 @@ The new `UITapGestureRecognizer`. [`numberOfTapsRequired`](numberoftapsrequired.
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-After subclassing with `class X extends UITapGestureRecognizer {}`, `new X()` throws `TypeError`. No native class can be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UITapGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

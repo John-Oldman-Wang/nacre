@@ -29,9 +29,11 @@ new AVCaptureSession()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-- 继承它：`class Mine extends AVCaptureSession {}` 在 `new Mine()` 时抛，信息是 `Illegal constructor: Mine extends AVCaptureSession, but subclassing native classes is not supported yet`。
+## 说明
+
+可以用 `class … extends AVCaptureSession` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

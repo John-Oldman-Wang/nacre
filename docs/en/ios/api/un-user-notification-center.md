@@ -59,7 +59,7 @@ npm install @nacrejs/user-notifications
 
 ## Constructor
 
-It cannot be created with `new` or subclassed. `new UNUserNotificationCenter()` throws `TypeError`:
+It cannot be created with `new`, and neither can a subclass of it. Both throw `TypeError`:
 
 ```
 Illegal constructor: UNUserNotificationCenter is created by the runtime, not by new

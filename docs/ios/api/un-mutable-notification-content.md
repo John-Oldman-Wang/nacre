@@ -10,7 +10,7 @@ status: partial
 
 写好内容，交给 [`UNNotificationRequest.requestWithIdentifier()`](un-notification-request/requestwithidentifier.md) 建请求。建请求时内容被复制一份，之后再改这个对象，已经建好的请求不变；同一个内容对象可以改一改、再建下一个请求。
 
-它是 [`UNNotificationContent`](un-notification-content.md) 的子类，字段和它相同，区别是这里的字段可写。它是普通的 JS 值，不继承 `NSObject`；不能继承，也不能往上面加别的字段。
+它是 [`UNNotificationContent`](un-notification-content.md) 的子类，字段和它相同，区别是这里的字段可写。它是普通的 JS 值，不继承 `NSObject`。可以用 `class … extends UNMutableNotificationContent` 继承，子类的对象可以加自己的字段；直接 `new UNMutableNotificationContent()` 得到的对象不能加别的字段。
 
 要先装 `@nacrejs/user-notifications`，装法见 [`UNUserNotificationCenter`](un-user-notification-center.md#要先安装)，也可以看[核心和能力包](capabilities.md)。
 

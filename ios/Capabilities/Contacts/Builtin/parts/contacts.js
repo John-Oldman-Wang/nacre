@@ -13,13 +13,12 @@
     defineNativeClass,
     describeValue,
     dispatchEventOn,
-    finalCheck,
+    nativeNameOf,
     internalEventHandlers,
     kSubscribe,
     nativeCall,
     nativeCallObjectArray,
     nativeClassCallValue,
-    nativeClassNames,
     nativeGet,
     nativeGetObjectArray,
     nativeGetOwned,
@@ -35,9 +34,8 @@
   // back from the picker. Creating and editing contacts isn't in this package (that would read and
   // write the whole contact store, and so would need permission)
   function valueOnly(newTarget) {
-    finalCheck(newTarget);   // If it's subclassing, report the subclassing first
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
+      'Illegal constructor: ' + nativeNameOf(newTarget) +
       ' is a read-only value handed over by CNContactPickerViewController, not created by new');
   }
 
@@ -143,7 +141,6 @@
   // and means one less object to manage
   defineNativeClass('CNContactFormatter', class CNContactFormatter extends NSObject {
     constructor() {
-      finalCheck(new.target);
       throw new TypeError(
         'Illegal constructor: CNContactFormatter has no instances here; ' +
         'use CNContactFormatter.stringFromContact(contact, { style })');

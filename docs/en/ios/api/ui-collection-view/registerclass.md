@@ -32,6 +32,7 @@ None (`undefined`).
 **`TypeError`**
 
 - `cellClass` isn't a cell class (for example `UIView`, or a string): `registerClass needs UICollectionViewCell or a subclass of it`
+- `cellClass` is a subclass written in JS (`class MyCell extends UICollectionViewListCell {}`): `registerClass needs a native cell class: the system creates the cells, so MyCell would never be built; register UICollectionViewListCell instead`. The system creates cells from the native class, so they are never objects of the subclass; register the native class itself
 - No reuse identifier given: `registerClass needs { forCellWithReuseIdentifier }`
 - The reuse identifier is an empty string: `registerClass needs a non-empty forCellWithReuseIdentifier`
 

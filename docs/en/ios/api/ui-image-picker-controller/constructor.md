@@ -26,13 +26,13 @@ The new `UIImagePickerController`. Each `new` gives a new object.
 
 ### Exceptions
 
-**`TypeError`**
-
-- Subclassing it: `class MyPicker extends UIImagePickerController {}` throws on `new MyPicker()`. Native classes cannot be subclassed.
+None.
 
 ## Description
 
 Create a new one for each photo. After it is dismissed you do not need to keep it; it is collected when no variable refers to it.
+
+It can be subclassed with `class … extends UIImagePickerController`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

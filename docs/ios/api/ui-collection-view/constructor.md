@@ -28,7 +28,10 @@ new UICollectionView(layout)
 **`TypeError`**
 
 - `layout` 不是布局对象，或者没给。
-- `UICollectionView` 不能被继承，`class X extends UICollectionView {}` 在 `new X()` 时抛，见[原生类](../native-classes.md#不能继承)。
+
+## 说明
+
+可以用 `class … extends UICollectionView` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

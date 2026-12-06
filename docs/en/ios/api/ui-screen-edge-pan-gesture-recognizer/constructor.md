@@ -23,9 +23,11 @@ A new `UIScreenEdgePanGestureRecognizer`. Three defaults differ from [`UIPanGest
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing with `class X extends UIScreenEdgePanGestureRecognizer {}` and then calling `new X()` throws `TypeError`. No native class can be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIScreenEdgePanGestureRecognizer`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

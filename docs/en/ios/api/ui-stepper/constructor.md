@@ -37,7 +37,9 @@ The system determines the stepper's size; measured on iOS 27.2 it is 94 × 32 [p
 
 None.
 
-It cannot be subclassed: with `class MyStepper extends UIStepper {}`, `new MyStepper()` throws `TypeError`. See [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UIStepper`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

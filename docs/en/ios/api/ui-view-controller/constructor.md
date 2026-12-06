@@ -27,15 +27,11 @@ The new `UIViewController`.
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing it and then constructing:
+## Description
 
-```
-Illegal constructor: MyPage extends UIViewController, but subclassing native classes is not supported yet
-```
-
-For what to write instead, see [Native classes](../native-classes.md): write a function that calls `new UIViewController()`, puts content into its `view`, and returns it.
+It can be subclassed with `class … extends UIViewController`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

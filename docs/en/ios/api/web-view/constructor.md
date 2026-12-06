@@ -59,13 +59,16 @@ A new `WebView`. Its width and height are 0 pt; give it a size with `frame` or c
 
 - `preload` is an empty string: `preload: the path is empty`.
 - The file `preload` points to cannot be read: `preload: cannot read JS/web/preload.js as UTF-8 text`, where the path is the one passed in.
-- A subclass was defined with `class X extends WebView` and then `new X()` was called: `Illegal constructor: X extends WebView, but subclassing native classes is not supported yet`. `WebView` cannot be subclassed.
 
 **`SyntaxError`**
 
 The preload script has a syntax error: `preload JS/web/preload.js: …`, followed by the specific syntax error.
 
 Exceptions thrown while the preload script runs are not reported here; see the [`preload-error`](../web-contents/preload-error-event.md) event.
+
+## Description
+
+It can be subclassed with `class … extends WebView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

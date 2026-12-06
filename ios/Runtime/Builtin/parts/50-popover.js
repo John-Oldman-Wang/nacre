@@ -14,8 +14,7 @@
     colorString,
     defineNativeClass,
     describeValue,
-    finalCheck,
-    nativeClassNames,
+    nativeNameOf,
     nativeGet,
     nativeGetObjectArray,
     nativeGetOwned,
@@ -32,9 +31,8 @@
 
   // Both classes are created by the system; no `new`
   function noPublicInit(newTarget, hint) {
-    finalCheck(newTarget);   // report subclassing first if that's what it is
     throw new TypeError(
-      'Illegal constructor: ' + (nativeClassNames.get(newTarget) || 'this class') +
+      'Illegal constructor: ' + nativeNameOf(newTarget) +
       ' has no public initializer; ' + hint);
   }
 

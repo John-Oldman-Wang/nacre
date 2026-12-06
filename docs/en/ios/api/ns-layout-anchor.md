@@ -15,7 +15,7 @@ For how to build constraints from anchors, see the guide [Laying out with constr
 
 ## Constructor
 
-It cannot be created with `new`. Anchors are read from properties of a view or a [`UILayoutGuide`](ui-layout-guide.md), such as [`view.leadingAnchor`](ui-view/leadinganchor.md). `new` throws `TypeError: Illegal constructor: NSLayoutAnchor is created by the runtime, not by new`, with the actual class name. Anchor classes cannot be subclassed either.
+It cannot be created with `new`. Anchors are read from properties of a view or a [`UILayoutGuide`](ui-layout-guide.md), such as [`view.leadingAnchor`](ui-view/leadinganchor.md). `new` throws `TypeError: Illegal constructor: NSLayoutAnchor is created by the runtime, not by new`, with the actual class name. A subclass of an anchor class can't be `new`ed either; the class name in the error is the anchor class it extends.
 
 ## Instance methods
 

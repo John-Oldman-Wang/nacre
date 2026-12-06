@@ -246,7 +246,8 @@ declare class UICollectionView extends UIScrollView {
   /**
    * Registers a kind of cell, referred to by `identifier` when dequeuing.
    *
-   * @throws {TypeError} `cellClass` is not `UICollectionViewCell` or a subclass of it; the
+   * @throws {TypeError} `cellClass` is not `UICollectionViewCell` or a subclass of it, or is a JS
+   * subclass (the system creates the cells from the native class, so it would never be built); the
    * identifier is an empty string.
    */
   registerClass(

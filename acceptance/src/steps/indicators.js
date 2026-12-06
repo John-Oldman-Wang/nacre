@@ -172,10 +172,10 @@ export function stepIndicators(ctx) {
     assert('写 null 退回默认颜色', spinner.color, 'secondaryLabel');
   });
 
-  group('转圈：不能继承', () => {
-    throws('继承它，new 的时候抛',
-           () => { new (class Mine extends UIActivityIndicatorView {})(); },
-           'Illegal constructor');
+  group('转圈：能继承', () => {
+    const mine = new (class Mine extends UIActivityIndicatorView {})();
+    assert('子类 new 出来是转圈', mine instanceof UIActivityIndicatorView, true);
+    assert('子类读得到原生属性', mine.isAnimating, false);
   });
 
   // =====================================================================
@@ -381,10 +381,10 @@ export function stepIndicators(ctx) {
     assert('两侧互不影响：已完成部分的图片还在', bar.progressImage === star, true);
   });
 
-  group('进度条：不能继承', () => {
-    throws('继承它，new 的时候抛',
-           () => { new (class Mine extends UIProgressView {})(); },
-           'Illegal constructor');
+  group('进度条：能继承', () => {
+    const mine = new (class Mine extends UIProgressView {})();
+    assert('子类 new 出来是进度条', mine instanceof UIProgressView, true);
+    assert('子类读得到原生属性', mine.progress, 0);
   });
 
   // =====================================================================

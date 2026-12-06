@@ -4,7 +4,7 @@
 
 ## 推荐的做法
 
-- **写一个函数造页面。** 页面不能继承。在函数里 `new UIViewController()`，往它的 [`view`](../api/ui-view-controller/view.md) 里放内容，再返回它。
+- **写一个函数造页面。** 在函数里 `new UIViewController()`，往它的 [`view`](../api/ui-view-controller/view.md) 里放内容，再返回它。也可以用 `class … extends UIViewController` 继承，系统不调用子类覆写的方法，见[继承原生类](../api/native-classes.md#继承原生类)。
 - **不保存页面。** 显示着的页面由放它的那一方保管：窗口、导航栈、呈现者、父控制器。需要的时候新建，离开之后让它被回收；下一次要显示同样的内容，按数据重新建一个。只有重建代价大的页面才保存在变量里反复使用，代价是它和它的全部视图一直占着内存。见[页面由谁保管](../api/ui-view-controller.md#页面由谁保管)。
 - **不要把页面保存到 `sceneconnect` 的回调外面。** 场景被系统销毁时，没有被保存的窗口、页面和视图一起被回收；保存在外面的不会。见 [`UIWindowScene`](../api/ui-window-scene.md)。
 - **根视图要设底色。** 页面的根视图默认是透明的。根页面不设底色时屏幕是黑的；模态页不设底色时能透过它看到下面的内容。**两条都未在模拟器验证。**

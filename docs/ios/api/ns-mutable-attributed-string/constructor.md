@@ -40,7 +40,11 @@ new NSMutableAttributedString(other)
 
 **`TypeError`**
 
-和 [`NSAttributedString()`](../ns-attributed-string/constructor.md) 相同：`attributes` 不是对象、属性名写错、属性值的类不对、颜色值是 `null`。不能继承。
+和 [`NSAttributedString()`](../ns-attributed-string/constructor.md) 相同：`attributes` 不是对象、属性名写错、属性值的类不对、颜色值是 `null`。
+
+## 说明
+
+可以用 `class … extends NSMutableAttributedString` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

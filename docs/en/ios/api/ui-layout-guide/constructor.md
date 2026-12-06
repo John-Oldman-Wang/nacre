@@ -23,9 +23,11 @@ A new `UILayoutGuide`. It doesn't belong to any view yet, and [`owningView`](own
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UILayoutGuide` can't be subclassed: after `class X extends UILayoutGuide {}`, `new X()` throws; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends UILayoutGuide`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

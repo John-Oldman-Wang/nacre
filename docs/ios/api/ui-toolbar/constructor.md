@@ -23,9 +23,11 @@ new UIToolbar()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-`UIToolbar` 不能被继承，`class X extends UIToolbar` 在 `new X()` 时抛，见[原生类](../native-classes.md#不能继承)。
+## 说明
+
+可以用 `class … extends UIToolbar` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

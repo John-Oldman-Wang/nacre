@@ -23,9 +23,11 @@ A new `UIScrollView`. Its size is 0 and so is its content area; position and siz
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-`UIScrollView` cannot be subclassed; with `class X extends UIScrollView {}`, `new X()` throws. See [Native classes](../native-classes.md#no-subclassing).
+## Description
+
+It can be subclassed with `class … extends UIScrollView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

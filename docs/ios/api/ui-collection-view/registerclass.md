@@ -32,6 +32,7 @@ registerClass(cellClass, { forCellWithReuseIdentifier })
 **`TypeError`**
 
 - `cellClass` 不是单元格的类（比如 `UIView`，或者一个字符串）：`registerClass needs UICollectionViewCell or a subclass of it`
+- `cellClass` 是 JS 里写的子类（`class MyCell extends UICollectionViewListCell {}`）：`registerClass needs a native cell class: the system creates the cells, so MyCell would never be built; register UICollectionViewListCell instead`。格子由系统按原生类创建，不会是子类的对象，所以要注册原生类本身
 - 没给复用标识：`registerClass needs { forCellWithReuseIdentifier }`
 - 复用标识是空串：`registerClass needs a non-empty forCellWithReuseIdentifier`
 

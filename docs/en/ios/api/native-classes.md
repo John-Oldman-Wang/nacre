@@ -7,7 +7,7 @@ status: partial
 
 **Native classes** represent the classes iOS provides: views (`UIView`), text labels (`UILabel`), view controllers (`UIViewController`), layers (`CALayer`), and so on. They are global classes that need no import, and their names are the same as the iOS class names. Each JS object of a native class corresponds to one object in the system: writing its properties and calling its methods changes that system object, and the UI changes with it.
 
-All native classes follow the same set of rules: how to get an object, no subclassing, adding your own properties to an object, when an object is collected, and what happens when an argument is wrong. These rules are written on this page and not repeated in the documentation of each class.
+All native classes follow the same set of rules: how to get an object, how to subclass, adding your own properties to an object, when an object is collected, and what happens when an argument is wrong. These rules are written on this page and not repeated in the documentation of each class.
 
 The classes the runtime defines itself (`URL`, `Request`, `WebSocket`, `Blob`, and so on) and structs (`CGRect` and so on; see [Structs](structs.md)) are not native classes, and the rules on this page don't all apply to them.
 
@@ -59,101 +59,94 @@ console.log(font instanceof UIFont, layer instanceof CALayer, device instanceof 
 
 - Prints `true true true`.
 
-Using `new` on a class in the last two groups throws `TypeError`; for the error messages, see [Three kinds of "no native object"](#three-kinds-of-no-native-object-with-different-messages). The type checker also reports an error at the `new`.
+Using `new` on a class in the last two groups throws `TypeError`; for the error messages, see [Four kinds of "no native object"](#four-kinds-of-no-native-object-with-different-messages). The type checker also reports an error at the `new`.
 
 Base classes can be used on the right side of `instanceof`: `label instanceof UIResponder` is `true`.
 
-## No subclassing
+## Subclassing native classes
 
-Native classes can't be subclassed. The `class` declaration itself doesn't throw; the error happens at `new`:
-
-```js
-class MyPage extends UIViewController {}
-
-try {
-  new MyPage();
-} catch (err) {
-  console.log(String(err));
-}
-```
-
-**Result**
-
-- Prints `TypeError: Illegal constructor: MyPage extends UIViewController, but subclassing native classes is not supported yet`.
-- No object is created.
-
-What you probably want to know at this point:
-
-- **Which classes can't be subclassed.** All native classes, including classes such as `UILabel` and `UIStackView` that have no subclasses.
-- **Whether the editor reports it ahead of time.** Not for constructible classes: `class MyPage extends UIViewController {}` and `new MyPage()` both pass type checking, and the error only appears at runtime. For classes created only by the runtime (such as `UIColor`), yes: the type checker reports an error at `extends`.
-- **Where the error points.** At the `new MyPage()` line, not at the `class` line. The error message names the subclass and the superclass, so you can find the `class` declaration by name.
-- **Finding out when a view controller appears and disappears.** No subclassing is needed; these are events of the view controller. See [`UIViewController`](ui-view-controller.md#appearing-and-disappearing).
-
-### Recommended approach: compose with functions
-
-When you need "a view of your own" or "a view controller of your own," write a function: construct the native object in the function, configure it, and return it. When you need extra data and methods, return a plain object that contains the native object.
+Native classes that can be constructed can be subclassed with `class … extends`, and the subclass can add its own fields and methods:
 
 ```js
-/** @param {string} title */
-function makeCard(title) {
-  const view = new UIView();
-  view.backgroundColor = 'secondarySystemBackground';
-  view.layer.cornerRadius = 12;
+class Card extends UIView {
+  #taps = 0;
 
-  const heading = new UILabel();
-  heading.frame = { x: 16, y: 12, width: 200, height: 24 };
-  heading.text = title;
-  view.addSubview(heading);
+  /** @param {string} title */
+  constructor(title) {
+    super();
+    this.backgroundColor = 'secondarySystemBackground';
+    this.layer.cornerRadius = 12;
+    this.heading = new UILabel();
+    this.heading.frame = { x: 16, y: 12, width: 200, height: 24 };
+    this.heading.text = title;
+    this.addSubview(this.heading);
+  }
 
-  let taps = 0;
-  return {
-    view,
-    /** @param {string} text */
-    setTitle(text) {
-      heading.text = text;
-    },
-    countTap() {
-      taps += 1;
-      return taps;
-    },
-  };
+  countTap() {
+    this.#taps += 1;
+    return this.#taps;
+  }
 }
 
-const card = makeCard('Balance');
-card.view.frame = { x: 20, y: 160, width: 240, height: 80 };
-page.view.addSubview(card.view);
-card.setTitle('Available balance');
+const card = new Card('Balance');
+card.frame = { x: 20, y: 160, width: 240, height: 80 };
+page.view.addSubview(card);
+card.heading.text = 'Available balance';
+
+const again = page.view.subviews[page.view.subviews.length - 1];
+console.log(again === card, again instanceof Card, card.countTap());
 ```
 
 **Effect**
 
 - A card with rounded corners appears on screen, with the text "Available balance" inside.
+- The console prints `true true 1`.
 
-This approach does the three things subclassing is meant to do:
+An object of the subclass can be used anywhere its superclass is accepted: added to the view tree, assigned to a property, passed to a method. When you get it back later through `subviews`, `superview`, an event's `target`, or any other path, you get the same `Card`, with its fields and methods. This works the same way as [custom properties](#can-attached-properties-be-lost): objects in the UI and objects your code references are kept; if the object is collected and you get it from the system again, you get a new `UIView`, not a `Card`.
 
-| Goal | How |
-| --- | --- |
-| Add your own data to the object | Local variables in the function (`taps` above), or fields on the returned object |
-| Add your own methods to the object | Methods on the returned object (`setTitle` above) |
-| Reuse the same configuration | Call the function multiple times |
+### Which class the system creates
 
-When `card` needs to be passed to an API that takes a view, pass `card.view`.
+`new Card()` creates a `UIView` in the system: the native class nearest to `Card` on the prototype chain. The same holds for multiple levels: with `class B extends A` and `class A extends UILabel`, `new B()` creates a `UILabel`.
 
-When you only need configuration and no extra data or methods, the function returns the native object directly:
+Constructor arguments are passed to the native class through `super(…)`, with the same effect as constructing that native class directly. A view controller subclass (`class MyPage extends UIViewController`) can set properties such as `prefersStatusBarHidden`, just like `UIViewController`.
+
+### The system doesn't call overridden methods
+
+A subclass can define a method with the same name as one in its superclass, such as `layoutSubviews()`. That method runs only when JS code calls it; the system doesn't call it:
 
 ```js
-/** @param {string} title */
-function makeSettingsPage(title) {
-  const settings = new UIViewController();
-  settings.title = title;
-  settings.view.backgroundColor = 'systemBackground';
-  return settings;
+class Board extends UIView {
+  layouts = 0;
+
+  layoutSubviews() {
+    this.layouts += 1;
+  }
 }
+
+const board = new Board();
+board.frame = { x: 20, y: 260, width: 200, height: 100 };
+page.view.addSubview(board);
+setTimeout(() => console.log(board.layouts), 500);
 ```
 
 **Effect**
 
-- Calling `makeSettingsPage('Settings')` gives a view controller titled "Settings" that can be handed to a navigation controller to display.
+- The view appears on screen, and the console prints `0`.
+
+The moments the system reports are events: a view controller appearing and disappearing are [view controller events](ui-view-controller.md#appearing-and-disappearing), and changes to traits such as light or dark mode and text size are the [`traitchange`](ui-view/traitchange-event.md) event. Values the system asks a view controller for, such as the status bar and the supported orientations, are properties of the view controller.
+
+The runtime's own operations don't call overridden members either. For example, the options a constructor receives are set on the system object directly, without going through a property of the same name that the subclass redefines.
+
+Objects that the system creates itself are never subclass objects. Collection view cells are created by the system, so [`registerClass()`](ui-collection-view/registerclass.md) only takes native classes; passing a JS subclass throws `TypeError`.
+
+### Classes that can't be `new`ed: their subclasses can't either
+
+[Classes created only by the runtime, and base classes](#getting-an-object), can't be `new`ed, and neither can their subclasses. The error is the same as for `new` on that native class, and names the native class:
+
+| Code | Type checker | Runtime |
+| --- | --- | --- |
+| `class X extends UIColor {}` | Reports an error at `extends` | `new X()` throws `TypeError: Illegal constructor: UIColor is created by the runtime, not by new` |
+| `class X extends UIResponder { constructor() { super(); } }` | No error | `new X()` throws `TypeError: Illegal constructor: UIResponder cannot be constructed` |
 
 ## Custom properties are allowed
 
@@ -192,7 +185,7 @@ console.log(orderRow.orderId);
 
 - Prints `42`.
 
-When the data is only used in the code that created it, prefer local variables as in [composing with functions](#recommended-approach-compose-with-functions); there is no need to attach it to the object. Attaching properties fits the case where code elsewhere gets hold of the UI object (for example, an event's `target`, or a superview's `subviews`) and needs to find the corresponding data from it.
+When the data belongs to one kind of view or view controller, prefer making it a field of a [subclass](#subclassing-native-classes); there is no need to attach it to the object. Attaching properties fits the case where code elsewhere gets hold of the UI object (for example, an event's `target`, or a superview's `subviews`) and needs to find the corresponding data from it.
 
 ### Can attached properties be lost?
 
@@ -381,15 +374,16 @@ try {
 - Prints a line starting with `TypeError: addSubview: raised NS` that contains the system's explanation, `Can't add self as subview`.
 - No subview is added. `loner` can be used normally afterward, and the app doesn't exit.
 
-## Three kinds of "no native object," with different messages
+## Four kinds of "no native object," with different messages
 
-When there is no corresponding system object behind a JS object, the error depends on the cause. The first three happen at `new`:
+When there is no corresponding system object behind a JS object, the error depends on the cause. The first two happen at `new`:
 
 | Code | Error | Cause |
 | --- | --- | --- |
-| `new X()` after `class X extends UIView {}` | `Illegal constructor: X extends UIView, but subclassing native classes is not supported yet` | Native classes can't be subclassed; see [No subclassing](#no-subclassing) |
 | `new UIColor()` | `Illegal constructor: UIColor is created by the runtime, not by new` | This class is created only by the runtime; see [Getting an object](#getting-an-object) |
 | `new NSObject()` | `Illegal constructor: NSObject cannot be constructed` | A base class. `UIResponder` and `UIScene` give the same error; `UIBarItem` and `UIGestureRecognizer` give `… is abstract; construct … instead`, naming the class to construct |
+
+Subclasses of these two groups of classes throw the same error at `new` as their superclass; see [Classes that can't be `new`ed: their subclasses can't either](#classes-that-cant-be-newed-their-subclasses-cant-either).
 
 The last two happen when the object is used:
 
@@ -398,7 +392,7 @@ The last two happen when the object is used:
 | `Object.create(UIView.prototype).frame` | `frame: Illegal invocation` | The object wasn't created by the constructor or the runtime; it only has the same prototype. When it is passed as an argument to another method, the error is `… has no native object yet, so it cannot be passed as an argument` |
 | Reading `rootViewController` after `new UIWindow()` | `rootViewController: this object is not connected to a scene yet, so no native object exists` | **This isn't a mistake in your code.** A window constructed without arguments can't be used until `windowScene` is assigned; see [`UIWindow`](ui-window.md) |
 
-All five are `TypeError`.
+All four are `TypeError`.
 
 ## Comparison with native iOS code
 
@@ -409,7 +403,7 @@ All five are `TypeError`.
 | `[UIFont systemFontOfSize:17]` | `UIFont.systemFontOfSize(17)` |
 | `[view insertSubview:box atIndex:0]` | `view.insertSubview(box, { atIndex: 0 })` |
 | `[view isKindOfClass:UIView.class]` | `view instanceof UIView` |
-| `@interface MyPage : UIViewController` | Not supported; see [No subclassing](#no-subclassing) |
+| `@interface MyPage : UIViewController` | `class MyPage extends UIViewController {}`; the system doesn't call methods overridden in JS. See [Subclassing native classes](#subclassing-native-classes) |
 
 The method name mapping: the first part of the ObjC method name is the JS method name, and the remaining parts are the keys of an options object.
 

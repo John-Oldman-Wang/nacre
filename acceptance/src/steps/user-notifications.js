@@ -160,7 +160,7 @@ export function stepUserNotifications(ctx) {
       // @ts-expect-error the constructor is not public
       new UNUserNotificationCenter();
     }, 'Illegal constructor');
-    // Native classes are always final
+    // A class only the runtime creates: a subclass can't be new'd either
     // @ts-expect-error the constructor is not public, so the type does not allow subclassing either
     class Mine extends UNUserNotificationCenter {}
     throws('不能继承', () => {
@@ -404,7 +404,15 @@ export function stepUserNotifications(ctx) {
       new UNNotificationContent();
     }, 'Illegal constructor');
     class Mine extends UNMutableNotificationContent {}
-    throws('UNMutableNotificationContent 不能继承', () => { new Mine(); }, 'Illegal constructor');
+    const mine = new Mine();
+    mine.title = '子类';
+    assert('UNMutableNotificationContent 能继承', mine instanceof UNMutableNotificationContent && mine.title === '子类', true);
+    // A request takes a snapshot of the content fields: the subclass's own fields don't go with it
+    /** @type {any} */ (mine).extra = 1;
+    const fromSub = UNNotificationRequest.requestWithIdentifier('sub', { content: mine });
+    assert('子类的内容能建请求', fromSub.content.title, '子类');
+    assert('请求里的内容是普通的 UNNotificationContent，不带子类的字段',
+           [fromSub.content instanceof Mine, 'extra' in fromSub.content].join(' '), 'false false');
   });
 
   // =====================================================================

@@ -25,14 +25,13 @@ new CLLocationManager()
 
 ### 异常
 
-**`TypeError`**
-
-- 继承它：`class Mine extends CLLocationManager {}` 在 `new Mine()` 时抛，信息以 `Illegal constructor` 开头。原生类不能被继承。
+无。
 
 ## 说明
 
 - 推荐整个 App 只建一个，存在模块顶层的变量里。
 - 正在连续更新、或者有 Promise 还没结算的 `manager` 由运行时保留。其他时候没有变量指向它，它就会被回收，见[`manager` 什么时候被回收](../cl-location-manager.md#manager-什么时候被回收)。
+- 可以用 `class … extends CLLocationManager` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

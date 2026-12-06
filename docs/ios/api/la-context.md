@@ -16,7 +16,7 @@ App 得到的只有两种结果：通过，或者没通过和没通过的原因�
 
 创建、属性的默认值和读写、参数写错时的报错、`invalidate()` 之后的行为，在模拟器的验收里验过。涉及系统界面和认证结果的部分来自 iOS 的头文件，逐处标了「**未在模拟器验证**」。
 
-**继承关系**：`EventTarget` → `NSObject` → `LAContext`。它不能被继承，见[原生类](native-classes.md)。
+**继承关系**：`EventTarget` → `NSObject` → `LAContext`。可以用 `class … extends LAContext` 继承，系统不调用子类覆写的方法，见[继承原生类](native-classes.md#继承原生类)。
 
 怎么用它做一次完整的确认，见指南[用面容 ID 确认身份](../guides/face-id.md)。
 
@@ -247,5 +247,5 @@ if (context.canEvaluatePolicy('deviceOwnerAuthenticationWithBiometrics')) {
 - [核心和能力包](capabilities.md)：`@nacrejs/local-authentication` 是一个能力包，能力包怎么用
 - [配置 App](../guides/project-config.md)：`NSFaceIDUsageDescription` 写在哪、怎么按语言写
 - [Keychain](keychain.md)：登录令牌存在那里。读取前要确认身份时，先调 `evaluatePolicy()` 再读
-- [原生类](native-classes.md)：哪些类能 `new`、不能继承
+- [原生类](native-classes.md)：哪些类能 `new`；继承原生类，以及系统不调用覆写的方法
 - [枚举](enums.md)：策略和 `biometryType` 都是字符串，写错时怎么报

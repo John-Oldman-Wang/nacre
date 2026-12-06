@@ -192,4 +192,4 @@ ObjC 里一个 action 方法收到手势的所有阶段，再用 `state` 区分�
 - [`UIView`](ui-view.md)：识别器加在视图上；`hitTest()`、`convertPoint()`、`isUserInteractionEnabled`
 - [`UIControl`](ui-control.md)：按钮这类控件有自己的一套事件，不需要识别器
 - [结构体](structs.md)：`CGPoint`（位置、位移、速度）和 `CGAffineTransform`（把缩放和旋转应用到视图上）
-- [原生类](native-classes.md)：为什么这几个类不能继承
+- [原生类](native-classes.md#继承原生类)：继承原生类，以及系统不调用覆写的方法

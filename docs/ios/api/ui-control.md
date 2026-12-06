@@ -261,4 +261,4 @@ console.log(control.state.includes('selected'), control.state.includes('disabled
 - [`UISwitch`](ui-switch.md)、[`UISlider`](ui-slider.md)、[`UIStepper`](ui-stepper.md)、[`UISegmentedControl`](ui-segmented-control.md)、[`UIPageControl`](ui-page-control.md)、[`UIDatePicker`](ui-date-picker.md)：派发 `change` 的控件
 - [`UIView`](ui-view.md)：父类，位置、大小、底色、`isUserInteractionEnabled`
 - [手势识别器](ui-gesture-recognizer.md)：让不是控件的视图响应点按和长按
-- [原生类](native-classes.md)：不能继承 `UIControl`，以及替代写法
+- [原生类](native-classes.md#继承原生类)：继承 `UIControl`，以及系统不调用覆写的方法

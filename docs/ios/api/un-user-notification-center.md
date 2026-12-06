@@ -59,7 +59,7 @@ npm install @nacrejs/user-notifications
 
 ## 构造函数
 
-不能用 `new` 创建，也不能继承。`new UNUserNotificationCenter()` 抛 `TypeError`：
+不能用 `new` 创建，继承它的子类也不能 `new`。两种写法都抛 `TypeError`：
 
 ```
 Illegal constructor: UNUserNotificationCenter is created by the runtime, not by new

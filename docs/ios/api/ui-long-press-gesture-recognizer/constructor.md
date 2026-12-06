@@ -23,9 +23,11 @@ new UILongPressGestureRecognizer()
 
 ### 异常
 
-**`TypeError`**
+无。
 
-用 `class X extends UILongPressGestureRecognizer {}` 继承之后 `new X()`，抛 `TypeError`。原生类都不能继承，见[原生类](../native-classes.md)。
+## 说明
+
+可以用 `class … extends UILongPressGestureRecognizer` 继承，系统不调用子类覆写的方法，见[继承原生类](../native-classes.md#继承原生类)。
 
 ## 示例
 

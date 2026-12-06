@@ -23,9 +23,11 @@ A new `LAContext`. Each call returns a different object. Its properties all have
 
 ### Exceptions
 
-**`TypeError`**
+None.
 
-Subclassing `LAContext` and then calling `new`: native classes cannot be subclassed; see [Native classes](../native-classes.md).
+## Description
+
+It can be subclassed with `class … extends LAContext`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

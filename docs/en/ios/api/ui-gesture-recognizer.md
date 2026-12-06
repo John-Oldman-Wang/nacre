@@ -192,4 +192,4 @@ In ObjC, one action method receives every phase of the gesture and tells them ap
 - [`UIView`](ui-view.md): recognizers are attached to views; `hitTest()`, `convertPoint()`, `isUserInteractionEnabled`
 - [`UIControl`](ui-control.md): controls such as buttons have their own set of events and do not need recognizers
 - [Structs](structs.md): `CGPoint` (position, displacement, velocity) and `CGAffineTransform` (applying scale and rotation to a view)
-- [Native classes](native-classes.md): why these classes cannot be subclassed
+- [Native classes](native-classes.md#subclassing-native-classes): subclassing native classes, and why the system doesn't call overrides

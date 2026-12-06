@@ -11,7 +11,6 @@
     constructNative,
     defineNativeClass,
     describeValue,
-    finalCheck,
     has,
     kHandle,
     nativeCallAsync,
@@ -46,7 +45,6 @@
   // An upper-layer class that extends nothing: it fires no events and isn't an iOS object
   defineNativeClass('BarcodeDetector', class BarcodeDetector {
     constructor(options) {
-      finalCheck(new.target);
       const o = options == null ? {} : options;
       if (typeof o !== 'object' && typeof o !== 'function') {
         throw new TypeError('BarcodeDetector options must be an object, got ' + describeValue(o));

@@ -170,20 +170,23 @@
             readOnlyField(this, name, () => fields[name]);
           }
         }
-        seal(this);
+        // A JS subclass of UNMutableNotificationContent adds its own fields after super() returns,
+        // so only the runtime's own two classes are sealed. A subclass's object is still genuine:
+        // it was built here, and a request takes a snapshot of its content fields
+        if (new.target === UNNotificationContent || new.target === UNMutableNotificationContent) {
+          seal(this);
+        } else {
+          genuine.add(this);
+        }
       }
     });
 
   const UNMutableNotificationContent = define(globalThis, 'UNMutableNotificationContent',
     class UNMutableNotificationContent extends UNNotificationContent {
       constructor() {
-        // Like native classes, it can't be subclassed: what a subclass adds can't cross the bridge, and
-        // what comes back in a request is just a plain UNNotificationContent
-        if (new.target !== UNMutableNotificationContent) {
-          throw illegal((new.target && new.target.name) || 'this class',
-                        'extends UNMutableNotificationContent, but subclassing native ' +
-                        'classes is not supported yet');
-        }
+        // It can be subclassed in JS like native classes. What a subclass adds doesn't cross the
+        // bridge: a request takes a snapshot of the content fields, and what comes back in a
+        // request is a plain UNNotificationContent
         super(kInternal, null);
       }
     });

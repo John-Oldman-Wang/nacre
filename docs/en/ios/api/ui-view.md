@@ -24,7 +24,7 @@ For creating, positioning, hiding, and removing views, see the guide [Placing vi
 
 [`UIView()`](ui-view/constructor.md)
 
-Creates a view. A new view's `frame` is `(0, 0, 0, 0)`, with no background color and no superview. `UIView` can't be subclassed.
+Creates a view. A new view's `frame` is `(0, 0, 0, 0)`, with no background color and no superview. It can be subclassed with `class … extends UIView`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 ## Static methods
 
@@ -533,4 +533,4 @@ There are three rules:
 - [`UIControl`](ui-control.md) and [`UIButton`](ui-button.md): views with built-in tap events
 - [`UIWindowScene`](ui-window-scene.md): how the interface is released after a scene is destroyed
 - [Making VoiceOver read your interface correctly](../guides/accessibility.md): labels, hints, values, traits, and overlays
-- [Native classes](native-classes.md): why subclassing isn't allowed, and the various "no native object" errors
+- [Native classes](native-classes.md): subclassing native classes, why the system doesn't call overrides, and the various "no native object" errors

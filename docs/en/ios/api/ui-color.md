@@ -39,7 +39,7 @@ For how to write fixed, semi-transparent, and light/dark colors, see the guide [
 
 ## Constructor
 
-`UIColor` can't be created with `new` and can't be subclassed. `new UIColor()` throws:
+`UIColor` can't be created with `new`, and neither can a subclass of it. `new UIColor()` and `new` on a subclass both throw:
 
 ```
 TypeError: Illegal constructor: UIColor is created by the runtime, not by new

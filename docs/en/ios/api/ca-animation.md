@@ -29,7 +29,7 @@ Classes that work with animations:
 
 All animation objects are used the same way: create an animation object, set its properties, and call the layer's `addAnimation()` to add it to the layer. Animating a view means animating its layer (`view.layer`). The five methods for adding, looking up, and removing animations on a layer are on [`CALayer`](ca-layer.md).
 
-None of these classes can be subclassed; see [Native classes](native-classes.md).
+`CABasicAnimation`, `CAKeyframeAnimation`, `CASpringAnimation`, and `CAAnimationGroup` can be subclassed with `class … extends`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](native-classes.md#subclassing-native-classes).
 
 **Inheritance**: `EventTarget` → `NSObject` → `CAAnimation`
 
@@ -37,7 +37,7 @@ For making common animations with them, see the guide [Animating layers](../guid
 
 ## Constructor
 
-Cannot be created with `new`. Create one with a subclass constructor or the static method `animationWithKeyPath()`, such as [`CABasicAnimation.animationWithKeyPath()`](ca-basic-animation/animationwithkeypath.md).
+Cannot be created with `new`, and neither can a class that extends it directly, such as `class X extends CAAnimation {}`. Create one with the constructor of a subclass in the table above or the static method `animationWithKeyPath()`, such as [`CABasicAnimation.animationWithKeyPath()`](ca-basic-animation/animationwithkeypath.md).
 
 ## Instance properties
 

@@ -31,8 +31,7 @@ A new `UIWindow`. It starts hidden, with `isHidden` set to `true`; call [`makeKe
 
 **`TypeError`**
 
-- `scene` isn't a scene object (a number, a string, another native object): `cannot construct UIWindow with these arguments`.
-- Subclassing `UIWindow` and constructing it: `Illegal constructor: MyWindow extends UIWindow, but subclassing native classes is not supported yet` (`MyWindow` is the subclass's name). For the reason, see [native classes](../native-classes.md).
+`scene` isn't a scene object (a number, a string, another native object): `cannot construct UIWindow with these arguments`.
 
 Passing a scene the system has already destroyed doesn't throw, but the window won't be shown. **Not verified in the simulator.**
 
@@ -51,6 +50,8 @@ With the second form, before the assignment, reading `windowScene` gives `null`;
 makeKeyAndVisible(): this object is not connected to a scene yet, so no native object exists
 rootViewController: this object is not connected to a scene yet, so no native object exists
 ```
+
+It can be subclassed with `class … extends UIWindow`; the system doesn't call methods the subclass overrides. See [Subclassing native classes](../native-classes.md#subclassing-native-classes).
 
 ## Examples
 

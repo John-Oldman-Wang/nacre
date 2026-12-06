@@ -10,7 +10,6 @@
 
   const {
     defineNativeClass,
-    finalCheck,
     nativeClassCall,
     nativeClassCallValue,
     nativeGet,
@@ -32,7 +31,6 @@
     // nativeOnly isn't used: its error says "created by the runtime", and this class has no
     // instances at all
     constructor() {
-      finalCheck(new.target);   // If it's subclassing, report the subclassing first
       throw new TypeError(
         'Illegal constructor: ATTrackingManager has no instances; use ' +
         'ATTrackingManager.trackingAuthorizationStatus and ' +
