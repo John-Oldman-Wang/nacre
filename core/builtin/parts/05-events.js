@@ -24,6 +24,7 @@
   // read from here
   const kFields = Symbol('eventFields');
   const eventClasses = new Map();
+  const builtinNames = new WeakMap([[Event.prototype, 'Event']]);
 
   // ---- Field types: values in init are converted per Web IDL (same as other APIs: the API layer
   // accepts loosely) ----
@@ -48,11 +49,15 @@
   function describe(value) {
     if (value === null) return 'null';
     if (typeof value === 'string') return '"' + value + '"';
-    if (typeof value === 'object') return value.constructor ? 'a ' + value.constructor.name : 'an object';
+    if (typeof value === 'object') {
+      const name = value.constructor && value.constructor.name;
+      return name ? (/^[AEIO]/i.test(name) ? 'an ' : 'a ') + name : 'an object';
+    }
     return String(value);
   }
-  function convertField(className, key, type, value) {
+  function convertField(className, key, type, value, store) {
     const what = className + ': init.' + key;
+    if (typeof type === 'function') return type(value, what, store);
     const nullable = type.endsWith('?');
     const base = nullable ? type.slice(0, -1) : type;
     if (value === null && nullable && base !== 'string') return null;
@@ -84,8 +89,8 @@
             fields.every((f) => f in value)) {
           return new Cls(...fields.map((f) => value[f]));
         }
-        throw new TypeError(what + ' must be ' + (nullable ? 'null or ' : '') + 'a ' + base +
-                            ', got ' + describe(value));
+        throw new TypeError(what + ' must be ' + (nullable ? 'null or ' : '') +
+                            (/^[AEIO]/i.test(base) ? 'an ' : 'a ') + base + ', got ' + describe(value));
       }
     }
   }
@@ -109,12 +114,20 @@
     const Cls = {
       [name]: class extends Parent {
         constructor(type, init) {
+          let ctorName = name;
+          for (let p = new.target && new.target.prototype; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+            const builtin = builtinNames.get(p);
+            if (builtin !== undefined) {
+              ctorName = builtin;
+              break;
+            }
+          }
           if (arguments.length < 1) {
-            throw new TypeError("Failed to construct '" + name + "': 1 argument required, but only 0 present.");
+            throw new TypeError("Failed to construct '" + ctorName + "': 1 argument required, but only 0 present.");
           }
           super(type, init);
           const o = init === undefined || init === null ? {} : init;
-          if (check) check(o);
+          if (check) check(o, ctorName);
           if (!Object.prototype.hasOwnProperty.call(this, kFields)) {
             Object.defineProperty(this, kFields, { value: Object.create(null) });
           }
@@ -123,7 +136,7 @@
             const [fieldType, fallback] = fields[key];
             const given = o[key];
             store[key] = given !== undefined
-              ? convertField(name, key, fieldType, given)
+              ? convertField(ctorName, key, fieldType, given, store)
               : (typeof fallback === 'function' ? fallback() : fallback);
           }
         }
@@ -147,6 +160,7 @@
       }
       Object.defineProperty(Cls.prototype, key, desc);
     }
+    builtinNames.set(Cls.prototype, name);
     eventClasses.set(name, Cls);
     define(globalThis, name, Cls);
     return Cls;

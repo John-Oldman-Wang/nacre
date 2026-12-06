@@ -24,16 +24,15 @@ new MotionEvent(type, { pointers, actionIndex, downTime, eventTime, history, can
 
 **`options.pointers`**
 
-可选，对应 [`pointers`](pointers.md)：屏幕上的手指，一个数组，每一项是一根手指。不传是 `[]`。数组里的对象原样保存，不补默认值，读回的就是写进去的对象。交给 `addMovement()` 时每根手指要有 `x`、`y`（dp），其余字段可以不写：
+可选，对应 [`pointers`](pointers.md)：屏幕上的手指，一个数组，每一项是一根手指。不传是 `[]`。每根手指要有 `x`、`y`（dp），其余字段可以不写；运行时会检查并转成规范、冻结的对象：
 
 | 字段 | 不写时 |
 | --- | --- |
 | `id` | 这根手指在数组里的下标 |
+| `screenX`、`screenY` | `0` |
 | `pressure` | `1` |
 | `size`、`touchMajor`、`touchMinor`、`toolMajor`、`toolMinor`、`orientation` | `0` |
 | `toolType` | `'finger'` |
-
-`screenX`、`screenY` 不参与算速度，可以不写。
 
 **`options.actionIndex`**
 
@@ -45,7 +44,7 @@ new MotionEvent(type, { pointers, actionIndex, downTime, eventTime, history, can
 
 **`options.history`**
 
-可选，对应 [`history`](history.md)：在这次事件之前攒下的采样，一个数组，每一项是 `{ eventTime, pointers }`，最早的在前。不传是 `[]`。数组里的对象原样保存。
+可选，对应 [`history`](history.md)：在这次事件之前攒下的采样，一个数组，每一项是 `{ eventTime, pointers }`，最早的在前。不传是 `[]`。每一项的采样个数必须和事件的 `pointers` 一致，每个采样同样在构造时检查、补全默认值并冻结。
 
 **`options.cancelable`**
 
@@ -61,10 +60,12 @@ new MotionEvent(type, { pointers, actionIndex, downTime, eventTime, history, can
 
 - 没传事件名：`Failed to construct 'MotionEvent': 1 argument required, but only 0 present.`
 - `downTime`、`eventTime`、`actionIndex` 转不成有限的数，比如 `MotionEvent: init.downTime must be a finite number, got "abc"`。
-- `pointers`、`history` 不是数组，比如 `MotionEvent: init.pointers must be an array, got 5`。
+- `pointers`、`history` 不是数组，或其中某一项不是对象 / 缺少必需字段 / 类型不对，比如 `MotionEvent: init.pointers must be an array, got 5`。
 - 不带 `new`，当成函数调用。
 
-手指的字段写错（`x` 不是数、`id` 超出 0 到 31）在这里不报错，交给 `addMovement()` 时才报，见 [`addMovement()`](../velocity-tracker/addmovement.md#异常)。
+**`RangeError`**
+
+- 手指 `id` 不在 0 到 31 之间或有重复，或 `history` 里某个采样的手指个数和事件的 `pointers` 不一致。
 
 ## 示例
 

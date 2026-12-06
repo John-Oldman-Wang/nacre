@@ -120,6 +120,8 @@ export async function stepInsetsAnimation(ctx) {
            thrown(() => { made.windowInsets = null; }), 'TypeError');
     assert('init.windowInsets 不是 WindowInsets：抛 TypeError',
            thrown(() => new any.WindowInsetsAnimationProgressEvent('x', { windowInsets: {} })), 'TypeError');
+    assert('init.animations 里的元素不是 WindowInsetsAnimation：抛 TypeError',
+           thrown(() => new any.WindowInsetsAnimationProgressEvent('x', { animations: [{}] })), 'TypeError');
     const current = activity.windowInsets;
     if (current !== null) {
       const withInsets = new any.WindowInsetsAnimationProgressEvent('x', { windowInsets: current });

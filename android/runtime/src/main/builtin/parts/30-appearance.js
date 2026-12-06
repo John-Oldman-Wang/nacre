@@ -651,12 +651,6 @@
       apply: (standIn, value) => nativeSet(standIn, name, value),
     });
   }
-  defineModelState(GradientDrawable, 'useLevel', {
-    order: 144,
-    initial: false,
-    convert: (v) => Boolean(v),
-    apply: (standIn, value) => nativeSet(standIn, 'useLevel', value),
-  });
 
   // Intrinsic size, dp; null means none (Java's -1). Native sets both with one method
   const applySize = (standIn, value, page, d) => {

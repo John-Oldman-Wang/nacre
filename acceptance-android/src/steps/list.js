@@ -300,6 +300,11 @@ export async function stepList(ctx) {
   glm.spanCount = bad;
   assert("spanCount 写 '4' 照 Number()", glm.spanCount, 4);
   assert('GridLayoutManager 没有 setSpanSizeLookup（第二步）', 'setSpanSizeLookup' in glm || 'spanSizeLookup' in glm, false);
+  assert('GridLayoutManager 构造传 stackFromEnd: true 抛 TypeError',
+         thrown(() => new g.GridLayoutManager({ spanCount: 2, stackFromEnd: true })), 'TypeError');
+  const stackWarn = warnings(() => { glm.stackFromEnd = true; });
+  assert('GridLayoutManager 属性写 stackFromEnd = true 打警告、保持 false',
+         stackWarn.includes('stackFromEnd') && glm.stackFromEnd === false, true);
 
   assert('StaggeredGridLayoutManager 不给 spanCount 抛 TypeError', thrown(() => new g.StaggeredGridLayoutManager()), 'TypeError');
   assert('StaggeredGridLayoutManager 的 spanCount 小于 1 抛 RangeError',
@@ -344,6 +349,14 @@ export async function stepList(ctx) {
   const bindEvent = new g.RecyclerViewBindEvent('bindview', { view: tv, id: 'a', position: 2, viewType: 'default' });
   assert('RecyclerViewBindEvent 的字段', [bindEvent.view === tv, bindEvent.id, bindEvent.position, bindEvent.viewType].join(','),
          'true,a,2,default');
+  assert('RecyclerViewBindEvent 不给 init 抛 TypeError',
+         thrown(() => new /** @type {any} */ (g.RecyclerViewBindEvent)('bindview')), 'TypeError');
+  assert('RecyclerViewBindEvent 缺少 id 抛 TypeError',
+         thrown(() => new /** @type {any} */ (g.RecyclerViewBindEvent)('bindview', {})), 'TypeError');
+  assert('RecyclerViewBindEvent 的 id 给对象抛 TypeError',
+         thrown(() => new g.RecyclerViewBindEvent('bindview', { id: /** @type {any} */ ({}) })), 'TypeError');
+  assert('RecyclerViewBindEvent 的 id 给小数抛 TypeError',
+         thrown(() => new g.RecyclerViewBindEvent('bindview', { id: 1.5 })), 'TypeError');
   const createEvent = new g.RecyclerViewCreateEvent('createview', { viewType: 'big' });
   assert('RecyclerViewCreateEvent.view 默认 null', createEvent.view, null);
   createEvent.view = tv;

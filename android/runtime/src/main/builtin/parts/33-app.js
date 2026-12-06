@@ -46,6 +46,18 @@
 
   // ---- Event classes ----
 
+  const SWIPE_EDGES = ['left', 'right', 'none'];
+  const TRIM_MEMORY_LEVELS = [
+    'runningModerate', 'runningLow', 'runningCritical', 'uiHidden', 'background', 'moderate', 'complete',
+  ];
+  function enumChoice(values, v, what) {
+    const name = String(v);
+    if (!values.includes(name)) {
+      throw new TypeError(what + ' has no value ' + JSON.stringify(name) + '; expected one of: ' + values.join(' / '));
+    }
+    return name;
+  }
+
   // The predictive back gesture: start and progress. progress is 0 to 1; touchX and touchY are
   // the finger's position in the window, in dp, and null when there is no finger, such as
   // pressing the back key; swipeEdge is which edge it slid in from ('left', 'right', or 'none'
@@ -54,13 +66,19 @@
     progress: ['number', 0],
     touchX: ['number?', null],
     touchY: ['number?', null],
-    swipeEdge: ['string', 'none'],
+    swipeEdge: [(v, what) => enumChoice(SWIPE_EDGES, v, what), 'none'],
   });
 
   // Memory warning. level follows ComponentCallbacks2's TRIM_MEMORY_ constants: prefix removed,
   // first letter lowercased
   const TrimMemoryEvent = defineEventClass('TrimMemoryEvent', Event, {
-    level: ['string', ''],
+    level: [(v, what) => enumChoice(TRIM_MEMORY_LEVELS, v, what), ''],
+  }, {
+    check(o, ctorName) {
+      if (o.level === undefined) {
+        throw new TypeError("Failed to construct '" + ctorName + "': init.level is required");
+      }
+    },
   });
 
   // Opened by a link. url is the address the intent carries, as is; activity is the activity that
@@ -69,9 +87,9 @@
     url: ['string', ''],
     activity: ['any', null],
   }, {
-    check(o) {
+    check(o, ctorName) {
       if (!(o.activity instanceof Activity)) {
-        throw new TypeError("Failed to construct 'OpenURLEvent': init.activity must be an Activity, got " +
+        throw new TypeError("Failed to construct '" + ctorName + "': init.activity must be an Activity, got " +
                             describeValue(o.activity));
       }
     },

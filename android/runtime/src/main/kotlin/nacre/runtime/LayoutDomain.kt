@@ -47,11 +47,6 @@ internal class LayoutDomain(host: DomainHost) : Domain(host) {
         "matchParent" to BaseParams.MATCH_PARENT,
         "matchConstraint" to CLParams.MATCH_CONSTRAINT,
     )
-    private val dividers = EnumTable(
-        "beginning" to LinearLayout.SHOW_DIVIDER_BEGINNING,
-        "middle" to LinearLayout.SHOW_DIVIDER_MIDDLE,
-        "end" to LinearLayout.SHOW_DIVIDER_END,
-    )
     private val chainStyles = EnumTable(
         "spread" to CLParams.CHAIN_SPREAD,
         "spreadInside" to CLParams.CHAIN_SPREAD_INSIDE,
@@ -75,7 +70,6 @@ internal class LayoutDomain(host: DomainHost) : Domain(host) {
     // uses start / end, not left / right; JS (31-layout.js) filters them out
     override val enums: Map<String, EnumTable<*>> = mapOf(
         "layoutSize" to sizes,
-        "showDividers" to dividers,
         "chainStyle" to chainStyles,
         "wrapBehavior" to wrapBehaviors,
     ) + Gravities.enums
@@ -132,8 +126,6 @@ internal class LayoutDomain(host: DomainHost) : Domain(host) {
             "weightSum" -> { target.weightSum = if (value == null) 0f else float(value, name); return true }
             "isBaselineAligned" -> { target.isBaselineAligned = bool(value, name); return true }
             "isMeasureWithLargestChildEnabled" -> { target.isMeasureWithLargestChildEnabled = bool(value, name); return true }
-            "showDividers" -> { target.showDividers = names(value, name).fold(0) { acc, n -> acc or dividers.forArgument(name, n) }; return true }
-            "dividerPadding" -> { target.dividerPadding = int(value, name); return true }
         }
         if (target is FrameLayout && name == "measureAllChildren") {
             target.measureAllChildren = bool(value, name)

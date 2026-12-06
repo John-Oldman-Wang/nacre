@@ -24,9 +24,13 @@ new GridLayoutManager({ spanCount, spanSizes, orientation, reverseLayout, stackF
 
 可选。每种项占几格：一个对象，键是 `viewType`，值是 1 或更大的整数。默认 `{}`，所有项都占一格。见 [`spanSizes`](spansizes.md)。
 
-**`options.orientation`**、**`options.reverseLayout`**、**`options.stackFromEnd`**、**`options.initialPrefetchItemCount`**、**`options.recycleChildrenOnDetach`**、**`options.smoothScrollbarEnabled`**
+**`options.orientation`**、**`options.reverseLayout`**、**`options.initialPrefetchItemCount`**、**`options.recycleChildrenOnDetach`**、**`options.smoothScrollbarEnabled`**
 
 可选，和 [`LinearLayoutManager()`](../linear-layout-manager/constructor.md) 的同名成员一样，默认值也一样。
+
+**`options.stackFromEnd`**
+
+可选，继承自 `LinearLayoutManager`。只能是 `false`（默认值）；传 `true` 抛 `TypeError`（`GridLayoutManager` 不支持 `stackFromEnd`）。
 
 值是 `undefined` 的成员等于没给。
 
@@ -46,6 +50,7 @@ new GridLayoutManager({ spanCount, spanSizes, orientation, reverseLayout, stackF
 - `spanSizes` 不是对象：`GridLayoutManager: spanSizes: expected an object mapping view types to span sizes, got "x"`。
 - `spanSizes` 的某个值不是有限的数：`GridLayoutManager: spanSizes.header: expected a finite number, got "abc"`。
 - `orientation` 写错：`GridLayoutManager: orientation has no value "diagonal"; expected one of: horizontal / vertical`。
+- `stackFromEnd` 是 `true`：`GridLayoutManager: stackFromEnd is not supported on GridLayoutManager; use reverseLayout instead`。
 - `initialPrefetchItemCount` 不是有限的数：`GridLayoutManager: initialPrefetchItemCount: expected a finite number, got "x"`。
 
 **`RangeError`**

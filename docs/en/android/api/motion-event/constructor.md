@@ -24,16 +24,15 @@ The event name, a string. An event handed to `addMovement()` can only be `'touch
 
 **`options.pointers`**
 
-Optional. Corresponds to [`pointers`](pointers.md): the fingers on the screen, an array in which each item is a finger. If omitted, it is `[]`. The objects in the array are stored as is, without filling in defaults, and what you read back is the objects you wrote. When handed to `addMovement()`, each finger needs `x` and `y` (dp); the other fields can be left out:
+Optional. Corresponds to [`pointers`](pointers.md): the fingers on the screen, an array in which each item is a finger. If omitted, it is `[]`. Each finger needs `x` and `y` (dp), while the other fields can be left out; the constructor validates each item and normalizes it into a frozen object with defaults filled:
 
 | Field | When omitted |
 | --- | --- |
 | `id` | The finger's index in the array |
+| `screenX`, `screenY` | `0` |
 | `pressure` | `1` |
 | `size`, `touchMajor`, `touchMinor`, `toolMajor`, `toolMinor`, `orientation` | `0` |
 | `toolType` | `'finger'` |
-
-`screenX` and `screenY` don't take part in computing velocity and can be left out.
 
 **`options.actionIndex`**
 
@@ -45,7 +44,7 @@ Optional. Correspond to [`downTime`](downtime.md) and [`eventTime`](eventtime.md
 
 **`options.history`**
 
-Optional. Corresponds to [`history`](history.md): the samples accumulated before this event, an array in which each item is `{ eventTime, pointers }`, earliest first. If omitted, it is `[]`. The objects in the array are stored as is.
+Optional. Corresponds to [`history`](history.md): the samples accumulated before this event, an array in which each item is `{ eventTime, pointers }`, earliest first. If omitted, it is `[]`. Each sample must have the same number of pointers as `pointers`, and is likewise validated, filled with defaults, and frozen at construction.
 
 **`options.cancelable`**
 
@@ -61,10 +60,12 @@ A new `MotionEvent`. `pointers` and `history` are frozen arrays.
 
 - No event name passed: `Failed to construct 'MotionEvent': 1 argument required, but only 0 present.`
 - `downTime`, `eventTime` or `actionIndex` can't be converted to a finite number, for example `MotionEvent: init.downTime must be a finite number, got "abc"`.
-- `pointers` or `history` isn't an array, for example `MotionEvent: init.pointers must be an array, got 5`.
+- `pointers` or `history` isn't an array, or an item inside isn't an object / is missing required fields / has a wrong field type, for example `MotionEvent: init.pointers must be an array, got 5`.
 - Called as a function, without `new`.
 
-Wrong fields on a finger (an `x` that isn't a number, an `id` outside 0 to 31) don't throw here; they throw when handed to `addMovement()`, see [`addMovement()`](../velocity-tracker/addmovement.md#exceptions).
+**`RangeError`**
+
+- A finger's `id` is outside 0 to 31 or repeated, or a sample in `history` has a different number of pointers than `pointers`.
 
 ## Examples
 

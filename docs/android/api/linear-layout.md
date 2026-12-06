@@ -31,8 +31,6 @@ status: partial
 | [`weightSum`](linear-layout/weightsum.md) | 权重的总份数，`null` 是子视图的 `weight` 加起来 |
 | [`isBaselineAligned`](linear-layout/isbaselinealigned.md) | 横排时几段文字按基线对齐 |
 | [`isMeasureWithLargestChildEnabled`](linear-layout/ismeasurewithlargestchildenabled.md) | 带权重的子视图都按最大的那个算大小 |
-| [`showDividers`](linear-layout/showdividers.md) | 在哪些位置画分隔线 |
-| [`dividerPadding`](linear-layout/dividerpadding.md) | 分隔线两头缩进多少 |
 
 ## 实例方法
 
@@ -135,10 +133,8 @@ application.addEventListener('activitycreate', (e) => {
 | `ll.setWeightSum(4f)` | `ll.weightSum = 4` |
 | `new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)` | `child.layout = { width: 0, height: 'wrapContent', weight: 1 }` |
 | `params.gravity = Gravity.CENTER_VERTICAL` | `child.layout.gravity = ['centerVertical']` |
-| `ll.setShowDividers(SHOW_DIVIDER_MIDDLE)` | `ll.showDividers = ['middle']` |
 
 - 子视图怎么摆不再是 `LinearLayout.LayoutParams` 这个类，写在子视图的 [`layout`](view/layout.md) 上。
-- 分隔线用细的 `View` 拼，见 [`showDividers`](linear-layout/showdividers.md)。
 
 ## 参见
 

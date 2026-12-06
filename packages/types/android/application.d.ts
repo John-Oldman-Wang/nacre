@@ -56,12 +56,12 @@ type TrimMemoryLevel =
   | 'complete';
 
 interface TrimMemoryEventInit extends EventInit {
-  level?: TrimMemoryLevel;
+  level: TrimMemoryLevel;
 }
 
 /** The system asks the app to give memory back. Listen for `trimmemory` on application. */
 declare class TrimMemoryEvent extends Event {
-  constructor(type: string, init?: TrimMemoryEventInit);
+  constructor(type: string, init: TrimMemoryEventInit);
   readonly level: TrimMemoryLevel;
 }
 

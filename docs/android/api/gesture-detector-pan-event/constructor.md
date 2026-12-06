@@ -46,8 +46,8 @@ new GestureDetectorPanEvent(type, { motionEvent, downEvent, deltaX, deltaY, canc
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'GestureDetectorPanEvent': 1 argument required, but only 0 present.`
-- `motionEvent` 不是 `MotionEvent` 也不是 `null`：`GestureDetectorEvent: init.motionEvent must be null or a MotionEvent, got a Object`（传的是普通对象时）。
-- `downEvent` 不是 `MotionEvent` 也不是 `null`：`GestureDetectorPanEvent: init.downEvent must be null or a MotionEvent, got a Object`（传的是普通对象时）。
+- `motionEvent` 不是 `MotionEvent` 也不是 `null`：`GestureDetectorPanEvent: init.motionEvent must be null or a MotionEvent, got an Object`（传的是普通对象时）。
+- `downEvent` 不是 `MotionEvent` 也不是 `null`：`GestureDetectorPanEvent: init.downEvent must be null or a MotionEvent, got an Object`（传的是普通对象时）。
 - `deltaX`、`deltaY` 转不成有限的数，比如 `GestureDetectorPanEvent: init.deltaX must be a finite number, got "abc"`。
 - 不带 `new`，当成函数调用。
 

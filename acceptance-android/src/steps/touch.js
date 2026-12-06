@@ -177,6 +177,29 @@ export async function stepTouch(ctx) {
          thrown(() => new MotionEvent('touchstart', { pointers: /** @type {any} */ (5) })), 'TypeError');
   assert('不给 type 抛 TypeError', thrown(() => new /** @type {any} */ (MotionEvent)()), 'TypeError');
   assert('字段只读：写 actionIndex 抛 TypeError', thrown(() => { /** @type {any} */ (given).actionIndex = 3; }), 'TypeError');
+  assert('MotionEvent pointer 缺少 x 抛 TypeError',
+         thrown(() => new MotionEvent('touchstart', { pointers: [/** @type {any} */ ({ id: 0 })] })), 'TypeError');
+  const normPointer = new MotionEvent('touchstart', { pointers: [{ x: 3, y: 4 }] }).pointers[0];
+  assert('MotionEvent pointer 补全默认值并冻结',
+         Object.isFrozen(normPointer) && normPointer.id === 0 && normPointer.screenX === 0 && normPointer.screenY === 0 &&
+         normPointer.pressure === 1 && normPointer.size === 0 && normPointer.toolType === 'finger', true);
+  assert('MotionEvent history 元素不是对象抛 TypeError',
+         thrown(() => new MotionEvent('touchmove', { history: [/** @type {any} */ (1)] })), 'TypeError');
+  assert('MotionEvent history 缺少 eventTime 抛 TypeError',
+         thrown(() => new MotionEvent('touchmove', {
+           pointers: [{ x: 0, y: 0 }],
+           history: [/** @type {any} */ ({ pointers: [{ x: 1, y: 2 }] })],
+         })), 'TypeError');
+  assert('MotionEvent history 补全默认值并冻结',
+         (() => {
+           const h = new MotionEvent('touchmove', {
+             pointers: [{ x: 0, y: 0 }],
+             history: [{ eventTime: 10, pointers: [{ x: 1, y: 2 }] }],
+           }).history;
+           return Object.isFrozen(h) && Object.isFrozen(h[0]) && Object.isFrozen(h[0].pointers) &&
+                  Object.isFrozen(h[0].pointers[0]) && h[0].eventTime === 10 && h[0].pointers[0].pressure === 1 &&
+                  h[0].pointers[0].orientation === 0;
+         })(), true);
 
   // ===== The detectors' event classes =====
   assert('GestureDetectorEvent 能 new，motionEvent 默认 null', new GestureDetectorEvent('down').motionEvent, null);
@@ -189,6 +212,13 @@ export async function stepTouch(ctx) {
   assert('GestureDetectorPanEvent 的默认值',
          [panEvent.deltaX, panEvent.deltaY, panEvent.downEvent, panEvent.motionEvent].join(','), '0,0,,');
   assert('GestureDetectorPanEvent 没有 distanceX 了（改成 deltaX）', 'distanceX' in panEvent, false);
+  const panBadMsg = thrownMessage(() => new GestureDetectorPanEvent('pan', { motionEvent: /** @type {any} */ ({}) }));
+  assert('GestureDetectorPanEvent 的报错带自己的类名和 an Object',
+         panBadMsg.startsWith('GestureDetectorPanEvent: init.motionEvent') && panBadMsg.includes('got an Object'), true);
+  class MyPanEvent extends GestureDetectorPanEvent {}
+  const userPanMsg = thrownMessage(() => new MyPanEvent('pan', { motionEvent: /** @type {any} */ ({}) }));
+  assert('继承 GestureDetectorPanEvent 的用户类报错带最近的内置事件类名',
+         userPanMsg.startsWith('GestureDetectorPanEvent: init.motionEvent'), true);
   const flingEvent = new GestureDetectorFlingEvent('fling', { velocityX: 12, velocityY: /** @type {any} */ ('-3') });
   assert('GestureDetectorFlingEvent 的速度', [flingEvent.velocityX, flingEvent.velocityY].join(','), '12,-3');
   const scaleEvent = new ScaleGestureEvent('scale');

@@ -201,6 +201,16 @@ export async function stepWebViewIPC(ctx) {
   assert('网页通道：preload-error 带着错误',
          preloadError ? preloadError.error instanceof Error && preloadError.error.message.includes('预加载脚本故意抛的') : '没来',
          true);
+  assert('网页通道：WebContentsPreloadErrorEvent 不给 init 抛 TypeError',
+         thrown(() => new /** @type {any} */ (WebContentsPreloadErrorEvent)('preload-error')).startsWith('TypeError'), true);
+  assert('网页通道：WebContentsPreloadErrorEvent 缺少 error 抛 TypeError',
+         thrown(() => new /** @type {any} */ (WebContentsPreloadErrorEvent)('preload-error', {})).startsWith('TypeError'), true);
+  assert('网页通道：WebContentsPreloadErrorEvent.error 不是 Error 抛 TypeError',
+         thrown(() => new WebContentsPreloadErrorEvent('preload-error', { error: /** @type {any} */ ('boom') })).startsWith('TypeError'),
+         true);
+  const builtPreloadErr = new WebContentsPreloadErrorEvent('preload-error', { preloadPath: 'p.js', error: new Error('boom') });
+  assert('网页通道：new WebContentsPreloadErrorEvent 字段保留',
+         builtPreloadErr.preloadPath === 'p.js' && builtPreloadErr.error.message === 'boom', true);
   assert('网页通道：抛之前的那几句执行了，网页照常加载',
          await settled(faulty.webContents.executeJavaScript('window.beforeThrow + document.title')), '1会抛');
 

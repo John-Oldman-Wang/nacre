@@ -200,6 +200,9 @@ export async function stepWebViewSession(ctx) {
            .startsWith('REJECTED TypeError: expirationDate must be a finite number'), true);
   assert('网页数据：get 的 url 不合法', await settled(jar.get({ url: 'nonsense' })),
          'REJECTED TypeError: cookies.get: the url is invalid');
+  assert('网页数据：系统拒收 cookie 时拒绝成 TypeError（和 iOS 同文）',
+         await settled(jar.set({ url: 'http://a.example.test/', name: 'sec', value: '1', secure: true })),
+         'REJECTED TypeError: cookies.set: these details do not make a valid cookie');
   assert('网页数据：出错的那几次没有写进去东西', (await jar.get({ url: A, name: 'x' })).length, 0);
 
   await sleep(500);
@@ -242,6 +245,15 @@ export async function stepWebViewSession(ctx) {
            .startsWith('REJECTED TypeError: clearStorageData: storages must be an array'), true);
   assert('网页数据：origin 不合法', await settled(ses.clearStorageData({ origin: 'nonsense' })),
          'REJECTED TypeError: clearStorageData: the origin is invalid');
+  await jar.set({ url: SERVER + '/', name: 'keepcookie', value: '1' });
+  const localOriginOutcome = String(await settled(ses.clearStorageData({ origin: SERVER, storages: ['localstorage'] })));
+  assert('网页数据：同时给 origin 和 localstorage 拒绝 NotSupportedError 并提示不传 storages',
+         localOriginOutcome.startsWith('REJECTED NotSupportedError:') && localOriginOutcome.includes('storages'), true);
+  assert('网页数据：同时给 origin、cookies 和 localstorage 也拒绝 NotSupportedError 且不删 cookie',
+         String(await settled(ses.clearStorageData({ origin: SERVER, storages: ['cookies', 'localstorage'] })))
+           .startsWith('REJECTED NotSupportedError:') &&
+         (await jar.get({ url: SERVER + '/', name: 'keepcookie' })).length === 1, true);
+  await jar.remove(SERVER + '/', 'keepcookie');
   await ses.clearStorageData({ storages: ['localstorage'] });
   // The system API that clears only web data neither waits until it is done nor notifies: record
   // what an already open page reads right away and one second later, and go by what is measured
@@ -258,6 +270,42 @@ export async function stepWebViewSession(ctx) {
   assert('网页数据：全清，cookie 没了', (await jar.get({ url: A })).length, 0);
   assert('网页数据：全清，localStorage 也没了',
          await settled(partitioned.executeJavaScript('localStorage.getItem("acceptance-clear")')), null);
+
+  // Port-bearing origin: IndexedDB cleared via clearStorageData({ origin, storages }), localStorage cleared via deleteBrowsingDataForSite (without storages)
+  await partitioned.loadURL(SERVER + '/ping');
+  await partitioned.executeJavaScript(`new Promise((resolve, reject) => {
+    const req = indexedDB.open("acceptance-port-db", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("kv");
+    req.onsuccess = () => {
+      const tx = req.result.transaction("kv", "readwrite");
+      tx.objectStore("kv").put("1", "k");
+      tx.oncomplete = () => { req.result.close(); resolve("written"); };
+      tx.onerror = () => reject(tx.error);
+    };
+    req.onerror = () => reject(req.error);
+  })`);
+  await ses.clearStorageData({ origin: SERVER, storages: ['indexdb'] });
+  await sleep(1000);
+  partitioned.reload();
+  await sleep(1000);
+  assert('网页数据：按带端口的 origin 清 indexdb，重新加载之后读不到了',
+         await settled(partitioned.executeJavaScript(`new Promise((resolve, reject) => {
+           const req = indexedDB.open("acceptance-port-db", 1);
+           req.onupgradeneeded = () => req.result.createObjectStore("kv");
+           req.onsuccess = () => {
+             const tx = req.result.transaction("kv", "readonly");
+             const g = tx.objectStore("kv").get("k");
+             g.onsuccess = () => { const v = g.result ?? null; req.result.close(); resolve(v); };
+             g.onerror = () => reject(g.error);
+           };
+           req.onerror = () => reject(req.error);
+         })`)), null);
+  await partitioned.executeJavaScript('localStorage.setItem("acceptance-port-clear", "1")');
+  await ses.clearStorageData({ origin: SERVER });
+  partitioned.reload();
+  await sleep(1000);
+  assert('网页数据：不写 storages 按带端口的 origin 清，localStorage 也读不到了',
+         await settled(partitioned.executeJavaScript('localStorage.getItem("acceptance-port-clear")')), null);
 
   for (const view of views) view.webContents.close();
   activity.contentView = null;

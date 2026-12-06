@@ -99,8 +99,10 @@ internal class SessionDomain(host: DomainHost) : Domain(host) {
                     }
                 }
             }
-            // Clears only data stored by web pages (localStorage, IndexedDB and the like; the
-            // system cannot separate them). With a host given, its http and https data is cleared
+            // Clears only data stored by web pages (localStorage, IndexedDB and the like;
+            // deleteAllData clears them together, whereas deleteOrigin with a host clears its
+            // https/http quota-managed data and does not clear localStorage, so JS rejects
+            // origin + 'localstorage' as NotSupportedError)
             "clearWebStorage" -> {
                 val hostName = args.getOrNull(0) as? String
                 val ws = storage(target)

@@ -50,6 +50,7 @@ new BackEvent(type, { progress, touchX, touchY, swipeEdge, cancelable })
 - 没传事件名：`Failed to construct 'BackEvent': 1 argument required, but only 0 present.`
 - `progress` 转换后不是有限的数：比如传 `'abc'`，抛 `BackEvent: init.progress must be a finite number, got "abc"`。
 - `touchX`、`touchY` 不是 `null`，转换后也不是有限的数：比如 `touchX` 传 `'abc'`，抛 `BackEvent: init.touchX must be a finite number, got "abc"`。
+- `swipeEdge` 不是 `'left'`、`'right'` 或 `'none'`：比如 `BackEvent: init.swipeEdge has no value "top"; expected one of: left / right / none`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

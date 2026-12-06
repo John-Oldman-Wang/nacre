@@ -67,7 +67,7 @@ It doesn't throw directly. On an error it returns a rejected `Promise`, and none
 - No argument: `Failed to execute 'animate': 1 argument required, but only 0 present.`
 - `to` is not an object: `Failed to execute 'animate' on 'View': parameter 1 is not of type 'object'.`
 - A value in `to` is not a finite number: for example `Failed to execute 'animate' on 'View': alpha: expected a finite number, got "x"`.
-- The options are not an object.
+- The options are not an object: `Failed to execute 'animate' on 'View': parameter 2 is not of type 'object'.`
 - `interpolator` is not an interpolator: `Failed to execute 'animate' on 'View': interpolator: expected a BaseInterpolator, got Object`.
 - `signal` is not an `AbortSignal`: `Failed to execute 'animate' on 'View': signal: expected an AbortSignal, got Object`.
 
@@ -82,7 +82,7 @@ It doesn't throw directly. On an error it returns a rejected `Promise`, and none
 
 **Reading a property during the animation** gives the intermediate value on screen at that moment; for example, `view.translationY` reads a number between 0 and the end value.
 
-**When it finishes**, the property reads exactly the number written in `to` in JS: write `alpha: 0.3`, and it reads back `0.3` when done, with no floating-point error.
+**When it finishes**, if the curve ends at `1` (the default curve and most interpolators), the property reads the exact number written in `to` in JS (write `alpha: 0.3`, and it reads back `0.3` with no floating-point error). For curves whose value at progress `1` is not `1` (such as [`CycleInterpolator`](../cycle-interpolator.md)), the property stays at where the curve ends rather than jumping to the target value.
 
 **Being interrupted** happens in three cases. In all of them the `Promise` is fulfilled with `false`, and the properties stay at the values they had at that moment:
 

@@ -37,6 +37,7 @@ A cleartext `http://` address can be loaded only for hosts listed in `cleartextD
 | Stopped by [`stop()`](stop.md) | Rejects with a `DOMException` whose `name` is `'AbortError'` |
 | Superseded by another load (two `loadURL()` calls in a row) | The earlier one rejects with a `DOMException` whose `name` is `'AbortError'`; the later one fulfills as usual |
 | Destroyed by [`close()`](close.md) midway through loading | Rejects with a `DOMException` whose `name` is `'AbortError'` |
+| The activity was destroyed midway through loading | Rejects with a `DOMException` whose `name` is `'AbortError'` |
 | The web page's process went away midway through loading | Rejects with a `DOMException` whose `name` is `'AbortError'`. **Not verified on a device** |
 
 The `cause` of a `NetworkError` is an `Error` that carries the system's original values:

@@ -41,7 +41,6 @@ Fill:
 | [`gradientCenterX`](gradient-drawable/gradientcenterx.md) | The x coordinate of the gradient center, as a fraction of the width |
 | [`gradientCenterY`](gradient-drawable/gradientcentery.md) | The y coordinate of the gradient center, as a fraction of the height |
 | [`gradientRadius`](gradient-drawable/gradientradius.md) | The radius of a radial gradient, in dp |
-| [`useLevel`](gradient-drawable/uselevel.md) | Whether the gradient scales with the `Drawable`'s level |
 
 Rounded corners:
 

@@ -20,9 +20,6 @@
  */
 type LayoutSize = 'wrapContent' | 'matchParent' | 'matchConstraint';
 
-/** `LinearLayout.showDividers`: where dividers are drawn. */
-type ShowDividers = 'beginning' | 'middle' | 'end';
-
 /**
  * How a chain of constrained views shares the space: `'spread'` spreads them out evenly,
  * `'spreadInside'` the same but with the ends at the edges, `'packed'` packs them together.
@@ -333,10 +330,6 @@ interface LinearLayout {
   isBaselineAligned: boolean;
   /** Whether every weighted child is measured as big as the biggest one. Defaults to `false`. */
   isMeasureWithLargestChildEnabled: boolean;
-  /** Where dividers are drawn. Read back frozen, as written. Defaults to `[]`. */
-  showDividers: readonly ShowDividers[];
-  /** The padding at both ends of each divider, in dp. Defaults to `0`. */
-  dividerPadding: number;
 }
 
 // ---- FrameLayout, ConstraintLayout ----

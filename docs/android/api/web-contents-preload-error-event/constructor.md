@@ -9,7 +9,7 @@ type: reference
 ## 语法
 
 ```
-new WebContentsPreloadErrorEvent(type)
+new WebContentsPreloadErrorEvent(type, { error })
 new WebContentsPreloadErrorEvent(type, { preloadPath, error, cancelable })
 ```
 
@@ -25,13 +25,13 @@ new WebContentsPreloadErrorEvent(type, { preloadPath, error, cancelable })
 
 **`options.error`**
 
-可选，对应 [`error`](error.md)。一个 `Error`，原样保存，不转换。不给是 `null`。
+必填，对应 [`error`](error.md)。一个 `Error`，原样保存，不转换。
 
 **`options.cancelable`**
 
 可选，布尔值，按真假值转换。不给是 `false`。
 
-整个 options 是 `null` 或 `undefined` 时等于空对象；值是 `undefined` 的成员当作没给。
+值是 `undefined` 的成员当作没给。
 
 ### 返回值
 
@@ -42,6 +42,8 @@ new WebContentsPreloadErrorEvent(type, { preloadPath, error, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'WebContentsPreloadErrorEvent': 1 argument required, but only 0 present.`
+- 没传 options、`options` 是 `null` 或缺少 `options.error`：`Failed to construct 'WebContentsPreloadErrorEvent': init.error is required`。
+- `options.error` 不是 `Error`：比如传 `'boom'`，抛 `WebContentsPreloadErrorEvent: init.error must be an Error, got "boom"`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

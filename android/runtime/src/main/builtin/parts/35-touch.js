@@ -112,12 +112,60 @@
   // is { id, x, y, screenX, screenY, pressure, size, touchMajor, touchMinor, toolMajor, toolMinor,
   // orientation, toolType }: x / y are relative to the view, screenX / screenY relative to the
   // screen, lengths are dp, orientation is degrees
+  function normalizePointers(v, what) {
+    const list = toSequence(v, what);
+    const ids = new Set();
+    return Object.freeze(list.map((p, i) => {
+      const at = what + '[' + i + ']';
+      if (p === null || typeof p !== 'object') {
+        throw new TypeError(at + ': expected an object, got ' + describeValue(p));
+      }
+      const id = p.id === undefined ? i : toInteger(p.id, at + '.id');
+      if (id < 0 || id > 31) throw new RangeError(at + '.id must be between 0 and 31, got ' + id);
+      if (ids.has(id)) throw new RangeError(at + '.id ' + id + ' is used by another pointer');
+      ids.add(id);
+      const toolType = p.toolType === undefined ? 'finger' : enumArgument('toolType', p.toolType, at + '.toolType');
+      const opt = (key, fallback) => (p[key] === undefined ? fallback : toDouble(p[key], at + '.' + key));
+      return Object.freeze({
+        id,
+        ...coordsOf(p, at),
+        screenX: opt('screenX', 0),
+        screenY: opt('screenY', 0),
+        toolType,
+      });
+    }));
+  }
+  function normalizeHistory(v, what, store) {
+    const count = store.pointers.length;
+    const list = toSequence(v, what);
+    return Object.freeze(list.map((h, k) => {
+      const at = what + '[' + k + ']';
+      if (h === null || typeof h !== 'object') {
+        throw new TypeError(at + ': expected an object, got ' + describeValue(h));
+      }
+      const samples = toSequence(h.pointers, at + '.pointers');
+      if (samples.length !== count) {
+        throw new RangeError(at + ' has ' + samples.length + ' pointer(s), but the event has ' + count);
+      }
+      return Object.freeze({
+        eventTime: toDouble(h.eventTime, at + '.eventTime'),
+        pointers: Object.freeze(samples.map((p, i) => {
+          const pat = at + '.pointers[' + i + ']';
+          if (p === null || typeof p !== 'object') {
+            throw new TypeError(pat + ': expected an object, got ' + describeValue(p));
+          }
+          return Object.freeze(coordsOf(p, pat));
+        })),
+      });
+    }));
+  }
+
   const MotionEvent = defineEventClass('MotionEvent', Event, {
-    pointers: ['frozenArray', () => Object.freeze([])],
+    pointers: [normalizePointers, () => Object.freeze([])],
     actionIndex: ['integer?', null],
     downTime: ['number', 0],
     eventTime: ['number', 0],
-    history: ['frozenArray', () => Object.freeze([])],
+    history: [normalizeHistory, () => Object.freeze([])],
   });
 
   // A gesture GestureDetector recognized: carries the MotionEvent at that moment

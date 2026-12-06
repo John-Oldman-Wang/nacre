@@ -33,6 +33,7 @@
     IGNORE,
     define,
     defineEventClass,
+    describeValue,
     enumProperty,
     isDestroyed,
     kSubscribe,
@@ -102,7 +103,18 @@
   });
   const WindowInsetsAnimationProgressEvent = defineEventClass('WindowInsetsAnimationProgressEvent', Event, {
     windowInsets: ['WindowInsets?', null],
-    animations: ['frozenArray', () => Object.freeze([])],
+    animations: [(v, what) => {
+      if (v === null || typeof v !== 'object' || typeof v[Symbol.iterator] !== 'function') {
+        throw new TypeError(what + ' must be an array, got ' + describeValue(v));
+      }
+      const list = Array.from(v);
+      for (let i = 0; i < list.length; i++) {
+        if (!(list[i] instanceof WindowInsetsAnimation)) {
+          throw new TypeError(what + '[' + i + '] must be a WindowInsetsAnimation, got ' + describeValue(list[i]));
+        }
+      }
+      return Object.freeze(list);
+    }, () => Object.freeze([])],
   });
 
   const PREPARE = 'windowinsetsanimationprepare';

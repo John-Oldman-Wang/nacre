@@ -48,6 +48,7 @@ None are thrown on the spot; the `Promise` is rejected:
 - `url` is not `http` or `https`: `cookies.set: the url must be http or https`.
 - `expirationDate` is not a finite number after conversion: `expirationDate must be a finite number, got "abc"`, ending with the value passed in.
 - `sameSite` is not one of the four: `sameSite has no value "none"; expected one of: unspecified / no_restriction / lax / strict`, with the quoted part being the value passed in.
+- The system rejects the cookie (for example, `secure: true` on an `http` URL): `cookies.set: these details do not make a valid cookie`.
 
 In all these error cases nothing is written.
 
@@ -55,7 +56,7 @@ In all these error cases nothing is written.
 
 **An already expired cookie is the same as deleting.** When `expirationDate` is a time in the past, the one with the same name, domain, and path is overwritten and then expires immediately, so it can't be read.
 
-**Cookies the system doesn't accept.** The system doesn't accept some combinations, such as writing a `secure` cookie for an `http` URL. In that case the `Promise` still fulfills, but nothing is written. When in doubt, read once with [`get()`](cookies-get.md) after writing. **Not verified on a device.**
+**Cookies the system doesn't accept.** The system doesn't accept some combinations, such as writing a `secure` cookie for an `http` URL; in that case, the `Promise` rejects with `TypeError`.
 
 ## Examples
 

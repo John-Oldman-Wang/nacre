@@ -11,7 +11,7 @@ type: reference
 ## 语法
 
 ```
-new TrimMemoryEvent(type)
+new TrimMemoryEvent(type, { level })
 new TrimMemoryEvent(type, { level, cancelable })
 ```
 
@@ -23,13 +23,11 @@ new TrimMemoryEvent(type, { level, cancelable })
 
 **`options.level`**
 
-可选，对应 [`level`](level.md)。取值见 [`level`](level.md) 的表，按 `String()` 转成字符串。
+必填，对应 [`level`](level.md)。取值见 [`level`](level.md) 的表，按 `String()` 转成字符串。
 
 **`options.cancelable`**
 
 可选，布尔值，按真假值转换。不给是 `false`。
-
-整个 options 是 `null` 或 `undefined` 时等于空对象。
 
 ### 返回值
 
@@ -40,6 +38,8 @@ new TrimMemoryEvent(type, { level, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'TrimMemoryEvent': 1 argument required, but only 0 present.`
+- 没传 options、`options` 是 `null` 或缺少 `options.level`：`Failed to construct 'TrimMemoryEvent': init.level is required`。
+- `options.level` 不是那七个字符串之一：`TrimMemoryEvent: init.level has no value "bogus"; expected one of: runningModerate / runningLow / runningCritical / uiHidden / background / moderate / complete`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

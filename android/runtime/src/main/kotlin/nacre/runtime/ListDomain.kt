@@ -612,7 +612,11 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
                 }
                 lm.orientation = orientation
                 lm.reverseLayout = reverse
-                lm.stackFromEnd = spec["stackFromEnd"] == true
+                val stackFromEnd = spec["stackFromEnd"] == true
+                if (lm is GridLayoutManager && stackFromEnd) {
+                    throw NacreTypeError("GridLayoutManager does not support stackFromEnd; use reverseLayout instead")
+                }
+                lm.stackFromEnd = stackFromEnd
                 lm.initialPrefetchItemCount = int(spec["initialPrefetchItemCount"], "initialPrefetchItemCount")
                 lm.recycleChildrenOnDetach = spec["recycleChildrenOnDetach"] == true
                 lm.isSmoothScrollbarEnabled = spec["smoothScrollbarEnabled"] == true

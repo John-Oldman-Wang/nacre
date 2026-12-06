@@ -79,7 +79,10 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             override fun onActivityDestroyed(activity: Activity) {
                 for (view in views.keys.toList()) {
                     if (view.context !== activity) continue
-                    view.closed = true
+                    if (!view.closed) {
+                        abort(view, "the activity was destroyed")
+                        view.closed = true
+                    }
                     (view.parent as? ViewGroup)?.removeView(view)
                     view.destroy()
                     views.remove(view)

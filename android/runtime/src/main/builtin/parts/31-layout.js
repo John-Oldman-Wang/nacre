@@ -609,13 +609,6 @@
   });
   boolState(LinearLayout, 'isBaselineAligned', true, 110);
   boolState(LinearLayout, 'isMeasureWithLargestChildEnabled', false, 110);
-  defineViewState(LinearLayout, 'showDividers', {
-    order: 110,
-    initial: Object.freeze([]),
-    convert: guarded((v, what) => Object.freeze(toNameList(v, what).map((name) => named('showDividers', name, what)))),
-    apply: (standIn, value) => nativeSet(standIn, 'showDividers', value),
-  });
-  lengthState(LinearLayout, 'dividerPadding', 110, false);
 
   // Orientation changed: children whose width / height were never written switch to the new
   // orientation's defaults (vertical is matchParent × wrapContent, horizontal is wrapContent ×

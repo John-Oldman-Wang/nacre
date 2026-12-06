@@ -320,7 +320,7 @@ interface ViewAnimateOptions {
 
 interface View {
   /**
-   * Animates these properties to these values.
+   * Animates these properties along `interpolator` toward `to` (ending at the curve's endpoint).
    *
    * Fulfills with `true` when it completes, and with `false` when it is interrupted: every property
    * taken over by a later `animate()`, `signal` aborted, or the view leaving its activity. A

@@ -42,7 +42,7 @@ new WindowInsetsAnimationEvent(type, { animation, cancelable })
 **`TypeError`**
 
 - 没传事件名：`Failed to construct 'WindowInsetsAnimationEvent': 1 argument required, but only 0 present.`
-- `options.animation` 既不是 `WindowInsetsAnimation` 也不是 `null`：比如传 `{}`，抛 `WindowInsetsAnimationEvent: init.animation must be null or a WindowInsetsAnimation, got a Object`。
+- `options.animation` 既不是 `WindowInsetsAnimation` 也不是 `null`：比如传 `{}`，抛 `WindowInsetsAnimationEvent: init.animation must be null or a WindowInsetsAnimation, got an Object`。
 - 不带 `new`，当成函数调用。
 
 ## 示例

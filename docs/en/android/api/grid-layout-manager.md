@@ -37,7 +37,7 @@ Settings inherited from [`LinearLayoutManager`](linear-layout-manager.md):
 | --- | --- |
 | [`orientation`](linear-layout-manager/orientation.md) | Lay out vertically or horizontally |
 | [`reverseLayout`](linear-layout-manager/reverselayout.md) | Lay out from the end backward |
-| [`stackFromEnd`](linear-layout-manager/stackfromend.md) | When the content is shorter than one screen, place it against the end |
+| [`stackFromEnd`](linear-layout-manager/stackfromend.md) | When the content is shorter than one screen, place it against the end. Cannot be `true` on `GridLayoutManager` (passing `true` to constructor throws `TypeError`; assigning `true` logs a warning and keeps `false`) |
 | [`initialPrefetchItemCount`](linear-layout-manager/initialprefetchitemcount.md) | How many items to prepare ahead when nested inside another list |
 | [`recycleChildrenOnDetach`](linear-layout-manager/recyclechildrenondetach.md) | Recycle the rows when the list is removed from the activity |
 | [`smoothScrollbarEnabled`](linear-layout-manager/smoothscrollbarenabled.md) | Estimate the scrollbar from the size of the visible rows |

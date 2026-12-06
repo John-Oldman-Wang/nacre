@@ -42,7 +42,7 @@ The new `WindowInsetsAnimationEvent`.
 **`TypeError`**
 
 - No event name passed: `Failed to construct 'WindowInsetsAnimationEvent': 1 argument required, but only 0 present.`
-- `options.animation` is neither a `WindowInsetsAnimation` nor `null`: for example, passing `{}` throws `WindowInsetsAnimationEvent: init.animation must be null or a WindowInsetsAnimation, got a Object`.
+- `options.animation` is neither a `WindowInsetsAnimation` nor `null`: for example, passing `{}` throws `WindowInsetsAnimationEvent: init.animation must be null or a WindowInsetsAnimation, got an Object`.
 - Called as a function, without `new`.
 
 ## Examples

@@ -18,7 +18,7 @@ clearStorageData({ origin, storages })
 
 **`options.origin`**
 
-可选，字符串，按 `String()` 转换，比如 `'https://example.com'`。给了就只清这个站点的。只看里面的主机名，协议和端口不管。
+可选，字符串，按 `String()` 转换，比如 `'https://example.com'`。给了就只清这个站点的。不传 `storages` 和清 `'cookies'` 时只看主机名（忽略协议和端口）；写 `'indexdb'` 等网页存的数据时保留端口。
 
 **`options.storages`**
 
@@ -27,7 +27,7 @@ clearStorageData({ origin, storages })
 | 名字 | 清什么 |
 | --- | --- |
 | `'cookies'` | cookie |
-| `'localstorage'`、`'indexdb'`、`'cachestorage'`、`'filesystem'`、`'serviceworkers'` | 网页存的数据。这几类系统分不开：写了其中任何一个，几类一起清 |
+| `'localstorage'`、`'indexdb'`、`'cachestorage'`、`'filesystem'`、`'serviceworkers'` | 网页存的数据。不给 `origin` 时这几类系统分不开，写了其中任何一个都会一起清；给了 `origin` 时不能带 `'localstorage'`（会以 `NotSupportedError` 拒绝，按站点清 `localStorage` 要不传 `storages`） |
 | `'shadercache'` | 什么都不清，认这个名字只是不报错 |
 
 整个 options 是 `null` 或 `undefined` 时等于空对象；值是 `undefined` 的成员当作没给。
@@ -39,11 +39,11 @@ clearStorageData({ origin, storages })
 | 写法 | 清什么 | 兑现的时候 |
 | --- | --- | --- |
 | 不给 `storages`，不给 `origin` | 这个分区的 cookie、缓存和网页存的数据全部 | 清完了。已经打开的网页里马上读 `localStorage` 就读不到 |
-| 不给 `storages`，给了 `origin` | 这个站点的 cookie、缓存和网页存的数据。范围按可注册的域名算：`a.example.com` 会连 `example.com` 和它下面别的子域名的一起清（**未在真机验证**） | 清完了 |
+| 不给 `storages`，给了 `origin` | 这个站点的 cookie、缓存和网页存的数据（含 `localStorage`、带端口的来源）。范围按可注册的域名算：`a.example.com` 会连 `example.com` 和它下面别的子域名的一起清（子域名范围**未在真机验证**） | 清完了 |
 | `storages` 里有 `'cookies'`，不给 `origin` | 这个分区的全部 cookie | 清完了 |
 | `storages` 里有 `'cookies'`，给了 `origin` | 发往这个主机（`https` 和 `http`）的请求会带上的 cookie，包括写在上级域名上的。别的站点的不动 | 清完了 |
 | `storages` 里有网页存的那几类，不给 `origin` | 这个分区里网页存的全部数据 | 可能还没清完：已经打开的网页里马上读还是旧值，一秒之内变成读不到；重新加载之后读不到 |
-| `storages` 里有网页存的那几类，给了 `origin` | 这个主机的 `https://` 和 `http://` 两个来源的网页存的数据。带端口的来源（比如 `http://127.0.0.1:8080`）不在里面（**未在真机验证**） | 同上 |
+| `storages` 里有网页存的其余几类（不含 `'localstorage'`），给了 `origin` | `https://` 和 `http://`（含端口，比如 `http://127.0.0.1:47831`）这两个来源的数据。`'cachestorage'`、`'filesystem'`、`'serviceworkers'` **未在真机验证** | 同上 |
 
 `storages` 是空数组时什么都不清。
 
@@ -59,10 +59,11 @@ clearStorageData({ origin, storages })
 
 **`DOMException`**
 
-`name` 是 `NotSupportedError`，手机上的 Android System WebView 版本太旧：
+`name` 是 `NotSupportedError`：
 
-- 不给 `storages`：`clearStorageData: clearing everything needs a newer Android System WebView (DELETE_BROWSING_DATA)`。
-- `storages` 里有 `'cookies'` 又给了 `origin`：`clearStorageData: reading cookies needs a newer Android System WebView (GET_COOKIE_INFO)`。
+- 同时给了 `origin` 和 `'localstorage'`：`clearStorageData: clearing localStorage by origin is not supported on Android; omit storages to clear all site data`。按站点清 `localStorage` 要不传 `storages`（会连同 cookie 和缓存一起清）。
+- 不给 `storages`，手机上的 Android System WebView 太旧：`clearStorageData: clearing everything needs a newer Android System WebView (DELETE_BROWSING_DATA)`。
+- `storages` 里有 `'cookies'` 又给了 `origin`，WebView 太旧：`clearStorageData: reading cookies needs a newer Android System WebView (GET_COOKIE_INFO)`。
 
 ## 示例
 

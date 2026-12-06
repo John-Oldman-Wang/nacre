@@ -147,8 +147,6 @@ declare class GradientDrawable extends Drawable {
   thickness: number | null;
   /** A ring's thickness as the drawable's width divided by this. Greater than 0. Defaults to `9`. */
   thicknessRatio: number;
-  /** Whether the drawable's level scales the gradient (no effect without a gradient). Defaults to `false`. */
-  useLevel: boolean;
   /** The size the drawable asks for, in dp; `null` is none. Defaults to `null`. */
   intrinsicWidth: number | null;
   /** The size the drawable asks for, in dp; `null` is none. Defaults to `null`. */
@@ -217,7 +215,7 @@ interface RenderEffectConstructor extends Function {
    * radius throws a `RangeError`.
    *
    * ```js
-   * if (RenderEffect !== undefined) {
+   * if (typeof RenderEffect !== 'undefined') {
    *   view.renderEffect = RenderEffect.createBlurEffect({ radiusX: 8, radiusY: 8 });
    * }
    * ```
