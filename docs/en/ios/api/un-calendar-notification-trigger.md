@@ -24,6 +24,8 @@ You can't create one with `new`; `new` throws `TypeError`:
 Illegal constructor: UNCalendarNotificationTrigger cannot be constructed with new; use UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()
 ```
 
+A class that extends it in JS can't be created with `new` either; it throws the same error, which names `UNCalendarNotificationTrigger`, not the subclass.
+
 ## Static methods
 
 [`UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()`](un-calendar-notification-trigger/triggerwithdatematchingcomponents.md)

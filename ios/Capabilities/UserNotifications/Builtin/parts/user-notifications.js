@@ -205,15 +205,22 @@
     'UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or ' +
     'UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()';
 
+  // The trigger classes this package defines. new on a JS subclass throws too, and the error names
+  // the nearest of these, not the subclass
+  const triggerClasses = new Set();
+  function triggerNameOf(newTarget) {
+    for (let c = newTarget; typeof c === 'function'; c = Object.getPrototypeOf(c)) {
+      if (triggerClasses.has(c)) return c.name;
+    }
+    return 'UNNotificationTrigger';
+  }
+
   // The parent class of the three kinds of trigger. A trigger of an unrecognized kind (location
   // triggers, not done in this package) reads as this class itself
   const UNNotificationTrigger = define(globalThis, 'UNNotificationTrigger',
     class UNNotificationTrigger {
       constructor(token, repeats) {
-        if (token !== kInternal) {
-          throw illegal((new.target && new.target.name) || 'UNNotificationTrigger',
-                        HOW_TO_TRIGGER);
-        }
+        if (token !== kInternal) throw illegal(triggerNameOf(new.target), HOW_TO_TRIGGER);
         readOnlyField(this, 'repeats', () => repeats);
       }
     });
@@ -300,6 +307,11 @@
         seal(this);
       }
     });
+
+  triggerClasses.add(UNNotificationTrigger)
+    .add(UNTimeIntervalNotificationTrigger)
+    .add(UNCalendarNotificationTrigger)
+    .add(UNPushNotificationTrigger);
 
   // ---------- Requests ----------
   const UNNotificationRequest = define(globalThis, 'UNNotificationRequest',

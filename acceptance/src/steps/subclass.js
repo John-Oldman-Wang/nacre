@@ -109,6 +109,19 @@ export function stepSubclass() {
            page.prefersStatusBarHidden = true;
            return page.prefersStatusBarHidden;
          }), true);
+  assert('继承 UINavigationController：状态栏的属性能写',
+         attempt(() => {
+           const nav = new Nav(new UIViewController());
+           nav.prefersStatusBarHidden = true;
+           return nav.prefersStatusBarHidden;
+         }), true);
+  class Tabs extends UITabBarController {}
+  assert('继承 UITabBarController：状态栏的属性能写',
+         attempt(() => {
+           const tabs = new Tabs();
+           tabs.prefersStatusBarHidden = true;
+           return tabs.prefersStatusBarHidden;
+         }), true);
 
   // ---- 5. The runtime's own code doesn't go through members a subclass overrides ----
   // Options given to the constructor are applied without calling the subclass's setters

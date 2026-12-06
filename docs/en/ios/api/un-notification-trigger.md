@@ -30,6 +30,8 @@ Cannot be created with `new`. `new UNNotificationTrigger()` throws `TypeError`:
 Illegal constructor: UNNotificationTrigger cannot be constructed with new; use UNTimeIntervalNotificationTrigger.triggerWithTimeInterval() or UNCalendarNotificationTrigger.triggerWithDateMatchingComponents()
 ```
 
+A class that extends it in JS can't be created with `new` either; it throws the same error, which names `UNNotificationTrigger`, not the subclass.
+
 ## Instance properties
 
 | Property | Description |
