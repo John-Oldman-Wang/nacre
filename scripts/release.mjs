@@ -7,6 +7,9 @@
 //                                                 written into the frameworks
 //   node scripts/release.mjs check                check that every package is complete;
 //                                                 changes nothing
+//   node scripts/release.mjs check-ios            the same, without what Android builds
+//                                                 (maven/): for the macOS job, which doesn't
+//                                                 build it. check-android checks that part
 //   node scripts/release.mjs pack [dir]           check, then pack each package to publish
 //                                                 into a tarball (default build/npm)
 //   node scripts/release.mjs pending              list the packages whose version is not on
@@ -84,8 +87,10 @@ export function publishOrder(root) {
  * @param {string} root repository root
  * @param {string} dir directory name under packages/
  * @param {string} version the version every package should have
+ * @param {{ unbuilt?: string[] }} [options] unbuilt: entries of "files" that are built elsewhere
+ *   and checked there, so they need not exist here
  */
-export function checkPackage(root, dir, version) {
+export function checkPackage(root, dir, version, { unbuilt = [] } = {}) {
   const at = path.join(root, 'packages', dir);
   const pkg = JSON.parse(fs.readFileSync(path.join(at, 'package.json'), 'utf8'));
   const who = pkg.name;
@@ -113,7 +118,7 @@ export function checkPackage(root, dir, version) {
     add('no "files": without it, files users do not need, such as tests, are packed too');
   } else {
     for (const file of pkg.files) {
-      if (!fs.existsSync(path.join(at, file))) {
+      if (!unbuilt.includes(file) && !fs.existsSync(path.join(at, file))) {
         add('"files" lists ' + file + ', which does not exist' +
             (file.endsWith('.xcframework') ? ' (run ios/scripts/build-xcframework.sh first)' : ''));
       }
@@ -343,16 +348,23 @@ function currentVersion(root) {
   return first.pkg.version;
 }
 
-function checkAll(root) {
+/**
+ * Whether the whole repository is ready to publish. Returns a list of problems.
+ * @param {string} root repository root
+ * @param {{ androidBuilt?: boolean }} [options] androidBuilt: false leaves out what Android builds
+ *   (maven/ of @nacrejs/android), for where it isn't built; check-android checks it where it is
+ */
+export function checkAll(root, { androidBuilt = true } = {}) {
   const version = currentVersion(root);
   parseVersion(version);
   // Only check what @nacrejs/android has built when it is to be published; otherwise only check the
   // manifest's version
   const android = readPackages(root).find((p) => p.dir === ANDROID_DIR);
+  const unbuilt = (dir) => (dir === ANDROID_DIR && !androidBuilt ? ['maven'] : []);
   return [
-    ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version)),
+    ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version, { unbuilt: unbuilt(p.dir) })),
     ...checkFrameworkVersions(root, version),
-    ...(android ? checkAndroid(root, version, { built: android.pkg.private !== true }) : []),
+    ...(android ? checkAndroid(root, version, { built: androidBuilt && android.pkg.private !== true }) : []),
     ...checkAndroidModules(root, version),
   ];
 }
@@ -384,12 +396,13 @@ function main(argv) {
     return;
   }
 
-  if (command === 'check') {
+  if (command === 'check' || command === 'check-ios') {
     const version = currentVersion(root);
-    const problems = checkAll(root);
+    const problems = checkAll(root, { androidBuilt: command === 'check' });
     for (const problem of problems) { console.log('  - ' + problem); annotate(problem); }
     console.log(problems.length === 0
-      ? 'Complete: ' + publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
+      ? 'Complete' + (command === 'check-ios' ? ' (without Android\'s maven/)' : '') + ': ' +
+        publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
       : 'Found ' + problems.length + ' problem(s)');
     process.exit(problems.length === 0 ? 0 : 1);
   }
@@ -454,7 +467,7 @@ function main(argv) {
     return;
   }
 
-  console.error('usage: release.mjs version <version> | check | check-android | pack [dir] | pending | publish [--dry-run]');
+  console.error('usage: release.mjs version <version> | check | check-ios | check-android | pack [dir] | pending | publish [--dry-run]');
   process.exit(1);
 }
 

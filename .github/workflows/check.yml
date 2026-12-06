@@ -210,7 +210,9 @@ jobs:
         run: |
           built="$(for f in packages/*/*.xcframework; do [ -d "$f" ] && echo "$(basename "$f") $(du -sh "$f" | cut -f1)"; done | tr '\n' ';')"
           echo "::notice::$(xcodebuild -version | tr '\n' ' ') | frameworks built: ${built:-none}"
+      # Without what Android builds (maven/ of @nacrejs/android): it is built in the android job on
+      # Linux, and smoke-android.sh checks it there with release.mjs check-android
       - name: Check that every package is complete
-        run: node scripts/release.mjs check
+        run: node scripts/release.mjs check-ios
       - name: 'Smoke test: install only the built packages, generate the project and build'
         run: bash scripts/smoke.sh

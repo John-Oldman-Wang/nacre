@@ -9,7 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  checkAndroid, checkAndroidModules, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion, tagFor,
+  checkAll, checkAndroid, checkAndroidModules, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion,
+  tagFor,
 } from '../release.mjs';
 
 const LICENSE = 'the license text\n';
@@ -307,4 +308,35 @@ test('Android module packages: @nacrejs/android itself and packages without the 
     types: good('@nacrejs/types', 'types'),
   });
   assert.deepEqual(checkAndroidModules(root, '0.0.2'), []);
+});
+
+// ---------------------------------------------------------------- the whole repository: check and check-ios
+
+/**
+ * A repository about to be published: types, plus a published @nacrejs/android whose maven/ has not
+ * been built (as on the macOS job, where it is built on Linux instead)
+ */
+function releaseRepo({ androidVersion = '0.0.1' } = {}) {
+  const android = good('@nacrejs/android', 'android',
+                       { version: androidVersion, files: ['nacre-android.json', 'maven', 'THIRD-PARTY-NOTICES.md'] });
+  android.files = { ...android.files, 'nacre-android.json': ANDROID_MANIFEST, 'THIRD-PARTY-NOTICES.md': '# Notices\n' };
+  const root = repo({ types: good('@nacrejs/types', 'types'), android });
+  fs.writeFileSync(path.join(root, 'ios', 'project.yml'),
+                   'a:\n        MARKETING_VERSION: "0.0.1"\n        NACRE_VERSION: "0.0.1"\n');
+  return root;
+}
+
+test('check: a published @nacrejs/android without maven/ is incomplete', () => {
+  const problems = checkAll(releaseRepo());
+  assert.ok(problems.some((p) => /^@nacrejs\/android: "files" lists maven, which does not exist/.test(p)), problems.join('\n'));
+  assert.ok(problems.some((p) => /^@nacrejs\/android: maven\/ has no nacre\/runtime\/0\.0\.1/.test(p)), problems.join('\n'));
+});
+
+test('check-ios: what Android builds (maven/) is not checked, so nothing is reported', () => {
+  assert.deepEqual(checkAll(releaseRepo(), { androidBuilt: false }), []);
+});
+
+test('check-ios: the rest of @nacrejs/android is still checked', () => {
+  const problems = checkAll(releaseRepo({ androidVersion: '0.0.2' }), { androidBuilt: false });
+  assert.deepEqual(problems, ['@nacrejs/android: version is 0.0.2, the other packages are 0.0.1']);
 });
