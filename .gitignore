@@ -1,6 +1,9 @@
 node_modules/
 dist/
 build/
+# Member pages of the Android Build class, not build output
+!docs/android/api/build/
+!docs/en/android/api/build/
 DerivedData/
 *.xcframework/
 # The local Maven repository built into the platform packages (android/scripts/build-maven.sh)
