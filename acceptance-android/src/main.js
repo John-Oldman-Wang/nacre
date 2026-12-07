@@ -77,6 +77,7 @@ import { stepClipboard } from './steps/clipboard.js';
 import { stepTextLayout } from './steps/text-layout.js';
 import { stepViewExtras } from './steps/view-extras.js';
 import { stepAccessibilitySettings } from './steps/accessibility-settings.js';
+import { stepAccessibilityDelegate, stepAccessibilityDelegateTalkBack } from './steps/accessibility-delegate.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -207,6 +208,9 @@ const sliceDone = (async () => {
   // More on View, ImageView, Drawable and Typeface: direction, clipping, sound effects, color filter;
   // taps one view and looks at screen pixels
   await runAsync('stepViewExtras', () => stepViewExtras(ctx));
+  // Accessibility, second part: role, checked, actions and the action event; dumps the screen
+  // reader tree through the test server
+  await runAsync('stepAccessibilityDelegate', () => stepAccessibilityDelegate(ctx));
   // The window: turns the screen to landscape and back, goes into split screen and out (the runner
   // leaves split screen when the script exits), moves the App to the back, and closes the activity
   // twice, opening it again each time: after that ctx.activity is the new activity
@@ -268,6 +272,8 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // to the background, so this comes after every step that watches the activity lifecycle, at the
   // very end
   await runAsync('stepAccessibilityTalkBack', () => stepAccessibilityTalkBack(ctx));
+  // The screen reader's focus: turns TalkBack on once more and moves the focus right away
+  await runAsync('stepAccessibilityDelegateTalkBack', () => stepAccessibilityDelegateTalkBack(ctx));
 }).then(() => { setTimeout(tick, 1000); });
 
 topLevelFinished = true;

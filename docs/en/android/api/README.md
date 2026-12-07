@@ -193,6 +193,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | Page | Description |
 | --- | --- |
 | [`AccessibilityManager`](accessibility-manager.md) | Whether accessibility services such as the screen reader are on: `application.accessibilityManager` |
+| [`AccessibilityActionEvent`](accessibility-action-event.md) | The event object for an action a screen reader user did on a view |
 
 ### Native modules
 

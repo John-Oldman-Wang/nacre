@@ -31,4 +31,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     TextLayoutDomain(host),
     ViewExtrasDomain(host),
     AccessibilitySettingsDomain(host),
+    AccessibilityDelegateDomain(host),
 )

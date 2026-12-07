@@ -84,6 +84,7 @@ box.dispatchEvent(new MotionEvent('touchstart', { pointers: [{ x: 10, y: 20 }] }
 | [`ScaleGestureEvent`](scale-gesture-event.md) | `ScaleGestureDetector` 的 `scalebegin`、`scale`、`scaleend` |
 | [`BeforeInputEvent`](before-input-event.md) | `EditText` 的 `beforeinput` |
 | [`ImeActionEvent`](ime-action-event.md) | `EditText` 的 `imeaction` |
+| [`AccessibilityActionEvent`](accessibility-action-event.md) | `View` 的 `accessibilityaction` |
 | **列表** | |
 | [`RecyclerViewCreateEvent`](recycler-view-create-event.md) | `RecyclerView` 的 `createview` |
 | [`RecyclerViewBindEvent`](recycler-view-bind-event.md) | `RecyclerView` 的 `bindview` |

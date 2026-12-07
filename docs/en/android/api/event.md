@@ -84,6 +84,7 @@ Subclasses and the events that use them:
 | [`ScaleGestureEvent`](scale-gesture-event.md) | `scalebegin`, `scale`, and `scaleend` of `ScaleGestureDetector` |
 | [`BeforeInputEvent`](before-input-event.md) | `beforeinput` of `EditText` |
 | [`ImeActionEvent`](ime-action-event.md) | `imeaction` of `EditText` |
+| [`AccessibilityActionEvent`](accessibility-action-event.md) | `accessibilityaction` of `View` |
 | **Lists** | |
 | [`RecyclerViewCreateEvent`](recycler-view-create-event.md) | `createview` of `RecyclerView` |
 | [`RecyclerViewBindEvent`](recycler-view-bind-event.md) | `bindview` of `RecyclerView` |

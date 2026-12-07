@@ -171,6 +171,10 @@ status: partial
 | [`labelFor`](view/labelfor.md) | 它是哪个视图（比如输入框）的标签 |
 | [`accessibilityTraversalBefore`](view/accessibilitytraversalbefore.md) | 读屏先念它，再念那个视图 |
 | [`accessibilityTraversalAfter`](view/accessibilitytraversalafter.md) | 读屏先念那个视图，再念它 |
+| [`accessibilityRole`](view/accessibilityrole.md) | 读屏当它是什么：按钮、开关、复选框…… |
+| [`accessibilityChecked`](view/accessibilitychecked.md) | 读屏念的勾选状态 |
+| [`accessibilityActions`](view/accessibilityactions.md) | 读屏在它上面提供哪些操作 |
+| [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>只读</small> | 读屏的焦点现在在不在它上面，自由时是 `null` |
 
 ## 实例方法
 
@@ -185,6 +189,7 @@ status: partial
 | [`performLongClick()`](view/performlongclick.md) | 用代码长按一下 |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | 振动一下 |
 | [`playSoundEffect()`](view/playsoundeffect.md) | 播放一种系统的提示音，比如点击声 |
+| [`performAccessibilityAction()`](view/performaccessibilityaction.md) | 用代码做一个读屏的操作 |
 
 继承自 [`EventTarget`](event-target.md)：[`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
@@ -204,6 +209,9 @@ status: partial
 | [`blur`](view/blur-event.md) | 失去了焦点 |
 | [`layoutchange`](view/layoutchange-event.md) | 排版之后，位置或大小变了 |
 | [`scroll`](view/scroll-event.md) | 滚动位置变了 |
+| [`accessibilityaction`](view/accessibilityaction-event.md) | 用读屏的用户对它做了一个操作。事件是 [`AccessibilityActionEvent`](accessibility-action-event.md) |
+| [`accessibilityfocus`](view/accessibilityfocus-event.md) | 读屏的焦点移到它上面 |
+| [`accessibilityblur`](view/accessibilityblur-event.md) | 读屏的焦点离开它 |
 
 不认识的事件名不报错，当成自定义的事件，用 `dispatchEvent()` 派发。
 

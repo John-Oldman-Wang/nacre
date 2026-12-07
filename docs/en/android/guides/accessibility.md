@@ -1,6 +1,6 @@
 # Make the screen reader read your interface correctly
 
-This guide covers how to make your app usable for people who use a screen reader: give views names and states for the screen reader to read out, mark headings, combine several views into one, skip decoration, handle overlays, make changes get read out, adjust the reading order, and find out whether the screen reader is on.
+This guide covers how to make your app usable for people who use a screen reader: give views names, types and states for the screen reader to read out, mark headings, add actions for the screen reader, combine several views into one, skip decoration, handle overlays, make changes get read out, adjust the reading order, and find out whether the screen reader is on.
 
 The **screen reader** (TalkBack) is the screen reader built into Android, for users who can't see the screen well. While it is on, whichever view on the screen the user's finger touches, the screen reader stops there and reads it out; a double tap is what counts as a click. The place where the screen reader stops is called the **focus point**.
 
@@ -9,7 +9,9 @@ The properties in this guide have all been run in acceptance cases, and several 
 ## Recommended practice
 
 - **A button that has only an icon and no text must have `contentDescription`.** Otherwise the screen reader has nothing to read. The name says what it is ("Refresh balance"), not a type such as "button".
-- **Write `stateDescription` for a state that changes, and update it yourself when it changes.** It doesn't follow the interface.
+- **For buttons, switches and checkboxes made of views, write `accessibilityRole`; for ones that can be checked, also write `accessibilityChecked`, and update it yourself when it changes.** Only then does the screen reader know what it is and whether it is checked.
+- **Write `stateDescription` for other states that change, and update it yourself when it changes.** It doesn't follow the interface.
+- **For things only a swipe or a drag can do (swipe to delete, drag to reorder), give an action in `accessibilityActions`.** Screen reader users can't make these gestures.
 - **For a row made of several pieces of text, write `isScreenReaderFocusable = true` on the outer view.** The screen reader stops once and reads the whole row.
 - **When an overlay appears, write `importantForAccessibility = 'noHideDescendants'` on the content behind it, and `accessibilityPaneTitle` on the overlay.** Change it back when it closes.
 - **While the screen reader is on, don't let things move or disappear by themselves.** Use `application.accessibilityManager` to tell whether the screen reader is on, and `getRecommendedTimeoutMillis()` to work out how long a notice should stay.
@@ -46,6 +48,7 @@ application.addEventListener('activitycreate', (e) => {
   refresh.text = '↻';
   refresh.textSize = 24;
   refresh.contentDescription = 'Refresh balance';
+  refresh.accessibilityRole = 'button';
 
   const status = new TextView();
   status.accessibilityLiveRegion = 'polite';
@@ -72,7 +75,7 @@ application.addEventListener('activitycreate', (e) => {
 **Effect**
 
 - On the screen, from top to bottom: the heading "My account", a row "Balance $ 1,280.00", and a ↻ symbol; after tapping ↻, the balance becomes $ 1,300.00, and "Balance updated" appears below.
-- With the screen reader on: "My account" is marked as a heading; the balance row is stopped on once, and both pieces of text are read together; when it stops on ↻ it says "Refresh balance" and doesn't read the symbol; after tapping refresh, the screen reader says "Balance updated" by itself.
+- With the screen reader on: "My account" is marked as a heading; the balance row is stopped on once, and both pieces of text are read together; when it stops on ↻ it says "Refresh balance, button" and doesn't read the symbol; after tapping refresh, the screen reader says "Balance updated" by itself.
 
 This code as a whole has not been run on a device. Every API it uses has been run in acceptance cases; what the screen reader actually says is **not verified on a device**.
 
@@ -100,22 +103,41 @@ icon.addEventListener('click', () => {
 - A view with a name is always a focus point, even if it can't be tapped and has no text; after the name is cleared (write `null` or `''`), the system decides again whether it is a stop. This was verified in the screen reader's structure on a Pixel 6 (Android 17).
 - It can be written while the view is free; when the view is put in an activity, it is handed to the system.
 
-## Read out a state that changes
+## Say what it is
 
-For a switch made of views, the screen reader doesn't know whether it is on or off right now; write it in [`stateDescription`](../api/view/statedescription.md):
+For a button or a switch made of views, the screen reader says only the name, and doesn't know whether it is a button or a switch. Tell it with [`accessibilityRole`](../api/view/accessibilityrole.md); for one that can be checked, also say whether it is checked with [`accessibilityChecked`](../api/view/accessibilitychecked.md):
 
 ```js
-let on = false;
 const toggle = new TextView();
 toggle.text = 'Notifications';
-toggle.stateDescription = 'Off';
+toggle.accessibilityRole = 'switch';
+toggle.accessibilityChecked = false;
 toggle.addEventListener('click', () => {
-  on = !on;
-  toggle.stateDescription = on ? 'On' : 'Off';
+  toggle.accessibilityChecked = !toggle.accessibilityChecked;
 });
 ```
 
-**Effect**: When the screen reader stops on `toggle`, it says "Notifications", then "Off"; after a tap, the state it says becomes "On". **Not verified on a device.**
+**Effect**: When the screen reader stops on `toggle`, it says "Notifications", "switch" and "off"; after a double tap it says "on". **Not verified on a device.**
+
+- The type names follow the web's WAI-ARIA `role`: `'button'`, `'checkbox'`, `'radio'`, `'switch'`, `'img'` and so on; for all of them, see `accessibilityRole`.
+- They only change how the screen reader reads the view, not how it looks or behaves: how the switch looks, and what happens after a tap, are still up to the app.
+- The class name handed to the system for each type, and the checked state, were verified in the screen reader's structure on a Pixel 6 (Android 17).
+- On the cells of a list, write them in [`bindview`](../api/recycler-view/bindview-event.md). While the screen reader is on, writing them for the first time on a cell already showing, outside `bindview` and `createview`, only takes effect after the cell scrolls out and is used to fill another item. This is **not verified on a device**.
+
+## Read out a state that changes
+
+For states other than checked, the screen reader doesn't know them; write them in [`stateDescription`](../api/view/statedescription.md):
+
+```js
+const download = new TextView();
+download.text = 'Offline map';
+download.stateDescription = 'Not downloaded';
+download.addEventListener('click', () => {
+  download.stateDescription = 'Downloading';
+});
+```
+
+**Effect**: When the screen reader stops on `download`, it says "Offline map", then "Not downloaded"; after a tap, the state it says becomes "Downloading". **Not verified on a device.**
 
 When the state changes, write the new value yourself. Position information such as "Item 1 of 3" is also written here.
 
@@ -146,6 +168,29 @@ tradeRow.addView(howMuch);
 ```
 
 **Effect**: The screen reader stops on this row and reads "Supermarket" and "-$ 86.50" in one go. **Not verified on a device.**
+
+## Add actions for the screen reader
+
+Swiping a row open to reveal "Delete", pressing and dragging to reorder: screen reader users can't make these gestures, because while the screen reader is on, sliding a finger across the screen moves between views. Write these things into [`accessibilityActions`](../api/view/accessibilityactions.md), and the screen reader lists them in its own actions menu:
+
+```js
+const trade = new TextView();
+trade.text = 'Supermarket -$ 86.50';
+trade.accessibilityActions = [
+  { custom: 'hide', label: 'Hide this transaction' },
+  { custom: 'report', label: 'Report a problem' },
+];
+trade.addEventListener('accessibilityaction', (e) => {
+  if (e.custom === 'hide') trade.visibility = 'gone';
+  if (e.custom === 'report') console.log('Report a problem');
+});
+```
+
+**Effect**: When the screen reader stops on this row, the user opens the screen reader's actions menu and sees "Hide this transaction" and "Report a problem"; when they choose the first one, the row disappears. How it looks in the screen reader's menu is **not verified on a device**.
+
+- `custom` is a name the app makes up, and the event uses it to tell which item was chosen; `label` is the word the screen reader reads.
+- For the screen reader's built-in actions (tap, long press, expand, collapse…), use `{ action, label }`: writing `label` replaces the word the screen reader reads. For one the view doesn't do by itself, such as `'expand'` on an ordinary view, do it yourself in [`accessibilityaction`](../api/view/accessibilityaction-event.md) and then call `preventDefault()`.
+- Code can perform an action too: [`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) is the same as a screen reader user's double tap, and dispatches `accessibilityaction` first.
 
 ## Skip purely decorative views
 

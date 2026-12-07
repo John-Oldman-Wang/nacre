@@ -866,6 +866,7 @@ function androidSidebar(lang) {
         text: group('无障碍'),
         items: [
           api('AccessibilityManager', 'accessibility-manager'),
+          api('AccessibilityActionEvent', 'accessibility-action-event'),
         ],
       },
       {
