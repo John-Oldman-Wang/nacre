@@ -21,6 +21,7 @@
 // WebView's content comes from its own node provider, which the delegate does not change.
 package nacre.runtime
 
+import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -159,6 +160,12 @@ internal class AccessibilityDelegateDomain(host: DomainHost) : Domain(host) {
                 info.isCheckable = true
                 if (Build.VERSION.SDK_INT >= 36) info.setChecked(nodeChecked(state))
                 else setCheckedBefore36(info, state == CHECKED_TRUE)
+            }
+            // A switch says on or off the way the system's Switch does: Switch puts the system's
+            // "On" / "Off" in its state description, and without one the screen reader uses the
+            // check box words. One JS wrote still wins
+            if (usesSwitchDefault(host, state)) {
+                switchStateDescription(host, checked == CHECKED_TRUE)?.let { info.stateDescription = it }
             }
             for (e in entries) {
                 val id = e.action?.id ?: customId(e.custom!!)
@@ -311,8 +318,13 @@ internal class AccessibilityDelegateDomain(host: DomainHost) : Domain(host) {
                     }
                     else -> throw NacreTypeError("$name: expected true, false, \"partial\" or null")
                 }
-                changed(view, if (Build.VERSION.SDK_INT >= 36) AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED
-                              else AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
+                // A switch on its default description reports what Switch reports when it is
+                // toggled: the state description changed
+                changed(view, when {
+                    usesSwitchDefault(view, d) -> AccessibilityEvent.CONTENT_CHANGE_TYPE_STATE_DESCRIPTION
+                    Build.VERSION.SDK_INT >= 36 -> AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED
+                    else -> AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED
+                })
             }
             "accessibilityActions" -> {
                 val list = value as? List<*> ?: throw NacreTypeError("$name: expected an array of actions")
@@ -364,6 +376,21 @@ internal class AccessibilityDelegateDomain(host: DomainHost) : Domain(host) {
         return true
     }
 
+    // The switch role, checked or not, and no state description from JS
+    private fun usesSwitchDefault(view: View, state: State): Boolean =
+        state.role == SWITCH_CLASS && (state.checked == CHECKED_TRUE || state.checked == CHECKED_FALSE) &&
+            view.stateDescription.isNullOrEmpty()
+
+    // The words Switch itself uses (com.android.internal.R.string.capital_on / capital_off), in the
+    // view's own resources so a per-App language applies. Not public: if a system has no such
+    // string, nothing is added
+    @SuppressLint("DiscouragedApi")
+    private fun switchStateDescription(view: View, on: Boolean): CharSequence? {
+        val res = view.resources
+        val id = res.getIdentifier(if (on) "capital_on" else "capital_off", "string", "android")
+        return if (id == 0) null else res.getString(id)
+    }
+
     // Before Android 16 a node is only checked or not (the boolean setter is deprecated from 16)
     @Suppress("DEPRECATION")
     private fun setCheckedBefore36(info: AccessibilityNodeInfo, checked: Boolean) {
@@ -380,6 +407,7 @@ internal class AccessibilityDelegateDomain(host: DomainHost) : Domain(host) {
         const val CHECKED_FALSE = 0
         const val CHECKED_TRUE = 1
         const val CHECKED_PARTIAL = 2
+        const val SWITCH_CLASS = "android.widget.Switch"
         // Custom action ids start here (the same range React Native uses): far from the standard
         // actions' bit values and from the android.R.id values the newer standard actions have
         const val CUSTOM_ID_BASE = 0x3f000000

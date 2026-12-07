@@ -22,8 +22,8 @@ native: "android.view.accessibility.AccessibilityNodeInfo#setChecked"
 - 可写：是。视图自由时也能写，放进页面时交给系统。在页面上时改了，马上告诉读屏。
 - 默认值：`null`。
 - 只改读屏念的状态，不改视图的样子：勾选框画成什么样由 App 自己画。用户点了之后，App 改样子的同时把这个属性也改掉。
-- 一般和 [`accessibilityRole`](accessibilityrole.md) 一起用：类型是 `'checkbox'`、`'switch'` 这类，读屏念「复选框，已勾选」。
-- 写进去的值在 Pixel 6（Android 17）的读屏结构里验过：`true` 是能勾选、勾上了，`false` 是能勾选、没勾上，`null` 是不能勾选。读屏实际念出来的话、状态变了时会不会马上念新的状态，**未在真机验证**。
+- 一般和 [`accessibilityRole`](accessibilityrole.md) 一起用：类型是 `'checkbox'` 时，读屏念「已选中」「未选中」「部分选中」；类型是 `'switch'` 时念「开启」「关闭」。
+- 写进去的值在 Pixel 6（Android 17）的读屏结构里验过：`true` 是能勾选、勾上了，`false` 是能勾选、没勾上，`null` 是不能勾选。`'checkbox'` 和 `'switch'` 念出来的话、用户点了之后念的是新的状态，在同一台手机上开着 TalkBack 听过；别的类型念出来的话**未在真机验证**。
 
 ### 写错时
 

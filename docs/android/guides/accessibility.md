@@ -117,7 +117,7 @@ toggle.addEventListener('click', () => {
 });
 ```
 
-**效果**：读屏停在 `toggle` 上时念「消息通知」、「开关」和「已关闭」；点两下之后念「已开启」。**未在真机验证。**
+**效果**：读屏停在 `toggle` 上时念「关闭」「消息通知」「开关」；点两下之后念「开启」。
 
 - 类型的名字照网页 WAI-ARIA 的 `role`：`'button'`、`'checkbox'`、`'radio'`、`'switch'`、`'img'` 等，全部见 `accessibilityRole`。
 - 它们只改读屏怎么念，不改样子和行为：开关的样子、点了之后做什么，还是 App 自己做。
