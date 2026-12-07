@@ -13,6 +13,8 @@
 // - Alpha and tint belong to each place (ImageView's imageAlpha and colorFilter are set on the
 //   place) and are applied around the draw: the animated image has only one alpha and one tint,
 //   shared by all places.
+// - Auto-mirroring (isAutoMirrored) is the image's, but each place flips it by its own view's layout
+//   direction.
 // - The animated image has only one Drawable.Callback (held weakly); it is replaced with a
 //   forwarder: when the image needs redrawing, every place redraws. From Android 9, on a
 //   hardware-accelerated canvas the render thread plays the animation, and later frames no longer
@@ -27,6 +29,7 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
@@ -57,9 +60,22 @@ internal class AnimatedImagePlace(val image: AnimatedImageDrawable) : Drawable()
             canvas.save()
         }
         canvas.translate(b.left.toFloat(), b.top.toFloat())
+        // Auto-mirroring belongs to the image but the layout direction to each place (the view it is
+        // on), so the flip is done here; the image's own layout direction stays left to right
+        if (image.isAutoMirrored && layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            canvas.translate(b.width().toFloat(), 0f)
+            canvas.scale(-1f, 1f)
+        }
         canvas.scale(b.width().toFloat() / w, b.height().toFloat() / h)
         image.draw(canvas)
         canvas.restoreToCount(count)
+    }
+
+    override fun isAutoMirrored(): Boolean = image.isAutoMirrored
+
+    override fun onLayoutDirectionChanged(layoutDirection: Int): Boolean {
+        if (image.isAutoMirrored) invalidateSelf()
+        return image.isAutoMirrored
     }
 
     override fun getIntrinsicWidth(): Int = image.intrinsicWidth

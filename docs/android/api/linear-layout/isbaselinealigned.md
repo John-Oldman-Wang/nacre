@@ -19,7 +19,7 @@ native: "android.widget.LinearLayout#setBaselineAligned"
 说明：
 
 - 只在 [`orientation`](orientation.md) 是 `'horizontal'` 时起作用，竖排时没有效果。
-- 只对有基线的子视图起作用，也就是 [`TextView`](../text-view.md) 和它的子类。没有文字的视图照 `layout.gravity` 摆。
+- 只对有基线的子视图起作用：[`TextView`](../text-view.md) 和它的子类，以及设了 [`baseline`](../image-view/baseline.md) 或 [`baselineAlignBottom`](../image-view/baselinealignbottom.md) 的 [`ImageView`](../image-view.md)。别的视图照 `layout.gravity` 摆。
 - 实测：`true` 时，横排里两个字号一样的 `TextView` 顶边对齐，一个接一个。
 - 字号不同时的样子，和写成 `false` 之后的样子**未在真机验证**：写成 `false` 时，文字视图和别的视图一样照竖直方向的 `gravity` 摆。
 

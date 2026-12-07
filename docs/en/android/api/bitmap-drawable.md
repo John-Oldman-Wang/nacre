@@ -24,14 +24,17 @@ Creates a `BitmapDrawable` from a `Bitmap`. [`AImageDecoder.decodeDrawable()`](a
 
 ## Instance properties
 
-Also inherits [`alpha`](drawable/alpha.md) from [`Drawable`](drawable.md): the opacity, 0 to 1.
+Also inherits [`alpha`](drawable/alpha.md) (the opacity, 0 to 1) and [`colorFilter`](drawable/colorfilter.md) (a tint with one color) from [`Drawable`](drawable.md).
 
 | Property | Description |
 | --- | --- |
 | [`bitmap`](bitmap-drawable/bitmap.md) | The image it draws |
+| [`gravity`](bitmap-drawable/gravity.md) | Whether the image is stretched to fill, or at its own size against an edge or centered |
 | [`tileModeX`](bitmap-drawable/tilemodex.md) | Whether and how it tiles horizontally |
 | [`tileModeY`](bitmap-drawable/tilemodey.md) | Whether and how it tiles vertically |
 | [`isFilterBitmap`](bitmap-drawable/isfilterbitmap.md) | Whether it interpolates when scaling |
+| [`isAntiAlias`](bitmap-drawable/isantialias.md) | Whether the edges are smooth when drawn rotated or slanted |
+| [`isAutoMirrored`](bitmap-drawable/isautomirrored.md) | Whether it is drawn flipped left to right when the view lays out right to left |
 
 ## Instance methods
 
@@ -85,6 +88,9 @@ panel.background = pattern;
 | `d.setTileModeX(Shader.TileMode.REPEAT)` | `d.tileModeX = 'repeat'` |
 | `d.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)` | `d.tileModeX = 'repeat'; d.tileModeY = 'repeat'` |
 | `d.setFilterBitmap(false)` / `isFilterBitmap()` | `d.isFilterBitmap = false` / `d.isFilterBitmap` |
+| `d.setGravity(Gravity.CENTER)` | `d.gravity = ['centerHorizontal', 'centerVertical']` |
+| `d.setAntiAlias(true)` / `hasAntiAlias()` | `d.isAntiAlias = true` / `d.isAntiAlias` |
+| `d.setAutoMirrored(true)` | `d.isAutoMirrored = true` |
 | `d.setAlpha(128)` | `d.alpha = 0.5` |
 
 JS doesn't pass `Resources`. The image is scaled according to the density of the activity that shows it.

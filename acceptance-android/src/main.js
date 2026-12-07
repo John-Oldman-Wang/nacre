@@ -71,6 +71,12 @@ import { stepWebView } from './steps/webview.js';
 import { stepWebViewIPC } from './steps/webview-ipc.js';
 import { stepWebViewSession } from './steps/webview-session.js';
 import { stepAccessibility, stepAccessibilityTalkBack } from './steps/accessibility.js';
+import { stepWindow } from './steps/window.js';
+import { stepBuild } from './steps/build.js';
+import { stepClipboard } from './steps/clipboard.js';
+import { stepTextLayout } from './steps/text-layout.js';
+import { stepViewExtras } from './steps/view-extras.js';
+import { stepAccessibilitySettings } from './steps/accessibility-settings.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -196,6 +202,15 @@ const sliceDone = (async () => {
   await runAsync('stepWebViewIPC', () => stepWebViewIPC(ctx));
   await runAsync('stepWebViewSession', () => stepWebViewSession(ctx));
   await runAsync('stepAccessibility', () => stepAccessibility(ctx));
+  // More on TextView and EditText: line breaking, languages, metrics, cursor and handles
+  await runAsync('stepTextLayout', () => stepTextLayout(ctx));
+  // More on View, ImageView, Drawable and Typeface: direction, clipping, sound effects, color filter;
+  // taps one view and looks at screen pixels
+  await runAsync('stepViewExtras', () => stepViewExtras(ctx));
+  // The window: turns the screen to landscape and back, goes into split screen and out (the runner
+  // leaves split screen when the script exits), moves the App to the back, and closes the activity
+  // twice, opening it again each time: after that ctx.activity is the new activity
+  await runAsync('stepWindow', () => stepWindow(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between
@@ -233,6 +248,14 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
   // Native modules: no UI. The example module is in @nacrejs/example-module
   await runAsync('stepNativeModules', () => stepNativeModules(ctx));
+  // Device information: no UI; compares with the phone's system properties through the test server
+  await runAsync('stepBuild', () => stepBuild(ctx));
+  // The clipboard: reading it needs the App to have focus, so it runs while the activity is in the
+  // foreground; puts back what was on the clipboard at the end
+  await runAsync('stepClipboard', () => stepClipboard(ctx));
+  // The user's accessibility settings: switches high contrast text and audio description for real
+  // (restored when the script exits)
+  await runAsync('stepAccessibilitySettings', () => stepAccessibilitySettings(ctx));
   // Events the runtime dispatches itself don't go through an overridden dispatchEvent: sets the
   // activity's content and clears it again at the end
   await runAsync('stepRuntimeDispatch', () => stepRuntimeDispatch(ctx));

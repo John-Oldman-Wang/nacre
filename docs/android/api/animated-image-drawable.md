@@ -28,12 +28,13 @@ TypeError: Illegal constructor: AnimatedImageDrawable is created by AImageDecode
 
 ## 实例属性
 
-还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md)：不透明度，0 到 1。
+还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md)（不透明度，0 到 1）和 [`colorFilter`](drawable/colorfilter.md)（用一种颜色上色）。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`repeatCount`](animated-image-drawable/repeatcount.md) | 播完第一遍之后再重复几遍，或者一直循环 |
 | [`isRunning`](animated-image-drawable/isrunning.md) <small>只读</small> | 是不是正在播 |
+| [`isAutoMirrored`](animated-image-drawable/isautomirrored.md) | 视图从右往左排时是否左右翻过来画。每个视图按自己的方向决定翻不翻 |
 
 ## 实例方法
 
@@ -97,6 +98,7 @@ if (d instanceof AnimatedImageDrawable) {
 | `d.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE)` | `d.repeatCount = 'infinite'` |
 | `d.getRepeatCount()` | `d.repeatCount` |
 | `d.isRunning()` | `d.isRunning` |
+| `d.setAutoMirrored(true)` | `d.isAutoMirrored = true` |
 | `d.start()` / `d.stop()` | `d.start()` / `d.stop()` |
 | `d.registerAnimationCallback(callback)` | `d.addEventListener('animationstart', …)`、`d.addEventListener('animationend', …)` |
 

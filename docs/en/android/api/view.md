@@ -71,7 +71,15 @@ Appearance:
 | [`outlineAmbientShadowColor`](view/outlineambientshadowcolor.md) | Color of the part of the shadow that spreads around |
 | [`outlineSpotShadowColor`](view/outlinespotshadowcolor.md) | Color of the directional part of the shadow |
 | [`renderEffect`](view/rendereffect.md) | An effect applied to the whole view, such as blur. Android 12 and later only |
+| [`clipBounds`](view/clipbounds.md) | Only draw what is inside this rectangle |
 | [`textAlignment`](view/textalignment.md) | How text is aligned |
+
+Direction (for languages written right to left):
+
+| Property | Description |
+| --- | --- |
+| [`layoutDirection`](view/layoutdirection.md) | Which direction to lay out in: left to right or right to left |
+| [`textDirection`](view/textdirection.md) | Which direction a run of text goes in |
 
 Transforms (they don't change the laid-out position, only where the view is drawn):
 
@@ -93,12 +101,22 @@ Touch:
 | Property | Description |
 | --- | --- |
 | [`isEnabled`](view/isenabled.md) | Whether the view is enabled. A disabled view receives no touches or clicks |
+| [`allowClickWhenDisabled`](view/allowclickwhendisabled.md) | Whether it can still be tapped while disabled. Android 12 and later only |
 | [`isClickable`](view/isclickable.md) | Whether it can be tapped |
 | [`isLongClickable`](view/islongclickable.md) | Whether it can be long-pressed |
 | [`isPressed`](view/ispressed.md) | Whether it is in the pressed state |
 | [`disallowsParentIntercept`](view/disallowsparentintercept.md) | Stops a parent view (a scroll view, for example) from taking the gesture away |
+| [`filterTouchesWhenObscured`](view/filtertoucheswhenobscured.md) | Drops touches while another window covers it |
+| [`systemGestureExclusionRects`](view/systemgestureexclusionrects.md) | Where a swipe in from the screen edge goes to the view instead of being the back gesture |
 | [`isHapticFeedbackEnabled`](view/ishapticfeedbackenabled.md) | Whether the system vibrates for it (on a long press, for example) |
 | [`isSoundEffectsEnabled`](view/issoundeffectsenabled.md) | Whether a click sound plays on a click |
+
+Screen:
+
+| Property | Description |
+| --- | --- |
+| [`keepScreenOn`](view/keepscreenon.md) | While this view is showing, the screen doesn't turn off by itself |
+| [`contentSensitivity`](view/contentsensitivity.md) | Whether the content is sensitive: hidden or not while the screen is shared or recorded. Android 15 and later only |
 
 Focus:
 
@@ -166,6 +184,7 @@ Accessibility (what a screen reader says and how):
 | [`performClick()`](view/performclick.md) | Taps it from code |
 | [`performLongClick()`](view/performlongclick.md) | Long-presses it from code |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | Vibrates once |
+| [`playSoundEffect()`](view/playsoundeffect.md) | Plays one of the system's sound effects, such as the click sound |
 
 Inherited from [`EventTarget`](event-target.md): [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), [`dispatchEvent()`](event-target/dispatchevent.md).
 
@@ -252,6 +271,9 @@ card.addEventListener('click', () => {
 | `view.setBackgroundColor(Color.parseColor("#1e88e5"))` | `view.background = new ColorDrawable('#1e88e5')` |
 | `view.setOnClickListener(listener)` | `view.addEventListener('click', listener)` |
 | `view.addOnLayoutChangeListener(listener)` | `view.addEventListener('layoutchange', listener)` |
+| `view.setKeepScreenOn(true)` | `view.keepScreenOn = true` |
+| `view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)` | `view.layoutDirection = 'rtl'` |
+| `view.setClipBounds(new Rect(0, 0, 200, 100))` (pixels) | `view.clipBounds = { x: 0, y: 0, width: 200, height: 100 }` (dp) |
 | `view.getParent()` | `view.parent` |
 | `view.getContext()` | `view.activity` |
 | `view.setId(…)`, `findViewById(…)` | Hold on to the JS object directly |

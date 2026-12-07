@@ -31,10 +31,25 @@
                  'systemGestures', 'tappableElement'];
 
   class WindowInsets {
-    #values;
-    constructor(token, values) {
+    #values; #visible;
+    constructor(token, values, visible) {
       if (token !== kToken) throw new TypeError('Illegal constructor: WindowInsets is given by the system');
       this.#values = values;
+      this.#visible = visible;
+    }
+    // Whether this kind of window (status bar, keyboard…) is showing on screen at the moment of the
+    // snapshot, whether or not it overlaps this activity. 'systemBars' is true only when all the
+    // bars are showing. The names are the fields above
+    isVisible(type) {
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'isVisible' on 'WindowInsets': 1 argument required, but only 0 present.");
+      }
+      const name = String(type);
+      if (!kinds.includes(name)) {
+        throw new TypeError("Failed to execute 'isVisible' on 'WindowInsets': type has no value " + JSON.stringify(name) +
+                            '; expected one of: ' + kinds.join(' / '));
+      }
+      return this.#visible[name];
     }
     // One read-only field per type. Written inside the class (a static block) so that #values
     // is visible
@@ -52,13 +67,16 @@
   // One Insets (dp). The animation bounds in 39-insets-animation.js use it too
   const makeInsets = (left, top, right, bottom) => Object.freeze(new Insets(kToken, left, top, right, bottom));
 
-  // Native's { systemBars: [left, top, right, bottom], … } → WindowInsets
+  // Native's { systemBars: [left, top, right, bottom], …, visible: { systemBars: true, … } } →
+  // WindowInsets
   function makeWindowInsets(raw) {
     const values = Object.create(null);
+    const visible = Object.create(null);
     for (const kind of kinds) {
       values[kind] = makeInsets(...raw[kind]);
+      visible[kind] = raw.visible[kind] === true;
     }
-    return Object.freeze(new WindowInsets(kToken, values));
+    return Object.freeze(new WindowInsets(kToken, values, visible));
   }
 
   define(globalThis, 'Insets', Insets);

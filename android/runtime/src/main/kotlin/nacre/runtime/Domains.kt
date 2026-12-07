@@ -25,4 +25,10 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     SessionDomain(host),
     AccessibilityDomain(host),
     NativeModulesDomain(host),
+    ClipboardDomain(host),
+    BuildDomain(host),
+    WindowDomain(host),
+    TextLayoutDomain(host),
+    ViewExtrasDomain(host),
+    AccessibilitySettingsDomain(host),
 )

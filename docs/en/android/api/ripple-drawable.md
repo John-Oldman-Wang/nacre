@@ -22,14 +22,16 @@ Creates a ripple from one color, with no base and no mask.
 
 ## Instance properties
 
-It also inherits [`alpha`](drawable/alpha.md) from [`Drawable`](drawable.md).
+It also inherits [`alpha`](drawable/alpha.md) and [`colorFilter`](drawable/colorfilter.md) from [`Drawable`](drawable.md).
 
 | Property | Description |
 | --- | --- |
 | [`color`](ripple-drawable/color.md) | The color of the ripple |
+| [`effectColor`](ripple-drawable/effectcolor.md) | The color of the sparkling grain inside the ripple. Android 12 and later only |
 | [`radius`](ripple-drawable/radius.md) | The maximum radius the ripple spreads to, in dp |
 | [`content`](ripple-drawable/content.md) | The `Drawable` drawn under the ripple |
 | [`mask`](ripple-drawable/mask.md) | The `Drawable` that limits where the ripple is drawn |
+| [`isAutoMirrored`](ripple-drawable/isautomirrored.md) | Whether it is drawn flipped left to right when the view lays out right to left |
 
 ## Where the ripple is drawn
 
@@ -110,6 +112,8 @@ row.addEventListener('click', () => {
 | `r.setColor(ColorStateList.valueOf(c))` | `r.color = '#…'` |
 | `r.setRadius(px)` / `RippleDrawable.RADIUS_AUTO` | `r.radius = 40` (dp) / `r.radius = null` |
 | `r.setDrawableByLayerId(android.R.id.mask, d)` | `r.mask = d` |
+| `r.setEffectColor(ColorStateList.valueOf(c))` (Android 12 and later) | `r.effectColor = '#…'` |
+| `r.setAutoMirrored(true)` | `r.isAutoMirrored = true` |
 
 ## See also
 

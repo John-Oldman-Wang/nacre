@@ -41,6 +41,12 @@ All the properties below are read-only. Assigning to them throws `TypeError`. Th
 | [`systemGestures`](window-insets/systemgestures.md) <small>read-only</small> | The areas the system uses to recognize gestures such as back and going to the home screen |
 | [`tappableElement`](window-insets/tappableelement.md) <small>read-only</small> | The tappable areas of the system bars |
 
+## Instance methods
+
+| Method | Description |
+| --- | --- |
+| [`isVisible()`](window-insets/isvisible.md) | Whether a kind of system window (status bar, navigation bar, keyboard…) was showing on screen when these insets were taken |
+
 ## Which one to use
 
 | What you want to do | Which one to use |
@@ -123,6 +129,7 @@ application.addEventListener('activitycreate', (e) => {
 | `insets.getInsets(WindowInsets.Type.ime())` | `insets.ime` |
 | `insets.getInsets(WindowInsets.Type.systemGestures())` | `insets.systemGestures` |
 | `insets.getInsets(WindowInsets.Type.tappableElement())` | `insets.tappableElement` |
+| `insets.isVisible(WindowInsets.Type.statusBars())` | `insets.isVisible('statusBars')` |
 
 Java's insets are integer pixels; in JS they are dp, already converted with the activity's density. The listener isn't installed on a view but on the activity, and is dispatched only to the activity; how the insets are distributed to child views is up to JS, and there is no return value of `onApplyWindowInsets` and no passing down.
 

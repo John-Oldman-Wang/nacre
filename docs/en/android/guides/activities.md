@@ -150,6 +150,41 @@ When an activity gets destroyed:
 - The user closes it with the back button or the back gesture while [`handlesBack`](../api/activity/handlesback.md) is `false`. From Android 12, pressing back in an app opened from the home screen moves it to the background and the activity isn't destroyed (**not verified on a device**).
 - With "Don't keep activities" turned on in the developer options, the activity is destroyed when you switch to another app. You can turn it on when testing "close the activity and open it again".
 
+## Closing the activity and moving it to the background
+
+The activity's [`finish()`](../api/activity/finish.md) closes it; [`moveTaskToBack()`](../api/activity/movetasktoback.md) moves the app to the background without closing the activity:
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new LinearLayout();
+  root.orientation = 'vertical';
+
+  const close = new TextView();
+  close.text = 'Close the activity';
+  close.textSize = 20;
+  close.addEventListener('click', () => activity.finish());
+
+  const away = new TextView();
+  away.text = 'Move to the background';
+  away.textSize = 20;
+  away.addEventListener('click', () => {
+    activity.moveTaskToBack();
+  });
+
+  root.addView(close);
+  root.addView(away);
+  activity.contentView = root;
+});
+```
+
+**Result** (**not verified on a device**)
+
+- Tapping "Close the activity" closes it, and `application` dispatches `activitydestroy`. Opening the app again from the home screen brings a new activity, with a new `activitycreate`.
+- Tapping "Move to the background" goes to the home screen without closing the activity, and [`lifecycleState`](../api/activity/lifecyclestate.md) becomes `'created'`. Opening the app again from the home screen returns to the same activity, which dispatches `start` and `resume`.
+
+After `finish()`, the app is still in the recent apps; to remove that entry too, use [`finishAndRemoveTask()`](../api/activity/finishandremovetask.md). Without options, `moveTaskToBack()` only works on the first activity of its task, which is the only one when the app has a single activity. Calling any of the three after the activity is destroyed throws `InvalidStateError`.
+
 ## Opening again after the activity is closed
 
 After the last activity is closed, the runtime keeps running: timers still fire, network requests still proceed, and `application.activities` is an empty array. When the user opens the app again, the system creates a new activity and a new `activitycreate` is dispatched; `main.js` doesn't run again. The new activity's `contentView` is `null`.

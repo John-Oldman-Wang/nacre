@@ -16,7 +16,7 @@ An [`Insets`](../insets.md) whose four edges are in [dp](../units.md) and can be
 - When the keyboard is hidden, all four edges are 0.
 - When the keyboard is shown, `bottom` is the distance from the bottom edge of the window to the top of the keyboard. On a Pixel 6 (Android 17, Gboard) it is 346.29 dp: the window is 914.3 dp high and the top of the keyboard is at 568 dp. With the emoji panel it is 470.1 dp.
 - `bottom` is counted from the bottom edge of the window, including the part taken by the navigation bar. If the content already has padding for the bottom edge of [`systemBars`](systembars.md), move it up by a further `ime.bottom − systemBars.bottom` to get above the keyboard.
-- In landscape, Gboard fills the whole screen and takes no insets, so `ime` is 0 (tried by hand on a Pixel 6).
+- In landscape, Gboard fills the whole screen and takes no insets, so `ime` is 0 (tried by hand on a Pixel 6). Whether the keyboard is on screen is [`isVisible('ime')`](isvisible.md).
 - `WindowInsets` is a snapshot, and a value you have obtained doesn't change. After the keyboard shows or hides, the activity dispatches [`windowinsetschange`](../activity/windowinsetschange-event.md).
 
 Showing and hiding the keyboard is animated. As soon as the animation starts, reading [`activity.windowInsets`](../activity/windowinsets.md) already gives the end value; the value for each frame of the animation comes from the [`windowinsetsanimationprogress`](../activity/windowinsetsanimationprogress-event.md) event, see [`WindowInsetsAnimation`](../window-insets-animation.md).
@@ -38,7 +38,7 @@ application.addEventListener('activitycreate', (e) => {
 
 ## Corresponding Android API
 
-`WindowInsets.getInsets(WindowInsets.Type.ime())`. Java returns integer pixels; here the values are in dp. To tell whether the keyboard is shown (Java's `isVisible(WindowInsets.Type.ime())`), check whether `ime.bottom` is greater than 0.
+`WindowInsets.getInsets(WindowInsets.Type.ime())`. Java returns integer pixels; here the values are in dp. Java's `isVisible(WindowInsets.Type.ime())` is [`isVisible('ime')`](isvisible.md).
 
 ## See also
 

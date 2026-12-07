@@ -24,14 +24,17 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md)：不透明度，0 到 1。
+还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md)（不透明度，0 到 1）和 [`colorFilter`](drawable/colorfilter.md)（用一种颜色上色）。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`bitmap`](bitmap-drawable/bitmap.md) | 画的那张图 |
+| [`gravity`](bitmap-drawable/gravity.md) | 图拉伸铺满，还是按本来的大小贴边、居中 |
 | [`tileModeX`](bitmap-drawable/tilemodex.md) | 横向是否平铺、怎么平铺 |
 | [`tileModeY`](bitmap-drawable/tilemodey.md) | 纵向是否平铺、怎么平铺 |
 | [`isFilterBitmap`](bitmap-drawable/isfilterbitmap.md) | 缩放时是否插值 |
+| [`isAntiAlias`](bitmap-drawable/isantialias.md) | 旋转、斜着画时边缘是否平滑 |
+| [`isAutoMirrored`](bitmap-drawable/isautomirrored.md) | 视图从右往左排时是否左右翻过来画 |
 
 ## 实例方法
 
@@ -85,6 +88,9 @@ panel.background = pattern;
 | `d.setTileModeX(Shader.TileMode.REPEAT)` | `d.tileModeX = 'repeat'` |
 | `d.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)` | `d.tileModeX = 'repeat'; d.tileModeY = 'repeat'` |
 | `d.setFilterBitmap(false)` / `isFilterBitmap()` | `d.isFilterBitmap = false` / `d.isFilterBitmap` |
+| `d.setGravity(Gravity.CENTER)` | `d.gravity = ['centerHorizontal', 'centerVertical']` |
+| `d.setAntiAlias(true)` / `hasAntiAlias()` | `d.isAntiAlias = true` / `d.isAntiAlias` |
+| `d.setAutoMirrored(true)` | `d.isAutoMirrored = true` |
 | `d.setAlpha(128)` | `d.alpha = 0.5` |
 
 JS 里不传 `Resources`。图按显示它的页面的密度缩放。

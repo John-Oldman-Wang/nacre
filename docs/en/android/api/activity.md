@@ -54,7 +54,27 @@ Window insets and keyboard:
 | [`windowInsets`](activity/windowinsets.md) <small>read-only</small> | Window insets: how much of each edge of the window the status bar, navigation bar, cutout, and keyboard take up |
 | [`softInputAdjust`](activity/softinputadjust.md) | Whether the system pushes the window when the keyboard appears |
 
+Window:
+
+| Property | Description |
+| --- | --- |
+| [`requestedOrientation`](activity/requestedorientation.md) | The screen orientation the activity wants; default `'unspecified'` (the system decides) |
+| [`isSecure`](activity/issecure.md) | A secure window: black in screenshots, screen recordings and the recent apps screen; default `false` |
+| [`screenBrightness`](activity/screenbrightness.md) | The screen brightness while the activity is in the foreground, 0–1; `null` follows the system |
+| [`isInMultiWindowMode`](activity/isinmultiwindowmode.md) <small>read-only</small> | Whether the activity is in split screen (or another multi-window mode) |
+| [`hasWindowFocus`](activity/haswindowfocus.md) <small>read-only</small> | Whether the window has input focus: `false` while the notification shade is pulled down |
+| [`volumeControlStream`](activity/volumecontrolstream.md) | Which kind of sound the volume keys adjust while the activity is in the foreground; default `null` (the system decides) |
+| [`recentsScreenshotEnabled`](activity/recentsscreenshotenabled.md) | Whether the recent apps screen shows a screenshot of the activity; default `true`. Only from Android 13 |
+| [`windowInsetsController`](activity/windowinsetscontroller.md) <small>read-only</small> | Hides and shows the system bars and sets whether their icons are dark; a [`WindowInsetsController`](window-insets-controller.md) |
+
 ## Instance methods
+
+| Method | Description |
+| --- | --- |
+| [`finish()`](activity/finish.md) | Closes the activity; the task stays in the recent apps |
+| [`finishAndRemoveTask()`](activity/finishandremovetask.md) | Closes the activity and removes its task from the recent apps |
+| [`moveTaskToBack()`](activity/movetasktoback.md) | Moves the activity's task to the background without closing the activity |
+| [`reportFullyDrawn()`](activity/reportfullydrawn.md) | Tells the system that the activity's content is all drawn; the system uses it for startup time statistics |
 
 Inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
@@ -96,6 +116,16 @@ Window insets:
 | [`windowinsetsanimationprogress`](activity/windowinsetsanimationprogress-event.md) | Every frame while the animation runs |
 | [`windowinsetsanimationend`](activity/windowinsetsanimationend-event.md) | An animation of the window insets ended |
 
+Window:
+
+| Event | When it is dispatched |
+| --- | --- |
+| [`multiwindowmodechange`](activity/multiwindowmodechange-event.md) | The activity entered or left split screen (multi-window mode) |
+| [`focus`](activity/focus-event.md) | The window got input focus, for example the notification shade was closed |
+| [`blur`](activity/blur-event.md) | The window lost input focus, for example the notification shade was pulled down |
+
+`focus` and `blur` on the activity are about the whole window; they are different events from [`focus`](view/focus-event.md) and [`blur`](view/blur-event.md) on views.
+
 An activity being created, being destroyed, or being opened by a link is not dispatched on the activity but on `application`: [`activitycreate`](application/activitycreate-event.md), [`activitydestroy`](application/activitydestroy-event.md), [`openurl`](application/openurl-event.md). Subscribing to `create`, `destroy`, or `openurl` on an activity doesn't raise an error; they are custom events, and the runtime never dispatches them.
 
 An activity can also listen for and dispatch events you define yourself. The event name can be any string, as long as it isn't one of the above.
@@ -104,7 +134,7 @@ An activity can also listen for and dispatch events you define yourself. The eve
 
 | Event | When the callback runs | `cancelable` |
 | --- | --- | --- |
-| Lifecycle, back, `configurationchange` | A little after the thing happened, once the system has finished handling it | `false` |
+| Lifecycle, back, `configurationchange`, `multiwindowmodechange`, `focus`, `blur` | A little after the thing happened, once the system has finished handling it | `false` |
 | `windowinsetschange` and the four window insets animation events | Immediately: at the moment the system dispatches the insets and lays out this frame. Changes the callback makes to the interface take effect in this frame | `false` |
 
 Calling `preventDefault()` on an event that can't be canceled has no effect and raises no error. For these events dispatched by the runtime, `target` is always the activity.
@@ -120,6 +150,10 @@ After the activity is destroyed (once `activitydestroy` has been dispatched), JS
 | `windowInsets` | `null` |
 | `configuration`, `viewConfiguration` | The value at the moment of destruction; each read is still a fresh copy |
 | `handlesBack`, `softInputAdjust` | Still readable and writable, but no longer have any effect |
+| `requestedOrientation`, `isSecure`, `screenBrightness`, `isInMultiWindowMode`, `volumeControlStream`, `recentsScreenshotEnabled` | Read the value at the moment of destruction. The writable ones can still be read and written, but no longer have any effect |
+| `hasWindowFocus` | `false` |
+| `windowInsetsController` | Still the same object. Its `systemBarsBehavior` and `systemBarsAppearance` can still be read and written, but no longer have any effect; `hide()` and `show()` throw `InvalidStateError` |
+| `finish()`, `finishAndRemoveTask()`, `moveTaskToBack()`, `reportFullyDrawn()` | Throw `InvalidStateError` |
 | Events | Subscribing again raises no error, and the runtime never dispatches them again. Events you `dispatchEvent()` yourself work as usual |
 
 ## Examples
@@ -169,6 +203,18 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 | `ViewConfiguration.get(activity)` | `activity.viewConfiguration` |
 | `getWindow().getDecorView().getRootWindowInsets()` | `activity.windowInsets` |
 | `getWindow().setSoftInputMode(…)` | `activity.softInputAdjust` |
+| `setRequestedOrientation(…)`, `getRequestedOrientation()` | `activity.requestedOrientation` |
+| `getWindow().addFlags(FLAG_SECURE)`, `clearFlags(FLAG_SECURE)` | `activity.isSecure` |
+| `getWindow().getAttributes().screenBrightness`, then `setAttributes(attrs)` | `activity.screenBrightness` |
+| `isInMultiWindowMode()` | `activity.isInMultiWindowMode` |
+| `onMultiWindowModeChanged(…)` | `multiwindowmodechange` event |
+| `getWindow().getInsetsController()` | `activity.windowInsetsController` |
+| `hasWindowFocus()` | `activity.hasWindowFocus` |
+| `onWindowFocusChanged(hasFocus)` | `focus`, `blur` events |
+| `setVolumeControlStream(…)`, `getVolumeControlStream()` | `activity.volumeControlStream` |
+| `setRecentsScreenshotEnabled(…)` | `activity.recentsScreenshotEnabled` |
+| `reportFullyDrawn()` | `activity.reportFullyDrawn()` |
+| `finish()`, `finishAndRemoveTask()`, `moveTaskToBack(nonRoot)` | `activity.finish()`, `activity.finishAndRemoveTask()`, `activity.moveTaskToBack({ nonRoot })` |
 | `onCreate()`, `onDestroy()` | `activitycreate`, `activitydestroy` events on `application` |
 
 ## See also
@@ -177,5 +223,6 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 - [Handle the back key and back gesture](../guides/back.md)
 - [Avoid the system bars and display cutout](../guides/window-insets.md)
 - [`Application`](application.md)
+- [`WindowInsetsController`](window-insets-controller.md): hiding and showing the system bars
 - [How the runtime works](how-it-works.md#activities-come-and-go)
 - [`EventTarget`](event-target.md), [`Event`](event.md): the event model

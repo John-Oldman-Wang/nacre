@@ -54,7 +54,27 @@ status: partial
 | [`windowInsets`](activity/windowinsets.md) <small>只读</small> | 窗口边衬：状态栏、导航条、开孔、键盘各占了窗口四边的多少 |
 | [`softInputAdjust`](activity/softinputadjust.md) | 键盘弹出时系统推不推窗口 |
 
+窗口：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`requestedOrientation`](activity/requestedorientation.md) | 页面要的屏幕方向，默认 `'unspecified'`（由系统定） |
+| [`isSecure`](activity/issecure.md) | 安全窗口：截屏、录屏、最近任务里是黑的，默认 `false` |
+| [`screenBrightness`](activity/screenbrightness.md) | 页面在前台时的屏幕亮度，0–1；`null` 跟着系统 |
+| [`isInMultiWindowMode`](activity/isinmultiwindowmode.md) <small>只读</small> | 现在是不是在分屏（或别的多窗口模式）里 |
+| [`hasWindowFocus`](activity/haswindowfocus.md) <small>只读</small> | 窗口有没有输入焦点：拉下通知栏时是 `false` |
+| [`volumeControlStream`](activity/volumecontrolstream.md) | 页面在前台时音量键调哪一种声音，默认 `null`（由系统决定） |
+| [`recentsScreenshotEnabled`](activity/recentsscreenshotenabled.md) | 「最近使用的应用」里显示不显示页面的截图，默认 `true`。Android 13 起才有 |
+| [`windowInsetsController`](activity/windowinsetscontroller.md) <small>只读</small> | 藏起、显示系统栏，设栏上图标的深浅，一个 [`WindowInsetsController`](window-insets-controller.md) |
+
 ## 实例方法
+
+| 方法 | 说明 |
+| --- | --- |
+| [`finish()`](activity/finish.md) | 关掉页面，任务留在最近任务里 |
+| [`finishAndRemoveTask()`](activity/finishandremovetask.md) | 关掉页面，并把它的任务从最近任务里拿掉 |
+| [`moveTaskToBack()`](activity/movetasktoback.md) | 把页面所在的任务退到后台，不关页面 |
+| [`reportFullyDrawn()`](activity/reportfullydrawn.md) | 告诉系统页面的内容都画出来了，系统用它统计启动时间 |
 
 继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
@@ -96,6 +116,16 @@ status: partial
 | [`windowinsetsanimationprogress`](activity/windowinsetsanimationprogress-event.md) | 动画进行中的每一帧 |
 | [`windowinsetsanimationend`](activity/windowinsetsanimationend-event.md) | 窗口边衬的一次动画结束 |
 
+窗口：
+
+| 事件 | 什么时候派发 |
+| --- | --- |
+| [`multiwindowmodechange`](activity/multiwindowmodechange-event.md) | 进入或离开分屏（多窗口模式） |
+| [`focus`](activity/focus-event.md) | 窗口拿到输入焦点，比如收起了通知栏 |
+| [`blur`](activity/blur-event.md) | 窗口失去输入焦点，比如拉下了通知栏 |
+
+页面上的 `focus`、`blur` 说的是整个窗口，和视图上的 [`focus`](view/focus-event.md)、[`blur`](view/blur-event.md) 是不同的事件。
+
 页面建好、销毁、被链接打开不在页面上派发，在 `application` 上：[`activitycreate`](application/activitycreate-event.md)、[`activitydestroy`](application/activitydestroy-event.md)、[`openurl`](application/openurl-event.md)。在页面上订 `create`、`destroy`、`openurl` 不报错，它们是自定义事件，运行时不会派发。
 
 页面也可以监听和派发自己定义的事件，事件名可以是任意字符串，只要不和上面的相同。
@@ -104,7 +134,7 @@ status: partial
 
 | 事件 | 什么时候执行回调 | `cancelable` |
 | --- | --- | --- |
-| 生命周期、返回、`configurationchange` | 事情发生之后稍晚一点，系统那边的处理已经结束 | `false` |
+| 生命周期、返回、`configurationchange`、`multiwindowmodechange`、`focus`、`blur` | 事情发生之后稍晚一点，系统那边的处理已经结束 | `false` |
 | `windowinsetschange` 和窗口边衬动画的四个事件 | 当场：系统分发边衬、排这一帧的那一刻。回调里改的界面这一帧就生效 | `false` |
 
 不能取消的事件上调 `preventDefault()` 没有效果，也不报错。运行时派发的这些事件，`target` 都是页面。
@@ -120,6 +150,10 @@ status: partial
 | `windowInsets` | `null` |
 | `configuration`、`viewConfiguration` | 销毁那一刻的值，每次读还是新的一份 |
 | `handlesBack`、`softInputAdjust` | 照样读写，不再起作用 |
+| `requestedOrientation`、`isSecure`、`screenBrightness`、`isInMultiWindowMode`、`volumeControlStream`、`recentsScreenshotEnabled` | 读出销毁那一刻的值。可写的照样读写，不再起作用 |
+| `hasWindowFocus` | `false` |
+| `windowInsetsController` | 还是同一个对象。它的 `systemBarsBehavior`、`systemBarsAppearance` 照样读写，不再起作用；`hide()`、`show()` 抛 `InvalidStateError` |
+| `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
 
 ## 示例
@@ -169,6 +203,18 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `ViewConfiguration.get(activity)` | `activity.viewConfiguration` |
 | `getWindow().getDecorView().getRootWindowInsets()` | `activity.windowInsets` |
 | `getWindow().setSoftInputMode(…)` | `activity.softInputAdjust` |
+| `setRequestedOrientation(…)`、`getRequestedOrientation()` | `activity.requestedOrientation` |
+| `getWindow().addFlags(FLAG_SECURE)`、`clearFlags(FLAG_SECURE)` | `activity.isSecure` |
+| `getWindow().getAttributes().screenBrightness`，改完 `setAttributes(attrs)` | `activity.screenBrightness` |
+| `isInMultiWindowMode()` | `activity.isInMultiWindowMode` |
+| `onMultiWindowModeChanged(…)` | `multiwindowmodechange` 事件 |
+| `getWindow().getInsetsController()` | `activity.windowInsetsController` |
+| `hasWindowFocus()` | `activity.hasWindowFocus` |
+| `onWindowFocusChanged(hasFocus)` | `focus`、`blur` 事件 |
+| `setVolumeControlStream(…)`、`getVolumeControlStream()` | `activity.volumeControlStream` |
+| `setRecentsScreenshotEnabled(…)` | `activity.recentsScreenshotEnabled` |
+| `reportFullyDrawn()` | `activity.reportFullyDrawn()` |
+| `finish()`、`finishAndRemoveTask()`、`moveTaskToBack(nonRoot)` | `activity.finish()`、`activity.finishAndRemoveTask()`、`activity.moveTaskToBack({ nonRoot })` |
 | `onCreate()`、`onDestroy()` | `application` 上的 `activitycreate`、`activitydestroy` 事件 |
 
 ## 参见
@@ -177,5 +223,6 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 - [处理返回键和返回手势](../guides/back.md)
 - [避开系统栏和刘海](../guides/window-insets.md)
 - [`Application`](application.md)
+- [`WindowInsetsController`](window-insets-controller.md)：藏起、显示系统栏
 - [运行时怎么工作](how-it-works.md#页面会来也会走)
 - [`EventTarget`](event-target.md)、[`Event`](event.md)：事件模型

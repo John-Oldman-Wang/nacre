@@ -22,14 +22,16 @@ status: partial
 
 ## 实例属性
 
-还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md)。
+还继承 [`Drawable`](drawable.md) 的 [`alpha`](drawable/alpha.md) 和 [`colorFilter`](drawable/colorfilter.md)。
 
 | 属性 | 说明 |
 | --- | --- |
 | [`color`](ripple-drawable/color.md) | 水波的颜色 |
+| [`effectColor`](ripple-drawable/effectcolor.md) | 水波里闪烁的颗粒的颜色。Android 12 起才有 |
 | [`radius`](ripple-drawable/radius.md) | 水波扩散的最大半径，dp |
 | [`content`](ripple-drawable/content.md) | 画在水波下面的 `Drawable` |
 | [`mask`](ripple-drawable/mask.md) | 限定水波只画在哪里的 `Drawable` |
+| [`isAutoMirrored`](ripple-drawable/isautomirrored.md) | 视图从右往左排时是否左右翻过来画 |
 
 ## 水波画在哪
 
@@ -110,6 +112,8 @@ row.addEventListener('click', () => {
 | `r.setColor(ColorStateList.valueOf(c))` | `r.color = '#…'` |
 | `r.setRadius(px)` / `RippleDrawable.RADIUS_AUTO` | `r.radius = 40`（dp） / `r.radius = null` |
 | `r.setDrawableByLayerId(android.R.id.mask, d)` | `r.mask = d` |
+| `r.setEffectColor(ColorStateList.valueOf(c))`（Android 12 起） | `r.effectColor = '#…'` |
+| `r.setAutoMirrored(true)` | `r.isAutoMirrored = true` |
 
 ## 参见
 

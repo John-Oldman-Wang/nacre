@@ -44,6 +44,7 @@ A JS class that extends `Drawable` directly also throws this error on `new`. Sub
 | Property | Description |
 | --- | --- |
 | [`alpha`](drawable/alpha.md) | The opacity of the whole `Drawable`, 0–1 |
+| [`colorFilter`](drawable/colorfilter.md) | Tints what it draws with a color |
 
 For the properties of each subclass, see its class page.
 
@@ -130,6 +131,7 @@ console.log(rows.every((row) => row.background === shared));
 | `view.setBackgroundColor(Color.WHITE)` | `view.background = new ColorDrawable('#ffffff')` |
 | `view.setBackground(drawable)` | `view.background = drawable` |
 | `drawable.setAlpha(128)` | `drawable.alpha = 0.5` |
+| `drawable.setColorFilter(new PorterDuffColorFilter(c, PorterDuff.Mode.SRC_IN))` | `drawable.colorFilter = { color: '#…', mode: 'srcIn' }` |
 | `drawable.mutate()` | Not needed: when the same `Drawable` is used on several views, changing it changes all of them; to separate them, use one each |
 
 ## See also

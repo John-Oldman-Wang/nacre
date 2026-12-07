@@ -172,6 +172,64 @@ application.addEventListener('activitycreate', (e) => {
 
 **Effect**: The light blue bar is below the status bar, with each end the width of a system gesture area away from the edge of the screen. On a Pixel 6 (Android 17, gesture navigation), in the window of the lower half in split screen, `systemGestures` was measured as left 29.7, top 0, right 29.7, bottom 32 dp. How wide this area is with button navigation is **not verified on a device**.
 
+## Full screen: hiding the system bars
+
+For an activity that fills the whole screen, such as a video or photo viewer, hide the status bar and navigation bar with the activity's [`windowInsetsController`](../api/activity/windowinsetscontroller.md):
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new FrameLayout();
+  root.background = new ColorDrawable('#000000');
+  activity.contentView = root;
+
+  const bars = activity.windowInsetsController;
+  // A swipe from the screen edge shows the bars over the content for a moment, then they hide again
+  bars.systemBarsBehavior = 'showTransientBarsBySwipe';
+  bars.hide(['systemBars']);
+
+  activity.addEventListener('windowinsetschange', () => {
+    const insets = activity.windowInsets;
+    if (insets === null) return;
+    console.log(insets.isVisible('statusBars') ? 'status bar shown' : 'status bar hidden');
+  });
+});
+```
+
+**Result** (**not verified on a device**)
+
+- The activity is all black, with no status bar or navigation bar.
+- Once the bars are hidden, the activity dispatches `windowinsetschange` and `status bar hidden` is printed. `systemBars` is then 0 on all four edges, so code that sets padding from `systemBars`, as above, needs no change: the content reaches the edges of the screen.
+- Swiping down from the top edge shows the bars over the content, and after a moment they hide again.
+
+To leave full screen, call [`show(['systemBars'])`](../api/window-insets-controller/show.md). To hide only one kind of bar, write `'statusBars'` or `'navigationBars'`. To tell whether the bars are showing, ask [`isVisible()`](../api/window-insets/isvisible.md) about `'statusBars'` and `'navigationBars'` separately. Left unchanged, [`systemBarsBehavior`](../api/window-insets-controller/systembarsbehavior.md) is `'default'`: a swipe brings the bars back, and they stay.
+
+## Dark bar icons on a light background
+
+The status bar and navigation bar are drawn over the activity's content, so the time and battery icons and the navigation bar need to stand out from the background below them. On a light background, switch the icons to dark with [`systemBarsAppearance`](../api/window-insets-controller/systembarsappearance.md); to follow dark mode, set it again in [`configurationchange`](../api/activity/configurationchange-event.md):
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new FrameLayout();
+  activity.contentView = root;
+
+  const apply = () => {
+    const night = activity.configuration.isNightModeActive;
+    root.background = new ColorDrawable(night ? '#121212' : '#fafafa');
+    activity.windowInsetsController.systemBarsAppearance =
+      night ? [] : ['lightStatusBars', 'lightNavigationBars'];
+  };
+  apply();
+  activity.addEventListener('configurationchange', apply);
+});
+```
+
+**Result** (**not verified on a device**)
+
+- In light mode the background is light gray, and the status bar icons and navigation bar are dark.
+- In dark mode the background turns dark and the icons turn light again.
+
 ## When the keyboard shows
 
 The edges taken by the soft keyboard are [`ime`](../api/window-insets/ime.md) (IME is the input method; the soft keyboard on the screen is it), and when the keyboard is hidden all four edges are 0. The activity also dispatches `windowinsetschange` when the keyboard shows and hides. Whether the system pushes the whole window up is decided by the activity's [`softInputAdjust`](../api/activity/softinputadjust.md). For how to make an input bar follow the keyboard, see [Moving the interface with the keyboard](keyboard.md).
@@ -185,3 +243,4 @@ The edges taken by the soft keyboard are [`ime`](../api/window-insets/ime.md) (I
 - [Units](../api/units.md): dp
 - [Moving the interface with the keyboard](keyboard.md)
 - [Laying out with layout containers](layouts.md)
+- [`WindowInsetsController`](../api/window-insets-controller.md): hiding and showing the system bars, and setting whether their icons are dark

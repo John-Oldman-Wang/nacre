@@ -24,7 +24,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`TextView`](text-view.md) 和 [`View`](view.md) 的属性。输入框常用的继承属性是 `textSize`、`textColor`、`maxLines`、`background`、`layout`、四个内边距，以及焦点的 [`focusable`](view/focusable.md) 和 [`isFocused`](view/isfocused.md)。
+还继承 [`TextView`](text-view.md) 和 [`View`](view.md) 的属性。输入框常用的继承属性是 `textSize`、`textColor`、`maxLines`、`background`、`layout`、四个内边距，焦点的 [`focusable`](view/focusable.md) 和 [`isFocused`](view/isfocused.md)，拿到焦点时全选的 [`selectAllOnFocus`](text-view/selectallonfocus.md)，以及光标和选择柄的样子 [`textCursorDrawable`](text-view/textcursordrawable.md)、[`textSelectHandle`](text-view/textselecthandle.md)。
 
 内容：
 
@@ -51,6 +51,7 @@ status: partial
 | [`isAutoCorrectEnabled`](edit-text/isautocorrectenabled.md) | 键盘是否自动纠正拼写 |
 | [`isSuggestionsEnabled`](edit-text/issuggestionsenabled.md) | 键盘是否显示候选词 |
 | [`imeAction`](edit-text/imeaction.md) | 键盘上的动作键：搜索、下一项、完成…… |
+| [`imeHintLocales`](edit-text/imehintlocales.md) | 希望键盘为这个输入框准备的语言 |
 | [`showSoftInputOnFocus`](edit-text/showsoftinputonfocus.md) | 拿到焦点时是否弹出键盘 |
 
 光标：
@@ -107,6 +108,7 @@ status: partial
 | [`isClickable`](view/isclickable.md) | `true` | `false` |
 | [`isLongClickable`](view/islongclickable.md) | `true` | `false` |
 | [`focusable`](view/focusable.md) | `'focusableInTouchMode'`：用户点它就能拿到焦点 | `'auto'` |
+| [`isLocalePreferredLineHeightForMinimumUsed`](text-view/islocalepreferredlineheightforminimumused.md)（Android 15 起） | `true` | `false`（`TextView` 上） |
 
 输入框建出来没有背景，内边距是 0。它在页面上是什么样，由 `background` 和四个内边距决定。
 
@@ -194,6 +196,7 @@ code.maxLength = 6;
 | `et.setInputType(InputType.TYPE_CLASS_NUMBER)` | `et.inputType = 'number'` |
 | `et.setInputType(TYPE_CLASS_TEXT \| TYPE_TEXT_FLAG_MULTI_LINE)` | `et.inputType = 'text'; et.isMultiline = true` |
 | `et.setImeOptions(EditorInfo.IME_ACTION_SEARCH)` | `et.imeAction = 'search'` |
+| `et.setImeHintLocales(LocaleList.forLanguageTags("fr-FR"))` | `et.imeHintLocales = ['fr-FR']` |
 | `et.setFilters(new InputFilter[] { new InputFilter.LengthFilter(6) })` | `et.maxLength = 6` |
 | `et.addTextChangedListener(watcher)` | `et.addEventListener('input', …)` |
 | `et.setOnEditorActionListener(listener)` | `et.addEventListener('imeaction', …)` |

@@ -6,7 +6,7 @@ status: partial
 
 # `AccessibilityManager`
 
-**`AccessibilityManager`** represents the state of the accessibility services on the phone: whether the screen reader (TalkBack) is on, whether any other accessibility service is on, and how long the interface should stay up when the user has asked for more time in the accessibility settings. There is one for the whole app, available from [`application.accessibilityManager`](application/accessibilitymanager.md).
+**`AccessibilityManager`** represents the state of the accessibility services on the phone and the user's accessibility settings: whether the screen reader (TalkBack) is on, whether any other accessibility service is on, how long the interface should stay up when the user has asked for more time in the accessibility settings, what the screen reader's focus box looks like, and whether the user asked for audio description or turned on high contrast text. There is one for the whole app, available from [`application.accessibilityManager`](application/accessibilitymanager.md).
 
 An accessibility service is a program in the system that helps the user operate the phone. The screen reader is the most common one: it reads out what is on the screen, for users who can't see the screen well.
 
@@ -20,10 +20,21 @@ It can't be created with `new`. `new AccessibilityManager()` throws `TypeError`.
 
 ## Instance properties
 
+Whether accessibility services are on:
+
 | Property | Description |
 | --- | --- |
 | [`isEnabled`](accessibility-manager/isenabled.md) <small>read-only</small> | Whether any accessibility service is on |
 | [`isTouchExplorationEnabled`](accessibility-manager/istouchexplorationenabled.md) <small>read-only</small> | Whether "touch exploration" is on: `true` while the screen reader is on |
+
+The user's accessibility settings. Properties that only exist from a later Android are missing on older systems (`'x' in manager` is `false`):
+
+| Property | Description |
+| --- | --- |
+| [`accessibilityFocusColor`](accessibility-manager/accessibilityfocuscolor.md) <small>read-only</small> | The color of the screen reader's focus box. From Android 12 |
+| [`accessibilityFocusStrokeWidth`](accessibility-manager/accessibilityfocusstrokewidth.md) <small>read-only</small> | How thick the line of the screen reader's focus box is, in dp. From Android 12 |
+| [`isAudioDescriptionRequested`](accessibility-manager/isaudiodescriptionrequested.md) <small>read-only</small> | Whether the user asked for videos to come with audio description by default. From Android 13 |
+| [`isHighContrastTextEnabled`](accessibility-manager/ishighcontrasttextenabled.md) <small>read-only</small> | Whether the user turned on high contrast text. From Android 16 |
 
 ## Instance methods
 
@@ -38,6 +49,10 @@ It can't be created with `new`. `new AccessibilityManager()` throws `TypeError`.
 | --- | --- |
 | [`enabledchange`](accessibility-manager/enabledchange-event.md) | `isEnabled` changed |
 | [`touchexplorationenabledchange`](accessibility-manager/touchexplorationenabledchange-event.md) | `isTouchExplorationEnabled` changed |
+| [`audiodescriptionrequestedchange`](accessibility-manager/audiodescriptionrequestedchange-event.md) | `isAudioDescriptionRequested` changed. From Android 13 |
+| [`highcontrasttextenabledchange`](accessibility-manager/highcontrasttextenabledchange-event.md) | `isHighContrastTextEnabled` changed. From Android 16 |
+
+There is no event when the color or thickness of the screen reader's focus box changes: the system doesn't announce it.
 
 ## Telling whether the screen reader is on
 
@@ -92,6 +107,12 @@ When the screen reader is switched on and off, `isTouchExplorationEnabled` chang
 | `am.addTouchExplorationStateChangeListener(l)` | `am.addEventListener('touchexplorationenabledchange', …)` |
 | `am.getRecommendedTimeoutMillis(3000, FLAG_CONTENT_TEXT \| FLAG_CONTENT_CONTROLS)` | `am.getRecommendedTimeoutMillis(3000, ['text', 'controls'])` |
 | `am.interrupt()` | `am.interrupt()` |
+| `am.getAccessibilityFocusColor()` | `am.accessibilityFocusColor` (a color string) |
+| `am.getAccessibilityFocusStrokeWidth()` | `am.accessibilityFocusStrokeWidth` (dp) |
+| `am.isAudioDescriptionRequested()` | `am.isAudioDescriptionRequested` |
+| `am.addAudioDescriptionRequestedChangeListener(executor, l)` | `am.addEventListener('audiodescriptionrequestedchange', …)` |
+| `am.isHighContrastTextEnabled()` | `am.isHighContrastTextEnabled` |
+| `am.addHighContrastTextStateChangeListener(executor, l)` | `am.addEventListener('highcontrasttextenabledchange', …)` |
 
 ## See also
 
