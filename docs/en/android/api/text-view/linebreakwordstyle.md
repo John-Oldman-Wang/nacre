@@ -24,7 +24,7 @@ One of the strings below:
 - Default: `'none'`.
 - Whether breaking by phrase is supported depends on the text's language: the language written in [`textLocales`](textlocales.md), or the system's language when it isn't written.
 - `'auto'` doesn't exist on Android 13 and 14; writing it there is a misspelled name.
-- The on-screen effect of each value is **not verified on a device**.
+- Apart from `'none'` and `'phrase'`, the on-screen effect of each value is **not verified on a device**.
 
 ### Invalid values
 
@@ -49,7 +49,7 @@ if ('lineBreakWordStyle' in title) {
 }
 ```
 
-**Result**: From Android 13 the console prints `phrase`; on older systems it prints nothing. After being put in an activity, when a line doesn't fit, it breaks between phrases and no phrase is split across two lines. **Not verified on a device.**
+**Result**: From Android 13 the console prints `phrase`; on older systems it prints nothing. After being put in an activity, when a line doesn't fit, it breaks between phrases and no phrase is split across two lines.
 
 ## Corresponding Android API
 

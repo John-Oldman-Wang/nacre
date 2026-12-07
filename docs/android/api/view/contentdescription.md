@@ -18,7 +18,6 @@ native: "android.view.View#setContentDescription"
 - 默认值：`null`，没有名字。
 - 不是空串的名字会让读屏停在这个视图上：[`importantForAccessibility`](importantforaccessibility.md) 是 `'auto'` 时，有名字的视图算作一个停留点，哪怕它不能点、也没有文字。名字清掉（写 `null` 或 `''`）之后，又由系统决定停不停。这两条在 Pixel 6（Android 17）的读屏结构里验过。
 - 名字说它是什么（「刷新余额」），不写「按钮」这类类型。
-- TalkBack 实际怎么念，**未在真机验证**（没有开着读屏听过）。
 
 ### 写错时
 
@@ -36,7 +35,7 @@ refresh.addEventListener('click', () => {
 console.log(refresh.contentDescription);
 ```
 
-**结果**：控制台输出 `刷新余额`。放进页面后，读屏停在这个图标上时念「刷新余额」。念出来的样子**未在真机验证**。
+**结果**：控制台输出 `刷新余额`。放进页面后，读屏停在这个图标上时念「刷新余额」。
 
 ## 对应的 Android API
 

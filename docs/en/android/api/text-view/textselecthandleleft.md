@@ -16,7 +16,7 @@ A `Drawable`, or `null` (the handle that comes with the system theme).
 - Default: `null`, the handle that comes with the system theme. Writing `null` back restores the system theme's handle.
 - The handle at the end is [`textSelectHandleRight`](textselecthandleright.md). The two are usually written as a pair.
 - It appears in an [`EditText`](../edit-text.md), and in a `TextView` whose [`isTextSelectable`](istextselectable.md) is `true`.
-- The handle's size is the width and height this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) and [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md) of a `GradientDrawable`. **Not verified on a device.**
+- The handle's size is the width and height this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) and [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md) of a `GradientDrawable`.
 - Which handle each end uses in text written right to left (Arabic, Hebrew) is **not verified on a device**.
 
 ### Invalid values
@@ -40,7 +40,7 @@ orderNo.textSelectHandleRight = knob;
 console.log(orderNo.textSelectHandleLeft === knob);
 ```
 
-**Result**: The console prints `true`. After being put in an activity, when the user long-presses to select some text, each end of the selection is a blue dot 20 dp across. **Not verified on a device.**
+**Result**: The console prints `true`. After being put in an activity, when the user long-presses to select some text, each end of the selection is a blue dot 20 dp across.
 
 ## Corresponding Android API
 

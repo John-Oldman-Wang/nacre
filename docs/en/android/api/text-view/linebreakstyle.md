@@ -27,7 +27,7 @@ One of the strings below:
 - Default: `'none'`.
 - `'noBreak'` and `'auto'` don't exist on Android 13 and 14; writing them there is a misspelled name.
 - It decides where lines can break; which of those places are used is decided by [`breakStrategy`](breakstrategy.md).
-- The on-screen effect of each value is **not verified on a device**.
+- Apart from `'loose'` and `'strict'`, the on-screen effect of each value is **not verified on a device**.
 
 ### Invalid values
 
@@ -51,7 +51,7 @@ if ('lineBreakStyle' in note) {
 }
 ```
 
-**Result**: From Android 13 the console prints `strict`; on older systems it prints nothing. After being put in an activity and laid out on several lines, characters such as `っ` and `ー` don't appear at the start of a line. **Not verified on a device.**
+**Result**: From Android 13 the console prints `strict`; on older systems it prints nothing. After being put in an activity and laid out on several lines, characters such as `っ` and `ー` don't appear at the start of a line.
 
 ## Corresponding Android API
 

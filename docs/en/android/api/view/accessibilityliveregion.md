@@ -21,7 +21,6 @@ One of the strings below:
 - Writable: yes. It can be written while the view is free; when the view is put in an activity, it is handed to the system.
 - Default: `'none'`.
 - Most notices use `'polite'`. Use `'assertive'` only where not knowing immediately would cause a problem (such as a failed payment).
-- When and what the screen reader actually says is **not verified on a device**.
 
 ### Invalid values
 
@@ -45,7 +44,7 @@ submit.addEventListener('click', () => {
 console.log(error.accessibilityLiveRegion);
 ```
 
-**Result**: The console prints `polite`. After it is put in an activity, tapping "Submit" makes the error message appear, and the screen reader finishes what it is reading and then says "Invalid phone number". The spoken part is **not verified on a device**.
+**Result**: The console prints `polite`. After it is put in an activity, tapping "Submit" makes the error message appear, and the screen reader finishes what it is reading and then says "Invalid phone number".
 
 ## Corresponding Android API
 

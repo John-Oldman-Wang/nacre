@@ -24,7 +24,7 @@ shouldShowRequestPermissionRationale(permission)
 布尔值：
 
 - `true`：用户拒绝过一次这个权限。再申请之前，先用 App 自己的界面说明为什么要它。
-- `false`：其余情况。从没申请过、已经有了、App 没声明这个权限，都是 `false`。用户拒绝了两次、Android 不再弹对话框时，也是 `false`。**最后一种未在真机验证。**
+- `false`：其余情况。从没申请过、已经有了、App 没声明这个权限，都是 `false`。用户拒绝了两次、Android 不再弹对话框时，也是 `false`。
 
 ### 异常
 

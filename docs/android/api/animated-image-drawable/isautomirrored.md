@@ -18,7 +18,6 @@ native: "android.graphics.drawable.AnimatedImageDrawable#setAutoMirrored"
 - `false`：不管方向，都照原样画。
 - 一张动图只有一个 `isAutoMirrored`，和 [`repeatCount`](repeatcount.md) 一样，用着它的每个视图共用。翻不翻由每个视图按自己的方向决定：同一张动图可以在一个视图里翻过来、在另一个视图里照原样画。
 - 只有 JS 自己会改它，所以没有变化事件。
-- 翻转在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -38,7 +37,7 @@ async function walkingArrow() {
 walkingArrow();
 ```
 
-**效果**：控制台输出 `true`。这张动图写进一个 `layoutDirection` 是 `'rtl'` 的视图后，箭头朝左走。翻转**未在真机验证**。
+**效果**：控制台输出 `true`。这张动图写进一个 `layoutDirection` 是 `'rtl'` 的视图后，箭头朝左走。
 
 ## 对应的 Android API
 

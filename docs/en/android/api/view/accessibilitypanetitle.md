@@ -5,7 +5,7 @@ native: "android.view.View#setAccessibilityPaneTitle"
 
 # `View`: `accessibilityPaneTitle` property
 
-The **`accessibilityPaneTitle`** property is the title of an overlay or panel. When a view with a title appears, disappears, or has its title changed, the screen reader (TalkBack) says this title, so users who can't see the screen know a piece of the interface was added or removed.
+The **`accessibilityPaneTitle`** property is the title of an overlay or panel. When a view with a title appears, the screen reader (TalkBack) says this title, so users who can't see the screen know a piece of the interface was added.
 
 ## Value
 
@@ -16,7 +16,7 @@ A string, or `null`.
 - Default: `null`, not an overlay.
 - Set it on the outermost view of the overlay. Also set [`importantForAccessibility`](importantforaccessibility.md) on the content behind the overlay to `'noHideDescendants'`, and the screen reader moves only within the overlay.
 - Like [`contentDescription`](contentdescription.md), when it isn't an empty string it makes a view whose `importantForAccessibility` is `'auto'` a focus point for the screen reader.
-- When and how TalkBack says it is **not verified on a device**.
+- When a view with a title is added to an activity that is already showing, TalkBack says the title; when it is removed, TalkBack says the title of the activity's window. Whether it says anything when the title changes is **not verified on a device**.
 
 ### Invalid values
 

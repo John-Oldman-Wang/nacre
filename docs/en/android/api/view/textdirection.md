@@ -27,7 +27,7 @@ One of the strings below:
 - Default: `'inherit'`, for both `View` and `TextView`.
 - Only JS changes it, so there is no change event.
 - When [`textAlignment`](textalignment.md) is `'textStart'` or `'textEnd'`, the starting side is worked out from the direction here.
-- The effect of each value on the screen is **not verified on a device**.
+- Apart from `'ltr'` and `'rtl'`, the effect of each value on the screen is **not verified on a device**.
 
 ### Invalid values
 
@@ -53,7 +53,7 @@ quote.text = 'Hello!';
 quote.textDirection = 'rtl';
 ```
 
-**Effect**: After it is put in an activity, the run goes right to left, and the exclamation mark is shown to the left of `Hello`. **Not verified on a device.**
+**Effect**: After it is put in an activity, the run goes right to left, and the exclamation mark is shown to the left of `Hello`.
 
 ## Corresponding Android API
 

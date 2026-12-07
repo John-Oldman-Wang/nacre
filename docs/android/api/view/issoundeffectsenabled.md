@@ -14,7 +14,7 @@ native: "android.view.View#setSoundEffectsEnabled"
 - 可读：是。
 - 可写：是。视图自由时也能写。
 - 默认值：`true`。
-- 点击声本身（什么时候响、用户在系统设置里关了触摸提示音时响不响）**未在真机验证**。
+- 用户在系统设置里关了触摸提示音时响不响，**未在真机验证**。
 
 ### 写错时
 
@@ -30,7 +30,7 @@ pad.isSoundEffectsEnabled = false;
 console.log(pad.isSoundEffectsEnabled);
 ```
 
-**效果**：控制台输出 `false`。`pad` 放进页面后，点它照样派发 `click`，不播放点击声。不播放这一点**未在真机验证**。
+**效果**：控制台输出 `false`。`pad` 放进页面后，点它照样派发 `click`，不播放点击声。
 
 ## 对应的 Android API
 

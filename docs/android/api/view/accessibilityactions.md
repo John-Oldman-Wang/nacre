@@ -48,7 +48,7 @@ native: "android.view.accessibility.AccessibilityNodeInfo#addAction"
 - 视图自己就有的操作（能点的视图有 `'click'`）不写也在。写进表里只是换掉读屏念的词。
 - 表里的标准操作视图本来不会做（比如普通的视图上的 `'expand'`），App 要监听 [`accessibilityaction`](accessibilityaction-event.md) 自己做，并调 `preventDefault()` 告诉系统已经做了。
 - 同一张表里，同一个标准名、同一个自定义名只能出现一次。标准名和自定义名一样不算重复。
-- 写进去的值读得回来，事件和 [`performAccessibilityAction()`](performaccessibilityaction.md) 在 Pixel 6（Android 17）上验过。读屏的操作菜单里实际列出的样子、念出来的词，**未在真机验证**。
+- 读屏的操作菜单里只列自定义操作。标准操作写的 `label` 不进菜单，读屏把它念在这个操作的提示里，换掉原来的说法：`'longClick'` 写「查看详情」，念「连按两次并按住可以查看详情」。
 
 ### 写错时
 
@@ -88,14 +88,14 @@ row.addEventListener('accessibilityaction', (e) => {
 console.log(JSON.stringify(row.accessibilityActions));
 ```
 
-**效果**：控制台输出 `[{"custom":"archive","label":"归档"},{"custom":"delete","label":"删除"}]`。放进页面后，读屏停在这一行上时，用户打开读屏的操作菜单，看到「归档」和「删除」，选「删除」，控制台输出「删除了」。读屏菜单里的样子**未在真机验证**。
+**效果**：控制台输出 `[{"custom":"archive","label":"归档"},{"custom":"delete","label":"删除"}]`。放进页面后，读屏停在这一行上时，用户打开读屏的操作菜单，看到「归档」和「删除」，选「删除」，控制台输出「删除了」。
 
 ```js
 const card = new LinearLayout();
 card.accessibilityActions = [{ action: 'longClick', label: '显示菜单' }];
 ```
 
-**效果**：读屏念长按这个操作时，把「长按」换成「显示菜单」。念出来的话**未在真机验证**。
+**效果**：读屏念长按这个操作时，把「长按」换成「显示菜单」。
 
 ## 对应的 Android API
 

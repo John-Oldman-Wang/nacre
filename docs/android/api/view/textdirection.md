@@ -27,7 +27,7 @@ native: "android.view.View#setTextDirection"
 - 默认值：`'inherit'`。`View` 和 `TextView` 都是。
 - 只有 JS 自己会改它，所以没有变化事件。
 - [`textAlignment`](textalignment.md) 是 `'textStart'`、`'textEnd'` 时，起始的一边按这里的方向算。
-- 各取值在屏幕上的效果**未在真机验证**。
+- 除了 `'ltr'`、`'rtl'`，各取值在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -53,7 +53,7 @@ quote.text = 'Hello!';
 quote.textDirection = 'rtl';
 ```
 
-**效果**：放进页面后，这一段从右往左排，感叹号显示在 `Hello` 的左边。**未在真机验证。**
+**效果**：放进页面后，这一段从右往左排，感叹号显示在 `Hello` 的左边。
 
 ## 对应的 Android API
 

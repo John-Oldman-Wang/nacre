@@ -27,7 +27,7 @@ native: "android.widget.TextView#setLineBreakStyle"
 - 默认值：`'none'`。
 - `'noBreak'`、`'auto'` 在 Android 13、14 上没有，写它们算写错。
 - 它决定哪些地方可以换行；在这些地方里挑哪几处换行，由 [`breakStrategy`](breakstrategy.md) 决定。
-- 各取值在屏幕上的效果**未在真机验证**。
+- 除了 `'loose'`、`'strict'`，各取值在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -51,7 +51,7 @@ if ('lineBreakStyle' in note) {
 }
 ```
 
-**结果**：Android 13 起控制台输出 `strict`，更老的系统上什么都不输出。放进页面、排成多行后，「っ」「ー」这些字不出现在行首。**未在真机验证。**
+**结果**：Android 13 起控制台输出 `strict`，更老的系统上什么都不输出。放进页面、排成多行后，「っ」「ー」这些字不出现在行首。
 
 ## 对应的 Android API
 

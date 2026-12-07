@@ -162,7 +162,7 @@ Accessibility (what a screen reader says and how):
 | [`contentDescription`](view/contentdescription.md) | The name the screen reader says: what it is |
 | [`stateDescription`](view/statedescription.md) | Text for the state, said after the name |
 | [`tooltipText`](view/tooltiptext.md) | A line of hint shown on a long press |
-| [`accessibilityPaneTitle`](view/accessibilitypanetitle.md) | The title of an overlay or panel; the screen reader says it when the pane appears and disappears |
+| [`accessibilityPaneTitle`](view/accessibilitypanetitle.md) | The title of an overlay or panel; the screen reader says it when the pane appears |
 | [`isAccessibilityHeading`](view/isaccessibilityheading.md) | Mark it as a heading, so screen reader users can jump by heading |
 | [`isScreenReaderFocusable`](view/isscreenreaderfocusable.md) | The screen reader treats it as a whole and stops on it to read |
 | [`importantForAccessibility`](view/importantforaccessibility.md) | Whether the screen reader stops on it, and whether it can see what is inside |

@@ -48,7 +48,7 @@ Actions that take arguments (changing text, selecting a range of text, setting p
 - Actions the view already has by itself (a tappable view has `'click'`) are there even if not written. Writing them in the list only replaces the word the screen reader reads.
 - For a standard action in the list that the view doesn't do by itself (such as `'expand'` on an ordinary view), the app listens to [`accessibilityaction`](accessibilityaction-event.md), does it itself, and calls `preventDefault()` to tell the system it has been done.
 - In one list, the same standard name, or the same custom name, can appear only once. A standard name and a custom name that are the same don't count as duplicates.
-- That written values read back, the event, and [`performAccessibilityAction()`](performaccessibilityaction.md) were verified on a Pixel 6 (Android 17). How the screen reader's actions menu actually lists them, and the words it says, are **not verified on a device**.
+- The screen reader's actions menu lists only custom actions. The `label` of a standard action doesn't go in the menu: the screen reader says it in the action's hint, in place of the usual words (with `'longClick'` labeled "View details", the hint says "View details" where it would say "long press").
 
 ### Invalid values
 
@@ -88,14 +88,14 @@ row.addEventListener('accessibilityaction', (e) => {
 console.log(JSON.stringify(row.accessibilityActions));
 ```
 
-**Effect**: The console prints `[{"custom":"archive","label":"Archive"},{"custom":"delete","label":"Delete"}]`. After it is put in an activity, when the screen reader stops on this row, the user opens the screen reader's actions menu and sees "Archive" and "Delete"; when they choose "Delete", the console prints `Deleted`. How it looks in the screen reader's menu is **not verified on a device**.
+**Effect**: The console prints `[{"custom":"archive","label":"Archive"},{"custom":"delete","label":"Delete"}]`. After it is put in an activity, when the screen reader stops on this row, the user opens the screen reader's actions menu and sees "Archive" and "Delete"; when they choose "Delete", the console prints `Deleted`.
 
 ```js
 const card = new LinearLayout();
 card.accessibilityActions = [{ action: 'longClick', label: 'Show menu' }];
 ```
 
-**Effect**: When the screen reader reads the long-press action, it says "Show menu" instead of "long press". What is said is **not verified on a device**.
+**Effect**: When the screen reader reads the long-press action, it says "Show menu" instead of "long press".
 
 ## Corresponding Android API
 

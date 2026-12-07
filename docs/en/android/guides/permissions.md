@@ -117,7 +117,7 @@ for (const [name, state] of Object.entries(result)) {
 }
 ```
 
-**Result**: the system asks about the two permissions one after the other (**not verified on a device**). Once the user has answered both, two lines are printed in the order asked, like `android.permission.CAMERA granted` and `android.permission.RECORD_AUDIO denied`.
+**Result**: the system asks about the two permissions one after the other. Once the user has answered both, two lines are printed in the order asked, like `android.permission.CAMERA granted` and `android.permission.RECORD_AUDIO denied`.
 
 - The result has one key per permission asked. The user agreeing to one and denying the other is common, so look at each.
 - A permission the App already has is not asked again; it is still in the result, as `granted`. When the App has them all, no dialog shows and the promise fulfills right away.
@@ -127,7 +127,7 @@ for (const [name, state] of Object.entries(result)) {
 When the user denies it, `requestPermissions()` fulfills with `denied`; it is not an error.
 
 - After one denial, asking again still shows the dialog. Before that, `shouldShowRequestPermissionRationale()` is `true`: explain why first.
-- After two denials, Android no longer shows the dialog: the request gives `denied` right away, and `shouldShowRequestPermissionRationale()` goes back to `false` (**not verified on a device**). Then the only way is to tell the user to turn it on in the App's permissions in the system settings.
+- After two denials, Android no longer shows the dialog: the request gives `denied` right away, and `shouldShowRequestPermissionRationale()` goes back to `false`. Then the only way is to tell the user to turn it on in the App's permissions in the system settings.
 
 ## The user changed a permission in the system settings
 

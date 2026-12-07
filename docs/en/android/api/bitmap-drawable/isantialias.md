@@ -19,7 +19,6 @@ A boolean.
 - It only makes a difference when the image is rotated by an angle that isn't a multiple of 90 degrees, or skewed; for example when the view's [`rotation`](../view/rotation.md) is 8 degrees.
 - It only affects the four edges of the image, not its inside: whether the inside is smooth when scaled is up to [`isFilterBitmap`](isfilterbitmap.md).
 - Only JS changes it, so there is no change event.
-- What each value looks like on the screen is **not verified on a device**.
 
 ### Invalid values
 
@@ -41,7 +40,7 @@ async function tiltedPhoto() {
 tiltedPhoto();
 ```
 
-**Effect**: The console prints `true`. After `card` is put in an activity, the photo is tilted 8 degrees and its four edges are smooth slanted lines without jaggies. **Not verified on a device.**
+**Effect**: The console prints `true`. After `card` is put in an activity, the photo is tilted 8 degrees and its four edges are smooth slanted lines without jaggies.
 
 ## Corresponding Android API
 

@@ -16,7 +16,7 @@ native: "android.view.View#setStateDescription"
 - 默认值：`null`，没有状态。
 - 状态变了要自己写新的值，它不会跟着界面变。
 - 和 [`contentDescription`](contentdescription.md) 一样，不是空串时会让 [`importantForAccessibility`](importantforaccessibility.md) 是 `'auto'` 的视图成为读屏的停留点。
-- TalkBack 实际怎么念，**未在真机验证**。
+- TalkBack 把状态念在名字前面，比如「百分之六十，音量」。
 
 ### 写错时
 
@@ -36,7 +36,7 @@ wifi.addEventListener('click', () => {
 console.log(wifi.stateDescription);
 ```
 
-**结果**：控制台输出 `已开启`。放进页面后，读屏念「无线网络，已开启」；点一下之后念的状态变成「已关闭」。念出来的样子**未在真机验证**。
+**结果**：控制台输出 `已开启`。放进页面后，读屏念「已开启，无线网络」；点一下之后念的状态变成「已关闭」，这一点**未在真机验证**。
 
 ## 对应的 Android API
 

@@ -21,7 +21,6 @@ native: "android.view.View#setAccessibilityLiveRegion"
 - 可写：是。视图自由时也能写，放进页面时交给系统。
 - 默认值：`'none'`。
 - 大多数提示用 `'polite'`。只有不马上知道就会出问题的（比如付款失败）用 `'assertive'`。
-- 读屏实际念的时机和内容**未在真机验证**。
 
 ### 写错时
 
@@ -45,7 +44,7 @@ submit.addEventListener('click', () => {
 console.log(error.accessibilityLiveRegion);
 ```
 
-**结果**：控制台输出 `polite`。放进页面后，点「提交」时错误信息出现，读屏念完手上的内容后念「手机号格式不对」。念的部分**未在真机验证**。
+**结果**：控制台输出 `polite`。放进页面后，点「提交」时错误信息出现，读屏念完手上的内容后念「手机号格式不对」。
 
 ## 对应的 Android API
 

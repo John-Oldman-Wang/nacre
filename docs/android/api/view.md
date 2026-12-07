@@ -162,7 +162,7 @@ status: partial
 | [`contentDescription`](view/contentdescription.md) | 读屏念的名字：它是什么 |
 | [`stateDescription`](view/statedescription.md) | 状态的文字，念在名字后面 |
 | [`tooltipText`](view/tooltiptext.md) | 长按时显示的一行提示 |
-| [`accessibilityPaneTitle`](view/accessibilitypanetitle.md) | 浮层、面板的标题，出现和消失时读屏会念 |
+| [`accessibilityPaneTitle`](view/accessibilitypanetitle.md) | 浮层、面板的标题，出现时读屏会念 |
 | [`isAccessibilityHeading`](view/isaccessibilityheading.md) | 标成标题，读屏用户可以按标题跳 |
 | [`isScreenReaderFocusable`](view/isscreenreaderfocusable.md) | 读屏把它当成一个整体停下来念 |
 | [`importantForAccessibility`](view/importantforaccessibility.md) | 读屏会不会停在它上面，能不能看到它里面的内容 |

@@ -18,7 +18,6 @@ A boolean.
 - `false`: drawn as is, whatever the direction.
 - An animated image has a single `isAutoMirrored`, shared by every view using it, like [`repeatCount`](repeatcount.md). Each view decides from its own direction whether to flip it: the same animated image can be flipped in one view and drawn as is in another.
 - Only JS changes it, so there is no change event.
-- The flip on the screen is **not verified on a device**.
 
 ### Invalid values
 
@@ -38,7 +37,7 @@ async function walkingArrow() {
 walkingArrow();
 ```
 
-**Effect**: The console prints `true`. Once this animated image is written to a view whose `layoutDirection` is `'rtl'`, the arrow moves left. The flip is **not verified on a device**.
+**Effect**: The console prints `true`. Once this animated image is written to a view whose `layoutDirection` is `'rtl'`, the arrow moves left.
 
 ## Corresponding Android API
 

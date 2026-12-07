@@ -19,7 +19,6 @@ native: "android.graphics.drawable.BitmapDrawable#setAntiAlias"
 - 只在图转了不是 90 度倍数的角度、或者被斜着拉时才有区别，比如视图的 [`rotation`](../view/rotation.md) 是 8 度。
 - 只管图的四条边，不管图里面：图里面缩放时平不平滑，看 [`isFilterBitmap`](isfilterbitmap.md)。
 - 只有 JS 自己会改它，所以没有变化事件。
-- 各取值在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -41,7 +40,7 @@ async function tiltedPhoto() {
 tiltedPhoto();
 ```
 
-**效果**：控制台输出 `true`。`card` 放进页面后，照片斜着 8 度，四条边是平滑的斜线，没有锯齿。**未在真机验证。**
+**效果**：控制台输出 `true`。`card` 放进页面后，照片斜着 8 度，四条边是平滑的斜线，没有锯齿。
 
 ## 对应的 Android API
 

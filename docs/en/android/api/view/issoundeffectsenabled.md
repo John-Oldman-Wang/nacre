@@ -14,7 +14,7 @@ A boolean.
 - Readable: yes.
 - Writable: yes. It can be written while the view is free.
 - Default: `true`.
-- The click sound itself (when it sounds, and whether it sounds when the user has turned off touch sounds in the system settings) is **not verified on a device**.
+- Whether it sounds when the user has turned off touch sounds in the system settings is **not verified on a device**.
 
 ### Invalid values
 
@@ -30,7 +30,7 @@ pad.isSoundEffectsEnabled = false;
 console.log(pad.isSoundEffectsEnabled);
 ```
 
-**Effect**: The console prints `false`. After `pad` is put in an activity, tapping it still dispatches `click` and doesn't play the click sound. That the sound isn't played is **not verified on a device**.
+**Effect**: The console prints `false`. After `pad` is put in an activity, tapping it still dispatches `click` and doesn't play the click sound.
 
 ## Corresponding Android API
 

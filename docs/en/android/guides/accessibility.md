@@ -4,7 +4,7 @@ This guide covers how to make your app usable for people who use a screen reader
 
 The **screen reader** (TalkBack) is the screen reader built into Android, for users who can't see the screen well. While it is on, whichever view on the screen the user's finger touches, the screen reader stops there and reads it out; a double tap is what counts as a click. The place where the screen reader stops is called the **focus point**.
 
-The properties in this guide have all been run in acceptance cases, and several were verified in the screen reader's structure on a Pixel 6 (Android 17); what TalkBack actually says has not been listened to with the screen reader on, so it is **not verified on a device**.
+The properties in this guide have all been run in acceptance cases. For what TalkBack actually says, the parts not listened to are marked where they appear.
 
 ## Recommended practice
 
@@ -97,7 +97,7 @@ icon.addEventListener('click', () => {
 });
 ```
 
-**Effect**: When the screen reader stops on `icon`, it says "Refresh balance". **Not verified on a device.**
+**Effect**: When the screen reader stops on `icon`, it says "Refresh balance".
 
 - [`contentDescription`](../api/view/contentdescription.md) is the **name** the screen reader reads: what this view is.
 - A view with a name is always a focus point, even if it can't be tapped and has no text; after the name is cleared (write `null` or `''`), the system decides again whether it is a stop. This was verified in the screen reader's structure on a Pixel 6 (Android 17).
@@ -137,7 +137,7 @@ download.addEventListener('click', () => {
 });
 ```
 
-**Effect**: When the screen reader stops on `download`, it says "Offline map", then "Not downloaded"; after a tap, the state it says becomes "Downloading". **Not verified on a device.**
+**Effect**: When the screen reader stops on `download`, it says "Not downloaded" first, then "Offline map"; after a tap, the state it says becomes "Downloading", which is **not verified on a device**.
 
 When the state changes, write the new value yourself. Position information such as "Item 1 of 3" is also written here.
 
@@ -186,7 +186,7 @@ trade.addEventListener('accessibilityaction', (e) => {
 });
 ```
 
-**Effect**: When the screen reader stops on this row, the user opens the screen reader's actions menu and sees "Hide this transaction" and "Report a problem"; when they choose the first one, the row disappears. How it looks in the screen reader's menu is **not verified on a device**.
+**Effect**: When the screen reader stops on this row, the user opens the screen reader's actions menu and sees "Hide this transaction" and "Report a problem"; when they choose the first one, the row disappears.
 
 - `custom` is a name the app makes up, and the event uses it to tell which item was chosen; `label` is the word the screen reader reads.
 - For the screen reader's built-in actions (tap, long press, expand, collapse…), use `{ action, label }`: writing `label` replaces the word the screen reader reads. For one the view doesn't do by itself, such as `'expand'` on an ordinary view, do it yourself in [`accessibilityaction`](../api/view/accessibilityaction-event.md) and then call `preventDefault()`.
@@ -238,11 +238,11 @@ sheet.addView(close);
 **Effect**
 
 - After tapping "Pay", the sheet appears and the screen reader says the sheet's title, "Choose a payment method"; the screen reader can't reach any view in `content`, and moves only within the sheet.
-- After tapping "Cancel", the sheet disappears and `content` can be reached by the screen reader again.
+- After tapping "Cancel", the sheet disappears, the screen reader says the title of the activity's window, and `content` can be reached by the screen reader again.
 
-That `'noHideDescendants'` makes `content` and the views inside it disappear from the screen reader, and changing back to `'auto'` makes them appear again, was verified in the screen reader's structure on a Pixel 6 (Android 17); saying the sheet title is **not verified on a device**.
+`'noHideDescendants'` makes `content` and the views inside it disappear from the screen reader; changing back to `'auto'` makes them appear again.
 
-- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) is written on the outermost view of the overlay. When a view with a title appears, disappears, or has its title changed, the screen reader says that title.
+- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) is written on the outermost view of the overlay. When a view with a title appears, the screen reader says that title.
 - `content` defaults to `'auto'`, so change it back to `'auto'` when closing. If you had written another value to it, change it back to that value.
 
 For how to build an overlay with views, see [Build dialogs and menus with views](overlays.md).
@@ -258,7 +258,7 @@ error.accessibilityLiveRegion = 'polite';
 error.text = 'Invalid phone number';
 ```
 
-**Effect**: When the text of `error` changes, the screen reader finishes what it is reading, then says "Invalid phone number". **Not verified on a device.**
+**Effect**: When the text of `error` changes, the screen reader finishes what it is reading, then says "Invalid phone number".
 
 - `'polite'`: waits for the screen reader to finish before speaking. Most notices use it.
 - `'assertive'`: interrupts what is being read and speaks right away. Use it only where not knowing immediately would cause a problem, such as a failed payment.
@@ -277,7 +277,7 @@ page.addView(phoneLabel);
 page.addView(phone);
 ```
 
-**Effect**: When the screen reader stops on the input field, it says "Phone number", so the user knows what the field is for. **Not verified on a device.**
+**Effect**: When the screen reader stops on the input field, it says "Phone number" as the name of the edit box, so the user knows what the field is for.
 
 `labelFor` takes a view directly, and takes effect only when both views are in the same activity.
 
@@ -297,7 +297,7 @@ leftTitle.accessibilityTraversalBefore = leftValue;
 leftValue.accessibilityTraversalBefore = rightTitle;
 ```
 
-**Effect**: The screen reader says "Income" first, then "$ 8,000", and only then "Expenses", without jumping back and forth between the two columns. **Not verified on a device.**
+**Effect**: The screen reader says "Income" first, then "$ 8,000", and only then "Expenses", without jumping back and forth between the two columns.
 
 `accessibilityTraversalBefore` is written on the view that is read first, and its value is the view read after it; `accessibilityTraversalAfter` is the other way around. They take effect only when both views are in the same activity.
 
@@ -307,7 +307,7 @@ leftValue.accessibilityTraversalBefore = rightTitle;
 icon.tooltipText = 'Refresh balance';
 ```
 
-**Effect**: When the user long-presses `icon`, "Refresh balance" is shown next to it. When the view has no `contentDescription`, the screen reader reads this line. **Not verified on a device.**
+**Effect**: When the user long-presses `icon`, "Refresh balance" is shown next to it, which is **not verified on a device**. When the view has no `contentDescription`, the screen reader reads this line.
 
 For a button with only an icon, the name is still written in `contentDescription`; [`tooltipText`](../api/view/tooltiptext.md) is a supplement for users who can see the screen.
 

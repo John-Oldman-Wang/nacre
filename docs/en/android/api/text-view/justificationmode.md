@@ -23,7 +23,6 @@ One of the strings below:
 - When the last line of a paragraph is too short, it isn't stretched and is still aligned by `textAlignment`.
 - `'interCharacter'` doesn't exist on Android 11 to 14; writing it there is a misspelled name.
 - Text on a single line shows no effect.
-- The on-screen effect of each value is **not verified on a device**.
 
 ### Invalid values
 
@@ -44,7 +43,7 @@ notice.justificationMode = Build.VERSION.SDK_INT >= 35 ? 'interCharacter' : 'int
 console.log(notice.justificationMode);
 ```
 
-**Result**: From Android 15 the console prints `interCharacter`; on older systems it prints `interWord`. After being put in an activity and laid out on several lines, from Android 15 both ends of every line except the last are aligned. **Not verified on a device.**
+**Result**: From Android 15 the console prints `interCharacter`; on older systems it prints `interWord`. After being put in an activity and laid out on several lines, from Android 15 both ends of every line except the last are aligned.
 
 `'interWord'` stretches only spaces. When a line of Chinese text has no spaces, that line isn't justified on Android 11 to 14. **Not verified on a device.**
 

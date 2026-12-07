@@ -55,7 +55,7 @@ agree.addEventListener('click', () => {
 });
 ```
 
-**Effect**: After it is put in an activity, when the screen reader stops on this row it says "I agree to the terms of service, checkbox, not checked"; when the user double-taps, the console prints `true`, and the screen reader says "checked". What is said is **not verified on a device**.
+**Effect**: After it is put in an activity, when the screen reader stops on this row it says "Not checked, I agree to the terms of service, checkbox"; when the user double-taps, the console prints `true`, and the screen reader says "Checked".
 
 ## Corresponding Android API
 

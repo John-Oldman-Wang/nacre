@@ -117,7 +117,7 @@ for (const [name, state] of Object.entries(result)) {
 }
 ```
 
-**效果**：系统依次问这两个权限（**未在真机验证**）。用户都答完之后，按申请的顺序输出两行，比如 `android.permission.CAMERA granted` 和 `android.permission.RECORD_AUDIO denied`。
+**效果**：系统依次问这两个权限。用户都答完之后，按申请的顺序输出两行，比如 `android.permission.CAMERA granted` 和 `android.permission.RECORD_AUDIO denied`。
 
 - 结果里每个申请的权限一个键，用户同意一个、拒绝一个是常见的，要分开看。
 - 已经有了的权限不再问，结果里照样有它，值是 `granted`。全都有了时不弹对话框，直接兑现。
@@ -127,7 +127,7 @@ for (const [name, state] of Object.entries(result)) {
 用户点了「不允许」，`requestPermissions()` 兑现，值是 `denied`，不算出错。
 
 - 拒绝一次之后再申请，对话框还会弹出来。在这之前，`shouldShowRequestPermissionRationale()` 是 `true`，先说明为什么要。
-- 拒绝两次之后，Android 不再弹对话框，申请直接得到 `denied`，`shouldShowRequestPermissionRationale()` 也回到 `false`（**未在真机验证**）。这时只能提示用户去系统设置里，在这个 App 的权限里打开。
+- 拒绝两次之后，Android 不再弹对话框，申请直接得到 `denied`，`shouldShowRequestPermissionRationale()` 也回到 `false`。这时只能提示用户去系统设置里，在这个 App 的权限里打开。
 
 ## 用户在系统设置里改了权限
 
