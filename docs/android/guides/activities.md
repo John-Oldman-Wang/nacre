@@ -150,6 +150,41 @@ application.addEventListener('activitycreate', (e) => {
 - 用户按返回键或者用返回手势关掉页面，而 [`handlesBack`](../api/activity/handlesback.md) 是 `false`。从 Android 12 起，从桌面打开的 App 按返回是退到后台，页面不销毁（**未在真机验证**）。
 - 开发者选项里开着「不保留活动」时，切到别的 App 页面就销毁。测试「页面关了再打开」时可以打开它。
 
+## 关掉页面、退到后台
+
+页面的 [`finish()`](../api/activity/finish.md) 关掉页面，[`moveTaskToBack()`](../api/activity/movetasktoback.md) 把 App 退到后台、不关页面：
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new LinearLayout();
+  root.orientation = 'vertical';
+
+  const close = new TextView();
+  close.text = '关掉页面';
+  close.textSize = 20;
+  close.addEventListener('click', () => activity.finish());
+
+  const away = new TextView();
+  away.text = '退到后台';
+  away.textSize = 20;
+  away.addEventListener('click', () => {
+    activity.moveTaskToBack();
+  });
+
+  root.addView(close);
+  root.addView(away);
+  activity.contentView = root;
+});
+```
+
+**效果**（**未在真机验证**）
+
+- 点「关掉页面」：页面关掉，`application` 上派发 `activitydestroy`。从桌面再点开 App，来的是一个新的页面，派发新的 `activitycreate`。
+- 点「退到后台」：回到桌面，页面没有关，[`lifecycleState`](../api/activity/lifecyclestate.md) 变成 `'created'`。从桌面再点开 App，回到同一个页面，派发 `start`、`resume`。
+
+`finish()` 关掉之后，App 在最近任务里还在；要连最近任务里的这一项一起拿掉，用 [`finishAndRemoveTask()`](../api/activity/finishandremovetask.md)。`moveTaskToBack()` 不带参数时只在任务里的第一个页面上有效，App 只有一个页面时就是它。页面销毁之后再调这三个方法抛 `InvalidStateError`。
+
 ## 页面关了之后再打开
 
 最后一个页面关了，运行时照常运行：定时器照常到期，网络请求照常进行，`application.activities` 是空数组。用户再打开 App 时，系统建一个新的页面，派发一次新的 `activitycreate`，`main.js` 不再执行。新页面的 `contentView` 是 `null`。

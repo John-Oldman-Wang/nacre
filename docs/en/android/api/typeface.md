@@ -43,6 +43,7 @@ All are read-only. Each read returns the same object.
 | --- | --- |
 | [`Typeface.create()`](typeface/create.md) | Get a typeface by font family, weight and italic |
 | [`Typeface.createFromAsset()`](typeface/createfromasset.md) | Read a font file from the project's `assets/` directory |
+| [`Typeface.createFromFile()`](typeface/createfromfile.md) | Read a font file on the phone by its absolute path, such as one that was downloaded and saved |
 
 ## Instance properties
 
@@ -121,6 +122,7 @@ console.log(brandBold.weight);
 | `Typeface.create(Typeface.DEFAULT, Typeface.BOLD)` | `Typeface.create(Typeface.DEFAULT, { weight: 700 })` |
 | `Typeface.create(tf, 300, true)` | `Typeface.create(tf, { weight: 300, italic: true })` |
 | `Typeface.createFromAsset(getAssets(), "fonts/brand.ttf")` | `Typeface.createFromAsset('fonts/brand.ttf')` |
+| `Typeface.createFromFile(new File(getFilesDir(), "brand.ttf"))` | `Typeface.createFromFile(application.fileSystem.files + '/brand.ttf')` |
 | `tf.getWeight()` / `tf.isItalic()` | `tf.weight` / `tf.isItalic` |
 | `tv.setTypeface(tf)` | `tv.typeface = tf` |
 

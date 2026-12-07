@@ -10,7 +10,7 @@ status: partial
 
 `TextView` only displays; the user can't edit the text in it. To let the user type, use its subclass [`EditText`](edit-text.md). `TextView` is also a [view](view.md): padding, background, and click events come from `View`.
 
-All of `TextView`'s properties are [state](native-classes.md#the-four-kinds-of-members): they can be written while the view is free, and what you write reads back unchanged. Only `resolvedTextSize`, `lineCount`, and `baseline` are layout values, which exist only after the view is in an activity and has been laid out. It is created without the system theme's styles, and each property's default is fixed and written on its own member page.
+All of `TextView`'s properties are [state](native-classes.md#the-four-kinds-of-members): they can be written while the view is free, and what you write reads back unchanged (`textLocales` and `minimumFontMetrics` read back as a frozen copy). Only `resolvedTextSize`, `lineCount`, and `baseline` are layout values, which exist only after the view is in an activity and has been laid out. It is created without the system theme's styles, and each property's default is fixed and written on its own member page.
 
 **Inheritance**: `EventTarget` → [`View`](view.md) → `TextView`
 
@@ -25,6 +25,8 @@ Creates a free `TextView` with empty text.
 ## Instance properties
 
 Also inherits properties from [`View`](view.md). Inherited properties commonly used with `TextView` are the four paddings such as `paddingTop`, [`textAlignment`](view/textalignment.md), `layout`, and `background`.
+
+Properties marked "from Android 13" or "from Android 15" don't exist on older systems: `'lineBreakStyle' in label` is `false` there. Check before using them.
 
 Content:
 
@@ -42,6 +44,7 @@ Font and size:
 | [`fontVariationSettings`](text-view/fontvariationsettings.md) | The axes of a variable font, such as weight |
 | [`fontFeatureSettings`](text-view/fontfeaturesettings.md) | Font features, such as tabular numbers |
 | [`autoSize`](text-view/autosize.md) | Shrinks the text size automatically when the text doesn't fit |
+| [`textScaleX`](text-view/textscalex.md) | The factor that stretches characters wider or narrower |
 | [`resolvedTextSize`](text-view/resolvedtextsize.md) <small>read-only</small> | The text size actually used to draw the text |
 
 Color and decoration:
@@ -66,8 +69,36 @@ Lines and spacing:
 | [`maxLines`](text-view/maxlines.md) | The maximum number of lines to display |
 | [`minLines`](text-view/minlines.md) | The minimum number of lines of height to occupy |
 | [`ellipsize`](text-view/ellipsize.md) | Where the ellipsis goes when the text doesn't fit |
+| [`marqueeRepeatLimit`](text-view/marqueerepeatlimit.md) | How many times the marquee scrolls |
 | [`lineCount`](text-view/linecount.md) <small>read-only</small> | How many lines were laid out |
 | [`baseline`](text-view/baseline.md) <small>read-only</small> | The distance from the first line's baseline to the view's top edge |
+
+Line breaking and justification:
+
+| Property | Description |
+| --- | --- |
+| [`breakStrategy`](text-view/breakstrategy.md) | How the places to break lines are chosen |
+| [`hyphenationFrequency`](text-view/hyphenationfrequency.md) | How much automatic hyphenation is done |
+| [`justificationMode`](text-view/justificationmode.md) | Whether the text is justified |
+| [`lineBreakStyle`](text-view/linebreakstyle.md) | How strict the line breaking rules for Chinese and Japanese are. From Android 13 |
+| [`lineBreakWordStyle`](text-view/linebreakwordstyle.md) | Whether Japanese and Korean break lines between phrases. From Android 13 |
+
+Language:
+
+| Property | Description |
+| --- | --- |
+| [`textLocales`](text-view/textlocales.md) | The text's language, which decides the glyphs and the hyphenation and line breaking rules |
+
+Line height and glyph extent:
+
+| Property | Description |
+| --- | --- |
+| [`isElegantTextHeight`](text-view/iseleganttextheight.md) | Whether enough room is left for text that reaches far up and down |
+| [`isFallbackLineSpacing`](text-view/isfallbacklinespacing.md) | Whether lines that use a fallback font grow taller |
+| [`isLocalePreferredLineHeightForMinimumUsed`](text-view/islocalepreferredlineheightforminimumused.md) | Whether every line is at least as tall as the text's language usually needs. From Android 15 |
+| [`minimumFontMetrics`](text-view/minimumfontmetrics.md) | The minimum height every line must have. From Android 15 |
+| [`useBoundsForWidth`](text-view/useboundsforwidth.md) | Whether the width is measured from the area the glyphs draw in. From Android 15 |
+| [`shiftDrawingOffsetForStartOverhang`](text-view/shiftdrawingoffsetforstartoverhang.md) | Whether the text moves inward when the first character reaches out toward the start. From Android 15 |
 
 Position and selection:
 
@@ -75,6 +106,16 @@ Position and selection:
 | --- | --- |
 | [`gravity`](text-view/gravity.md) | Which side of the view the text sits on |
 | [`isTextSelectable`](text-view/istextselectable.md) | Whether the user can long-press to select and copy |
+| [`selectAllOnFocus`](text-view/selectallonfocus.md) | Whether all the text is selected when the view takes focus |
+
+Cursor and selection handles:
+
+| Property | Description |
+| --- | --- |
+| [`textCursorDrawable`](text-view/textcursordrawable.md) | The cursor in a text field |
+| [`textSelectHandle`](text-view/textselecthandle.md) | The selection handle under the cursor |
+| [`textSelectHandleLeft`](text-view/textselecthandleleft.md) | The selection handle at the start of a selection |
+| [`textSelectHandleRight`](text-view/textselecthandleright.md) | The selection handle at the end of a selection |
 
 ## Instance methods
 
@@ -168,6 +209,9 @@ For more ways to write it, see the guide [Displaying text](../guides/text.md).
 | `tv.setEllipsize(TextUtils.TruncateAt.END)` | `tv.ellipsize = 'end'` |
 | `tv.setShadowLayer(4, 0, 2, Color.BLACK)` | `tv.textShadow = { radius: 4, dx: 0, dy: 2, color: '#000000' }` |
 | `tv.setAutoSizeTextTypeUniformWithConfiguration(12, 40, 1, COMPLEX_UNIT_DIP)` | `tv.autoSize = { min: 12, max: 40, step: 1 }` |
+| `tv.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)` | `tv.breakStrategy = 'balanced'` |
+| `tv.setTextLocales(LocaleList.forLanguageTags("ja-JP"))` | `tv.textLocales = ['ja-JP']` |
+| `tv.setMarqueeRepeatLimit(-1)` | `tv.marqueeRepeatLimit = Infinity` |
 | `tv.getLineCount()` | `tv.lineCount` |
 
 ## See also

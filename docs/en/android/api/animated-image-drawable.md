@@ -28,12 +28,13 @@ An animated image comes from decoding an animated image file with [`AImageDecode
 
 ## Instance properties
 
-Also inherits [`alpha`](drawable/alpha.md) from [`Drawable`](drawable.md): the opacity, 0 to 1.
+Also inherits [`alpha`](drawable/alpha.md) (the opacity, 0 to 1) and [`colorFilter`](drawable/colorfilter.md) (a tint with one color) from [`Drawable`](drawable.md).
 
 | Property | Description |
 | --- | --- |
 | [`repeatCount`](animated-image-drawable/repeatcount.md) | How many more times to repeat after the first pass, or loop forever |
 | [`isRunning`](animated-image-drawable/isrunning.md) <small>read-only</small> | Whether it is playing |
+| [`isAutoMirrored`](animated-image-drawable/isautomirrored.md) | Whether it is drawn flipped left to right when the view lays out right to left. Each view decides from its own direction |
 
 ## Instance methods
 
@@ -97,6 +98,7 @@ if (d instanceof AnimatedImageDrawable) {
 | `d.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE)` | `d.repeatCount = 'infinite'` |
 | `d.getRepeatCount()` | `d.repeatCount` |
 | `d.isRunning()` | `d.isRunning` |
+| `d.setAutoMirrored(true)` | `d.isAutoMirrored = true` |
 | `d.start()` / `d.stop()` | `d.start()` / `d.stop()` |
 | `d.registerAnimationCallback(callback)` | `d.addEventListener('animationstart', …)`, `d.addEventListener('animationend', …)` |
 

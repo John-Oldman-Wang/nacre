@@ -44,6 +44,7 @@ Illegal constructor: Drawable is abstract and cannot be constructed; use ColorDr
 | 属性 | 说明 |
 | --- | --- |
 | [`alpha`](drawable/alpha.md) | 整个 `Drawable` 的不透明度，0–1 |
+| [`colorFilter`](drawable/colorfilter.md) | 用一种颜色给画出来的东西上色 |
 
 子类各自的属性见它们的类页。
 
@@ -130,6 +131,7 @@ console.log(rows.every((row) => row.background === shared));
 | `view.setBackgroundColor(Color.WHITE)` | `view.background = new ColorDrawable('#ffffff')` |
 | `view.setBackground(drawable)` | `view.background = drawable` |
 | `drawable.setAlpha(128)` | `drawable.alpha = 0.5` |
+| `drawable.setColorFilter(new PorterDuffColorFilter(c, PorterDuff.Mode.SRC_IN))` | `drawable.colorFilter = { color: '#…', mode: 'srcIn' }` |
 | `drawable.mutate()` | 不需要：同一个 `Drawable` 用在几个视图上，改它就是改所有的；要分开就各用一个 |
 
 ## 参见

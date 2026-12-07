@@ -41,6 +41,12 @@ status: partial
 | [`systemGestures`](window-insets/systemgestures.md) <small>只读</small> | 系统拿来认返回、回桌面这类手势的区域 |
 | [`tappableElement`](window-insets/tappableelement.md) <small>只读</small> | 系统栏上能点的区域 |
 
+## 实例方法
+
+| 方法 | 说明 |
+| --- | --- |
+| [`isVisible()`](window-insets/isvisible.md) | 拿到这份边衬的那一刻，某种系统窗口（状态栏、导航条、键盘……）在不在屏幕上显示 |
+
 ## 用哪一项
 
 | 要做的事 | 用哪一项 |
@@ -123,6 +129,7 @@ application.addEventListener('activitycreate', (e) => {
 | `insets.getInsets(WindowInsets.Type.ime())` | `insets.ime` |
 | `insets.getInsets(WindowInsets.Type.systemGestures())` | `insets.systemGestures` |
 | `insets.getInsets(WindowInsets.Type.tappableElement())` | `insets.tappableElement` |
+| `insets.isVisible(WindowInsets.Type.statusBars())` | `insets.isVisible('statusBars')` |
 
 Java 的边衬是整数像素，JS 里是 dp，已经按页面的密度换算好。监听器不在视图上装，装在页面上，只派发给页面；边衬往子视图怎么分由 JS 自己决定，没有 `onApplyWindowInsets` 的返回值和往下传递。
 

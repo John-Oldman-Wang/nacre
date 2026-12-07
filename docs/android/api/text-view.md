@@ -10,7 +10,7 @@ status: partial
 
 `TextView` 只负责显示，用户不能改里面的文字。要让用户输入，用它的子类 [`EditText`](edit-text.md)。`TextView` 也是[视图](view.md)：内边距、背景、点击事件来自 `View`。
 
-`TextView` 的属性全部是[状态](native-classes.md#四类成员)：视图自由时就能写，写进去的值原样读回。只有 `resolvedTextSize`、`lineCount`、`baseline` 三个是页面值，要等它放进页面、排过版才有。它建出来不带系统主题的样式，各属性的默认值是固定的，写在各自的成员页上。
+`TextView` 的属性全部是[状态](native-classes.md#四类成员)：视图自由时就能写，写进去的值原样读回（`textLocales`、`minimumFontMetrics` 读回的是一份冻结的副本）。只有 `resolvedTextSize`、`lineCount`、`baseline` 三个是页面值，要等它放进页面、排过版才有。它建出来不带系统主题的样式，各属性的默认值是固定的，写在各自的成员页上。
 
 **继承关系**：`EventTarget` → [`View`](view.md) → `TextView`
 
@@ -25,6 +25,8 @@ status: partial
 ## 实例属性
 
 还继承 [`View`](view.md) 的属性。`TextView` 常用的继承属性是 `paddingTop` 等四个内边距、[`textAlignment`](view/textalignment.md)、`layout`、`background`。
+
+标着「Android 13 起」「Android 15 起」的属性，在更老的系统上视图没有它：`'lineBreakStyle' in label` 是 `false`。用之前先判断。
 
 内容：
 
@@ -42,6 +44,7 @@ status: partial
 | [`fontVariationSettings`](text-view/fontvariationsettings.md) | 可变字体的轴，比如粗细 |
 | [`fontFeatureSettings`](text-view/fontfeaturesettings.md) | 字体的特性，比如等宽数字 |
 | [`autoSize`](text-view/autosize.md) | 放不下时自动缩小字号 |
+| [`textScaleX`](text-view/textscalex.md) | 把字横向拉宽或压窄的倍数 |
 | [`resolvedTextSize`](text-view/resolvedtextsize.md) <small>只读</small> | 实际画字用的字号 |
 
 颜色和装饰：
@@ -66,8 +69,36 @@ status: partial
 | [`maxLines`](text-view/maxlines.md) | 最多显示几行 |
 | [`minLines`](text-view/minlines.md) | 至少占几行的高度 |
 | [`ellipsize`](text-view/ellipsize.md) | 放不下时省略号放在哪 |
+| [`marqueeRepeatLimit`](text-view/marqueerepeatlimit.md) | 跑马灯滚几遍 |
 | [`lineCount`](text-view/linecount.md) <small>只读</small> | 排出了几行 |
 | [`baseline`](text-view/baseline.md) <small>只读</small> | 第一行的基线到视图顶边的距离 |
+
+换行和对齐：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`breakStrategy`](text-view/breakstrategy.md) | 怎样决定在哪里换行 |
+| [`hyphenationFrequency`](text-view/hyphenationfrequency.md) | 自动断字的多少 |
+| [`justificationMode`](text-view/justificationmode.md) | 是否两端对齐 |
+| [`lineBreakStyle`](text-view/linebreakstyle.md) | 中文、日文换行守多严的规则。Android 13 起 |
+| [`lineBreakWordStyle`](text-view/linebreakwordstyle.md) | 日文、韩文是否在词组之间换行。Android 13 起 |
+
+语言：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`textLocales`](text-view/textlocales.md) | 文字的语言：决定字形、断字和换行的规则 |
+
+行高和字形的范围：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`isElegantTextHeight`](text-view/iseleganttextheight.md) | 是否给伸得很高的文字留够空间 |
+| [`isFallbackLineSpacing`](text-view/isfallbacklinespacing.md) | 用到后备字体的行是否加高 |
+| [`isLocalePreferredLineHeightForMinimumUsed`](text-view/islocalepreferredlineheightforminimumused.md) | 每行是否至少留出文字的语言通常需要的行高。Android 15 起 |
+| [`minimumFontMetrics`](text-view/minimumfontmetrics.md) | 每行至少要有的高度。Android 15 起 |
+| [`useBoundsForWidth`](text-view/useboundsforwidth.md) | 是否按字形画出来的范围量宽度。Android 15 起 |
+| [`shiftDrawingOffsetForStartOverhang`](text-view/shiftdrawingoffsetforstartoverhang.md) | 第一个字往开头伸出去时，是否把文字往里挪。Android 15 起 |
 
 位置和选择：
 
@@ -75,6 +106,16 @@ status: partial
 | --- | --- |
 | [`gravity`](text-view/gravity.md) | 文字在视图里靠哪边 |
 | [`isTextSelectable`](text-view/istextselectable.md) | 用户能不能长按选中、复制 |
+| [`selectAllOnFocus`](text-view/selectallonfocus.md) | 拿到焦点时是否选中全部文字 |
+
+光标和选择柄：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`textCursorDrawable`](text-view/textcursordrawable.md) | 输入框里的光标 |
+| [`textSelectHandle`](text-view/textselecthandle.md) | 光标下面的选择柄 |
+| [`textSelectHandleLeft`](text-view/textselecthandleleft.md) | 选中范围开头那一端的选择柄 |
+| [`textSelectHandleRight`](text-view/textselecthandleright.md) | 选中范围末尾那一端的选择柄 |
 
 ## 实例方法
 
@@ -168,6 +209,9 @@ name.ellipsize = 'end';
 | `tv.setEllipsize(TextUtils.TruncateAt.END)` | `tv.ellipsize = 'end'` |
 | `tv.setShadowLayer(4, 0, 2, Color.BLACK)` | `tv.textShadow = { radius: 4, dx: 0, dy: 2, color: '#000000' }` |
 | `tv.setAutoSizeTextTypeUniformWithConfiguration(12, 40, 1, COMPLEX_UNIT_DIP)` | `tv.autoSize = { min: 12, max: 40, step: 1 }` |
+| `tv.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED)` | `tv.breakStrategy = 'balanced'` |
+| `tv.setTextLocales(LocaleList.forLanguageTags("ja-JP"))` | `tv.textLocales = ['ja-JP']` |
+| `tv.setMarqueeRepeatLimit(-1)` | `tv.marqueeRepeatLimit = Infinity` |
 | `tv.getLineCount()` | `tv.lineCount` |
 
 ## 参见

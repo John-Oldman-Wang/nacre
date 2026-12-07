@@ -71,7 +71,15 @@ status: partial
 | [`outlineAmbientShadowColor`](view/outlineambientshadowcolor.md) | 阴影四周散开那部分的颜色 |
 | [`outlineSpotShadowColor`](view/outlinespotshadowcolor.md) | 阴影有方向那部分的颜色 |
 | [`renderEffect`](view/rendereffect.md) | 加在整个视图上的效果，比如模糊。Android 12 起才有 |
+| [`clipBounds`](view/clipbounds.md) | 只画这个矩形里面的部分 |
 | [`textAlignment`](view/textalignment.md) | 文字怎么对齐 |
+
+方向（从右往左写的语言）：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`layoutDirection`](view/layoutdirection.md) | 按哪个方向排版：从左往右还是从右往左 |
+| [`textDirection`](view/textdirection.md) | 一段文字按哪个方向排 |
 
 变换（不改排版的位置，只改画在哪）：
 
@@ -93,12 +101,22 @@ status: partial
 | 属性 | 说明 |
 | --- | --- |
 | [`isEnabled`](view/isenabled.md) | 是否可用。不可用时收不到触摸和点击 |
+| [`allowClickWhenDisabled`](view/allowclickwhendisabled.md) | 不可用时还能不能被点。Android 12 起才有 |
 | [`isClickable`](view/isclickable.md) | 是否能被点 |
 | [`isLongClickable`](view/islongclickable.md) | 是否能被长按 |
 | [`isPressed`](view/ispressed.md) | 是否处在按下的状态 |
 | [`disallowsParentIntercept`](view/disallowsparentintercept.md) | 不让父视图（比如滚动视图）把手势抢走 |
+| [`filterTouchesWhenObscured`](view/filtertoucheswhenobscured.md) | 被别的窗口挡着时丢掉触摸 |
+| [`systemGestureExclusionRects`](view/systemgestureexclusionrects.md) | 从屏幕边缘往里滑时，哪些地方交给视图、不当成返回手势 |
 | [`isHapticFeedbackEnabled`](view/ishapticfeedbackenabled.md) | 系统是否为它振动（比如长按时） |
 | [`isSoundEffectsEnabled`](view/issoundeffectsenabled.md) | 点击时是否播放点击音 |
+
+屏幕：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`keepScreenOn`](view/keepscreenon.md) | 这个视图显示着的时候，屏幕不自己熄灭 |
+| [`contentSensitivity`](view/contentsensitivity.md) | 内容敏不敏感：共享屏幕和录屏时藏不藏起来。Android 15 起才有 |
 
 焦点：
 
@@ -166,6 +184,7 @@ status: partial
 | [`performClick()`](view/performclick.md) | 用代码点一下 |
 | [`performLongClick()`](view/performlongclick.md) | 用代码长按一下 |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | 振动一下 |
+| [`playSoundEffect()`](view/playsoundeffect.md) | 播放一种系统的提示音，比如点击声 |
 
 继承自 [`EventTarget`](event-target.md)：[`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
@@ -252,6 +271,9 @@ card.addEventListener('click', () => {
 | `view.setBackgroundColor(Color.parseColor("#1e88e5"))` | `view.background = new ColorDrawable('#1e88e5')` |
 | `view.setOnClickListener(listener)` | `view.addEventListener('click', listener)` |
 | `view.addOnLayoutChangeListener(listener)` | `view.addEventListener('layoutchange', listener)` |
+| `view.setKeepScreenOn(true)` | `view.keepScreenOn = true` |
+| `view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)` | `view.layoutDirection = 'rtl'` |
+| `view.setClipBounds(new Rect(0, 0, 200, 100))`（像素） | `view.clipBounds = { x: 0, y: 0, width: 200, height: 100 }`（dp） |
 | `view.getParent()` | `view.parent` |
 | `view.getContext()` | `view.activity` |
 | `view.setId(…)`、`findViewById(…)` | 直接拿着 JS 对象 |

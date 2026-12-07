@@ -49,6 +49,13 @@ Color and opacity:
 | [`imageAlpha`](image-view/imagealpha.md) | The opacity of the image, 0 to 1 |
 | [`colorFilter`](image-view/colorfilter.md) | Tints the image with a color |
 
+Lining up with text by baseline:
+
+| Property | Description |
+| --- | --- |
+| [`baseline`](image-view/baseline.md) | How many dp the image's baseline is below the top edge; `null` means no baseline |
+| [`baselineAlignBottom`](image-view/baselinealignbottom.md) | Use the bottom edge as the baseline |
+
 ## Instance methods
 
 `ImageView` has no methods of its own. It inherits the methods of [`View`](view.md), such as [`measure()`](view/measure.md) and [`animate()`](view/animate.md).
@@ -133,6 +140,8 @@ console.log(icon.colorFilter?.mode);
 | `iv.setColorFilter(Color.BLUE)` | `iv.colorFilter = { color: '#0000ff' }` |
 | `iv.setColorFilter(color, PorterDuff.Mode.MULTIPLY)` | `iv.colorFilter = { color, mode: 'multiply' }` |
 | `iv.clearColorFilter()` | `iv.colorFilter = null` |
+| `iv.setBaseline(px)` / `iv.setBaseline(-1)` | `iv.baseline = 8` (dp) / `iv.baseline = null` |
+| `iv.setBaselineAlignBottom(true)` | `iv.baselineAlignBottom = true` |
 
 ## See also
 

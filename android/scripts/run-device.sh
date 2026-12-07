@@ -362,7 +362,27 @@ press_requests() {
 #   talkback on|off         turns the screen reader (TalkBack) on or off: on enables it as the only
 #                           accessibility service, off restores the previous state. Changes the
 #                           phone's settings; restored when the script exits
+#   split on|off            on moves the App's task into split screen (the side stage; the system
+#                           puts the most recent other task in the main stage), off leaves split
+#                           screen. Left again when the script exits
+#   shade open|close        pulls the notification shade down or pushes it back up (the App's
+#                           window loses and regains focus). Pushed back up when the script exits
+#   highcontrast on|off     turns high contrast text on or off. Changes the phone's settings;
+#                           restored when the script exits
+#   audiodescription on|off turns "audio description by default" on or off. Changes the phone's
+#                           settings; restored when the script exits
 ACTED=0
+# The App's task while it is in split screen, empty otherwise
+SPLIT_TASK=""
+app_task_id() {
+  "$ADB" shell dumpsys activity activities | tr -d '\r' |
+    grep -E "Task\{[^ ]+ #[0-9]+ type=standard A=[0-9]+:$PACKAGE " | head -1 | sed -E 's/.* #([0-9]+) .*/\1/'
+}
+restore_split() {
+  [ -z "$SPLIT_TASK" ] && return 0
+  "$ADB" shell dumpsys activity service SystemUIService WMShell splitscreen exitSplitScreen "$SPLIT_TASK" >/dev/null 2>&1 || true
+  SPLIT_TASK=""
+}
 NIGHT_BEFORE=""
 restore_night() {
   [ -n "$NIGHT_BEFORE" ] && "$ADB" shell cmd uimode night "$NIGHT_BEFORE" >/dev/null 2>&1 || true
@@ -423,6 +443,32 @@ restore_talkback() {
   fi
   "$ADB" shell am force-stop com.google.android.marvin.talkback >/dev/null 2>&1 || true
 }
+# Whether the notification shade was pulled down (pushed back up when the script exits)
+SHADE_OPEN=""
+restore_shade() {
+  [ -z "$SHADE_OPEN" ] && return 0
+  "$ADB" shell cmd statusbar collapse >/dev/null 2>&1 || true
+  SHADE_OPEN=""
+}
+# Secure settings switched by highcontrast / audiodescription, and their values before: the value in
+# settings if there is one, null if never set (the entry is deleted when restoring)
+HIGH_CONTRAST_KEY="high_text_contrast_enabled"
+AUDIO_DESCRIPTION_KEY="enabled_accessibility_audio_description_by_default"
+HIGH_CONTRAST_BEFORE=""
+AUDIO_DESCRIPTION_BEFORE=""
+restore_secure_setting() {
+  local key="$1" before="$2"
+  [ -z "$before" ] && return 0
+  if [ "$before" = "null" ]; then
+    "$ADB" shell settings delete secure "$key" >/dev/null 2>&1 || true
+  else
+    "$ADB" shell settings put secure "$key" "$before" >/dev/null 2>&1 || true
+  fi
+}
+restore_a11y_settings() {
+  restore_secure_setting "$HIGH_CONTRAST_KEY" "$HIGH_CONTRAST_BEFORE"
+  restore_secure_setting "$AUDIO_DESCRIPTION_KEY" "$AUDIO_DESCRIPTION_BEFORE"
+}
 # Swipes in from the left edge. Each input takes a few hundred milliseconds, so the swipe is slow,
 # but the system still recognizes it
 back_swipe() {
@@ -453,7 +499,7 @@ back_swipe() {
 }
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale|talkback)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale|talkback|split|shade|highcontrast|audiodescription)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -516,11 +562,41 @@ action_requests() {
         else
           restore_talkback
         fi ;;
+      split)
+        if [ "$arg" = "on" ]; then
+          SPLIT_TASK="$(app_task_id)"
+          if [ -z "$SPLIT_TASK" ]; then
+            false
+          else
+            "$ADB" shell dumpsys activity service SystemUIService WMShell splitscreen moveToSideStage "$SPLIT_TASK" 1 >/dev/null
+          fi
+        else
+          restore_split
+        fi ;;
+      shade)
+        if [ "$arg" = "open" ]; then
+          SHADE_OPEN=1
+          "$ADB" shell cmd statusbar expand-notifications >/dev/null
+        else
+          restore_shade
+        fi ;;
+      highcontrast)
+        if [ -z "$HIGH_CONTRAST_BEFORE" ]; then
+          HIGH_CONTRAST_BEFORE="$("$ADB" shell settings get secure "$HIGH_CONTRAST_KEY" | tr -d '\r')"
+          [ -z "$HIGH_CONTRAST_BEFORE" ] && HIGH_CONTRAST_BEFORE="null"
+        fi
+        "$ADB" shell settings put secure "$HIGH_CONTRAST_KEY" "$([ "$arg" = "on" ] && echo 1 || echo 0)" >/dev/null ;;
+      audiodescription)
+        if [ -z "$AUDIO_DESCRIPTION_BEFORE" ]; then
+          AUDIO_DESCRIPTION_BEFORE="$("$ADB" shell settings get secure "$AUDIO_DESCRIPTION_KEY" | tr -d '\r')"
+          [ -z "$AUDIO_DESCRIPTION_BEFORE" ] && AUDIO_DESCRIPTION_BEFORE="null"
+        fi
+        "$ADB" shell settings put secure "$AUDIO_DESCRIPTION_KEY" "$([ "$arg" = "on" ] && echo 1 || echo 0)" >/dev/null ;;
     esac || echo "  (\"${line}\" failed on the phone)"
     echo "  $(date +%T) did \"${line}\""
   done
 }
-trap 'stop_log; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_split; restore_shade; restore_a11y_settings; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do

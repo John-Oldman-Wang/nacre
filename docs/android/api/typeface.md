@@ -43,6 +43,7 @@ TypeError: Illegal constructor: Typeface is created by the system, not by new
 | --- | --- |
 | [`Typeface.create()`](typeface/create.md) | 按字体族、粗细、斜体拿一个字体 |
 | [`Typeface.createFromAsset()`](typeface/createfromasset.md) | 读项目 `assets/` 目录里的字体文件 |
+| [`Typeface.createFromFile()`](typeface/createfromfile.md) | 按绝对路径读手机上的字体文件，比如下载存下来的 |
 
 ## 实例属性
 
@@ -121,6 +122,7 @@ console.log(brandBold.weight);
 | `Typeface.create(Typeface.DEFAULT, Typeface.BOLD)` | `Typeface.create(Typeface.DEFAULT, { weight: 700 })` |
 | `Typeface.create(tf, 300, true)` | `Typeface.create(tf, { weight: 300, italic: true })` |
 | `Typeface.createFromAsset(getAssets(), "fonts/brand.ttf")` | `Typeface.createFromAsset('fonts/brand.ttf')` |
+| `Typeface.createFromFile(new File(getFilesDir(), "brand.ttf"))` | `Typeface.createFromFile(application.fileSystem.files + '/brand.ttf')` |
 | `tf.getWeight()` / `tf.isItalic()` | `tf.weight` / `tf.isItalic` |
 | `tv.setTypeface(tf)` | `tv.typeface = tf` |
 

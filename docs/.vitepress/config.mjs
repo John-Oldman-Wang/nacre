@@ -739,6 +739,7 @@ function androidSidebar(lang) {
           api('BackEvent', 'back-event'),
           api('Configuration', 'configuration'),
           api('WindowInsets', 'window-insets'),
+          api('WindowInsetsController', 'window-insets-controller'),
           api('Insets', 'insets'),
           api('WindowInsetsAnimation', 'window-insets-animation'),
           api('WindowInsetsAnimationEvent', 'window-insets-animation-event'),
@@ -850,6 +851,15 @@ function androidSidebar(lang) {
           api('SharedPreferences', 'shared-preferences'),
           api('SharedPreferencesChangeEvent', 'shared-preferences-change-event'),
           api('FileSystem', 'file-system'),
+        ],
+      },
+      {
+        text: group('系统能力'),
+        items: [
+          api('ClipboardManager', 'clipboard-manager'),
+          api('ClipData', 'clip-data'),
+          api('ClipDescription', 'clip-description'),
+          api('Build', 'build'),
         ],
       },
       {

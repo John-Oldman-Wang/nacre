@@ -43,6 +43,14 @@ declare class WindowInsets {
   readonly systemGestures: Insets;
   /** Where the system bars can be tapped. */
   readonly tappableElement: Insets;
+  /**
+   * Whether this kind of window (status bar, keyboard…) was showing when the snapshot was taken,
+   * whether or not it overlaps the activity. `'systemBars'` is `true` only when all the bars are
+   * showing.
+   */
+  isVisible(
+    type: 'systemBars' | 'statusBars' | 'navigationBars' | 'displayCutout' | 'ime' | 'systemGestures' | 'tappableElement',
+  ): boolean;
 }
 
 // ---- Activity ----

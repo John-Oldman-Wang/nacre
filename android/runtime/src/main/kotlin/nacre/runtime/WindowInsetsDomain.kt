@@ -187,7 +187,7 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
         activity.resources.displayMetrics.density.toString().toDouble()
 
     // Each inset type uses the WindowInsets.Type name, and each is [left, top, right, bottom], in
-    // dp
+    // dp; visible has the same names
     private fun insetsJson(insets: WindowInsets, density: Double): String {
         val types = linkedMapOf(
             "systemBars" to WindowInsets.Type.systemBars(),
@@ -198,10 +198,14 @@ internal class WindowInsetsDomain(host: DomainHost) : Domain(host) {
             "systemGestures" to WindowInsets.Type.systemGestures(),
             "tappableElement" to WindowInsets.Type.tappableElement(),
         )
-        return types.entries.joinToString(",", "{", "}") { (name, type) ->
+        val values = types.entries.joinToString(",") { (name, type) ->
             val i = insets.getInsets(type)
             "\"$name\":[${i.left / density},${i.top / density},${i.right / density},${i.bottom / density}]"
         }
+        // Whether each kind of window is showing (for a composite type such as systemBars: all of
+        // them)
+        val visible = types.entries.joinToString(",") { (name, type) -> "\"$name\":${insets.isVisible(type)}" }
+        return "{$values,\"visible\":{$visible}}"
     }
 
     private companion object {

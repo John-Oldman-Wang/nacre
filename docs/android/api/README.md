@@ -66,6 +66,7 @@ API 分两类：
 | [`BackEvent`](back-event.md) | 返回手势的事件对象 |
 | [`Configuration`](configuration.md) | 页面的配置：方向、尺寸、密度、字体大小、深色模式、语言 |
 | [`WindowInsets`](window-insets.md) | 状态栏、导航条、刘海、键盘各占了窗口的哪些边 |
+| [`WindowInsetsController`](window-insets-controller.md) | 藏起、显示状态栏和导航条，设栏上图标的深浅 |
 | [`Insets`](insets.md) | 四条边各占多少 |
 | [`WindowInsetsAnimation`](window-insets-animation.md) | 一次键盘弹出或收起的动画 |
 | [`WindowInsetsAnimationEvent`](window-insets-animation-event.md) | 键盘动画开始、结束的事件对象 |
@@ -177,6 +178,15 @@ API 分两类：
 | [`SharedPreferences`](shared-preferences.md) | 本地存储：`application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | 本地存储里的值变了的事件对象 |
 | [`FileSystem`](file-system.md) | 读写文件：`application.fileSystem` |
+
+### 系统能力
+
+| 页面 | 说明 |
+| --- | --- |
+| [`ClipboardManager`](clipboard-manager.md) | 系统剪贴板：`application.clipboardManager` |
+| [`ClipData`](clip-data.md) | 剪贴板上的内容：一份描述和一项或几项 |
+| [`ClipDescription`](clip-description.md) | 剪贴板内容的标签、MIME 类型、放上去的时间 |
+| [`Build`](build.md) | 手机的型号、厂商和系统版本 |
 
 ### 无障碍
 

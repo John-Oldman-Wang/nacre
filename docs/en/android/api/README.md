@@ -66,6 +66,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`BackEvent`](back-event.md) | The event object of the back gesture |
 | [`Configuration`](configuration.md) | An activity's configuration: orientation, size, density, font size, dark mode, language |
 | [`WindowInsets`](window-insets.md) | Which edges of the window the status bar, navigation bar, display cutout, and keyboard occupy |
+| [`WindowInsetsController`](window-insets-controller.md) | Hides and shows the status bar and navigation bar, and sets whether their icons are dark |
 | [`Insets`](insets.md) | How much each of the four edges occupies |
 | [`WindowInsetsAnimation`](window-insets-animation.md) | One keyboard show or hide animation |
 | [`WindowInsetsAnimationEvent`](window-insets-animation-event.md) | The event object for a keyboard animation starting or ending |
@@ -177,6 +178,15 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`SharedPreferences`](shared-preferences.md) | Local storage: `application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | The event object for a value in local storage changing |
 | [`FileSystem`](file-system.md) | Reading and writing files: `application.fileSystem` |
+
+### System features
+
+| Page | Description |
+| --- | --- |
+| [`ClipboardManager`](clipboard-manager.md) | The system clipboard: `application.clipboardManager` |
+| [`ClipData`](clip-data.md) | What is on the clipboard: a description and one or more items |
+| [`ClipDescription`](clip-description.md) | A clip's label, MIME types and when it was put on the clipboard |
+| [`Build`](build.md) | The phone's model, maker and system version |
 
 ### Accessibility
 

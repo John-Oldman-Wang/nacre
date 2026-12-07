@@ -47,11 +47,19 @@
 //       compressed=0            returns {"nodes":[{text, contentDesc, className, bounds}, ...]}.
 //                               compressed=1 keeps only what the screen reader can see
 //                               (--compressed). adb and errors are handled as for /heap. GET only
+//   /pixel                    Android device: takes one screenshot (screencap) and returns the
+//       fx=0.5 fy=0.5           color of one pixel, {"r","g","b","a","width","height"}; fx and fy
+//                               are fractions of the width and height (0.5, 0.5 is the center).
+//                               adb and errors are handled as for /heap. GET only
+//   /getprop                  Android device: reads system properties, returns {"values":{name:
+//       names=a,b               value}}; a property that is not set is an empty string. adb and
+//                               errors are handled as for /heap. GET only
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TEST_SERVER_PORT } from '../src/test-server-config.js';
 import { countOnDevice, findAdb } from './lib/android-heap.mjs';
 import { dumpUi } from './lib/android-ui.mjs';
+import { getProps, readPixel } from './lib/android-device.mjs';
 
 const HOST = '127.0.0.1';
 const SERVER_NAME = 'nacre-acceptance-test-server';
@@ -354,6 +362,50 @@ export function startTestServer(options = {}) {
         uiQueue = job.catch(() => {});
         try {
           sendJSON(res, 200, { nodes: await job });
+        } catch (err) {
+          sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+      case '/pixel': {
+        if (req.method !== 'GET') {
+          sendJSON(res, 405, { error: '/pixel only takes GET' });
+          return;
+        }
+        const fraction = (name) => {
+          const raw = query.get(name) ?? '0.5';
+          const n = Number(raw);
+          if (raw === '' || !(n >= 0 && n <= 1)) throw new BadRequest(name + ' must be between 0 and 1, got ' + JSON.stringify(raw));
+          return n;
+        };
+        const fx = fraction('fx');
+        const fy = fraction('fy');
+        if (adb === null) {
+          sendJSON(res, 503, { error: 'adb is unknown: set NACRE_ADB or ANDROID_HOME before starting the server' });
+          return;
+        }
+        try {
+          sendJSON(res, 200, await readPixel(adb, { fx, fy }));
+        } catch (err) {
+          sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+      case '/getprop': {
+        if (req.method !== 'GET') {
+          sendJSON(res, 405, { error: '/getprop only takes GET' });
+          return;
+        }
+        const names = (query.get('names') ?? '').split(',').filter((n) => n !== '');
+        if (names.length === 0 || names.some((n) => !/^[\w.-]+$/.test(n))) {
+          throw new BadRequest('names must be a comma-separated list of property names, got ' + JSON.stringify(query.get('names')));
+        }
+        if (adb === null) {
+          sendJSON(res, 503, { error: 'adb is unknown: set NACRE_ADB or ANDROID_HOME before starting the server' });
+          return;
+        }
+        try {
+          sendJSON(res, 200, { values: await getProps(adb, names) });
         } catch (err) {
           sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
         }

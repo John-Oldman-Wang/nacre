@@ -49,6 +49,13 @@ status: partial
 | [`imageAlpha`](image-view/imagealpha.md) | 图的不透明度，0 到 1 |
 | [`colorFilter`](image-view/colorfilter.md) | 用一种颜色给图上色 |
 
+按基线和文字对齐：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`baseline`](image-view/baseline.md) | 图的基线到顶边多少 dp，`null` 是没有基线 |
+| [`baselineAlignBottom`](image-view/baselinealignbottom.md) | 把底边当成基线 |
+
 ## 实例方法
 
 `ImageView` 没有自己的方法。继承 [`View`](view.md) 的方法，比如 [`measure()`](view/measure.md)、[`animate()`](view/animate.md)。
@@ -133,6 +140,8 @@ console.log(icon.colorFilter?.mode);
 | `iv.setColorFilter(Color.BLUE)` | `iv.colorFilter = { color: '#0000ff' }` |
 | `iv.setColorFilter(color, PorterDuff.Mode.MULTIPLY)` | `iv.colorFilter = { color, mode: 'multiply' }` |
 | `iv.clearColorFilter()` | `iv.colorFilter = null` |
+| `iv.setBaseline(px)` / `iv.setBaseline(-1)` | `iv.baseline = 8`（dp） / `iv.baseline = null` |
+| `iv.setBaselineAlignBottom(true)` | `iv.baselineAlignBottom = true` |
 
 ## 参见
 

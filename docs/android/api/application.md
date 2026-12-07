@@ -56,6 +56,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | [`storage`](application/storage.md) <small>只读</small> | 本地存储 |
 | [`fileSystem`](application/filesystem.md) <small>只读</small> | 读写文件 |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>只读</small> | 读屏等无障碍服务开没开 |
+| [`clipboardManager`](application/clipboardmanager.md) <small>只读</small> | 系统剪贴板 |
 | [`nativeModules`](application/nativemodules.md) <small>只读</small> | App 自己的和第三方的原生模块 |
 
 ## 实例方法
@@ -192,6 +193,7 @@ application.addEventListener('activitycreate', (e) => {
 | `Settings.Global.ANIMATOR_DURATION_SCALE` | `application.animatorDurationScale` |
 | `context.getSharedPreferences(…)` | `application.storage` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
+| `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
 
 ## 参见
 

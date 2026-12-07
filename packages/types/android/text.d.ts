@@ -56,6 +56,12 @@ declare class Typeface {
    * Synchronous. When the file cannot be read it throws an `Error` named after Java's exception.
    */
   static createFromAsset(path: string): Typeface;
+  /**
+   * Reads a font file (.ttf, .otf) from an absolute path (`application.fileSystem.files` and the
+   * like). Synchronous. A relative path throws a `TypeError`; a missing file throws an `Error` named
+   * `'RuntimeException'`.
+   */
+  static createFromFile(path: string): Typeface;
   /** The weight, 1–1000. */
   readonly weight: number;
   readonly isItalic: boolean;

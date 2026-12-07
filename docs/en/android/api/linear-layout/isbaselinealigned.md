@@ -19,7 +19,7 @@ A boolean.
 Notes:
 
 - It only takes effect when [`orientation`](orientation.md) is `'horizontal'`; in a column it has no effect.
-- It only applies to children that have a baseline, that is, [`TextView`](../text-view.md) and its subclasses. Views without text are placed according to `layout.gravity`.
+- It only applies to children that have a baseline: [`TextView`](../text-view.md) and its subclasses, and an [`ImageView`](../image-view.md) with [`baseline`](../image-view/baseline.md) or [`baselineAlignBottom`](../image-view/baselinealignbottom.md) set. Other views are placed according to `layout.gravity`.
 - Measured: when `true`, two `TextView`s of the same text size in a row have their top edges aligned, one after another.
 - How it looks with different text sizes, and how it looks after writing `false`, are **not verified on a device**: when written as `false`, text views are placed like other views, according to the vertical `gravity`.
 

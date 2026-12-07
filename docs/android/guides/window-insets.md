@@ -172,6 +172,64 @@ application.addEventListener('activitycreate', (e) => {
 
 **效果**：浅蓝的长条在状态栏下面，左右两端各离屏幕边缘一个系统手势区域的宽度。在 Pixel 6（Android 17，手势导航）上分屏、在下半的窗口时，`systemGestures` 量到的是左 29.7、上 0、右 29.7、下 32 dp。按钮导航时这个区域多宽**未在真机验证**。
 
+## 全屏：藏起系统栏
+
+看视频、看图这类要占满整个屏幕的页面，用页面的 [`windowInsetsController`](../api/activity/windowinsetscontroller.md) 把状态栏和导航条藏起来：
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new FrameLayout();
+  root.background = new ColorDrawable('#000000');
+  activity.contentView = root;
+
+  const bars = activity.windowInsetsController;
+  // 从屏幕边缘滑一下，栏在内容上面露出来一会儿，又自己藏回去
+  bars.systemBarsBehavior = 'showTransientBarsBySwipe';
+  bars.hide(['systemBars']);
+
+  activity.addEventListener('windowinsetschange', () => {
+    const insets = activity.windowInsets;
+    if (insets === null) return;
+    console.log(insets.isVisible('statusBars') ? '状态栏在显示' : '状态栏藏起来了');
+  });
+});
+```
+
+**效果**（**未在真机验证**）
+
+- 页面全黑，看不到状态栏和导航条。
+- 栏藏起来之后页面派发 `windowinsetschange`，输出 `状态栏藏起来了`。这时 `systemBars` 四条边都是 0，前面按 `systemBars` 设内边距的写法不用改，内容会铺到屏幕边上。
+- 从屏幕顶边往下滑，栏在内容上面露出来，过一会儿又藏回去。
+
+退出全屏用 [`show(['systemBars'])`](../api/window-insets-controller/show.md)。只藏一种栏时写 `'statusBars'` 或 `'navigationBars'`。栏在不在用 [`isVisible()`](../api/window-insets/isvisible.md) 分开问 `'statusBars'` 和 `'navigationBars'`。[`systemBarsBehavior`](../api/window-insets-controller/systembarsbehavior.md) 不改时是 `'default'`：滑一下栏就回来，并且留着。
+
+## 浅色背景上用深色的栏图标
+
+状态栏和导航条画在页面的内容上面，栏上的时间、电量图标和导航条的颜色要和底下的背景分得开。背景是浅色时，用 [`systemBarsAppearance`](../api/window-insets-controller/systembarsappearance.md) 把图标换成深色；跟着深色模式切换时，在 [`configurationchange`](../api/activity/configurationchange-event.md) 里再设一次：
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const activity = e.activity;
+  const root = new FrameLayout();
+  activity.contentView = root;
+
+  const apply = () => {
+    const night = activity.configuration.isNightModeActive;
+    root.background = new ColorDrawable(night ? '#121212' : '#fafafa');
+    activity.windowInsetsController.systemBarsAppearance =
+      night ? [] : ['lightStatusBars', 'lightNavigationBars'];
+  };
+  apply();
+  activity.addEventListener('configurationchange', apply);
+});
+```
+
+**效果**（**未在真机验证**）
+
+- 浅色模式下背景是浅灰，状态栏的图标和导航条是深色的。
+- 切到深色模式，背景变深，图标变回浅色。
+
 ## 键盘弹出时
 
 软键盘占的边是 [`ime`](../api/window-insets/ime.md)（IME 是输入法，屏幕上的软键盘就是它），键盘收起时四条边都是 0。键盘弹出、收起时页面也派发 `windowinsetschange`。系统会不会把整个窗口往上推，由页面的 [`softInputAdjust`](../api/activity/softinputadjust.md) 决定。让输入栏跟着键盘走的做法，见[跟着键盘移动界面](keyboard.md)。
@@ -185,3 +243,4 @@ application.addEventListener('activitycreate', (e) => {
 - [单位](../api/units.md)：dp
 - [跟着键盘移动界面](keyboard.md)
 - [用布局容器排版](layouts.md)
+- [`WindowInsetsController`](../api/window-insets-controller.md)：藏起、显示系统栏，设栏上图标的深浅

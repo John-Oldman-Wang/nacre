@@ -24,7 +24,7 @@ Creates a free `EditText` with empty content.
 
 ## Instance properties
 
-`EditText` also inherits the properties of [`TextView`](text-view.md) and [`View`](view.md). The inherited properties most often used on text fields are `textSize`, `textColor`, `maxLines`, `background`, `layout`, the four paddings, and the focus properties [`focusable`](view/focusable.md) and [`isFocused`](view/isfocused.md).
+`EditText` also inherits the properties of [`TextView`](text-view.md) and [`View`](view.md). The inherited properties most often used on text fields are `textSize`, `textColor`, `maxLines`, `background`, `layout`, the four paddings, the focus properties [`focusable`](view/focusable.md) and [`isFocused`](view/isfocused.md), [`selectAllOnFocus`](text-view/selectallonfocus.md) for selecting everything on focus, and the look of the cursor and selection handles, [`textCursorDrawable`](text-view/textcursordrawable.md) and [`textSelectHandle`](text-view/textselecthandle.md).
 
 Content:
 
@@ -51,6 +51,7 @@ Keyboard:
 | [`isAutoCorrectEnabled`](edit-text/isautocorrectenabled.md) | Whether the keyboard corrects spelling automatically |
 | [`isSuggestionsEnabled`](edit-text/issuggestionsenabled.md) | Whether the keyboard shows suggestions |
 | [`imeAction`](edit-text/imeaction.md) | The action key on the keyboard: search, next, done... |
+| [`imeHintLocales`](edit-text/imehintlocales.md) | The languages the keyboard should offer for this text field |
 | [`showSoftInputOnFocus`](edit-text/showsoftinputonfocus.md) | Whether the keyboard slides up when the field takes focus |
 
 Cursor:
@@ -107,6 +108,7 @@ The user can also change [`text`](edit-text/text.md) and [`selection`](edit-text
 | [`isClickable`](view/isclickable.md) | `true` | `false` |
 | [`isLongClickable`](view/islongclickable.md) | `true` | `false` |
 | [`focusable`](view/focusable.md) | `'focusableInTouchMode'`: the user can focus it by tapping | `'auto'` |
+| [`isLocalePreferredLineHeightForMinimumUsed`](text-view/islocalepreferredlineheightforminimumused.md) (from Android 15) | `true` | `false` (on `TextView`) |
 
 A text field is created with no background and with padding of 0. How it looks in an activity is determined by `background` and the four paddings.
 
@@ -194,6 +196,7 @@ code.maxLength = 6;
 | `et.setInputType(InputType.TYPE_CLASS_NUMBER)` | `et.inputType = 'number'` |
 | `et.setInputType(TYPE_CLASS_TEXT \| TYPE_TEXT_FLAG_MULTI_LINE)` | `et.inputType = 'text'; et.isMultiline = true` |
 | `et.setImeOptions(EditorInfo.IME_ACTION_SEARCH)` | `et.imeAction = 'search'` |
+| `et.setImeHintLocales(LocaleList.forLanguageTags("fr-FR"))` | `et.imeHintLocales = ['fr-FR']` |
 | `et.setFilters(new InputFilter[] { new InputFilter.LengthFilter(6) })` | `et.maxLength = 6` |
 | `et.addTextChangedListener(watcher)` | `et.addEventListener('input', …)` |
 | `et.setOnEditorActionListener(listener)` | `et.addEventListener('imeaction', …)` |
