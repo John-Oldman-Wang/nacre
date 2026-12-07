@@ -18,7 +18,6 @@ A string, or `null`.
 - Default: `null`, no name.
 - A name that isn't an empty string makes the screen reader stop on this view: when [`importantForAccessibility`](importantforaccessibility.md) is `'auto'`, a view with a name counts as a focus point, even if it can't be tapped and has no text. After the name is cleared (write `null` or `''`), the system decides again whether it is a stop. Both points were verified in the screen reader's structure on a Pixel 6 (Android 17).
 - The name says what it is ("Refresh balance"), not a type such as "button".
-- How TalkBack actually reads it is **not verified on a device** (it has not been listened to with the screen reader on).
 
 ### Invalid values
 
@@ -36,7 +35,7 @@ refresh.addEventListener('click', () => {
 console.log(refresh.contentDescription);
 ```
 
-**Result**: The console prints `Refresh balance`. After it is put in an activity, when the screen reader stops on this icon it says "Refresh balance". How it sounds is **not verified on a device**.
+**Result**: The console prints `Refresh balance`. After it is put in an activity, when the screen reader stops on this icon it says "Refresh balance".
 
 ## Corresponding Android API
 

@@ -23,7 +23,8 @@ One of the strings below:
 - Writable: yes. It can be written while the view is free, and takes effect once the view is put in an activity.
 - Default: `'auto'`.
 - Only JS changes it, so there is no change event.
-- Which views the system counts as sensitive under `'auto'`, and whether they are actually hidden while the screen is shared or recorded, are **not verified on a device**.
+- The system's own screen recorder doesn't hide them: the system's recorder is exempt from this protection (Pixel 6, Android 17).
+- Which views the system counts as sensitive under `'auto'`, and whether they are actually hidden while another App shares or records the screen, are **not verified on a device**.
 
 ### Invalid values
 

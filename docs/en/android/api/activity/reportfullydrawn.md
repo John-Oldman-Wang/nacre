@@ -32,7 +32,7 @@ Called after the activity is destroyed, it throws `InvalidStateError`: `Failed t
 ## Description
 
 - Nothing changes on the screen. It only affects the system's statistics of the startup time.
-- After the call, the system log (logcat) has a line `Fully drawn` with how long it took from launch to this moment; Android Vitals in the Google Play Console also uses this moment for its startup time statistics. **Not verified on a device.**
+- After the call, the system log (logcat) has a line `Fully drawn` with how long it took from launch to this moment; Android Vitals in the Google Play Console also uses this moment for its startup time statistics.
 
 ## Examples
 
@@ -55,7 +55,7 @@ application.addEventListener('activitycreate', async (e) => {
 **Effect**
 
 - The activity first shows `Loading`, and `Loaded` once the fetch is done.
-- The system log has a line `Fully drawn`. **Not verified on a device.**
+- The system log has a line `Fully drawn`.
 - When the activity is destroyed before the fetch is done, it isn't called and nothing is thrown.
 
 ## Corresponding Android API

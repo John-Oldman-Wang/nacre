@@ -17,7 +17,7 @@ playSoundEffect(soundConstant)
 
 **`soundConstant`**
 
-播哪种声音，下面的字符串之一。每种声音对应一个使用场合，具体是什么声音由系统决定，各声音**未在真机验证**。
+播哪种声音，下面的字符串之一。每种声音对应一个使用场合，具体是什么声音由系统决定。`'click'`、`'navigationLeft'`、`'navigationRepeatUp'` 以外的声音**未在真机验证**。
 
 | 取值 | 使用场合 |
 | --- | --- |
@@ -69,7 +69,7 @@ application.addEventListener('activitycreate', (e) => {
 });
 ```
 
-**效果**：控制台输出 `undefined`。系统设置里开着触摸提示音时，手机播一下点击声。出声这一点**未在真机验证**。
+**效果**：控制台输出 `undefined`。系统设置里开着触摸提示音时，手机播一下点击声。
 
 ```js
 const free = new View();

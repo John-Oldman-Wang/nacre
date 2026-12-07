@@ -27,7 +27,7 @@ view.addEventListener('accessibilityaction', (event) => { })
 - A custom action: the system has nothing to do; dispatching this event is performing it.
 - It fires for every standard action on the view that takes no arguments, including those the system provides itself (`'click'` on a tappable view, `'accessibilityFocus'` when the screen reader's focus moves here). Actions that take arguments (changing text, selecting a range of text, and the like) don't fire it; they go straight to the system.
 - Listeners can be added while the view is free, and start receiving the event once it is in an activity.
-- Firing triggered by code calling `performAccessibilityAction()` was verified on a Pixel 6 (Android 17). Actions the user performs in the screen reader, and custom actions chosen in the actions menu, are **not verified on a device**.
+- Whether it fires when a screen reader user double-taps or long-presses is **not verified on a device**.
 
 ## Examples
 

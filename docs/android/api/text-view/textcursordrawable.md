@@ -15,7 +15,7 @@ native: "android.widget.TextView#setTextCursorDrawable"
 - 可写：是。视图自由时也能写。
 - 默认值：`null`，用系统主题自带的光标。写回 `null`，换回系统主题自带的光标。
 - 光标只出现在能输入的 [`EditText`](../edit-text.md) 里。光标显不显示由 [`isCursorVisible`](../edit-text/iscursorvisible.md) 决定。
-- 光标的宽度是这个 `Drawable` 自己想要的宽度，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md)；高度跟着这一行。**未在真机验证。**
+- 光标的宽度是这个 `Drawable` 自己想要的宽度，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md)；高度跟着这一行。
 - 写进去之后再改这个 `Drawable` 的属性，要等光标消失、再画出来时才看得到变化。**未在真机验证。**
 
 ### 写错时
@@ -34,7 +34,7 @@ field.textCursorDrawable = cursor;
 console.log(field.textCursorDrawable === cursor);
 ```
 
-**结果**：控制台输出 `true`。放进页面、拿到焦点后，光标是一条 2 dp 宽的红色竖线。**未在真机验证。**
+**结果**：控制台输出 `true`。放进页面、拿到焦点后，光标是一条 2 dp 宽的红色竖线。
 
 ## 对应的 Android API
 

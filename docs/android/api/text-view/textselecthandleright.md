@@ -16,7 +16,7 @@ native: "android.widget.TextView#setTextSelectHandleRight"
 - 默认值：`null`，用系统主题自带的选择柄。写回 `null`，换回系统主题自带的。
 - 开头那一端是 [`textSelectHandleLeft`](textselecthandleleft.md)。两个一般成对写。
 - 出现在 [`EditText`](../edit-text.md) 里，和 [`isTextSelectable`](istextselectable.md) 是 `true` 的 `TextView` 里。
-- 选择柄的大小是这个 `Drawable` 自己想要的宽和高，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) 和 [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md)。**未在真机验证。**
+- 选择柄的大小是这个 `Drawable` 自己想要的宽和高，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) 和 [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md)。
 - 从右往左写的文字（阿拉伯文、希伯来文）里两端各用哪一个，**未在真机验证**。
 
 ### 写错时
@@ -39,7 +39,7 @@ field.textSelectHandleRight = knob;
 console.log(field.textSelectHandleRight === knob);
 ```
 
-**结果**：控制台输出 `true`。放进页面后，用户选中一段文字，选中范围末尾那一端是一个 16 × 24 dp 的绿色圆角矩形。开头那一端还是系统主题自带的。**未在真机验证。**
+**结果**：控制台输出 `true`。放进页面后，用户选中一段文字，选中范围末尾那一端是一个 16 × 24 dp 的绿色圆角矩形。开头那一端还是系统主题自带的，这一点**未在真机验证**。
 
 ## 对应的 Android API
 

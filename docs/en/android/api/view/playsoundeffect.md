@@ -17,7 +17,7 @@ playSoundEffect(soundConstant)
 
 **`soundConstant`**
 
-Which sound to play, one of the strings below. Each sound belongs to an occasion; what it actually sounds like is up to the system, and the sounds are **not verified on a device**.
+Which sound to play, one of the strings below. Each sound belongs to an occasion; what it actually sounds like is up to the system. Sounds other than `'click'`, `'navigationLeft'` and `'navigationRepeatUp'` are **not verified on a device**.
 
 | Value | Occasion |
 | --- | --- |
@@ -69,7 +69,7 @@ application.addEventListener('activitycreate', (e) => {
 });
 ```
 
-**Effect**: The console prints `undefined`. With touch sounds on in the system settings, the phone plays a click sound. That it sounds is **not verified on a device**.
+**Effect**: The console prints `undefined`. With touch sounds on in the system settings, the phone plays a click sound.
 
 ```js
 const free = new View();

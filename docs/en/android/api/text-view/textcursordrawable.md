@@ -15,7 +15,7 @@ A `Drawable`, or `null` (the cursor that comes with the system theme).
 - Writable: yes. It can be written while the view is free.
 - Default: `null`, the cursor that comes with the system theme. Writing `null` back restores the system theme's cursor.
 - The cursor appears only in an [`EditText`](../edit-text.md), where text can be entered. Whether it is shown is decided by [`isCursorVisible`](../edit-text/iscursorvisible.md).
-- The cursor's width is the width this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) of a `GradientDrawable`; its height follows the line. **Not verified on a device.**
+- The cursor's width is the width this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) of a `GradientDrawable`; its height follows the line.
 - If you change this `Drawable`'s properties after writing it, the change is visible only after the cursor disappears and is drawn again. **Not verified on a device.**
 
 ### Invalid values
@@ -34,7 +34,7 @@ field.textCursorDrawable = cursor;
 console.log(field.textCursorDrawable === cursor);
 ```
 
-**Result**: The console prints `true`. After being put in an activity and taking focus, the cursor is a red vertical line 2 dp wide. **Not verified on a device.**
+**Result**: The console prints `true`. After being put in an activity and taking focus, the cursor is a red vertical line 2 dp wide.
 
 ## Corresponding Android API
 

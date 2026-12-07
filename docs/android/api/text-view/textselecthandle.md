@@ -15,7 +15,7 @@ native: "android.widget.TextView#setTextSelectHandle"
 - 可写：是。视图自由时也能写。
 - 默认值：`null`，用系统主题自带的选择柄。写回 `null`，换回系统主题自带的。
 - 只在能输入的 [`EditText`](../edit-text.md) 里出现。选中一段文字时两端的选择柄是 [`textSelectHandleLeft`](textselecthandleleft.md) 和 [`textSelectHandleRight`](textselecthandleright.md)。
-- 选择柄的大小是这个 `Drawable` 自己想要的宽和高，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) 和 [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md)。**未在真机验证。**
+- 选择柄的大小是这个 `Drawable` 自己想要的宽和高，比如 `GradientDrawable` 的 [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) 和 [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md)。
 - 写进去之后再改这个 `Drawable` 的属性，要等选择柄消失、再画出来时才看得到变化。**未在真机验证。**
 
 ### 写错时
@@ -36,7 +36,7 @@ field.textSelectHandle = knob;
 console.log(field.textSelectHandle === knob);
 ```
 
-**结果**：控制台输出 `true`。放进页面后，用户点输入框里的文字，光标下面出现一个直径 20 dp 的蓝色圆点。**未在真机验证。**
+**结果**：控制台输出 `true`。放进页面后，用户点输入框里的文字，光标下面出现一个直径 20 dp 的蓝色圆点。
 
 ## 对应的 Android API
 

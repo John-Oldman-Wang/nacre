@@ -15,7 +15,7 @@ A `Drawable`, or `null` (the handle that comes with the system theme).
 - Writable: yes. It can be written while the view is free.
 - Default: `null`, the handle that comes with the system theme. Writing `null` back restores the system theme's handle.
 - It appears only in an [`EditText`](../edit-text.md), where text can be entered. The handles at the two ends of a selection are [`textSelectHandleLeft`](textselecthandleleft.md) and [`textSelectHandleRight`](textselecthandleright.md).
-- The handle's size is the width and height this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) and [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md) of a `GradientDrawable`. **Not verified on a device.**
+- The handle's size is the width and height this `Drawable` wants for itself, such as the [`intrinsicWidth`](../gradient-drawable/intrinsicwidth.md) and [`intrinsicHeight`](../gradient-drawable/intrinsicheight.md) of a `GradientDrawable`.
 - If you change this `Drawable`'s properties after writing it, the change is visible only after the handle disappears and is drawn again. **Not verified on a device.**
 
 ### Invalid values
@@ -36,7 +36,7 @@ field.textSelectHandle = knob;
 console.log(field.textSelectHandle === knob);
 ```
 
-**Result**: The console prints `true`. After being put in an activity, when the user taps the text in the field, a blue dot 20 dp across appears under the cursor. **Not verified on a device.**
+**Result**: The console prints `true`. After being put in an activity, when the user taps the text in the field, a blue dot 20 dp across appears under the cursor.
 
 ## Corresponding Android API
 

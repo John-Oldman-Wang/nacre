@@ -16,7 +16,7 @@ A string, or `null`.
 - Default: `null`, no state.
 - When the state changes, write the new value yourself; it doesn't follow the interface.
 - Like [`contentDescription`](contentdescription.md), when it isn't an empty string it makes a view whose [`importantForAccessibility`](importantforaccessibility.md) is `'auto'` a focus point for the screen reader.
-- How TalkBack actually reads it is **not verified on a device**.
+- TalkBack says the state before the name, like "60 percent, Volume".
 
 ### Invalid values
 
@@ -36,7 +36,7 @@ wifi.addEventListener('click', () => {
 console.log(wifi.stateDescription);
 ```
 
-**Result**: The console prints `On`. After it is put in an activity, the screen reader says "Wi-Fi, On"; after a tap, the state it says becomes "Off". How it sounds is **not verified on a device**.
+**Result**: The console prints `On`. After it is put in an activity, the screen reader says "On, Wi-Fi"; after a tap, the state it says becomes "Off", which is **not verified on a device**.
 
 ## Corresponding Android API
 

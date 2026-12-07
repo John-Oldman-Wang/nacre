@@ -18,7 +18,6 @@ A boolean.
 - `false`: drawn as is, whatever the direction.
 - When one `BitmapDrawable` is used on several views, each view decides from its own direction whether to flip it.
 - Only JS changes it, so there is no change event.
-- The flip on the screen is **not verified on a device**.
 
 ### Invalid values
 
@@ -40,7 +39,7 @@ async function backButton() {
 backButton();
 ```
 
-**Effect**: The console prints `true`. After `button` is put in an activity, the arrow is flipped left to right and points right. **Not verified on a device.**
+**Effect**: The console prints `true`. After `button` is put in an activity, the arrow is flipped left to right and points right.
 
 ## Corresponding Android API
 

@@ -179,7 +179,7 @@ content.importantForAccessibility = 'auto';
 **Effect**
 
 - After opening, `content` and the views inside it disappear from the screen reader, which stays inside the overlay; after switching back to `'auto'` they can be reached again. This was verified in the screen reader's tree on a Pixel 6 (Android 17).
-- When the overlay appears and disappears, the screen reader says the title written in [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md). How it sounds is **not verified on a device**.
+- When the overlay appears, the screen reader says the title written in [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md); when it disappears, the screen reader says the title of the activity's window.
 
 The default of [`importantForAccessibility`](../api/view/importantforaccessibility.md) is `'auto'`; if you have written another value on `content`, switch back to that value when closing. For details, see [Making the screen reader read your interface correctly](accessibility.md#when-an-overlay-pops-up).
 

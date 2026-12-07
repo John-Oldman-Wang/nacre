@@ -15,7 +15,6 @@ A view, or `null`. Write it on the label; the value is the view being described.
 - Writable: yes. It can be written while the view is free, and the view pointed to can also be free.
 - Default: `null`.
 - It takes effect only when both views are in the same activity. When the view pointed to isn't in this activity, it doesn't report an error; the screen reader just can't find it.
-- What the screen reader actually says is **not verified on a device**.
 
 ### Invalid values
 
@@ -36,7 +35,7 @@ label.labelFor = phone;
 console.log(label.labelFor === phone);
 ```
 
-**Result**: The console prints `true`. After the two views are put in the same activity, when the screen reader stops on `phone` it says "Phone number". The spoken part is **not verified on a device**.
+**Result**: The console prints `true`. After the two views are put in the same activity, when the screen reader stops on `phone` it says "Phone number" as the name of the edit box.
 
 ## Corresponding Android API
 

@@ -18,7 +18,6 @@ native: "android.graphics.drawable.BitmapDrawable#setAutoMirrored"
 - `false`：不管方向，都照原样画。
 - 同一个 `BitmapDrawable` 用在几个视图上时，每个视图按自己的方向决定翻不翻。
 - 只有 JS 自己会改它，所以没有变化事件。
-- 翻转在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -40,7 +39,7 @@ async function backButton() {
 backButton();
 ```
 
-**效果**：控制台输出 `true`。`button` 放进页面后，箭头左右翻过来，朝右。**未在真机验证。**
+**效果**：控制台输出 `true`。`button` 放进页面后，箭头左右翻过来，朝右。
 
 ## 对应的 Android API
 

@@ -17,7 +17,7 @@ A boolean.
 - Writable: yes.
 - Default: `true`.
 - `true`: the card shows a screenshot of the activity.
-- `false`: the card shows no screenshot; it is a blank card. **Not verified on a device.** Screenshots and screen recordings work as usual. To keep the content out of screenshots and screen recordings too, use [`isSecure`](issecure.md).
+- `false`: after the user leaves the App, the card shows no screenshot; it is a blank card. When the recent apps screen is opened straight from the App, the card shows the App as it is at that moment, content included. Screenshots and screen recordings work as usual. To keep the content out of screenshots and screen recordings too, use [`isSecure`](issecure.md).
 - Only JS changes it, so there is no change event.
 - After the activity is destroyed it can still be read and written, reading back the last value written, but it no longer has any effect.
 
@@ -40,7 +40,7 @@ application.addEventListener('activitycreate', (e) => {
 **Effect**
 
 - From Android 13 the console prints `false`; on older systems it prints nothing.
-- In the recent apps screen, the app's card is blank. **Not verified on a device.**
+- After going to the home screen and then opening the recent apps screen, the app's card is blank.
 
 ## Corresponding Android API
 

@@ -29,7 +29,7 @@ Android divides sound into several kinds, each with its own volume: media (music
 - Readable: yes. What you read back is the value you wrote.
 - Writable: yes. Writing `undefined` is the same as writing `null`.
 - Default: `null`.
-- It only has an effect while this activity is in the foreground. That pressing the volume keys actually adjusts the volume of this kind of sound is **not verified on a device**.
+- It only has an effect while this activity is in the foreground.
 - Only JS changes it, so there is no change event.
 - After the activity is destroyed it can still be read and written, reading back the last value written, but it no longer has any effect.
 
@@ -56,7 +56,7 @@ application.addEventListener('activitycreate', (e) => {
 **Effect**
 
 - The console prints `music`.
-- While this activity is in the foreground, the volume keys adjust the media volume. **Not verified on a device.**
+- While this activity is in the foreground, the volume keys adjust the media volume.
 
 ## Corresponding Android API
 

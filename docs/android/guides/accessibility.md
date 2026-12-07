@@ -4,7 +4,7 @@
 
 **读屏**（TalkBack）是 Android 自带的屏幕阅读器，给看不清屏幕的用户用。它开着时，用户的手指摸到屏幕上的哪个视图，读屏就停在那里，把它念出来；点两下才是点击。读屏停下来的地方叫**停留点**。
 
-这一篇里的属性都在验收用例里运行过，其中几条在 Pixel 6（Android 17）的读屏结构里验过；TalkBack 实际念出来的内容没有开着读屏听过，**未在真机验证**。
+这一篇里的属性都在验收用例里运行过。TalkBack 实际念出来的内容，没听过的在各处标出。
 
 ## 推荐的做法
 
@@ -97,7 +97,7 @@ icon.addEventListener('click', () => {
 });
 ```
 
-**效果**：读屏停在 `icon` 上时，念「刷新余额」。**未在真机验证。**
+**效果**：读屏停在 `icon` 上时，念「刷新余额」。
 
 - [`contentDescription`](../api/view/contentdescription.md) 是读屏念的**名字**：这个视图是什么。
 - 有名字的视图一定是停留点，哪怕它不能点、也没有文字；名字清掉（写 `null` 或 `''`）之后，又由系统决定停不停。这一条在 Pixel 6（Android 17）的读屏结构里验过。
@@ -137,7 +137,7 @@ download.addEventListener('click', () => {
 });
 ```
 
-**效果**：读屏停在 `download` 上时念「离线地图」，再念「未下载」；点一下之后念的状态变成「下载中」。**未在真机验证。**
+**效果**：读屏停在 `download` 上时先念「未下载」，再念「离线地图」；点一下之后念的状态变成「下载中」，这一点**未在真机验证**。
 
 状态变了要自己写新的值。「第 1 项，共 3 项」这类位置信息也写在这里。
 
@@ -186,7 +186,7 @@ trade.addEventListener('accessibilityaction', (e) => {
 });
 ```
 
-**效果**：读屏停在这一行上时，用户打开读屏的操作菜单，看到「隐藏这笔交易」和「报告问题」；选了第一项，这一行消失。读屏菜单里的样子**未在真机验证**。
+**效果**：读屏停在这一行上时，用户打开读屏的操作菜单，看到「隐藏这笔交易」和「报告问题」；选了第一项，这一行消失。
 
 - `custom` 是 App 自己起的名字，事件里靠它认出是哪一项；`label` 是读屏念的词。
 - 读屏自带的操作（点击、长按、展开、收起……）用 `{ action, label }`：写上 `label` 换掉读屏念的词。视图本来不会做的，比如普通视图上的 `'expand'`，在 [`accessibilityaction`](../api/view/accessibilityaction-event.md) 里自己做，再调 `preventDefault()`。
@@ -238,11 +238,11 @@ sheet.addView(close);
 **效果**
 
 - 点「付款」后，面板出现，读屏念面板的标题「选择支付方式」；读屏摸不到 `content` 里的任何视图，只在面板里转。
-- 点「取消」后，面板消失，`content` 又能被读屏摸到。
+- 点「取消」后，面板消失，读屏念页面所在窗口的标题，`content` 又能被读屏摸到。
 
-`'noHideDescendants'` 让 `content` 连同它里面的视图从读屏里消失、改回 `'auto'` 又出现，这一条在 Pixel 6（Android 17）的读屏结构里验过；念面板标题**未在真机验证**。
+`'noHideDescendants'` 让 `content` 连同它里面的视图从读屏里消失，改回 `'auto'` 又出现。
 
-- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) 写在浮层最外面的那个视图上。设了标题的视图出现、消失、标题变了时，读屏念这个标题。
+- [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) 写在浮层最外面的那个视图上。设了标题的视图出现时，读屏念这个标题。
 - `content` 默认是 `'auto'`，所以关掉时改回 `'auto'`。如果你给它写过别的值，改回那个值。
 
 怎么用视图拼浮层，见[用视图拼弹窗和菜单](overlays.md)。
@@ -258,7 +258,7 @@ error.accessibilityLiveRegion = 'polite';
 error.text = '手机号格式不对';
 ```
 
-**效果**：`error` 的文字变了时，读屏念完手上正在念的，再念「手机号格式不对」。**未在真机验证。**
+**效果**：`error` 的文字变了时，读屏念完手上正在念的，再念「手机号格式不对」。
 
 - `'polite'`：等读屏念完再念。大多数提示用它。
 - `'assertive'`：打断正在念的，马上念。只用在不马上知道就会出问题的地方，比如付款失败。
@@ -277,7 +277,7 @@ page.addView(phoneLabel);
 page.addView(phone);
 ```
 
-**效果**：读屏停在输入框上时，念出「手机号」，用户就知道这个框要填什么。**未在真机验证。**
+**效果**：读屏停在输入框上时，念「手机号对应的编辑框」，用户就知道这个框要填什么。
 
 `labelFor` 直接写视图，两个视图都在同一个页面上时才生效。
 
@@ -297,7 +297,7 @@ leftTitle.accessibilityTraversalBefore = leftValue;
 leftValue.accessibilityTraversalBefore = rightTitle;
 ```
 
-**效果**：读屏先念「收入」，再念「¥ 8,000」，然后才是「支出」，不会在两栏之间来回跳。**未在真机验证。**
+**效果**：读屏先念「收入」，再念「¥ 8,000」，然后才是「支出」，不会在两栏之间来回跳。
 
 `accessibilityTraversalBefore` 写在先念的视图上，值是后念的那个；`accessibilityTraversalAfter` 反过来。两个视图在同一个页面上时才生效。
 
@@ -307,7 +307,7 @@ leftValue.accessibilityTraversalBefore = rightTitle;
 icon.tooltipText = '刷新余额';
 ```
 
-**效果**：用户长按 `icon` 时，旁边显示「刷新余额」。视图没有 `contentDescription` 时，读屏念这行字。**未在真机验证。**
+**效果**：用户长按 `icon` 时，旁边显示「刷新余额」，这一点**未在真机验证**。视图没有 `contentDescription` 时，读屏念这行字。
 
 只有图标的按钮，名字还是写在 `contentDescription` 里；[`tooltipText`](../api/view/tooltiptext.md) 是给看得见屏幕的用户的补充。
 

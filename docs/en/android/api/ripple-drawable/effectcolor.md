@@ -16,9 +16,8 @@ A [color](../colors.md) string.
 - Readable: yes. What you read back is the string you wrote, with spaces and case unchanged.
 - Writable: yes. It can be written at any time; every view using it changes with it.
 - Default: `'#ffffff8d'`, a semi-transparent white.
-- Write `'transparent'` to draw no grain, leaving the ripple in its [`color`](color.md) alone.
+- Write `'transparent'` to draw no grain, leaving the ripple in its [`color`](color.md) alone. This is **not verified on a device**.
 - Only JS changes it, so there is no change event.
-- How it looks on the screen is **not verified on a device**.
 
 ### Invalid values
 

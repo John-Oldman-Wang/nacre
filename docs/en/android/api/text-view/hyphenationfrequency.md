@@ -25,7 +25,7 @@ One of the strings below:
 - It needs [`breakStrategy`](breakstrategy.md) to be `'highQuality'` or `'balanced'`. When `breakStrategy` is `'simple'` (the default), a word is hyphenated only when it doesn't fit on a whole line.
 - Words are hyphenated by the rules of the text's language ([`textLocales`](textlocales.md)).
 - `'normalFast'` and `'fullFast'` don't exist on Android 11 and 12; writing them there is a misspelled name.
-- The on-screen effect of each value is **not verified on a device**.
+- Apart from `'none'` and `'full'`, the on-screen effect of each value is **not verified on a device**.
 
 ### Invalid values
 
@@ -48,7 +48,7 @@ body.hyphenationFrequency = 'full';
 console.log(body.hyphenationFrequency);
 ```
 
-**Result**: The console prints `full`. After being put in an activity, a long word that doesn't fit at the end of a line is split across two lines, with a hyphen at the end of the first. **Not verified on a device.**
+**Result**: The console prints `full`. After being put in an activity, a long word that doesn't fit at the end of a line is split across two lines, with a hyphen at the end of the first.
 
 ## Corresponding Android API
 

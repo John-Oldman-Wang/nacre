@@ -44,7 +44,7 @@ The last four aren't in WAI-ARIA; the names were made up here, and they are all 
 - `'switch'` with `accessibilityChecked` set to `true` or `false` is read with the words the system's own switch uses, "On" and "Off" (in the system language), the same as a system switch. If you write [`stateDescription`](statedescription.md), yours is read instead; reading `stateDescription` back still gives what you wrote, `null` if you wrote nothing. This was checked by listening with TalkBack on a Pixel 6 (Android 17).
 - It only changes how the screen reader reads the view, not how the view looks or behaves: a view with `'button'` written doesn't become tappable because of it; to make it tappable, still add a [`click`](click-event.md) listener.
 - A view with it written (any value but `null`) is always a focus point for the screen reader, even when [`importantForAccessibility`](importantforaccessibility.md) is `'auto'`, and stays one from then on; only `'no'` makes the screen reader skip it.
-- The class name handed to the system for each type was verified in the screen reader's structure on a Pixel 6 (Android 17). The type word the screen reader actually says is **not verified on a device**.
+- Apart from `'button'`, `'checkbox'` and `'switch'`, the type word the screen reader actually says is **not verified on a device**.
 
 ### Invalid values
 
@@ -68,7 +68,7 @@ play.addEventListener('click', () => {
 console.log(play.accessibilityRole);
 ```
 
-**Effect**: The console prints `button`. After it is put in an activity, when the screen reader stops on this icon it says "Play, button"; when the user double-taps, the console prints `Playback started`. What is said is **not verified on a device**.
+**Effect**: The console prints `button`. After it is put in an activity, when the screen reader stops on this icon it says "Play, button"; when the user double-taps, the console prints `Playback started`.
 
 ## Corresponding Android API
 

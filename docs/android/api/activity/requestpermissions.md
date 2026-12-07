@@ -55,10 +55,10 @@ requestPermissions(permissions)
 
 - 申请的权限全都已经有了时，不弹对话框，`Promise` 直接兑现，值都是 `'granted'`。
 - 对话框是系统的，盖在页面上面。对话框弹出来时页面失去输入焦点：[`hasWindowFocus`](haswindowfocus.md) 变成 `false`，页面收到 [`blur`](blur-event.md)；关掉之后收到 [`focus`](focus-event.md)。
-- 一次申请好几个权限时，系统一个一个地问，等全部答完才兑现。**未在真机验证。**
+- 一次申请好几个权限时，系统一个一个地问，等全部答完才兑现。
 - 装上 App 就有的权限（比如 `android.permission.INTERNET`）不弹对话框，结果是 `'granted'`。
-- 用户拒绝过一次之后再申请，对话框还会弹出来。拒绝两次之后，Android 不再弹对话框，直接得到 `'denied'`，只能让用户去系统设置里打开，这一条**未在真机验证**。 要不要先向用户解释，看 [`shouldShowRequestPermissionRationale()`](shouldshowrequestpermissionrationale.md)。
-- 悬浮窗、精确闹钟、访问所有文件这类特殊权限要用户在系统设置里打开，不能用这个方法申请，结果是 `'denied'`。**未在真机验证。**
+- 用户拒绝过一次之后再申请，对话框还会弹出来。拒绝两次之后，Android 不再弹对话框，直接得到 `'denied'`，只能让用户去系统设置里打开。要不要先向用户解释，看 [`shouldShowRequestPermissionRationale()`](shouldshowrequestpermissionrationale.md)。
+- 悬浮窗、精确闹钟、访问所有文件这类特殊权限要用户在系统设置里打开，不能用这个方法申请，结果是 `'denied'`。
 - 结果兑现之前 App 的进程被系统结束了（比如用户在对话框弹着时去设置里改了权限），这次的结果就丢了，用户再打开 App 时从 `main.js` 重新开始。
 
 ## 示例

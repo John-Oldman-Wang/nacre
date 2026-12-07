@@ -55,10 +55,10 @@ These are thrown on the spot, when it is called, and nothing is asked.
 
 - When every permission asked is already granted, no dialog shows and the `Promise` fulfills right away, with every value `'granted'`.
 - The dialog is the system's and covers the activity. While it shows the activity loses input focus: [`hasWindowFocus`](haswindowfocus.md) becomes `false` and the activity gets [`blur`](blur-event.md); after it closes the activity gets [`focus`](focus-event.md).
-- When several permissions are asked at once, the system asks about them one at a time and fulfills only after all are answered. **Not verified on a device.**
+- When several permissions are asked at once, the system asks about them one at a time and fulfills only after all are answered.
 - A permission the App has as soon as it is installed (like `android.permission.INTERNET`) shows no dialog; its result is `'granted'`.
-- After the user denies once, asking again still shows the dialog. After they deny twice, Android no longer shows it and the request gives `'denied'` right away, and the user can only turn it on in the system settings; this part is **not verified on a device**. To decide whether to explain to the user first, see [`shouldShowRequestPermissionRationale()`](shouldshowrequestpermissionrationale.md).
-- Special permissions like drawing over other apps, exact alarms and access to all files are turned on by the user in the system settings; they cannot be asked for with this method, and their result is `'denied'`. **Not verified on a device.**
+- After the user denies once, asking again still shows the dialog. After they deny twice, Android no longer shows it and the request gives `'denied'` right away, and the user can only turn it on in the system settings. To decide whether to explain to the user first, see [`shouldShowRequestPermissionRationale()`](shouldshowrequestpermissionrationale.md).
+- Special permissions like drawing over other apps, exact alarms and access to all files are turned on by the user in the system settings; they cannot be asked for with this method, and their result is `'denied'`.
 - If the system ends the App's process before the result arrives (say, the user changed a permission in the settings while the dialog was showing), the result is lost, and when the user opens the App again it starts over from `main.js`.
 
 ## Examples

@@ -24,7 +24,6 @@ An array of strings, or `null`.
 - Each item in the array is first converted to a string with `String()`.
 - Only the form of a tag is checked, not whether the language exists. The form is: parts separated by `-`, the first being 2 to 8 letters, each following one 1 to 8 letters or digits. `'zh_CN'` (with an underscore) is wrong.
 - Whether a view set to `null` follows the system language when the user changes it while the App is running is **not verified on a device**.
-- The on-screen effect of each language is **not verified on a device**.
 
 ### Invalid values
 
@@ -48,7 +47,7 @@ word.textLocales = ['ja-JP'];
 console.log(JSON.stringify(word.textLocales));
 ```
 
-**Result**: The console prints `["ja-JP"]`. After being put in an activity, the two characters are drawn with Japanese glyphs. **Not verified on a device.**
+**Result**: The console prints `["ja-JP"]`. After being put in an activity, the two characters are drawn with Japanese glyphs.
 
 ```js
 const label = new TextView();

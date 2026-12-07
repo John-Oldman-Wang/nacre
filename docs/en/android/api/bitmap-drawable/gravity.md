@@ -34,7 +34,7 @@ An array of strings. Each direction takes at most one name, and you can add two 
 - Used as a view's [`background`](../view/background.md), the area is the whole view. Used as the `drawable` of an [`ImageView`](../image-view.md), the area is the image's own size unless [`scaleType`](../image-view/scaletype.md) is `'fitXY'`, and `gravity` has no visible effect.
 - When either [`tileModeX`](tilemodex.md) or [`tileModeY`](tilemodey.md) isn't `null` (tiling), `gravity` is ignored.
 - Only JS changes it, so there is no change event.
-- The on-screen effect of each name is **not verified on a device**.
+- Apart from the default, the center (`'centerHorizontal'` with `'centerVertical'`) and the bottom right (`'right'` with `'bottom'`), the on-screen effect of each name is **not verified on a device**.
 
 ### Invalid values
 
@@ -61,7 +61,7 @@ async function splashBackground() {
 splashBackground();
 ```
 
-**Effect**: The console prints `centerHorizontal, centerVertical`. After `splash` is put in an activity, the logo is drawn in the center of the background at 1 dp per pixel, not stretched. **Not verified on a device.**
+**Effect**: The console prints `centerHorizontal, centerVertical`. After `splash` is put in an activity, the logo is drawn in the center of the background at 1 dp per pixel, not stretched.
 
 ## Corresponding Android API
 

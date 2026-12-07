@@ -27,7 +27,6 @@ Numbers, the rectangle's width and height. They can't be negative.
 - The rectangles are fixed numbers and don't follow the view when its size changes. To cover the whole view, rewrite it from [`frame`](frame.md) in [`layoutchange`](layoutchange-event.md).
 - It only matters when the phone uses gesture navigation. With three-button navigation, swiping in from the edge isn't back in the first place.
 - On each edge of the screen the system gives way for at most 200 dp of height; anything beyond that has no effect.
-- Whether the system actually gives up the back gesture is **not verified on a device**.
 
 ### Invalid values
 
@@ -59,7 +58,7 @@ carousel.addEventListener('layoutchange', () => {
 });
 ```
 
-**Effect**: Once `carousel` is in an activity and laid out, the whole of it holds off the back gesture: with gesture navigation, a swipe in from the screen edge over it goes to `carousel` and doesn't go back. 180 dp is within the 200 dp limit per edge. **Not verified on a device.**
+**Effect**: Once `carousel` is in an activity and laid out, the whole of it holds off the back gesture: with gesture navigation, a swipe in from the screen edge over it goes to `carousel` and doesn't go back. 180 dp is within the 200 dp limit per edge.
 
 ## Corresponding Android API
 

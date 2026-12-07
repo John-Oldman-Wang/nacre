@@ -5,7 +5,7 @@ native: "android.view.View#setAccessibilityPaneTitle"
 
 # `View`：`accessibilityPaneTitle` 属性
 
-**`accessibilityPaneTitle`** 属性是一块浮层或面板的标题。设了标题的视图出现、消失、或者标题变了时，读屏（TalkBack）念这个标题，让看不见屏幕的用户知道界面上多了或少了一块。
+**`accessibilityPaneTitle`** 属性是一块浮层或面板的标题。设了标题的视图出现时，读屏（TalkBack）念这个标题，让看不见屏幕的用户知道界面上多了一块。
 
 ## 值
 
@@ -16,7 +16,7 @@ native: "android.view.View#setAccessibilityPaneTitle"
 - 默认值：`null`，不是浮层。
 - 设在浮层最外面的那个视图上。浮层后面的内容同时设 [`importantForAccessibility`](importantforaccessibility.md) 为 `'noHideDescendants'`，读屏就只在浮层里转。
 - 和 [`contentDescription`](contentdescription.md) 一样，不是空串时会让 `importantForAccessibility` 是 `'auto'` 的视图成为读屏的停留点。
-- TalkBack 什么时候念、怎么念，**未在真机验证**。
+- 带标题的视图加进已经显示的页面时，TalkBack 念这个标题；拿掉时，TalkBack 念页面所在窗口的标题。标题变了时念不念，**未在真机验证**。
 
 ### 写错时
 

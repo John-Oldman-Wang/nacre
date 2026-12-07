@@ -32,7 +32,7 @@ reportFullyDrawn()
 ## 说明
 
 - 屏幕上看不到变化。它只影响系统对启动时间的统计。
-- 调用之后，系统日志（logcat）里有一行 `Fully drawn`，带着从启动到这一刻用了多久；Google Play 管理中心的 Android Vitals 也用这个时刻统计启动时间。**未在真机验证。**
+- 调用之后，系统日志（logcat）里有一行 `Fully drawn`，带着从启动到这一刻用了多久；Google Play 管理中心的 Android Vitals 也用这个时刻统计启动时间。
 
 ## 示例
 
@@ -55,7 +55,7 @@ application.addEventListener('activitycreate', async (e) => {
 **效果**
 
 - 页面先显示 `加载中`，取回之后显示 `加载完成`。
-- 系统日志里有一行 `Fully drawn`。**未在真机验证。**
+- 系统日志里有一行 `Fully drawn`。
 - 取回之前页面已经销毁时，不调用，也不抛异常。
 
 ## 对应的 Android API

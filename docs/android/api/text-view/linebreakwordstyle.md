@@ -24,7 +24,7 @@ native: "android.widget.TextView#setLineBreakWordStyle"
 - 默认值：`'none'`。
 - 支不支持按词组换行，看文字的语言：[`textLocales`](textlocales.md) 写的语言，没写时是系统的语言。
 - `'auto'` 在 Android 13、14 上没有，写它算写错。
-- 各取值在屏幕上的效果**未在真机验证**。
+- 除了 `'none'`、`'phrase'`，各取值在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -49,7 +49,7 @@ if ('lineBreakWordStyle' in title) {
 }
 ```
 
-**结果**：Android 13 起控制台输出 `phrase`，更老的系统上什么都不输出。放进页面、一行放不下时，在词组之间换行，没有词组被拆在两行。**未在真机验证。**
+**结果**：Android 13 起控制台输出 `phrase`，更老的系统上什么都不输出。放进页面、一行放不下时，在词组之间换行，没有词组被拆在两行。
 
 ## 对应的 Android API
 

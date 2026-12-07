@@ -17,7 +17,7 @@ native: "android.app.Activity#setRecentsScreenshotEnabled"
 - 可写：是。
 - 默认值：`true`。
 - `true`：卡片上显示页面的截图。
-- `false`：卡片上不显示截图，是一张空白的卡片。**未在真机验证。** 截屏、录屏照常。要连截屏、录屏里也看不到内容，用 [`isSecure`](issecure.md)。
+- `false`：离开 App 之后，卡片上不显示截图，是一张空白的卡片。在 App 里直接打开「最近使用的应用」时，卡片是 App 当时的画面，内容照样看得见。截屏、录屏照常。要连截屏、录屏里也看不到内容，用 [`isSecure`](issecure.md)。
 - 只有 JS 自己会改它，所以没有变化事件。
 - 页面销毁之后照样能读能写，读回最后写进去的值，但不再起作用。
 
@@ -40,7 +40,7 @@ application.addEventListener('activitycreate', (e) => {
 **效果**
 
 - Android 13 起，控制台输出 `false`；更老的系统上什么都不输出。
-- 「最近使用的应用」里，这个 App 的卡片是空白的。**未在真机验证。**
+- 回到桌面之后再打开「最近使用的应用」，这个 App 的卡片是空白的。
 
 ## 对应的 Android API
 

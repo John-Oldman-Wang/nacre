@@ -23,7 +23,6 @@ native: "android.widget.TextView#setJustificationMode"
 - 一段的最后一行太短时不拉开，还是按 `textAlignment` 对齐。
 - `'interCharacter'` 在 Android 11 到 14 上没有，写它算写错。
 - 只有一行的文字看不出效果。
-- 各取值在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -44,7 +43,7 @@ notice.justificationMode = Build.VERSION.SDK_INT >= 35 ? 'interCharacter' : 'int
 console.log(notice.justificationMode);
 ```
 
-**结果**：Android 15 起控制台输出 `interCharacter`，更老的系统上输出 `interWord`。放进页面、排成多行后，Android 15 起除了最后一行，每行的两端都对齐。**未在真机验证。**
+**结果**：Android 15 起控制台输出 `interCharacter`，更老的系统上输出 `interWord`。放进页面、排成多行后，Android 15 起除了最后一行，每行的两端都对齐。
 
 `'interWord'` 只拉开空格。中文的一行里没有空格时，Android 11 到 14 上这一行不会两端对齐。**未在真机验证。**
 

@@ -16,9 +16,8 @@ native: "android.graphics.drawable.RippleDrawable#setEffectColor"
 - 可读：是。读回的是写进去的字符串，空格和大小写都不变。
 - 可写：是。随时能写；用着它的每个视图都跟着变。
 - 默认值：`'#ffffff8d'`，半透明的白色。
-- 写 `'transparent'` 不画颗粒，水波只剩 [`color`](color.md) 一种颜色。
+- 写 `'transparent'` 不画颗粒，水波只剩 [`color`](color.md) 一种颜色。这一条**未在真机验证**。
 - 只有 JS 自己会改它，所以没有变化事件。
-- 屏幕上的样子**未在真机验证**。
 
 ### 写错时
 

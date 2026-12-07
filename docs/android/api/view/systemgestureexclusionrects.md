@@ -27,7 +27,6 @@ native: "android.view.View#setSystemGestureExclusionRects"
 - 矩形是写死的数，视图的大小变了它不跟着变。要盖住整个视图，在 [`layoutchange`](layoutchange-event.md) 里按 [`frame`](frame.md) 重写。
 - 只在手机用手势导航时有用。用三键导航时，从边缘往里滑本来就不是返回。
 - 屏幕的每条边上，系统最多让出 200 dp 高，超出的部分不起作用。
-- 系统让没让出返回手势**未在真机验证**。
 
 ### 写错时
 
@@ -59,7 +58,7 @@ carousel.addEventListener('layoutchange', () => {
 });
 ```
 
-**效果**：`carousel` 放进页面、排好版之后，整块都让出返回手势：用手势导航时，从屏幕边缘在它上面往里滑，这一下滑动交给 `carousel`，不返回。180 dp 没超过一条边 200 dp 的上限。**未在真机验证。**
+**效果**：`carousel` 放进页面、排好版之后，整块都让出返回手势：用手势导航时，从屏幕边缘在它上面往里滑，这一下滑动交给 `carousel`，不返回。180 dp 没超过一条边 200 dp 的上限。
 
 ## 对应的 Android API
 

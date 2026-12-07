@@ -24,7 +24,7 @@ A string, the full name of the permission, like `'android.permission.CAMERA'`. A
 A boolean:
 
 - `true`: the user has denied this permission once. Before asking again, explain in the App's own UI why it is needed.
-- `false`: everything else. Never asked, already granted, and not declared by the App are all `false`. It is also `false` when the user has denied it twice and Android no longer shows the dialog. **The last case is not verified on a device.**
+- `false`: everything else. Never asked, already granted, and not declared by the App are all `false`. It is also `false` when the user has denied it twice and Android no longer shows the dialog.
 
 ### Exceptions
 

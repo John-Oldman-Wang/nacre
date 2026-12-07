@@ -179,7 +179,7 @@ content.importantForAccessibility = 'auto';
 **效果**
 
 - 打开后，`content` 连同它里面的视图从读屏里消失，读屏只在浮层里转；改回 `'auto'` 后又能摸到。这一条在 Pixel 6（Android 17）的读屏结构里验过。
-- 浮层出现和消失时，读屏念 [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) 写的标题。念出来的样子**未在真机验证**。
+- 浮层出现时，读屏念 [`accessibilityPaneTitle`](../api/view/accessibilitypanetitle.md) 写的标题；消失时，读屏念页面所在窗口的标题。
 
 [`importantForAccessibility`](../api/view/importantforaccessibility.md) 的默认值是 `'auto'`；你给 `content` 写过别的值，关掉时改回那个值。详见[让读屏念对你的界面](accessibility.md#弹出浮层时)。
 

@@ -24,7 +24,6 @@ native: "android.widget.TextView#setTextLocales"
 - 数组里的每一项先用 `String()` 转成字符串。
 - 只查标签的写法，不查这种语言存不存在。写法是：用 `-` 隔开的几段，第一段是 2 到 8 个字母，后面每段是 1 到 8 个字母或数字。`'zh_CN'`（下划线）是写错。
 - App 运行时用户改了系统的语言，`null` 的视图跟不跟着变，**未在真机验证**。
-- 各语言在屏幕上的效果**未在真机验证**。
 
 ### 写错时
 
@@ -48,7 +47,7 @@ word.textLocales = ['ja-JP'];
 console.log(JSON.stringify(word.textLocales));
 ```
 
-**结果**：控制台输出 `["ja-JP"]`。放进页面后，两个字按日文的字形画。**未在真机验证。**
+**结果**：控制台输出 `["ja-JP"]`。放进页面后，两个字按日文的字形画。
 
 ```js
 const label = new TextView();
