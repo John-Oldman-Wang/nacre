@@ -78,6 +78,7 @@ import { stepTextLayout } from './steps/text-layout.js';
 import { stepViewExtras } from './steps/view-extras.js';
 import { stepAccessibilitySettings } from './steps/accessibility-settings.js';
 import { stepAccessibilityDelegate, stepAccessibilityDelegateTalkBack } from './steps/accessibility-delegate.js';
+import { stepPermissions } from './steps/permissions.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -260,6 +261,9 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // The user's accessibility settings: switches high contrast text and audio description for real
   // (restored when the script exits)
   await runAsync('stepAccessibilitySettings', () => stepAccessibilitySettings(ctx));
+  // Runtime permissions: the runner taps the system's dialog; closes the activity once and opens it
+  // again, after that ctx.activity is the new activity
+  await runAsync('stepPermissions', () => stepPermissions(ctx));
   // Events the runtime dispatches itself don't go through an overridden dispatchEvent: sets the
   // activity's content and clears it again at the end
   await runAsync('stepRuntimeDispatch', () => stepRuntimeDispatch(ctx));

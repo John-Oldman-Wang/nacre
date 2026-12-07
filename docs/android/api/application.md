@@ -66,6 +66,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | 方法 | 说明 |
 | --- | --- |
 | [`openURL()`](application/openurl.md) | 把一个网址交给系统打开 |
+| [`checkSelfPermission()`](application/checkselfpermission.md) | App 现在有没有某个权限 |
 
 ## 事件
 
@@ -194,11 +195,13 @@ application.addEventListener('activitycreate', (e) => {
 | `context.getSharedPreferences(…)` | `application.storage` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
+| `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## 参见
 
 - [处理页面和它的生命周期](../guides/activities.md)：在页面来了时建界面，前后台、配置变化、内存告警
 - [处理打开 App 的链接](../guides/open-links.md)
+- [申请运行时权限](../guides/permissions.md)
 - [统一处理错误](../guides/handle-errors.md)
 - [运行时怎么工作](how-it-works.md)：代码怎么执行、页面怎么来去、事件什么时候派发
 - [`Activity`](activity.md)：页面，界面放在它上面

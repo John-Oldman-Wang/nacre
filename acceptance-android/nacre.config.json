@@ -3,5 +3,6 @@
   "name": "Nacre",
   "applicationId": "com.test.test",
   "versionName": "0.0.0",
-  "cleartextDomains": ["127.0.0.1", "localhost"]
+  "cleartextDomains": ["127.0.0.1", "localhost"],
+  "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"]
 }

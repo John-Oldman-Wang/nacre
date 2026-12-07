@@ -16,6 +16,7 @@ Each guide walks through getting one thing done on Android, step by step. For th
 | [Handling activities and their lifecycle](activities.md) | Build the interface when an activity arrives, do work when an activity goes to the background, returns to the foreground, or is destroyed, and handle configuration changes and memory warnings |
 | [Handling the back key and back gesture](back.md) | Let JS take over the back key and animate along with the back gesture |
 | [Handling links that open the app](open-links.md) | Receive a link that opens the app and go to the matching interface |
+| [Requesting runtime permissions](permissions.md) | Declare permissions, check whether the App has them when needed, ask the user, and handle the user saying no |
 | [Handling errors in one place](handle-errors.md) | Catch uncaught exceptions and unhandled `Promise` rejections in one place |
 | [Building dialogs and menus from views](overlays.md) | Build dialogs, menus, and hints from views on top of the activity, and handle closing on an outside tap and the back key |
 
