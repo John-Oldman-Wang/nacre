@@ -407,6 +407,13 @@ export async function stepAccessibilityDelegate(ctx) {
   assert('读屏树：勾上的复选框 checkable、checked', checkOf(nodes, 'check-box'), 'true,true');
   assert('读屏树：没勾上的开关 checkable、没 checked', checkOf(nodes, 'check-off'), 'true,false');
   assert('读屏树：没设 accessibilityChecked 的不能勾选', checkOf(nodes, 'plain-view'), 'false,false');
+  // A switch gets the system's "On" / "Off" as its state description on the native node only (what is
+  // spoken is checked by ear: uiautomator does not dump state descriptions). JS reads what it wrote
+  assert('开关：原生补的默认状态描述不改 JS 读回的值', unchecked.stateDescription, null);
+  assert('开关：JS 写自己的状态描述没有警告', warnings(() => { unchecked.stateDescription = '已关'; }), '');
+  assert('开关：读回 JS 写的状态描述', unchecked.stateDescription, '已关');
+  unchecked.stateDescription = null;
+  assert('开关：写回 null 读回 null', unchecked.stateDescription, null);
   assert('挂着时 isAccessibilityFocused 是 false（读屏没开）', plainView.isAccessibilityFocused, false);
   const seen = await uiNodes(true);
   assert('读屏看得到的节点里有只设了角色的空视图',

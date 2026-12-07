@@ -117,7 +117,7 @@ toggle.addEventListener('click', () => {
 });
 ```
 
-**Effect**: When the screen reader stops on `toggle`, it says "Notifications", "switch" and "off"; after a double tap it says "on". **Not verified on a device.**
+**Effect**: When the screen reader stops on `toggle`, it says "off", "Notifications" and "switch"; after a double tap it says "on".
 
 - The type names follow the web's WAI-ARIA `role`: `'button'`, `'checkbox'`, `'radio'`, `'switch'`, `'img'` and so on; for all of them, see `accessibilityRole`.
 - They only change how the screen reader reads the view, not how it looks or behaves: how the switch looks, and what happens after a tap, are still up to the app.
