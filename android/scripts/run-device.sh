@@ -136,6 +136,13 @@ cleanup_server() {
 
 echo "== Launching"
 "$ADB" shell am force-stop "$PACKAGE"
+# The runtime permissions the acceptance suite declares start out "not granted, never asked" on
+# every run: an update (install -r) keeps what was granted and answered before. Revoking a granted
+# permission kills the App's process, so this is done before it starts
+for permission in $(node -p "(require('$PROJECT/nacre.config.json').permissions || []).join(' ')"); do
+  "$ADB" shell pm revoke "$PACKAGE" "$permission" >/dev/null 2>&1 || true
+  "$ADB" shell pm clear-permission-flags "$PACKAGE" "$permission" user-set user-fixed >/dev/null 2>&1 || true
+done
 "$ADB" logcat -c
 # Store the log in a file continuously from the start instead of reading it with logcat -d each
 # time: the phone's log buffer is only a few hundred KB, and closing and reopening the activity
@@ -371,6 +378,12 @@ press_requests() {
 #                           restored when the script exits
 #   audiodescription on|off turns "audio description by default" on or off. Changes the phone's
 #                           settings; restored when the script exits
+#   permission allow|deny   taps a button of the system's permission dialog: allow is "While using
+#                           the app" (or "Allow" where there is no such choice), deny is "Don't
+#                           allow"
+#   grant-permission <name> grants a runtime permission from outside (pm grant), as the Settings
+#                           app would. Every declared permission is revoked again before the next
+#                           run starts
 ACTED=0
 # The App's task while it is in split screen, empty otherwise
 SPLIT_TASK=""
@@ -497,9 +510,52 @@ back_swipe() {
   fi
   "$ADB" shell "$steps"
 }
+# Taps a button of the system's permission dialog. The button is found by its resource id: its text
+# follows the phone's language. allow prefers "While using the app" and falls back to "Allow" (for
+# permissions without a one-time choice); deny is "Don't allow" (after an earlier denial it can be
+# "Don't allow and don't ask again"). If not found, dumps again after a second, up to 10 times
+permission_dialog() {
+  local ids point="" attempt
+  if [ "$1" = "allow" ]; then
+    ids="permission_allow_foreground_only_button permission_allow_button"
+  else
+    ids="permission_deny_button permission_deny_and_dont_ask_again_button"
+  fi
+  for attempt in 1 2 3 4 5 6 7 8 9 10; do
+    "$ADB" shell rm -f /sdcard/nacre-ui.xml
+    "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+    point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+nodes = list(root.iter("node"))
+for want in sys.argv[1].split():
+    for node in nodes:
+        if node.get("resource-id", "").endswith(":id/" + want):
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+            if x2 > x1 and y2 > y1:
+                print((x1 + x2) // 2, (y1 + y2) // 2, node.get("text", ""))
+                sys.exit(0)
+' "$ids")"
+    [ -n "$point" ] && break
+    sleep 1
+  done
+  if [ -z "$point" ]; then
+    echo "  (no permission dialog button for \"$1\" found on screen, not tapped)"
+    return 1
+  fi
+  local x y
+  x="${point%% *}"
+  point="${point#* }"
+  y="${point%% *}"
+  echo "  tap the permission dialog's \"${point#* }\": $x $y"
+  "$ADB" shell input tap "$x" "$y"
+}
 action_requests() {
   local requests count line cmd arg
-  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale|talkback|split|shade|highcontrast|audiodescription)( |$)' "$LOG_FILE" |
+  requests="$(grep -E '^\[acceptance\] (key|type|backswipe|relaunch|open|trim-memory|night|density|fontscale|animscale|talkback|split|shade|highcontrast|audiodescription|permission|grant-permission)( |$)' "$LOG_FILE" |
               sed 's/^\[acceptance\] //' || true)"
   count="$(printf '%s' "$requests" | grep -c . || true)"
   while [ "$ACTED" -lt "$count" ]; do
@@ -592,6 +648,8 @@ action_requests() {
           [ -z "$AUDIO_DESCRIPTION_BEFORE" ] && AUDIO_DESCRIPTION_BEFORE="null"
         fi
         "$ADB" shell settings put secure "$AUDIO_DESCRIPTION_KEY" "$([ "$arg" = "on" ] && echo 1 || echo 0)" >/dev/null ;;
+      permission) permission_dialog "$arg" ;;
+      grant-permission) "$ADB" shell pm grant "$PACKAGE" "$arg" ;;
     esac || echo "  (\"${line}\" failed on the phone)"
     echo "  $(date +%T) did \"${line}\""
   done

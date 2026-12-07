@@ -635,6 +635,7 @@ function androidSidebar(lang) {
           guide('处理页面和它的生命周期', 'activities'),
           guide('处理返回键和返回手势', 'back'),
           guide('处理打开 App 的链接', 'open-links'),
+          guide('申请运行时权限', 'permissions'),
           guide('统一处理错误', 'handle-errors'),
           guide('用视图拼弹窗和菜单', 'overlays'),
         ],

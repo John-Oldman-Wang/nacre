@@ -66,6 +66,7 @@ It also inherits [`addEventListener()`](event-target/addeventlistener.md), [`rem
 | Method | Description |
 | --- | --- |
 | [`openURL()`](application/openurl.md) | Hands a URL to the system to open |
+| [`checkSelfPermission()`](application/checkselfpermission.md) | Whether the App has a permission right now |
 
 ## Events
 
@@ -194,11 +195,13 @@ This code hasn't been run as a whole on a device. Every API used in it has been 
 | `context.getSharedPreferences(…)` | `application.storage` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
+| `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## See also
 
 - [Handle activities and their lifecycle](../guides/activities.md): build the interface when an activity arrives; foreground and background, configuration changes, memory warnings
 - [Handle links that open the app](../guides/open-links.md)
+- [Request runtime permissions](../guides/permissions.md)
 - [Handle errors in one place](../guides/handle-errors.md)
 - [How the runtime works](how-it-works.md): how code runs, how activities come and go, when events are dispatched
 - [`Activity`](activity.md): the activity, where the interface goes

@@ -76,6 +76,13 @@ Window:
 | [`moveTaskToBack()`](activity/movetasktoback.md) | Moves the activity's task to the background without closing the activity |
 | [`reportFullyDrawn()`](activity/reportfullydrawn.md) | Tells the system that the activity's content is all drawn; the system uses it for startup time statistics |
 
+Requesting runtime permissions:
+
+| Method | Description |
+| --- | --- |
+| [`requestPermissions()`](activity/requestpermissions.md) | Asks the user for permissions with the system dialog |
+| [`shouldShowRequestPermissionRationale()`](activity/shouldshowrequestpermissionrationale.md) | Whether the system suggests explaining to the user first why the permission is needed |
+
 Inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
 ## Events
@@ -154,6 +161,7 @@ After the activity is destroyed (once `activitydestroy` has been dispatched), JS
 | `hasWindowFocus` | `false` |
 | `windowInsetsController` | Still the same object. Its `systemBarsBehavior` and `systemBarsAppearance` can still be read and written, but no longer have any effect; `hide()` and `show()` throw `InvalidStateError` |
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack()`, `reportFullyDrawn()` | Throw `InvalidStateError` |
+| `requestPermissions()`, `shouldShowRequestPermissionRationale()` | Throw `InvalidStateError`. A request still waiting for the user's answer when the activity is destroyed rejects its `Promise` with `AbortError` |
 | Events | Subscribing again raises no error, and the runtime never dispatches them again. Events you `dispatchEvent()` yourself work as usual |
 
 ## Examples
@@ -215,6 +223,8 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 | `setRecentsScreenshotEnabled(…)` | `activity.recentsScreenshotEnabled` |
 | `reportFullyDrawn()` | `activity.reportFullyDrawn()` |
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack(nonRoot)` | `activity.finish()`, `activity.finishAndRemoveTask()`, `activity.moveTaskToBack({ nonRoot })` |
+| `requestPermissions(permissions, requestCode)` and `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
+| `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `onCreate()`, `onDestroy()` | `activitycreate`, `activitydestroy` events on `application` |
 
 ## See also
@@ -222,6 +232,7 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 - [Handle activities and their lifecycle](../guides/activities.md)
 - [Handle the back key and back gesture](../guides/back.md)
 - [Avoid the system bars and display cutout](../guides/window-insets.md)
+- [Request runtime permissions](../guides/permissions.md)
 - [`Application`](application.md)
 - [`WindowInsetsController`](window-insets-controller.md): hiding and showing the system bars
 - [How the runtime works](how-it-works.md#activities-come-and-go)

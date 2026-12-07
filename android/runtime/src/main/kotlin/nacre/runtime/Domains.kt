@@ -32,4 +32,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     ViewExtrasDomain(host),
     AccessibilitySettingsDomain(host),
     AccessibilityDelegateDomain(host),
+    PermissionsDomain(host),
 )

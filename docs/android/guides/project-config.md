@@ -217,6 +217,7 @@ Android 11 上的启动屏只在 Pixel 6 上用 Android 12 起的系统代替着
 
 - 写权限的全名，比如 `android.permission.CAMERA`，不写 `CAMERA`。
 - 联网的权限 `android.permission.INTERNET` 运行时自己已经带着，不用写。
+- 要用户同意的权限（相机、麦克风、定位这类）只声明还不够，用到时还要向用户申请，见[申请运行时权限](permissions.md)。
 
 ## 允许明文 HTTP
 

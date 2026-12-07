@@ -217,6 +217,7 @@ The value is one of these Android names: `unspecified`, `behind`, `landscape`, `
 
 - Write the full name of a permission, such as `android.permission.CAMERA`, not `CAMERA`.
 - The network permission `android.permission.INTERNET` is already included by the runtime itself, so you do not need to write it.
+- For permissions the user has to agree to (camera, microphone, location and the like), declaring them is not enough: you also ask the user when you need them, see [Requesting runtime permissions](permissions.md).
 
 ## Allowing plain-text HTTP
 

@@ -76,6 +76,13 @@ status: partial
 | [`moveTaskToBack()`](activity/movetasktoback.md) | 把页面所在的任务退到后台，不关页面 |
 | [`reportFullyDrawn()`](activity/reportfullydrawn.md) | 告诉系统页面的内容都画出来了，系统用它统计启动时间 |
 
+申请运行时权限：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`requestPermissions()`](activity/requestpermissions.md) | 用系统的对话框向用户申请权限 |
+| [`shouldShowRequestPermissionRationale()`](activity/shouldshowrequestpermissionrationale.md) | 系统是否建议先向用户解释为什么要这个权限 |
+
 继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 ## 事件
@@ -154,6 +161,7 @@ status: partial
 | `hasWindowFocus` | `false` |
 | `windowInsetsController` | 还是同一个对象。它的 `systemBarsBehavior`、`systemBarsAppearance` 照样读写，不再起作用；`hide()`、`show()` 抛 `InvalidStateError` |
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
+| `requestPermissions()`、`shouldShowRequestPermissionRationale()` | 抛 `InvalidStateError`。销毁时还在等用户回答的申请，`Promise` 拒绝，错误是 `AbortError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
 
 ## 示例
@@ -215,6 +223,8 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `setRecentsScreenshotEnabled(…)` | `activity.recentsScreenshotEnabled` |
 | `reportFullyDrawn()` | `activity.reportFullyDrawn()` |
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack(nonRoot)` | `activity.finish()`、`activity.finishAndRemoveTask()`、`activity.moveTaskToBack({ nonRoot })` |
+| `requestPermissions(permissions, requestCode)` 和 `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
+| `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `onCreate()`、`onDestroy()` | `application` 上的 `activitycreate`、`activitydestroy` 事件 |
 
 ## 参见
@@ -222,6 +232,7 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 - [处理页面和它的生命周期](../guides/activities.md)
 - [处理返回键和返回手势](../guides/back.md)
 - [避开系统栏和刘海](../guides/window-insets.md)
+- [申请运行时权限](../guides/permissions.md)
 - [`Application`](application.md)
 - [`WindowInsetsController`](window-insets-controller.md)：藏起、显示系统栏
 - [运行时怎么工作](how-it-works.md#页面会来也会走)
