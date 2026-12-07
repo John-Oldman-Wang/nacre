@@ -1,7 +1,8 @@
 // Dumps the screen structure once on the connected Android phone (uiautomator dump) and parses it
 // into a list of nodes.
 // Used by the test server's /ui (scripts/test-server.mjs): the accessibility step uses it to look
-// at the native screen reader tree: the names the screen reader reads, the subtrees it skips.
+// at the native screen reader tree: the names the screen reader reads, the subtrees it skips, the
+// class name it takes the role from, and whether the node can be checked and is.
 // --compressed keeps only the nodes the screen reader can see (unimportant ones and those hidden by
 // noHideDescendants are left out).
 import { execFile } from 'node:child_process';
@@ -25,7 +26,8 @@ function decode(s) {
  * The XML written by uiautomator dump → a list of nodes, in document order (parents before
  * children)
  * @param {string} xml
- * @returns {{ text: string, contentDesc: string, className: string, bounds: number[] }[]}
+ * @returns {{ text: string, contentDesc: string, className: string, checkable: boolean, checked: boolean,
+ *   bounds: number[] }[]}
  */
 export function parseUiDump(xml) {
   if (!/<hierarchy[\s>]/.test(xml)) {
@@ -40,6 +42,8 @@ export function parseUiDump(xml) {
       text: attrs.text ?? '',
       contentDesc: attrs['content-desc'] ?? '',
       className: attrs.class ?? '',
+      checkable: attrs.checkable === 'true',
+      checked: attrs.checked === 'true',
       bounds: (attrs.bounds ?? '').match(/-?\d+/g)?.map(Number) ?? [],
     });
   }

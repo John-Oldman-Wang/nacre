@@ -193,6 +193,7 @@ API 分两类：
 | 页面 | 说明 |
 | --- | --- |
 | [`AccessibilityManager`](accessibility-manager.md) | 读屏等无障碍服务开没开：`application.accessibilityManager` |
+| [`AccessibilityActionEvent`](accessibility-action-event.md) | 用读屏的用户对视图做了一个操作的事件对象 |
 
 ### 原生模块
 

@@ -1,6 +1,6 @@
 # 让读屏念对你的界面
 
-这一篇讲怎么让用读屏的用户也能用你的 App：给视图设读屏念的名字和状态，标出标题，把几个视图并成一处，跳过装饰，处理浮层，让变化被念出来，调整阅读顺序，以及知道读屏开没开。
+这一篇讲怎么让用读屏的用户也能用你的 App：给视图设读屏念的名字、类型和状态，标出标题，给读屏加操作，把几个视图并成一处，跳过装饰，处理浮层，让变化被念出来，调整阅读顺序，以及知道读屏开没开。
 
 **读屏**（TalkBack）是 Android 自带的屏幕阅读器，给看不清屏幕的用户用。它开着时，用户的手指摸到屏幕上的哪个视图，读屏就停在那里，把它念出来；点两下才是点击。读屏停下来的地方叫**停留点**。
 
@@ -9,7 +9,9 @@
 ## 推荐的做法
 
 - **只有图标、没有文字的按钮，一定写 `contentDescription`。** 否则读屏没有字可念。名字说它是什么（「刷新余额」），不写「按钮」这类类型。
-- **会变的状态写 `stateDescription`，变了自己更新。** 它不会跟着界面变。
+- **用视图拼的按钮、开关、复选框，写 `accessibilityRole`；能勾选的再写 `accessibilityChecked`，变了自己更新。** 读屏才知道它是什么、勾没勾上。
+- **别的会变的状态写 `stateDescription`，变了自己更新。** 它不会跟着界面变。
+- **只有滑动、拖动才做得到的事（滑开删除、拖动排序），在 `accessibilityActions` 里给一个操作。** 读屏的用户做不了这些手势。
 - **由几段文字拼成的一行，在外层写 `isScreenReaderFocusable = true`。** 读屏停一次就念完一行。
 - **浮层出现时，后面的内容写 `importantForAccessibility = 'noHideDescendants'`，浮层写 `accessibilityPaneTitle`。** 关掉时改回来。
 - **读屏开着时，不让东西自己动、自己消失。** 用 `application.accessibilityManager` 判断读屏开没开，用 `getRecommendedTimeoutMillis()` 算提示该留多久。
@@ -46,6 +48,7 @@ application.addEventListener('activitycreate', (e) => {
   refresh.text = '↻';
   refresh.textSize = 24;
   refresh.contentDescription = '刷新余额';
+  refresh.accessibilityRole = 'button';
 
   const status = new TextView();
   status.accessibilityLiveRegion = 'polite';
@@ -72,7 +75,7 @@ application.addEventListener('activitycreate', (e) => {
 **效果**
 
 - 屏幕上从上到下是标题「我的账户」、一行「余额 ¥ 1,280.00」、一个 ↻ 符号；点 ↻ 后，余额变成 ¥ 1,300.00，下面出现「余额已更新」。
-- 开着读屏时：「我的账户」被标成标题；余额那一行停一次，两段文字一起念；停在 ↻ 上时念「刷新余额」，不念那个符号；点了刷新之后，读屏自己念出「余额已更新」。
+- 开着读屏时：「我的账户」被标成标题；余额那一行停一次，两段文字一起念；停在 ↻ 上时念「刷新余额，按钮」，不念那个符号；点了刷新之后，读屏自己念出「余额已更新」。
 
 这段代码没有作为一个整体在真机上运行过。其中用到的每个 API 都在验收用例里运行过；读屏实际念出来的内容**未在真机验证**。
 
@@ -100,22 +103,41 @@ icon.addEventListener('click', () => {
 - 有名字的视图一定是停留点，哪怕它不能点、也没有文字；名字清掉（写 `null` 或 `''`）之后，又由系统决定停不停。这一条在 Pixel 6（Android 17）的读屏结构里验过。
 - 视图自由时就能写，放进页面时交给系统。
 
-## 念出会变的状态
+## 说明它是什么
 
-用视图拼的开关，读屏不知道它现在开着还是关着，要写在 [`stateDescription`](../api/view/statedescription.md) 里：
+用视图拼的按钮、开关，读屏只念名字，不知道它是按钮还是开关。写 [`accessibilityRole`](../api/view/accessibilityrole.md) 告诉它；能勾选的，再用 [`accessibilityChecked`](../api/view/accessibilitychecked.md) 说勾没勾上：
 
 ```js
-let on = false;
 const toggle = new TextView();
 toggle.text = '消息通知';
-toggle.stateDescription = '已关闭';
+toggle.accessibilityRole = 'switch';
+toggle.accessibilityChecked = false;
 toggle.addEventListener('click', () => {
-  on = !on;
-  toggle.stateDescription = on ? '已开启' : '已关闭';
+  toggle.accessibilityChecked = !toggle.accessibilityChecked;
 });
 ```
 
-**效果**：读屏停在 `toggle` 上时念「消息通知」，再念「已关闭」；点一下之后念的状态变成「已开启」。**未在真机验证。**
+**效果**：读屏停在 `toggle` 上时念「消息通知」、「开关」和「已关闭」；点两下之后念「已开启」。**未在真机验证。**
+
+- 类型的名字照网页 WAI-ARIA 的 `role`：`'button'`、`'checkbox'`、`'radio'`、`'switch'`、`'img'` 等，全部见 `accessibilityRole`。
+- 它们只改读屏怎么念，不改样子和行为：开关的样子、点了之后做什么，还是 App 自己做。
+- 每种类型交给系统的类名、勾选状态在 Pixel 6（Android 17）的读屏结构里验过。
+- 列表的格子上，在 [`bindview`](../api/recycler-view/bindview-event.md) 里写。读屏开着时，已经显示的格子在 `bindview` 和 `createview` 以外第一次写，要等这个格子滚出去、再被拿来填别的项时才生效。这一条**未在真机验证**。
+
+## 念出会变的状态
+
+勾选以外的状态，读屏不知道，要写在 [`stateDescription`](../api/view/statedescription.md) 里：
+
+```js
+const download = new TextView();
+download.text = '离线地图';
+download.stateDescription = '未下载';
+download.addEventListener('click', () => {
+  download.stateDescription = '下载中';
+});
+```
+
+**效果**：读屏停在 `download` 上时念「离线地图」，再念「未下载」；点一下之后念的状态变成「下载中」。**未在真机验证。**
 
 状态变了要自己写新的值。「第 1 项，共 3 项」这类位置信息也写在这里。
 
@@ -146,6 +168,29 @@ tradeRow.addView(howMuch);
 ```
 
 **效果**：读屏停在这一行上，一次念完「超市购物」和「-¥ 86.50」。**未在真机验证。**
+
+## 给读屏加操作
+
+滑开一行露出「删除」、按住拖动排序，这些手势读屏的用户做不了：读屏开着时，手指在屏幕上滑是在视图之间移动。把这些事写进 [`accessibilityActions`](../api/view/accessibilityactions.md)，读屏会把它们列在自己的操作菜单里：
+
+```js
+const trade = new TextView();
+trade.text = '超市购物 -¥ 86.50';
+trade.accessibilityActions = [
+  { custom: 'hide', label: '隐藏这笔交易' },
+  { custom: 'report', label: '报告问题' },
+];
+trade.addEventListener('accessibilityaction', (e) => {
+  if (e.custom === 'hide') trade.visibility = 'gone';
+  if (e.custom === 'report') console.log('报告问题');
+});
+```
+
+**效果**：读屏停在这一行上时，用户打开读屏的操作菜单，看到「隐藏这笔交易」和「报告问题」；选了第一项，这一行消失。读屏菜单里的样子**未在真机验证**。
+
+- `custom` 是 App 自己起的名字，事件里靠它认出是哪一项；`label` 是读屏念的词。
+- 读屏自带的操作（点击、长按、展开、收起……）用 `{ action, label }`：写上 `label` 换掉读屏念的词。视图本来不会做的，比如普通视图上的 `'expand'`，在 [`accessibilityaction`](../api/view/accessibilityaction-event.md) 里自己做，再调 `preventDefault()`。
+- 代码也能做一个操作：[`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) 和读屏的用户点两下一样，先派发 `accessibilityaction`。
 
 ## 跳过纯装饰的视图
 

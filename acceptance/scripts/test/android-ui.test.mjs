@@ -10,7 +10,7 @@ const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
 <hierarchy rotation="0">
   <node index="0" text="" resource-id="" class="android.widget.FrameLayout" package="com.test.test" content-desc="" bounds="[0,0][1080,2400]">
     <node index="0" text="余额 &amp; 收益" resource-id="" class="android.widget.TextView" package="com.test.test" content-desc="" bounds="[0,100][540,160]" />
-    <node index="1" text="" resource-id="" class="android.view.View" package="com.test.test" content-desc="刷新 &quot;余额&quot;" bounds="[540,100][666,226]" />
+    <node index="1" text="" resource-id="" class="android.view.View" package="com.test.test" content-desc="刷新 &quot;余额&quot;" checkable="true" checked="true" bounds="[540,100][666,226]" />
     <node index="2" text="a&lt;b&gt;c &#x4E2D; &#20013; &apos;" resource-id="" class="android.widget.EditText" package="com.test.test" content-desc="" bounds="[0,300][1080,420]"/>
   </node>
 </hierarchy>`;
@@ -24,9 +24,20 @@ test('one entry per node, in document order', () => {
 
 test('extracts text, content-desc and bounds, decoding entities into characters', () => {
   const nodes = parseUiDump(xml);
-  assert.deepEqual(nodes[1], { text: '余额 & 收益', contentDesc: '', className: 'android.widget.TextView', bounds: [0, 100, 540, 160] });
+  assert.deepEqual(nodes[1], {
+    text: '余额 & 收益', contentDesc: '', className: 'android.widget.TextView', checkable: false, checked: false,
+    bounds: [0, 100, 540, 160],
+  });
   assert.equal(nodes[2].contentDesc, '刷新 "余额"');
   assert.equal(nodes[3].text, "a<b>c 中 中 '");
+});
+
+test('checkable and checked are booleans; a node without them is neither', () => {
+  const nodes = parseUiDump(xml);
+  assert.equal(nodes[2].checkable, true);
+  assert.equal(nodes[2].checked, true);
+  assert.equal(nodes[3].checkable, false);
+  assert.equal(nodes[3].checked, false);
 });
 
 test('throws on XML that is not a uiautomator dump', () => {

@@ -37,3 +37,4 @@
 /// <reference path="./android/text-layout.d.ts" />
 /// <reference path="./android/view-extras.d.ts" />
 /// <reference path="./android/accessibility-settings.d.ts" />
+/// <reference path="./android/accessibility-delegate.d.ts" />

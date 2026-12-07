@@ -171,6 +171,10 @@ Accessibility (what a screen reader says and how):
 | [`labelFor`](view/labelfor.md) | Which view (an input field, for example) it is the label of |
 | [`accessibilityTraversalBefore`](view/accessibilitytraversalbefore.md) | The screen reader reads it first, then that view |
 | [`accessibilityTraversalAfter`](view/accessibilitytraversalafter.md) | The screen reader reads that view first, then it |
+| [`accessibilityRole`](view/accessibilityrole.md) | What the screen reader treats it as: a button, a switch, a checkbox… |
+| [`accessibilityChecked`](view/accessibilitychecked.md) | The checked state the screen reader says |
+| [`accessibilityActions`](view/accessibilityactions.md) | Which actions the screen reader offers on it |
+| [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>read-only</small> | Whether the screen reader's focus is on it now; `null` while free |
 
 ## Instance methods
 
@@ -185,6 +189,7 @@ Accessibility (what a screen reader says and how):
 | [`performLongClick()`](view/performlongclick.md) | Long-presses it from code |
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | Vibrates once |
 | [`playSoundEffect()`](view/playsoundeffect.md) | Plays one of the system's sound effects, such as the click sound |
+| [`performAccessibilityAction()`](view/performaccessibilityaction.md) | Performs a screen reader action from code |
 
 Inherited from [`EventTarget`](event-target.md): [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), [`dispatchEvent()`](event-target/dispatchevent.md).
 
@@ -204,6 +209,9 @@ Listen with `addEventListener()`.
 | [`blur`](view/blur-event.md) | It lost focus |
 | [`layoutchange`](view/layoutchange-event.md) | After layout, the position or size changed |
 | [`scroll`](view/scroll-event.md) | The scroll position changed |
+| [`accessibilityaction`](view/accessibilityaction-event.md) | A screen reader user performed an action on it. The event is an [`AccessibilityActionEvent`](accessibility-action-event.md) |
+| [`accessibilityfocus`](view/accessibilityfocus-event.md) | The screen reader's focus moved onto it |
+| [`accessibilityblur`](view/accessibilityblur-event.md) | The screen reader's focus left it |
 
 An unrecognized event name doesn't throw an error; it is treated as a custom event, dispatched with `dispatchEvent()`.
 
