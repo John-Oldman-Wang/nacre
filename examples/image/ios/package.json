@@ -1,0 +1,17 @@
+{
+  "name": "nacre-example-image-ios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Images and appearance: local and network images, scale modes, corners, borders, gradients, shadows, animated images",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/ios": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

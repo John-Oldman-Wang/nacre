@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreText",
+  "bundleId": "com.example.text",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

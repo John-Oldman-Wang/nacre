@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreWeb",
+  "bundleId": "com.example.web",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

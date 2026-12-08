@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreTouch",
+  "bundleId": "com.example.touchanimation",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

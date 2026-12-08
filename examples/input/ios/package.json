@@ -1,0 +1,17 @@
+{
+  "name": "nacre-example-input-ios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Text input and the keyboard: single and multi-line fields, filtering input, the return key, moving out of the keyboard's way",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/ios": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

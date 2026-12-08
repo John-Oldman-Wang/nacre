@@ -1,0 +1,20 @@
+{
+  "name": "nacre-example-ios-capabilities-ios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "iOS capability packages and drawing: picking photos, Face ID, the keychain, usage descriptions, vector paths",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/ios": "0.0.5",
+    "@nacrejs/keychain": "0.0.5",
+    "@nacrejs/local-authentication": "0.0.5",
+    "@nacrejs/photos": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

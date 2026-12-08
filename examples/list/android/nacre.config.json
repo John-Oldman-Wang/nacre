@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreList",
+  "applicationId": "com.example.list",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

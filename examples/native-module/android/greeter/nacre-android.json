@@ -1,0 +1,10 @@
+{
+  "//": "Tells nacre generate that this package carries native code: the app depends on the library below, found in maven/ (build.sh builds it from src/).",
+  "capability": "greeter",
+  "requires": {
+    "//": "The runtime version the library is compiled against; it must equal the installed @nacrejs/android",
+    "runtimeVersion": "0.0.5"
+  },
+  "maven": "maven",
+  "dependency": "com.example.greeter:greeter:1.0.0"
+}

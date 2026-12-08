@@ -1,0 +1,29 @@
+# The module's own Xcode project, described for XcodeGen. build.sh generates Greeter.xcodeproj next
+# to this file and builds the framework for devices and for the simulator.
+name: Greeter
+options:
+  deploymentTarget:
+    iOS: "26.0"
+targets:
+  GreeterModule:
+    type: framework
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      # Nacre's own framework, from the @nacrejs/ios the app installed (build.sh links it into
+      # build/). Linked, not embedded: the app embeds it
+      - framework: build/Nacre.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.greeter
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        # Nacre ships arm64 only (devices and Apple silicon simulators)
+        ARCHS: arm64
+        # How the runtime finds the module: the framework's principal class, the name in @objc(…)
+        INFOPLIST_KEY_NSPrincipalClass: GreeterModuleProvider
+    scheme: {}

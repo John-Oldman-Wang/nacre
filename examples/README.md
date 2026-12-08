@@ -1,0 +1,43 @@
+# Examples
+
+Each example is a small Nacre project for one platform: one topic, one screen you can poke at. Every
+directory under a topic is a complete project of its own (`package.json`, `nacre.config.json`,
+`main.js`), so you can copy one out of the repository and run it as it is.
+
+| Topic | Platforms | What it shows | Build step |
+| --- | --- | --- | --- |
+| [text](text/) | [iOS](text/ios/), [Android](text/android/) | Sizes and weights, font families, truncation with an ellipsis, text shadows, line spacing; on iOS also attributed strings with an inline icon; on Android also a font file of your own from `assets/` (Righteous, under the SIL Open Font License) | None |
+| [image](image/) | [iOS](image/ios/), [Android](image/android/) | Images from `assets/` and from the network, scale modes, rounded corners, borders, gradients, shadows, animated images | None |
+| [layout](layout/) | [iOS](layout/ios/), [Android](layout/android/) | Centering, fixed sizes, equal widths, views sized by their content, a scrolling page, staying clear of the status bar, notch and home indicator or navigation bar | None |
+| [list](list/) | [iOS](list/ios/), [Android](list/android/) | Long lists that reuse their cells, two kinds of cell, tap feedback; on Android also a grid, drag to reorder and swipe to delete | None |
+| [input](input/) | [iOS](input/ios/), [Android](input/android/) | Single and multi-line text fields, filtering what is typed, the keyboard's return key, moving out of the keyboard's way as it slides in | None |
+| [touch-animation](touch-animation/) | [iOS](touch-animation/ios/), [Android](touch-animation/android/) | Taps and ripples, dragging and pinching, property and spring animations, animating every frame | None |
+| [web](web/) | [iOS](web/ios/), [Android](web/android/) | A web page from `assets/`, a preload script, messages in both directions, cookies | None |
+| [native-module](native-module/) | [iOS](native-module/ios/), [Android](native-module/android/) | A native module of your own in Swift or Kotlin: synchronous and asynchronous calls, errors, events | `npm run build:module` |
+| [ios-capabilities](ios-capabilities/) | [iOS](ios-capabilities/ios/) | Capability packages: picking photos, Face ID, the keychain, usage descriptions; drawing with vector paths | None |
+| [react](react/) | [iOS](react/ios/), [Android](react/android/) | React driving native views through a small renderer built on `react-reconciler` | Bundled by `npm start` |
+
+All but `react` are a single `main.js` that runs as it is, with no bundler. `react` is JSX in
+several files, bundled with esbuild into `dist/main.js`.
+
+## Running an example
+
+```bash
+cd examples/layout/ios
+npm install
+npm start
+```
+
+`npm start` runs `nacre run`: it generates the native project into `ios/` or `android/` next to
+`main.js`, builds it and starts the app, with the JS log in the terminal. iOS needs a Mac with Apple
+Silicon, Xcode and an iPhone simulator on iOS 26 or later; Android needs the Android SDK and an
+arm64 phone or emulator on Android 11 or later.
+
+The native-module example builds its module first; its [README](native-module/README.md) says how.
+
+`npm run check` type-checks an example against `@nacrejs/types`.
+
+## Versions
+
+Each example depends on the `@nacrejs` packages at one exact version, the version of the packages
+in this repository. The versions move together with every release.

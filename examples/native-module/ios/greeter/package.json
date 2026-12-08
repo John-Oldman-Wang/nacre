@@ -1,0 +1,7 @@
+{
+  "name": "example-greeter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small native module for Nacre on iOS, written in Swift: the native half is built into GreeterModule.xcframework by build.sh",
+  "license": "MIT"
+}

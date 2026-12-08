@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreModule",
+  "bundleId": "com.example.nativemodule",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

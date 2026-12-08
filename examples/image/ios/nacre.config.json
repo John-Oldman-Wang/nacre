@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreImage",
+  "bundleId": "com.example.image",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

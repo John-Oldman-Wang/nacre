@@ -1,0 +1,10 @@
+{
+  "platform": "ios",
+  "name": "NacreReact",
+  "bundleId": "com.example.react",
+  "entry": "dist/main.js",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}
