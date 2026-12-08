@@ -258,7 +258,8 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
-  // Bitmap: encoding, reading and writing pixels. No UI
+  // Bitmap: encoding, reading and writing pixels. At the end it shows a bitmap and reads screen pixels
+  // through the test server
   await runAsync('stepBitmapPixels', () => stepBitmapPixels(ctx));
   // Native modules: no UI. The example module is in @nacrejs/example-module
   await runAsync('stepNativeModules', () => stepNativeModules(ctx));

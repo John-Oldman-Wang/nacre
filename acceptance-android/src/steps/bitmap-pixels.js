@@ -10,11 +10,33 @@
 //   has changed the bitmap when its Promise resolves.
 // - While compress / getPixels / setPixels is pending on a bitmap, its recycle() throws
 //   InvalidStateError.
-// - After setPixel, eraseColor and setPixels the views showing the bitmap redraw by themselves.
+// - After setPixel, eraseColor and setPixels the views showing the bitmap redraw by themselves
+//   (read on the screen through the test server's /pixel).
 //
 // The test images are in acceptance-android/assets/images/ (scripts/make-test-images.py):
 //   halves.png  40 × 30, left half solid red, right half solid blue
 //   alpha.png   20 × 10, all semi-transparent red (#ff000080)
+
+import { TEST_SERVER_ORIGIN } from '../../../acceptance/src/test-server-config.js';
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The screen pixel at (fx, fy), fractions of the screen's width and height: "r,g,b", or null if the
+ * test server can't tell
+ * @param {number} fx @param {number} fy
+ */
+async function pixel(fx, fy) {
+  try {
+    const res = await fetch(TEST_SERVER_ORIGIN + '/pixel?fx=' + fx + '&fy=' + fy);
+    if (!res.ok) return null;
+    const p = /** @type {{ r: number, g: number, b: number }} */ (await res.json());
+    return [p.r, p.g, p.b].join(',');
+  } catch {
+    return null;
+  }
+}
 
 /**
  * What was thrown: "没抛" (not thrown) if nothing was thrown, otherwise the error's name
@@ -297,27 +319,57 @@ export async function stepBitmapPixels(ctx) {
   }
 
   // ---- Writing to a bitmap that is displayed ----
-  // The views showing it redraw by themselves after the pixels change. That the screen follows was
-  // checked with screenshots; this only checks that writing to a displayed bitmap works (the views
-  // are told on the main thread) and reads back
+  // The views showing it redraw by themselves after the pixels change: read on the screen through
+  // the test server's /pixel (one screenshot per read). One 4 × 4 image, stretched over both halves
+  // of the screen: the top half is an ImageView's image, the bottom half a view's background, held
+  // inside a RippleDrawable. Cell (0, 0) of each half is its top-left sixteenth
   const activity = ctx.activity;
   if (activity !== undefined) {
     const shown = Bitmap.createBitmap({ width: 4, height: 4 });
+    shown.eraseColor('#ff0000');
+    const half = { width: /** @type {const} */ ('matchParent'), height: 0, weight: 1 };
     const image = new ImageView();
-    image.drawable = new BitmapDrawable(shown);
+    image.scaleType = 'fitXY';
+    const imageDrawable = new BitmapDrawable(shown);
+    imageDrawable.isFilterBitmap = false;
+    image.drawable = imageDrawable;
+    image.layout = half;
     const backed = new View();
-    backed.background = new BitmapDrawable(shown);
+    const inner = new BitmapDrawable(shown);
+    inner.isFilterBitmap = false;
+    const ripple = new RippleDrawable('#00000000');
+    ripple.content = inner;
+    backed.background = ripple;
+    backed.layout = half;
     const box = new LinearLayout();
+    box.orientation = 'vertical';
     box.addView(image);
     box.addView(backed);
     const before = activity.contentView;
     activity.contentView = box;
+    await sleep(600);
+    assert('显示着的图：一开始 ImageView 那半是红的', await pixel(0.5, 0.3), '255,0,0');
+    assert('显示着的图：一开始背景那半是红的', await pixel(0.5, 0.8), '255,0,0');
+
     shown.eraseColor('#0000ff');
     assert('显示着的图 eraseColor 之后读回新颜色', shown.getPixel(3, 3), '#0000ff');
+    await sleep(600);
+    assert('eraseColor 之后 ImageView 跟着变蓝', await pixel(0.5, 0.3), '0,0,255');
+    assert('eraseColor 之后背景（套在 RippleDrawable 里）跟着变蓝', await pixel(0.5, 0.8), '0,0,255');
+
     shown.setPixel(0, 0, '#00ff00');
     assert('显示着的图 setPixel 之后读回新颜色', shown.getPixel(0, 0), '#00ff00');
-    await shown.setPixels(new Uint8ClampedArray(4 * 4 * 4).fill(255));
-    assert('显示着的图 setPixels 兑现之后读回新像素', shown.getPixel(2, 2), '#ffffff');
+    await sleep(600);
+    assert('setPixel 之后 ImageView 左上角跟着变绿', await pixel(0.12, 0.06), '0,255,0');
+    assert('setPixel 之后背景左上角跟着变绿', await pixel(0.12, 0.56), '0,255,0');
+
+    const yellow = new Uint8ClampedArray(4 * 4 * 4);
+    for (let i = 0; i < 4 * 4; i++) yellow.set([255, 255, 0, 255], i * 4);
+    await shown.setPixels(yellow);
+    assert('显示着的图 setPixels 兑现之后读回新像素', shown.getPixel(2, 2), '#ffff00');
+    await sleep(600);
+    assert('setPixels 之后 ImageView 跟着变黄', await pixel(0.5, 0.3), '255,255,0');
+    assert('setPixels 之后背景跟着变黄', await pixel(0.5, 0.8), '255,255,0');
     activity.contentView = before;
   }
 }
