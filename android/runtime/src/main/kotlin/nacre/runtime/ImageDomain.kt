@@ -7,6 +7,9 @@
 // - BitmapDrawable keeps its state only in JS; each time it is used on an attached view, JS has
 //   this side build one for that activity (a "place"). Each place of an animated image is an
 //   AnimatedImagePlace (see that file).
+// - Java does not tell the views that show a bitmap when its pixels change (the developer calls
+//   invalidate()). Here each place is remembered with its bitmap, and after setPixel, eraseColor
+//   and setPixels every place of that bitmap is told to redraw, so the screen follows the pixels.
 // - JS is the source of truth for ImageView's state; this side only sets it and does not read back.
 //
 // Decoding, encoding (compress) and reading / writing many pixels (getPixels, setPixels) are done on
@@ -28,11 +31,15 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.widget.ImageView
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.util.IdentityHashMap
+import java.util.WeakHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -58,6 +65,30 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
 
     override fun close() {
         decoders.shutdownNow()
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+
+    // ---- Redrawing after the pixels change ----
+
+    // Each bitmap -> the places built from it. Both are held weakly: a place that is no longer used
+    // and a bitmap JS let go of are not kept alive. Bitmap does not override equals, so the map
+    // compares by identity. Only touched on the main thread
+    private val placesOf = WeakHashMap<Bitmap, MutableList<WeakReference<BitmapDrawable>>>()
+
+    private fun remember(bitmap: Bitmap, place: BitmapDrawable) {
+        val places = placesOf.getOrPut(bitmap) { mutableListOf() }
+        places.removeAll { it.get() == null }
+        places.add(WeakReference(place))
+    }
+
+    // invalidateSelf goes up the drawable's callbacks (a RippleDrawable holding it, then the view),
+    // so the place is redrawn wherever it is drawn. A place no view uses any more has no callback,
+    // and nothing happens
+    private fun redraw(bitmap: Bitmap) {
+        val places = placesOf[bitmap] ?: return
+        places.removeAll { it.get() == null }
+        for (place in places) place.get()?.invalidateSelf()
     }
 
     // ---- Enums ----
@@ -173,7 +204,10 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
             val o = objects.getOrNull(0)
             if (o != null && o !is Bitmap) throw NacreTypeError("BitmapDrawable: argument 1 must be a Bitmap")
             val bitmap = (o as Bitmap?)?.takeUnless { it.isRecycled }
-            BitmapDrawable(null as Resources?, bitmap).apply { setTargetDensity(int(args.getOrNull(1), "density")) }
+            BitmapDrawable(null as Resources?, bitmap).apply {
+                setTargetDensity(int(args.getOrNull(1), "density"))
+                if (bitmap != null) remember(bitmap, this)
+            }
         }
         "@animatedImagePlace" -> AnimatedImagePlace(
             objects.getOrNull(0) as? AnimatedImageDrawable
@@ -264,9 +298,14 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
                 return argb(target.getPixel(int(args.getOrNull(0), name), int(args.getOrNull(1), name)))
             target is Bitmap && name == "recycle" -> target.recycle()
             // Colors are not premultiplied (Java premultiplies them for a premultiplied bitmap)
-            target is Bitmap && name == "setPixel" -> target.setPixel(
-                int(args.getOrNull(0), name), int(args.getOrNull(1), name), color(args.getOrNull(2), name))
-            target is Bitmap && name == "eraseColor" -> target.eraseColor(color(args.getOrNull(0), name))
+            target is Bitmap && name == "setPixel" -> {
+                target.setPixel(int(args.getOrNull(0), name), int(args.getOrNull(1), name), color(args.getOrNull(2), name))
+                redraw(target)
+            }
+            target is Bitmap && name == "eraseColor" -> {
+                target.eraseColor(color(args.getOrNull(0), name))
+                redraw(target)
+            }
             target is AnimatedImageDrawable && name == "start" -> target.start()
             target is AnimatedImageDrawable && name == "stop" -> target.stop()
             // drawable is the place JS built in this activity
@@ -398,7 +437,12 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
                     decoders.execute {
                         settleFailures(callId) {
                             writePixels(b, area, data)
-                            host.settle.json(callId, "null")
+                            // The views showing it are told on the main thread, before the Promise
+                            // resolves: the frame after it resolves shows the new pixels
+                            main.post {
+                                redraw(b)
+                                host.settle.json(callId, "null")
+                            }
                         }
                     }
                 }

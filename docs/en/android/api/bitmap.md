@@ -93,6 +93,8 @@ Only an image whose [`isMutable`](bitmap/ismutable.md) is `true` can have its pi
 
 The pixels of an image in graphics memory (`config` is `'hardware'`) can be neither read nor written; after copying it to `'argb8888'` they can.
 
+When you change an image that is being shown, the views showing it redraw by themselves; there is no need to tell them.
+
 ## Recycled bitmaps
 
 After [`recycle()`](bitmap/recycle.md), the image's pixels are gone and [`isRecycled`](bitmap/isrecycled.md) is `true`. Then:
