@@ -1,0 +1,7 @@
+{
+  "name": "example-greeter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small native module for Nacre on Android, written in Kotlin: build.sh builds the library into maven/, a local Maven repository",
+  "license": "MIT"
+}

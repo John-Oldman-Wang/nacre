@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreModule",
+  "applicationId": "com.example.nativemodule",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

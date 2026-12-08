@@ -1,0 +1,17 @@
+{
+  "name": "nacre-example-list-android",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lists: reused cells, several cell types, a grid, tap feedback, plus drag to reorder and swipe to delete",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/android": "0.0.5",
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

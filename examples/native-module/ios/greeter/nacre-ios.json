@@ -1,0 +1,8 @@
+{
+  "//": "Tells nacre generate that this package carries native code: the app embeds GreeterModule.xcframework, which build.sh builds from Sources/.",
+  "capability": "greeter",
+  "requires": {
+    "runtimeVersion": "0.1.0"
+  },
+  "xcframework": "GreeterModule.xcframework"
+}

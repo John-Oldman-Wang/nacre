@@ -1,0 +1,9 @@
+{
+  "platform": "ios",
+  "name": "NacreInput",
+  "bundleId": "com.example.input",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

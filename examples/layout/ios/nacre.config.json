@@ -1,0 +1,10 @@
+{
+  "platform": "ios",
+  "name": "NacreLayout",
+  "bundleId": "com.example.layout",
+  "orientations": ["portrait", "landscape"],
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

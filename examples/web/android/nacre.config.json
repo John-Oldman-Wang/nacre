@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreWeb",
+  "applicationId": "com.example.web",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

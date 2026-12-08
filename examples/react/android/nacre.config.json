@@ -1,0 +1,10 @@
+{
+  "platform": "android",
+  "name": "NacreReact",
+  "applicationId": "com.example.react",
+  "entry": "dist/main.js",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

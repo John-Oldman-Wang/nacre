@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreLayout",
+  "applicationId": "com.example.layout",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

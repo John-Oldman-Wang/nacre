@@ -1,0 +1,13 @@
+{
+  "platform": "ios",
+  "name": "NacreCapabilities",
+  "bundleId": "com.example.ioscapabilities",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  },
+  "infoPlist": {
+    "NSFaceIDUsageDescription": "Used to confirm that you are the owner of this phone",
+    "NSPhotoLibraryAddUsageDescription": "Not used by this example: @nacrejs/photos requires it because it can save photos"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreTouch",
+  "applicationId": "com.example.touchanimation",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

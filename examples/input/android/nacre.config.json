@@ -1,0 +1,9 @@
+{
+  "platform": "android",
+  "name": "NacreInput",
+  "applicationId": "com.example.input",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}
