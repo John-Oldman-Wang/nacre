@@ -66,7 +66,7 @@ Running com.example.myapp on iPhone 17 (iOS 26.0) (Ctrl+C to stop)
 [JS][log] Hello from Nacre
 ```
 
-点一下按钮，标题变成「Tapped once」，终端里多一行 `[JS][log] tapped 1`（点按钮这一步未在模拟器验证）。按 Ctrl+C 结束。
+点一下按钮，标题变成「Tapped once」，终端里多一行 `[JS][log] tapped 1`。按 Ctrl+C 结束。
 
 `npm start` 跑的是 [`nacre run`](../api/cli.md#nacre-run)：它选一台模拟器、生成 `ios/`、编译、装上并启动 App。模拟器已经开着时直接用它；要指定哪一台，见 [CLI 参考的「选哪个模拟器」](../api/cli.md#选哪个模拟器)。
 
