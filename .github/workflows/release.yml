@@ -144,7 +144,10 @@ jobs:
         with:
           name: android-maven
           path: packages/android/maven
-      - name: Check that every package is complete
+      # Also checks examples/: their versions match the packages, each one type-checks, and the React
+      # example bundles. Starting them on a simulator needs one, so that is run locally before a
+      # release (node scripts/smoke-examples.mjs)
+      - name: Check that every package is complete and the examples type-check and bundle
         run: node scripts/release.mjs check
       - name: 'Smoke test: install only the built packages, generate the project and build'
         run: bash scripts/smoke.sh

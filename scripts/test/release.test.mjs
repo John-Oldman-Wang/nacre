@@ -9,8 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
-  checkAll, checkAndroid, checkAndroidModules, checkPackage, frameworkVersion, pendingPackages, publishOrder, setVersion,
-  tagFor,
+  checkAll, checkAndroid, checkAndroidModules, checkExamples, checkPackage, copyExample, copyNacrePackage, findExamples,
+  frameworkVersion, pendingPackages, planExampleChecks, publishOrder, setVersion, tagFor,
 } from '../release.mjs';
 
 const LICENSE = 'the license text\n';
@@ -339,4 +339,263 @@ test('check-ios: what Android builds (maven/) is not checked, so nothing is repo
 test('check-ios: the rest of @nacrejs/android is still checked', () => {
   const problems = checkAll(releaseRepo({ androidVersion: '0.0.2' }), { androidBuilt: false });
   assert.deepEqual(problems, ['@nacrejs/android: version is 0.0.2, the other packages are 0.0.1']);
+});
+
+// ---------------------------------------------------------------- examples
+//
+// examples/<topic>/<platform>/ is a Nacre project each. They install the published packages by
+// their exact version, so the version moves with the packages, and the check makes sure they still
+// type-check (and bundle, for those that bundle) against the packages about to be published.
+
+/**
+ * Add example projects to a repository.
+ * @param {string} root
+ * @param {Record<string, Record<string, string | object>>} examples path under examples/ → files
+ *   (objects are written as JSON)
+ */
+function addExamples(root, examples) {
+  for (const [dir, files] of Object.entries(examples)) {
+    for (const [file, content] of Object.entries(files)) {
+      const at = path.join(root, 'examples', dir, file);
+      fs.mkdirSync(path.dirname(at), { recursive: true });
+      fs.writeFileSync(at, typeof content === 'string' ? content : JSON.stringify(content, null, 2) + '\n');
+    }
+  }
+  return root;
+}
+
+/** A complete example project on a platform */
+const example = (platform, { deps = {}, scripts = {}, config = {} } = {}) => ({
+  'package.json': {
+    name: 'nacre-example', private: true, scripts: { check: 'tsc --noEmit', ...scripts },
+    devDependencies: {
+      '@nacrejs/cli': '0.0.1', ['@nacrejs/' + platform]: '0.0.1', '@nacrejs/types': '0.0.1', typescript: '5.9.3', ...deps,
+    },
+  },
+  'nacre.config.json': { platform, name: 'Example', ...(platform === 'ios' ? { bundleId: 'com.example.x' } : { applicationId: 'com.example.x' }), ...config },
+  'tsconfig.json': '{}\n',
+  'main.js': 'console.log("ready");\n',
+});
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+
+test('examples: found as examples/<topic>/<platform>/, sorted, other directories ignored', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'text/ios': example('ios'),
+    'text/android': example('android'),
+    'layout/android': example('android'),
+    'README.md': {},
+    'notes/web': example('ios'),
+  });
+  fs.writeFileSync(path.join(root, 'examples', 'README.md'), '# Examples\n');
+  assert.deepEqual(findExamples(root).map((e) => e.dir),
+                   ['examples/layout/android', 'examples/text/android', 'examples/text/ios']);
+  assert.deepEqual(findExamples(root).map((e) => [e.topic, e.platform]),
+                   [['layout', 'android'], ['text', 'android'], ['text', 'ios']]);
+});
+
+test('examples: none when there is no examples/ directory', () => {
+  assert.deepEqual(findExamples(repo({ types: good('@nacrejs/types', 'types') })), []);
+});
+
+test('set version: updates the @nacrejs dependencies of every example and leaves the rest of package.json alone', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'text/ios': example('ios', { deps: { '@nacrejs/photos': '0.0.1' } }),
+    'react/android': example('android', { deps: { react: '19.3.1' }, scripts: { build: 'esbuild main.jsx' } }),
+  });
+  setVersion(root, '0.0.2-beta.3');
+  assert.deepEqual(readJson(path.join(root, 'examples', 'text', 'ios', 'package.json')).devDependencies, {
+    '@nacrejs/cli': '0.0.2-beta.3', '@nacrejs/ios': '0.0.2-beta.3', '@nacrejs/types': '0.0.2-beta.3',
+    '@nacrejs/photos': '0.0.2-beta.3', typescript: '5.9.3',
+  });
+  const react = readJson(path.join(root, 'examples', 'react', 'android', 'package.json'));
+  assert.equal(react.devDependencies.react, '19.3.1');
+  assert.deepEqual(react.scripts, { check: 'tsc --noEmit', build: 'esbuild main.jsx' });
+});
+
+test('set version: a native module package inside an example gets its peer dependencies and requires.runtimeVersion moved, nothing else', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'native-module/android': {
+      ...example('android', { deps: { 'example-greeter': 'file:./greeter' } }),
+      'greeter/package.json': { name: 'example-greeter', version: '1.0.0', peerDependencies: { '@nacrejs/android': '0.0.1' } },
+      'greeter/nacre-android.json': MODULE_MANIFEST,
+    },
+  });
+  setVersion(root, '0.0.2');
+  const at = path.join(root, 'examples', 'native-module', 'android');
+  assert.deepEqual(readJson(path.join(at, 'greeter', 'package.json')),
+                   { name: 'example-greeter', version: '1.0.0', peerDependencies: { '@nacrejs/android': '0.0.2' } });
+  assert.equal(fs.readFileSync(path.join(at, 'greeter', 'nacre-android.json'), 'utf8'),
+               MODULE_MANIFEST.replace('"runtimeVersion": "0.0.1"', '"runtimeVersion": "0.0.2"'));
+  assert.equal(readJson(path.join(at, 'package.json')).devDependencies['example-greeter'], 'file:./greeter');
+});
+
+test('set version: what npm installed into an example and the native project generated in it are left alone', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'text/android': {
+      ...example('android'),
+      'node_modules/@nacrejs/types/package.json': { name: '@nacrejs/types', version: '0.0.1' },
+      'node_modules/other/nacre-android.json': MODULE_MANIFEST,
+      'android/app/package.json': { name: 'generated', dependencies: { '@nacrejs/types': '0.0.1' } },
+    },
+  });
+  setVersion(root, '0.0.2');
+  const at = path.join(root, 'examples', 'text', 'android');
+  assert.equal(readJson(path.join(at, 'node_modules', '@nacrejs', 'types', 'package.json')).version, '0.0.1');
+  assert.equal(fs.readFileSync(path.join(at, 'node_modules', 'other', 'nacre-android.json'), 'utf8'), MODULE_MANIFEST);
+  assert.equal(readJson(path.join(at, 'android', 'app', 'package.json')).dependencies['@nacrejs/types'], '0.0.1');
+  assert.equal(readJson(path.join(at, 'package.json')).devDependencies['@nacrejs/types'], '0.0.2');
+});
+
+test('examples check: complete examples, no problems', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'text/ios': example('ios'),
+    'native-module/android': {
+      ...example('android', { deps: { 'example-greeter': 'file:./greeter' } }),
+      'greeter/package.json': { name: 'example-greeter', version: '1.0.0' },
+      'greeter/nacre-android.json': MODULE_MANIFEST,
+    },
+  });
+  assert.deepEqual(checkExamples(root, '0.0.1'), []);
+});
+
+for (const [what, dir, files, expected] of [
+  ['a Nacre package pinned to another version', 'text/ios',
+   example('ios', { deps: { '@nacrejs/types': '0.0.0' } }),
+   /^examples\/text\/ios: @nacrejs\/types must be 0\.0\.1 \(the version about to be published\), it is 0\.0\.0$/],
+  ['a Nacre package with a range instead of an exact version', 'text/ios',
+   example('ios', { deps: { '@nacrejs/cli': '^0.0.1' } }),
+   /^examples\/text\/ios: @nacrejs\/cli must be 0\.0\.1 .*it is \^0\.0\.1$/],
+  ['a Nacre package taken from the repository instead of npm', 'text/ios',
+   example('ios', { deps: { '@nacrejs/types': 'file:../../../packages/types' } }),
+   /^examples\/text\/ios: @nacrejs\/types must be 0\.0\.1 .*file:/],
+  ['a local package outside the example', 'native-module/ios',
+   example('ios', { deps: { greeter: 'file:../greeter' } }),
+   /^examples\/native-module\/ios: greeter is file:\.\.\/greeter, which is outside the example/],
+  ['the config names the other platform', 'text/ios',
+   example('ios', { config: { platform: 'android' } }),
+   /^examples\/text\/ios: nacre\.config\.json has platform "android", but the example is in ios\/$/],
+  ['no nacre.config.json', 'text/android',
+   (() => { const e = example('android'); delete e['nacre.config.json']; return e; })(),
+   /^examples\/text\/android: no nacre\.config\.json$/],
+  ['no tsconfig.json', 'text/android',
+   (() => { const e = example('android'); delete e['tsconfig.json']; return e; })(),
+   /^examples\/text\/android: no tsconfig\.json/],
+  ['a module manifest behind the version', 'native-module/android',
+   { ...example('android'), 'greeter/package.json': { name: 'example-greeter', version: '1.0.0' },
+     'greeter/nacre-android.json': MODULE_MANIFEST.replace('0.0.1', '0.0.0') },
+   /^examples\/native-module\/android\/greeter: nacre-android\.json has requires\.runtimeVersion 0\.0\.0, expected 0\.0\.1/],
+]) {
+  test('examples check: ' + what, () => {
+    const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), { [dir]: files });
+    const problems = checkExamples(root, '0.0.1');
+    assert.equal(problems.length, 1, JSON.stringify(problems));
+    assert.match(problems[0], expected);
+  });
+}
+
+test('check: the examples are checked only when asked (check before a release), not by check-ios, which runs on pull requests', () => {
+  const root = addExamples(releaseRepo(), { 'text/ios': example('ios', { deps: { '@nacrejs/types': '0.0.0' } }) });
+  assert.deepEqual(checkAll(root, { androidBuilt: false }), []);
+  assert.deepEqual(checkAll(root, { androidBuilt: false, examples: true }),
+                   ['examples/text/ios: @nacrejs/types must be 0.0.1 (the version about to be published), it is 0.0.0']);
+});
+
+test('examples plan: one install for every other dependency, Nacre packages copied from packages/, a type check for each, a bundle for those with a build script', () => {
+  const root = addExamples(repo({
+    types: good('@nacrejs/types', 'types'), cli: good('@nacrejs/cli', 'cli'), ios: good('@nacrejs/ios', 'ios'),
+    android: good('@nacrejs/android', 'android'), photos: good('@nacrejs/photos', 'photos'),
+  }), {
+    'text/ios': example('ios', { deps: { '@nacrejs/photos': '0.0.1' } }),
+    'react/android': example('android', { deps: { react: '19.3.1', esbuild: '0.28.2' }, scripts: { build: 'esbuild main.jsx' } }),
+    'native-module/ios': example('ios', { deps: { 'example-greeter': 'file:./greeter' } }),
+  });
+  const plan = planExampleChecks(root);
+  assert.deepEqual(plan.problems, []);
+  assert.deepEqual(plan.install, ['esbuild@0.28.2', 'react@19.3.1', 'typescript@5.9.3']);
+  assert.deepEqual(plan.nacre, [
+    { name: '@nacrejs/android', dir: 'android' }, { name: '@nacrejs/cli', dir: 'cli' },
+    { name: '@nacrejs/ios', dir: 'ios' }, { name: '@nacrejs/photos', dir: 'photos' }, { name: '@nacrejs/types', dir: 'types' },
+  ]);
+  assert.deepEqual(plan.steps, [
+    { example: 'examples/native-module/ios', step: 'typecheck' },
+    { example: 'examples/react/android', step: 'typecheck' },
+    { example: 'examples/react/android', step: 'build' },
+    { example: 'examples/text/ios', step: 'typecheck' },
+  ]);
+});
+
+test('examples plan: two examples that want different versions of the same dependency are reported', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types'), cli: good('@nacrejs/cli', 'cli'),
+                                  ios: good('@nacrejs/ios', 'ios'), android: good('@nacrejs/android', 'android') }), {
+    'text/ios': example('ios', { deps: { typescript: '5.9.2' } }),
+    'text/android': example('android'),
+  });
+  const { problems } = planExampleChecks(root);
+  assert.equal(problems.length, 1, JSON.stringify(problems));
+  assert.match(problems[0], /^examples: typescript is 5\.9\.3 in examples\/text\/android but 5\.9\.2 in examples\/text\/ios/);
+});
+
+test('examples plan: an example without typescript is reported, it cannot be type-checked', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types'), cli: good('@nacrejs/cli', 'cli'),
+                                  ios: good('@nacrejs/ios', 'ios') }), {
+    'text/ios': (() => { const e = example('ios'); delete e['package.json'].devDependencies.typescript; return e; })(),
+  });
+  assert.deepEqual(planExampleChecks(root).problems,
+                   ['examples/text/ios: typescript is not in its dependencies, so it cannot be type-checked']);
+});
+
+test('examples plan: a Nacre package that is not in packages/ is reported', () => {
+  const root = addExamples(repo({ types: good('@nacrejs/types', 'types') }), {
+    'text/ios': example('ios'),
+  });
+  const { problems } = planExampleChecks(root);
+  assert.deepEqual(problems, [
+    'examples/text/ios: depends on @nacrejs/cli, which is not a package under packages/',
+    'examples/text/ios: depends on @nacrejs/ios, which is not a package under packages/',
+  ]);
+});
+
+/** Every file under a directory, relative, sorted */
+function listFiles(dir) {
+  const out = [];
+  const walk = (at, rel) => {
+    for (const entry of fs.readdirSync(at, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(path.join(at, entry.name), rel + entry.name + '/');
+      else out.push(rel + entry.name);
+    }
+  };
+  walk(dir, '');
+  return out.sort();
+}
+
+test('copy an example: its own files only, not what npm installed, the generated native project or bundler output', () => {
+  const root = addExamples(repo({}), {
+    'react/ios': {
+      ...example('ios'),
+      'src/app.jsx': 'export {};\n',
+      'assets/page.html': '<p></p>\n',
+      'node_modules/react/index.js': '',
+      'ios/project.yml': '',
+      'dist/main.js': '',
+    },
+  });
+  const to = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-release-test-')), 'react-ios');
+  copyExample(path.join(root, 'examples', 'react', 'ios'), to);
+  assert.deepEqual(listFiles(to),
+                   ['assets/page.html', 'main.js', 'nacre.config.json', 'package.json', 'src/app.jsx', 'tsconfig.json']);
+});
+
+test('copy a Nacre package for the type check: without the prebuilt frameworks and maven/', () => {
+  const root = repo({
+    photos: { pkg: { name: '@nacrejs/photos', version: '0.0.1' },
+              files: { 'index.d.ts': '', 'nacre-ios.json': '{}', 'NacrePhotos.xcframework/Info.plist': '' } },
+    android: { pkg: { name: '@nacrejs/android', version: '0.0.1' },
+               files: { 'nacre-android.json': '{}', 'maven/nacre/runtime/x.pom': '', 'template/gradlew': '' } },
+  });
+  const to = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-release-test-'));
+  copyNacrePackage(path.join(root, 'packages', 'photos'), path.join(to, 'photos'));
+  copyNacrePackage(path.join(root, 'packages', 'android'), path.join(to, 'android'));
+  assert.deepEqual(listFiles(path.join(to, 'photos')), ['index.d.ts', 'nacre-ios.json', 'package.json']);
+  assert.deepEqual(listFiles(path.join(to, 'android')), ['nacre-android.json', 'package.json', 'template/gradlew']);
 });

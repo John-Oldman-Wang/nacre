@@ -5,8 +5,11 @@
 //   node scripts/release.mjs version <version>    change the version: every package, the
 //                                                 dependencies between packages, the version
 //                                                 written into the frameworks
-//   node scripts/release.mjs check                check that every package is complete;
-//                                                 changes nothing
+//   node scripts/release.mjs check                check that every package is complete, and that
+//                                                 the examples type-check and bundle against them
+//                                                 (installs their other dependencies from npm into
+//                                                 a temporary directory); changes nothing
+//   node scripts/release.mjs check-examples       only the examples part of check
 //   node scripts/release.mjs check-ios            the same, without what Android builds
 //                                                 (maven/): for the macOS job, which doesn't
 //                                                 build it. check-android checks that part
@@ -28,6 +31,7 @@
 // but are not checked, packed or published.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -299,6 +303,257 @@ export function checkAndroidModules(root, version) {
   return problems;
 }
 
+// ---- Examples ----
+//
+// examples/<topic>/<platform>/ is one Nacre project each, for developers outside the repository to
+// copy and run. They install the published packages by exact version, so they move with the version
+// (setVersion), and before a release check makes sure they still type-check, and bundle where they
+// bundle, against the packages about to be published. Pull requests do not check them: check-ios,
+// which runs there, leaves them out.
+
+const EXAMPLES_DIR = 'examples';
+const PLATFORMS = ['ios', 'android'];
+const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies'];
+
+/** A path relative to the repository, with forward slashes */
+const relative = (root, at) => path.relative(root, at).split(path.sep).join('/');
+
+/**
+ * The example projects: examples/<topic>/<platform>/ with a package.json, sorted by directory
+ * @param {string} root
+ */
+export function findExamples(root) {
+  const base = path.join(root, EXAMPLES_DIR);
+  if (!fs.existsSync(base)) return [];
+  const found = [];
+  for (const topic of fs.readdirSync(base, { withFileTypes: true })) {
+    if (!topic.isDirectory()) continue;
+    for (const platform of PLATFORMS) {
+      const at = path.join(base, topic.name, platform);
+      const file = path.join(at, 'package.json');
+      if (!fs.existsSync(file)) continue;
+      found.push({ topic: topic.name, platform, dir: relative(root, at), at, file,
+                   pkg: JSON.parse(fs.readFileSync(file, 'utf8')) });
+    }
+  }
+  return found.sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
+}
+
+/**
+ * Every file with this name under examples/, except what npm installed (node_modules) and the
+ * native project the CLI generated in a project (the ios/ or android/ next to its
+ * nacre.config.json)
+ */
+function exampleFiles(root, name) {
+  const found = [];
+  const walk = (dir) => {
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    const isProject = entries.some((entry) => entry.name === 'nacre.config.json');
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || (isProject && PLATFORMS.includes(entry.name))) continue;
+        walk(path.join(dir, entry.name));
+      } else if (entry.name === name) {
+        found.push(path.join(dir, entry.name));
+      }
+    }
+  };
+  const base = path.join(root, EXAMPLES_DIR);
+  if (fs.existsSync(base)) walk(base);
+  return found.sort();
+}
+
+/**
+ * Whether the examples are in order, without installing anything. Returns a list of problems
+ * @param {string} root
+ * @param {string} version the version about to be published
+ */
+export function checkExamples(root, version) {
+  const problems = [];
+  for (const e of findExamples(root)) {
+    const add = (text) => problems.push(e.dir + ': ' + text);
+    for (const section of DEPENDENCY_SECTIONS) {
+      for (const [name, spec] of Object.entries(e.pkg[section] || {})) {
+        if (name.startsWith(SCOPE)) {
+          if (spec !== version) add(name + ' must be ' + version + ' (the version about to be published), it is ' + spec);
+        } else if (String(spec).startsWith('file:')) {
+          const to = path.resolve(e.at, spec.slice('file:'.length));
+          if (to !== e.at && !to.startsWith(e.at + path.sep)) {
+            add(name + ' is ' + spec + ', which is outside the example: someone who copies only this directory would not have it');
+          }
+        }
+      }
+    }
+    const config = path.join(e.at, 'nacre.config.json');
+    if (!fs.existsSync(config)) {
+      add('no nacre.config.json');
+    } else {
+      const { platform } = JSON.parse(fs.readFileSync(config, 'utf8'));
+      if (platform !== e.platform) {
+        add('nacre.config.json has platform ' + JSON.stringify(platform) + ', but the example is in ' + e.platform + '/');
+      }
+    }
+    if (!fs.existsSync(path.join(e.at, 'tsconfig.json'))) add('no tsconfig.json: every example is type-checked before a release');
+  }
+  for (const file of exampleFiles(root, 'nacre-android.json')) {
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const need = manifest.requires && manifest.requires.runtimeVersion;
+    if (need !== undefined && need !== version) {
+      problems.push(relative(root, path.dirname(file)) + ': nacre-android.json has requires.runtimeVersion ' + need +
+                    ', expected ' + version + ' (scripts/release.mjs version updates it too)');
+    }
+  }
+  return problems;
+}
+
+/**
+ * What checking the examples takes. The examples are checked together in one temporary directory:
+ * their other dependencies installed once from npm (install, as name@version), the @nacrejs
+ * packages they use copied from packages/ (nacre: the versions about to be published are not on npm
+ * yet), then a type check for each and a bundle for each that has a build script (steps)
+ * @param {string} root
+ */
+export function planExampleChecks(root) {
+  const packages = new Map(readPackages(root).map((p) => [p.name, p.dir]));
+  const problems = [];
+  const install = new Map();
+  const nacre = new Map();
+  const steps = [];
+  for (const e of findExamples(root)) {
+    const dependencies = { ...(e.pkg.dependencies || {}), ...(e.pkg.devDependencies || {}) };
+    for (const [name, spec] of Object.entries(dependencies)) {
+      if (name.startsWith(SCOPE)) {
+        if (packages.has(name)) nacre.set(name, packages.get(name));
+        else problems.push(e.dir + ': depends on ' + name + ', which is not a package under packages/');
+      } else if (!String(spec).startsWith('file:')) {
+        const seen = install.get(name);
+        if (seen === undefined) {
+          install.set(name, { spec, from: e.dir });
+        } else if (seen.spec !== spec) {
+          problems.push('examples: ' + name + ' is ' + seen.spec + ' in ' + seen.from + ' but ' + spec + ' in ' + e.dir +
+                        '; they are checked with one install, so they must agree');
+        }
+      }
+    }
+    if (!('typescript' in dependencies)) {
+      problems.push(e.dir + ': typescript is not in its dependencies, so it cannot be type-checked');
+    }
+    steps.push({ example: e.dir, step: 'typecheck' });
+    if (e.pkg.scripts && e.pkg.scripts.build) steps.push({ example: e.dir, step: 'build' });
+  }
+  const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  return {
+    problems,
+    install: [...install.keys()].sort(byName).map((name) => name + '@' + install.get(name).spec),
+    nacre: [...nacre.keys()].sort(byName).map((name) => ({ name, dir: nacre.get(name) })),
+    steps,
+  };
+}
+
+// Left out when an example is copied for checking, at any depth: what npm installed, what bundlers
+// and builds wrote, the prebuilt products of a native module package
+const NOT_COPIED = new Set(['node_modules', 'dist', 'build', 'maven', '.gradle']);
+
+/**
+ * Copy an example's own files: not what npm installed, bundler output, built products, or the
+ * native project the CLI generated in it
+ * @param {string} from
+ * @param {string} to
+ */
+export function copyExample(from, to) {
+  fs.cpSync(from, to, {
+    recursive: true,
+    filter: (src) => {
+      const parts = path.relative(from, src).split(path.sep);
+      const name = parts[parts.length - 1];
+      if (parts.length === 1 && PLATFORMS.includes(name)) return false;
+      return !NOT_COPIED.has(name) && !name.endsWith('.xcframework');
+    },
+  });
+}
+
+/**
+ * Copy one of our packages into the examples' node_modules: only what a type check and a bundle
+ * read, without the prebuilt frameworks and maven/, which are large and are checked elsewhere
+ * @param {string} from
+ * @param {string} to
+ */
+export function copyNacrePackage(from, to) {
+  fs.cpSync(from, to, {
+    recursive: true,
+    filter: (src) => {
+      const name = path.basename(src);
+      return name !== 'node_modules' && name !== 'maven' && !name.endsWith('.xcframework');
+    },
+  });
+}
+
+/** The text a command printed when it failed, indented under the problem */
+function failureOutput(error) {
+  const text = [error.stdout, error.stderr].filter(Boolean).join('\n').trim() || String(error.message);
+  return text.split('\n').slice(0, 40).map((line) => '      ' + line).join('\n');
+}
+
+/**
+ * Check the examples for real: install, type-check, bundle. Needs npm and the network. Returns a
+ * list of problems
+ * @param {string} root
+ */
+function runExampleChecks(root) {
+  const plan = planExampleChecks(root);
+  // Without one consistent install the checks below say nothing
+  if (plan.problems.length > 0) return plan.problems;
+  if (plan.steps.length === 0) return [];
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-examples-'));
+  try {
+    fs.writeFileSync(path.join(work, 'package.json'), '{ "private": true }\n');
+    console.log('Examples: installing ' + plan.install.join(' '));
+    try {
+      execFileSync('npm', ['install', '--no-save', '--no-package-lock', '--no-audit', '--no-fund', '--loglevel=error',
+                           ...plan.install], { cwd: work, encoding: 'utf8', stdio: 'pipe' });
+    } catch (error) {
+      return ['examples: npm install of their dependencies failed:\n' + failureOutput(error)];
+    }
+    // After npm install: npm removes from node_modules whatever it did not install itself
+    for (const { name, dir } of plan.nacre) {
+      copyNacrePackage(path.join(root, 'packages', dir), path.join(work, 'node_modules', ...name.split('/')));
+    }
+    const tsc = path.join(work, 'node_modules', 'typescript', 'bin', 'tsc');
+    const bin = path.join(work, 'node_modules', '.bin');
+    const problems = [];
+    const copied = new Set();
+    for (const { example, step } of plan.steps) {
+      // Copied under the same path, so that from there module resolution walks up to the
+      // node_modules above
+      const at = path.join(work, ...example.split('/'));
+      if (!copied.has(example)) { copyExample(path.join(root, ...example.split('/')), at); copied.add(example); }
+      const what = step === 'typecheck' ? 'tsc --noEmit' : 'npm run build';
+      const started = Date.now();
+      try {
+        if (step === 'typecheck') {
+          execFileSync(process.execPath, [tsc, '--noEmit', '-p', at], { cwd: at, encoding: 'utf8', stdio: 'pipe' });
+        } else {
+          execFileSync('npm', ['run', '--silent', 'build'],
+                       { cwd: at, encoding: 'utf8', stdio: 'pipe',
+                         env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+          // The bundle must land where nacre.config.json says the JS is
+          const { entry = 'main.js' } = JSON.parse(fs.readFileSync(path.join(at, 'nacre.config.json'), 'utf8'));
+          if (!fs.existsSync(path.join(at, entry))) {
+            problems.push(example + ': npm run build did not write ' + entry + ', the entry in nacre.config.json');
+            continue;
+          }
+        }
+        console.log('  ' + example + ': ' + what + ' passed (' + ((Date.now() - started) / 1000).toFixed(1) + ' s)');
+      } catch (error) {
+        problems.push(example + ': ' + what + ' failed:\n' + failureOutput(error));
+      }
+    }
+    return problems;
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
 /**
  * Change the version. Everything is read and computed first, then written together, so an error
  * midway does not leave a half-changed state
@@ -338,6 +593,23 @@ export function setVersion(root, version) {
     if (!RUNTIME_VERSION.test(text)) throw new Error(file + ' has no requires.runtimeVersion');
     writes.push([file, text.replace(RUNTIME_VERSION, '$1' + JSON.stringify(version))]);
   }
+  // The examples install the published packages by exact version: every @nacrejs dependency in every
+  // package.json of theirs (the example projects, and native module packages inside them)
+  for (const file of exampleFiles(root, 'package.json')) {
+    const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    let changed = false;
+    for (const section of DEPENDENCY_SECTIONS) {
+      for (const name of Object.keys(pkg[section] || {})) {
+        if (name.startsWith(SCOPE)) { pkg[section][name] = version; changed = true; }
+      }
+    }
+    if (changed) writes.push([file, JSON.stringify(pkg, null, 2) + '\n']);
+  }
+  // A native module package inside an example is compiled against the runtime of this version
+  for (const file of exampleFiles(root, 'nacre-android.json')) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (RUNTIME_VERSION.test(text)) writes.push([file, text.replace(RUNTIME_VERSION, '$1' + JSON.stringify(version))]);
+  }
   for (const [file, text] of writes) fs.writeFileSync(file, text);
   return writes.length;
 }
@@ -351,10 +623,12 @@ function currentVersion(root) {
 /**
  * Whether the whole repository is ready to publish. Returns a list of problems.
  * @param {string} root repository root
- * @param {{ androidBuilt?: boolean }} [options] androidBuilt: false leaves out what Android builds
- *   (maven/ of @nacrejs/android), for where it isn't built; check-android checks it where it is
+ * @param {{ androidBuilt?: boolean, examples?: boolean }} [options] androidBuilt: false leaves out
+ *   what Android builds (maven/ of @nacrejs/android), for where it isn't built; check-android checks
+ *   it where it is. examples: also check the examples (without installing anything); only check
+ *   does, not check-ios, which runs on pull requests
  */
-export function checkAll(root, { androidBuilt = true } = {}) {
+export function checkAll(root, { androidBuilt = true, examples = false } = {}) {
   const version = currentVersion(root);
   parseVersion(version);
   // Only check what @nacrejs/android has built when it is to be published; otherwise only check the
@@ -366,6 +640,7 @@ export function checkAll(root, { androidBuilt = true } = {}) {
     ...checkFrameworkVersions(root, version),
     ...(android ? checkAndroid(root, version, { built: androidBuilt && android.pkg.private !== true }) : []),
     ...checkAndroidModules(root, version),
+    ...(examples ? checkExamples(root, version) : []),
   ];
 }
 
@@ -398,12 +673,24 @@ function main(argv) {
 
   if (command === 'check' || command === 'check-ios') {
     const version = currentVersion(root);
-    const problems = checkAll(root, { androidBuilt: command === 'check' });
+    const full = command === 'check';
+    const problems = checkAll(root, { androidBuilt: full, examples: full });
+    if (full) problems.push(...runExampleChecks(root));
     for (const problem of problems) { console.log('  - ' + problem); annotate(problem); }
     console.log(problems.length === 0
-      ? 'Complete' + (command === 'check-ios' ? ' (without Android\'s maven/)' : '') + ': ' +
-        publishOrder(root).length + ' packages, version ' + version + ', dist-tag ' + tagFor(version)
+      ? 'Complete' + (full ? '' : ' (without Android\'s maven/ and the examples)') + ': ' +
+        publishOrder(root).length + ' packages' + (full ? ', ' + findExamples(root).length + ' examples' : '') +
+        ', version ' + version + ', dist-tag ' + tagFor(version)
       : 'Found ' + problems.length + ' problem(s)');
+    process.exit(problems.length === 0 ? 0 : 1);
+  }
+
+  if (command === 'check-examples') {
+    const version = currentVersion(root);
+    const problems = [...checkExamples(root, version), ...runExampleChecks(root)];
+    for (const problem of problems) { console.log('  - ' + problem); annotate(problem); }
+    console.log(problems.length === 0 ? 'Examples complete: ' + findExamples(root).length + ' examples, version ' + version
+                                      : 'Found ' + problems.length + ' problem(s)');
     process.exit(problems.length === 0 ? 0 : 1);
   }
 
@@ -467,7 +754,7 @@ function main(argv) {
     return;
   }
 
-  console.error('usage: release.mjs version <version> | check | check-ios | check-android | pack [dir] | pending | publish [--dry-run]');
+  console.error('usage: release.mjs version <version> | check | check-ios | check-android | check-examples | pack [dir] | pending | publish [--dry-run]');
   process.exit(1);
 }
 
