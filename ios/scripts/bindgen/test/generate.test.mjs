@@ -40,13 +40,13 @@ const line = (text, needle) => text.split('\n').find((l) => l.includes(needle)) 
 
 test('file names: the three runtime files, plus the acceptance assertions and the member list', () => {
   assert.deepEqual(Object.keys(out.files).sort(),
-    ['acceptance/src/steps/gen-sample.js', 'docs/api/gen-sample.md',
+    ['acceptance/src/steps/gen-sample.js', 'docs/ios/api/gen-sample.md',
      'ios/Runtime/Bridge/NacreGenSample.mm', 'ios/Runtime/Builtin/parts/50-gen-sample.js',
      'packages/types/ios/gen-sample.d.ts']);
   // Generated once, ordinary hand-written files after that: that is what the file header says, not
   // "do not edit by hand"
   for (const [file, text] of Object.entries(out.files)) {
-    assert.match(text.split('\n').slice(0, 4).join('\n'), file.startsWith('docs/api/') ? /初稿是 bindgen 生成的/ : /First drafted by bindgen/);
+    assert.match(text.split('\n').slice(0, 4).join('\n'), file.startsWith('docs/ios/api/') ? /初稿是 bindgen 生成的/ : /First drafted by bindgen/);
     assert.doesNotMatch(text, /不要手改|do not edit/i);
   }
 });
@@ -55,7 +55,7 @@ test('names follow the domain: file names, native function names, enum table nam
   const made = generate({ api, domain: 'color-well', classes: ['SampleWell'], hand: HAND, deploymentTarget: '26.0',
                           overrides: OVERRIDES, partPrefix: '51' });
   assert.deepEqual(Object.keys(made.files).sort(),
-    ['acceptance/src/steps/color-well.js', 'docs/api/color-well.md', 'ios/Runtime/Bridge/NacreColorWell.mm',
+    ['acceptance/src/steps/color-well.js', 'docs/ios/api/color-well.md', 'ios/Runtime/Bridge/NacreColorWell.mm',
      'ios/Runtime/Builtin/parts/51-color-well.js', 'packages/types/ios/color-well.d.ts']);
   const mm = made.files['ios/Runtime/Bridge/NacreColorWell.mm'];
   assert.match(mm, /static id ReadColorWellProperty\(/);
@@ -550,7 +550,7 @@ test('acceptance assertions are generated too: each property reads with the righ
 });
 
 test('the member list page is generated too: names and types only', () => {
-  const doc = ext.files['docs/api/gen-sample.md'];
+  const doc = ext.files['docs/ios/api/gen-sample.md'];
   assert.match(doc, /^## SampleView$/m);
   assert.match(doc, /^\| `edges` \| `SampleEdge\[\]` \| 可读可写 \|$/m);
   // Pipes in a table must be escaped, otherwise this cell is split into two

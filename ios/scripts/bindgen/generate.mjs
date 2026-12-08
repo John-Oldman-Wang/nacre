@@ -5,7 +5,7 @@
 //   ios/Runtime/Builtin/parts/50-<domain>.js     built-in script: one part
 //   packages/types/ios/<domain>.d.ts             type definitions
 //   acceptance/src/steps/<domain>.js             acceptance: one read/write round trip per property
-//   docs/api/<domain>.md                         member list: names and types only
+//   docs/ios/api/<domain>.md                     member list: names and types only
 //
 // **Generated once, after that they are ordinary hand-written files**: edit them directly, bindgen
 // will not touch them again. Events, methods whose ownership cannot be determined, members to
@@ -27,7 +27,7 @@
 import { enumValues, lowerFirst, methodShape, propertyName, typeKind } from './rules.mjs';
 
 const HEADER = 'First drafted by bindgen; now an ordinary handwritten file. Edit it directly; bindgen will not touch it again.';
-// The member list goes into docs/api/, whose pages are written in Chinese, so its header stays Chinese
+// The member list goes into docs/ios/api/, whose pages are written in Chinese, so its header stays Chinese
 const DOCS_HEADER = '初稿是 bindgen 生成的。之后它是普通的手写文件：直接改，bindgen 不会再碰它。';
 const pascal = (domain) => domain.split('-').map((part) => part[0].toUpperCase() + part.slice(1)).join('');
 const INTEGERS = /^(unsigned |signed )?(char|short|int|long|long long)$/;
@@ -247,7 +247,7 @@ export function generate({ api, domain: domainName, partPrefix = '50', classes, 
       ['ios/Runtime/Builtin/parts/' + partPrefix + '-' + domainName + '.js']: renderScript(domainName, plans),
       ['packages/types/ios/' + domainName + '.d.ts']: renderTypes(domainName, plans, usedEnums, usedMasks),
       ['acceptance/src/steps/' + domainName + '.js']: renderAcceptance(domain, plans, usedEnums),
-      ['docs/api/' + domainName + '.md']: renderDocs(domainName, plans),
+      ['docs/ios/api/' + domainName + '.md']: renderDocs(domainName, plans),
     },
     report,
   };

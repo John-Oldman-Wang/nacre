@@ -134,7 +134,7 @@ function runScaffold(args) {
   console.log('\nNext steps, by hand (these files are handwritten now):\n' +
     '  1. packages/types/ios.d.ts: add the line /// <reference path="./ios/' + domain + '.d.ts" />\n' +
     "  2. acceptance/src/main.js: add the line import { step" + pascalName + " } from './steps/" + domain + ".js', and a line in later\n" +
-    '  3. Add an entry to the sidebar in docs/.vitepress/config.mjs and to the index in docs/api/README.md\n' +
+    '  3. Add an entry to the sidebar in docs/.vitepress/config.mjs and to the index in docs/ios/api/README.md; write the English version of the page under docs/en/ios/api/ and add it to docs/en/ios/api/README.md\n' +
     '  4. Of the members listed as "not written" above, write the ones you need into these files by hand: events, methods whose ownership could not be worked out, constructors with parameters\n' +
     '  5. The acceptance step only has read-write round trips for now. Write assertions on default values and real use after measuring them; write the effects in the docs after seeing them\n' +
     '  6. bash ios/scripts/check-api.sh, then verify in both Debug and Release');
