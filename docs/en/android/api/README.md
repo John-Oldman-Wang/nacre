@@ -134,6 +134,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`EditText`](edit-text.md) | A text input |
 | [`BeforeInputEvent`](before-input-event.md) | The event object for before the text in an input changes |
 | [`ImeActionEvent`](ime-action-event.md) | The event object for pressing the action key on the keyboard |
+| [`ReceiveContentEvent`](receive-content-event.md) | The event object for a view receiving content (pasting, an image from the keyboard, drag and drop) |
 
 ### Animation
 
@@ -169,6 +170,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`WebContentsIpcMessageEvent`](web-contents-ipc-message-event.md) | The event object for a message sent from the page |
 | [`WebContentsPreloadErrorEvent`](web-contents-preload-error-event.md) | The event object for a preload script failing |
 | [`WebContentsRenderProcessGoneEvent`](web-contents-render-process-gone-event.md) | The event object for the process that displays the page being gone |
+| [`FoundInPageEvent`](found-in-page-event.md) | The event object for the results of finding text in a page |
 | [`Session`](session.md) | A page's storage partition and cookies |
 
 ### Data
@@ -178,6 +180,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`SharedPreferences`](shared-preferences.md) | Local storage: `application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | The event object for a value in local storage changing |
 | [`FileSystem`](file-system.md) | Reading and writing files: `application.fileSystem` |
+| [`ContentResolver`](content-resolver.md) | Reading content by an address such as `content://`: `application.contentResolver` |
 
 ### System features
 
@@ -187,6 +190,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`ClipData`](clip-data.md) | What is on the clipboard: a description and one or more items |
 | [`ClipDescription`](clip-description.md) | A clip's label, MIME types and when it was put on the clipboard |
 | [`Build`](build.md) | The phone's model, maker and system version |
+| [`AutofillManager`](autofill-manager.md) | An activity's autofill: `activity.autofillManager` |
 
 ### Accessibility
 

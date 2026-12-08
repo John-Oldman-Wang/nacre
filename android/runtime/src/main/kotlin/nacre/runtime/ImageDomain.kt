@@ -9,9 +9,10 @@
 //   AnimatedImagePlace (see that file).
 // - JS is the source of truth for ImageView's state; this side only sets it and does not read back.
 //
-// Decoding is done on background threads (Java's decoding is synchronous, and decoding a large
-// image on the main thread stalls it) and settled with settle when done. Exceptions thrown by Java
-// itself (DecodeException, FileNotFoundException...) reject with the exception's simple class name.
+// Decoding, encoding (compress) and reading / writing many pixels (getPixels, setPixels) are done on
+// background threads (Java does them synchronously, and doing it to a large image on the main
+// thread stalls it) and settled with settle when done. Exceptions thrown by Java itself
+// (DecodeException, FileNotFoundException...) reject with the exception's simple class name.
 // Values arrive already in the units native wants (lengths in pixels, colors as unsigned ARGB
 // integers); JS has checked them once, this side only validates.
 package nacre.runtime
@@ -29,6 +30,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.widget.ImageView
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.IdentityHashMap
 import java.util.concurrent.ExecutorService
@@ -48,8 +50,8 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         ImageView::class.java to "ImageView",
     )
 
-    // Threads used for decoding. Two: several images can be decoded at once without taking all the
-    // cores at a time
+    // Threads used for decoding, encoding and the pixel calls. Two: several images can be worked on
+    // at once without taking all the cores at a time
     private val decoders: ExecutorService = Executors.newFixedThreadPool(2) { r ->
         Thread(r, "nacre.image.decode").apply { isDaemon = true }
     }
@@ -98,6 +100,27 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
     // The sentinel for AnimatedImageDrawable.repeatCount: play forever
     private val repeatCounts = EnumTable("infinite" to AnimatedImageDrawable.REPEAT_INFINITE)
 
+    // Bitmap.Config, for the arguments of createBitmap({ width, height, config }) and copy(). Reading
+    // bitmap.config uses camel() on the name directly. RGBA_1010102 only exists from API 33
+    private val configs: EnumTable<Bitmap.Config> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            EnumTable("alpha8" to Bitmap.Config.ALPHA_8, "rgb565" to Bitmap.Config.RGB_565,
+                      "argb4444" to Bitmap.Config.ARGB_4444, "argb8888" to Bitmap.Config.ARGB_8888,
+                      "rgbaF16" to Bitmap.Config.RGBA_F16, "hardware" to Bitmap.Config.HARDWARE,
+                      "rgba1010102" to Bitmap.Config.RGBA_1010102)
+        } else {
+            EnumTable("alpha8" to Bitmap.Config.ALPHA_8, "rgb565" to Bitmap.Config.RGB_565,
+                      "argb4444" to Bitmap.Config.ARGB_4444, "argb8888" to Bitmap.Config.ARGB_8888,
+                      "rgbaF16" to Bitmap.Config.RGBA_F16, "hardware" to Bitmap.Config.HARDWARE)
+        }
+
+    // Bitmap.CompressFormat, without the deprecated WEBP
+    private val compressFormats = EnumTable(
+        "jpeg" to Bitmap.CompressFormat.JPEG,
+        "png" to Bitmap.CompressFormat.PNG,
+        "webpLossy" to Bitmap.CompressFormat.WEBP_LOSSY,
+        "webpLossless" to Bitmap.CompressFormat.WEBP_LOSSLESS)
+
     // The names are handed to JS (fetched once at startup), and misspelled names are caught on the
     // spot in JS. Table names must be unique across all domains
     override val enums: Map<String, EnumTable<*>> = mapOf(
@@ -107,6 +130,8 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         "bitmapTileMode" to tileModes,
         "porterDuffMode" to porterDuffModes,
         "repeatCount" to repeatCounts,
+        "bitmapConfig" to configs,
+        "bitmapCompressFormat" to compressFormats,
     )
 
     // ---- Value validation (JS has already converted per Web IDL and checked ranges) ----
@@ -185,6 +210,7 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
             .put("height", b.height)
             .put("config", b.config?.let { camel(it.name) } ?: JSONObject.NULL)
             .put("isRecycled", b.isRecycled)
+            .put("isMutable", b.isMutable)
             .toString()
         else -> null
     }
@@ -237,6 +263,10 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
             target is Bitmap && name == "getPixel" ->
                 return argb(target.getPixel(int(args.getOrNull(0), name), int(args.getOrNull(1), name)))
             target is Bitmap && name == "recycle" -> target.recycle()
+            // Colors are not premultiplied (Java premultiplies them for a premultiplied bitmap)
+            target is Bitmap && name == "setPixel" -> target.setPixel(
+                int(args.getOrNull(0), name), int(args.getOrNull(1), name), color(args.getOrNull(2), name))
+            target is Bitmap && name == "eraseColor" -> target.eraseColor(color(args.getOrNull(0), name))
             target is AnimatedImageDrawable && name == "start" -> target.start()
             target is AnimatedImageDrawable && name == "stop" -> target.stop()
             // drawable is the place JS built in this activity
@@ -264,12 +294,26 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         target is Bitmap && name == "createBitmap" -> Bitmap.createBitmap(
             target, int(args.getOrNull(0), name), int(args.getOrNull(1), name),
             int(args.getOrNull(2), name), int(args.getOrNull(3), name))
+        // Java returns null when the memory cannot be allocated
+        target is Bitmap && name == "copy" ->
+            target.copy(configs.forArgument("config", args.getOrNull(0)), bool(args.getOrNull(1), name))
+                ?: throw OutOfMemoryError("cannot allocate the copy")
         else -> NOT_MINE
     }
+
+    // A blank bitmap: all transparent, mutable. Java throws for 'hardware'; JS rejects it first
+    override fun classCallObject(className: String, name: String, args: List<*>, objects: List<Any?>): Any? =
+        if (className == "Bitmap" && name == "createBitmap") {
+            Bitmap.createBitmap(int(args.getOrNull(0), name), int(args.getOrNull(1), name),
+                                configs.forArgument("config", args.getOrNull(2)))
+        } else {
+            NOT_MINE
+        }
 
     // ---- Decoding: done in the background, settled through a Promise ----
 
     override fun callAsync(target: Any, name: String, args: List<*>, objects: List<Any?>, callId: Int): Boolean {
+        if (target is Bitmap) return bitmapAsync(target, name, args, objects, callId)
         if (target !is ImageDecoder.Source) return false
         when (name) {
             "decodeHeader" -> decoders.execute { settleFailures(callId) { decodeHeader(target, callId) } }
@@ -326,11 +370,146 @@ internal class ImageDomain(host: DomainHost) : Domain(host) {
         }
     }
 
+    // ---- Bitmap: encoding and the pixel calls, done in the background ----
+    //
+    // JS has checked everything (the area is inside the bitmap, the data's length, the bitmap is
+    // not recycled, not 'hardware' for the pixel calls, mutable for setPixels) and does not let the
+    // bitmap be recycled until the Promise settles. Arguments are still validated here; a bad one
+    // rejects (throwing would leave the Promise hanging)
+
+    private fun bitmapAsync(b: Bitmap, name: String, args: List<*>, objects: List<Any?>, callId: Int): Boolean {
+        when (name) {
+            "getPixels", "setPixels" -> {
+                val area = try {
+                    IntArray(4) { int(args.getOrNull(it), name) }
+                } catch (e: NacreTypeError) {
+                    host.settle.reject(callId, "TypeError", e.message ?: "")
+                    return true
+                }
+                if (name == "getPixels") {
+                    decoders.execute { settleFailures(callId) { host.settle.bytes(callId, readPixels(b, area)) } }
+                } else {
+                    // The fifth argument: a Blob JS made from the data at the call
+                    val data = (objects.getOrNull(4) as? NacreBlob)?.data
+                    if (data == null || data.size != area[2] * area[3] * 4) {
+                        host.settle.reject(callId, "TypeError", "setPixels: the data does not match the area")
+                        return true
+                    }
+                    decoders.execute {
+                        settleFailures(callId) {
+                            writePixels(b, area, data)
+                            host.settle.json(callId, "null")
+                        }
+                    }
+                }
+            }
+            "compress" -> {
+                val format: Bitmap.CompressFormat
+                val quality: Int
+                try {
+                    format = compressFormats.forArgument("format", args.getOrNull(0))
+                    quality = int(args.getOrNull(1), "quality")
+                } catch (e: NacreTypeError) {
+                    host.settle.reject(callId, "TypeError", e.message ?: "")
+                    return true
+                }
+                // The pixels at the call are encoded: a mutable bitmap is copied here, on the main
+                // thread, so changes made after the call do not reach the file. An immutable one
+                // cannot change and is encoded as is
+                val source = if (b.isMutable) {
+                    try {
+                        b.copy(b.config ?: Bitmap.Config.ARGB_8888, false)
+                    } catch (e: OutOfMemoryError) {
+                        null
+                    } ?: run {
+                        host.settle.reject(callId, "RangeError", "out of memory: cannot copy the bitmap to encode it")
+                        return true
+                    }
+                } else {
+                    b
+                }
+                decoders.execute {
+                    settleFailures(callId) {
+                        val out = ByteArrayOutputStream()
+                        val done = try {
+                            source.compress(format, quality, out)
+                        } finally {
+                            if (source !== b) source.recycle()
+                        }
+                        if (done) {
+                            host.settle.obj(callId, NacreBlob(out.toByteArray(), mimeTypeOf(format)))
+                        } else {
+                            host.settle.reject(callId, "EncodingError", "compress: the bitmap could not be encoded")
+                        }
+                    }
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    private fun mimeTypeOf(format: Bitmap.CompressFormat): String = when (format) {
+        Bitmap.CompressFormat.JPEG -> "image/jpeg"
+        Bitmap.CompressFormat.PNG -> "image/png"
+        else -> "image/webp"
+    }
+
+    // Java's getPixels / setPixels take colors as ARGB integers, not premultiplied, in sRGB; JS gets
+    // and gives RGBA bytes in the same space (like the Web's ImageData.data). The work is done some
+    // rows at a time, so only the bytes JS gets take the whole image's memory
+    private fun rowsPerChunk(width: Int): Int = maxOf(1, (1 shl 20) / width)
+
+    private fun readPixels(b: Bitmap, area: IntArray): ByteArray {
+        val (x, y, w, h) = area
+        val out = ByteArray(w * h * 4)
+        val rows = minOf(h, rowsPerChunk(w))
+        val colors = IntArray(w * rows)
+        var o = 0
+        var row = 0
+        while (row < h) {
+            val n = minOf(rows, h - row)
+            b.getPixels(colors, 0, w, x, y + row, w, n)
+            for (i in 0 until w * n) {
+                val c = colors[i]
+                out[o] = (c shr 16).toByte()
+                out[o + 1] = (c shr 8).toByte()
+                out[o + 2] = c.toByte()
+                out[o + 3] = (c ushr 24).toByte()
+                o += 4
+            }
+            row += n
+        }
+        return out
+    }
+
+    private fun writePixels(b: Bitmap, area: IntArray, data: ByteArray) {
+        val (x, y, w, h) = area
+        val rows = minOf(h, rowsPerChunk(w))
+        val colors = IntArray(w * rows)
+        var o = 0
+        var row = 0
+        while (row < h) {
+            val n = minOf(rows, h - row)
+            for (i in 0 until w * n) {
+                colors[i] = ((data[o + 3].toInt() and 0xFF) shl 24) or
+                    ((data[o].toInt() and 0xFF) shl 16) or
+                    ((data[o + 1].toInt() and 0xFF) shl 8) or
+                    (data[o + 2].toInt() and 0xFF)
+                o += 4
+            }
+            b.setPixels(colors, 0, w, x, y + row, w, n)
+            row += n
+        }
+    }
+
     private inline fun settleFailures(callId: Int, block: () -> Unit) {
         try {
             block()
         } catch (e: NacreTypeError) {
             host.settle.reject(callId, "TypeError", e.message ?: "")
+        } catch (e: OutOfMemoryError) {
+            host.settle.reject(callId, "RangeError", outOfMemoryText(e))
         } catch (e: Throwable) {
             host.settle.reject(callId, e.javaClass.simpleName, e.message ?: "")
         }

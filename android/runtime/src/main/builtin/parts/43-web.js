@@ -44,6 +44,7 @@
     onActivityRelease,
     requireAttached,
     sessionFor,
+    toInteger,
     toText,
   } = ctx;
   const { View } = globalThis;
@@ -90,6 +91,20 @@
     reason: ['string', 'crashed'],
   });
 
+  // A result of findInPage. activeMatchOrdinal counts from 1 (0 when nothing was found);
+  // finalUpdate: the count is done (the system may report a partial count first)
+  const FoundInPageEvent = defineEventClass('FoundInPageEvent', Event, {
+    requestId: ['integer', 0], activeMatchOrdinal: ['integer', 0], matches: ['integer', 0],
+    finalUpdate: ['boolean', false],
+  }, {
+    // Which request it answers has no sensible default: required, as PromiseRejectionEvent's promise
+    check(o, ctorName) {
+      if (o.requestId === undefined) {
+        throw new TypeError("Failed to construct '" + ctorName + "': required member requestId is undefined.");
+      }
+    },
+  });
+
   // ---- WebContents ----
 
   const kCreate = Symbol('create');
@@ -127,16 +142,27 @@
     }
     const standIn = requireAttached(st.web, what);
     st.activity = st.web[kView].activity;
-    // Before the first operation on this native web page, set up the storage partition and install
-    // the preload script and message channel (moving to another activity recreates the native page,
-    // so it is set up again)
+    // Set up the native web page first (moving to another activity recreates it, so it is set up
+    // again)
+    prepare(st, standIn);
+    return standIn;
+  }
+  const configured = new WeakSet();   // stand-ins that have had the preload script installed
+  const settingsOf = new WeakMap();   // stand-in -> the settings version it has
+
+  // Before an operation on this native web page: set up the storage partition and the preload
+  // script (once; it must come first), then the settings JS keeps (User-Agent, javascript) when
+  // the page does not have the latest
+  function prepare(st, standIn) {
     if ((st.preloadScript !== null || st.partition !== '') && !configured.has(standIn)) {
       configured.add(standIn);
       nativeCall(standIn, '@configure', [st.partition === '' ? null : st.partition, st.preloadScript]);
     }
-    return standIn;
+    if (settingsOf.get(standIn) !== st.settingsVersion) {
+      settingsOf.set(standIn, st.settingsVersion);
+      nativeCall(standIn, '@settings', [st.userAgent, st.javascript]);
+    }
   }
-  const configured = new WeakSet();   // stand-ins that have had the preload script installed
 
   // Turn the {"@error": …} native resolves with into a DOMException, with the system's error
   // as cause
@@ -157,6 +183,140 @@
 
   function invalidURL(what) {
     return Promise.reject(new TypeError(what + ': the url is invalid'));
+  }
+
+  // ---- loadURL's options ----
+
+  const isObject = (v) => v !== null && (typeof v === 'object' || typeof v === 'function');
+  const notSupported = (message) => new DOMException('loadURL: ' + message, 'NotSupportedError');
+
+  // Which native call loads it, and with what: { name, args }. Per Web IDL: null / undefined is
+  // empty, and a member that is undefined counts as not given
+  function loadOptions(url, options) {
+    const o = options == null ? {} : options;
+    if (!isObject(o)) throw new TypeError("loadURL: parameter 2 is not of type 'object'.");
+    const headers = o.extraHeaders === undefined ? null : headersOf(toText(o.extraHeaders));
+    let referrer = null;
+    if (o.httpReferrer !== undefined) {
+      referrer = toText(o.httpReferrer);
+      try {
+        new globalThis.URL(referrer);
+      } catch {
+        throw new TypeError('loadURL: httpReferrer is not a valid URL: ' + JSON.stringify(referrer));
+      }
+    }
+    let base = null;
+    if (o.baseURLForDataURL !== undefined) {
+      base = toText(o.baseURLForDataURL);
+      try {
+        new globalThis.URL(base);
+      } catch {
+        throw new TypeError('loadURL: baseURLForDataURL is not a valid URL: ' + JSON.stringify(base));
+      }
+    }
+    if (o.postData !== undefined) {
+      const body = postBody(o.postData);
+      // The system's POST takes only the URL and the body: no headers, and the body is always sent
+      // as a form
+      if (headers !== null) throw notSupported('postData cannot be sent with extraHeaders on Android');
+      if (referrer !== null) throw notSupported('postData cannot be sent with httpReferrer on Android');
+      return { name: 'postURL', args: [url, new globalThis.Blob([body])] };
+    }
+    // Only a data: URL takes a base URL (as on Electron)
+    if (base !== null && /^data:/i.test(url)) {
+      const { text, mimeType } = dataContent(url);
+      return { name: 'loadData', args: [text, mimeType, base] };
+    }
+    if (referrer !== null) {
+      const all = headers === null ? {} : headers;
+      for (const name of Object.keys(all)) if (name.toLowerCase() === 'referer') delete all[name];
+      all.Referer = referrer;
+      return { name: 'loadURL', args: [url, all] };
+    }
+    return { name: 'loadURL', args: [url, headers] };
+  }
+
+  // "Name: value" lines, separated by \n (\r\n also works); empty lines are skipped
+  function headersOf(text) {
+    const out = {};
+    for (const line of text.split(/\r?\n/)) {
+      if (line.trim() === '') continue;
+      const colon = line.indexOf(':');
+      const name = colon < 0 ? '' : line.slice(0, colon).trim();
+      if (name === '' || !/^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$/.test(name)) {
+        throw new TypeError('loadURL: extraHeaders: ' + JSON.stringify(line) + ' is not a "Name: value" line');
+      }
+      out[name] = line.slice(colon + 1).trim();
+    }
+    return out;
+  }
+
+  // postData: an array of { type: 'rawData', bytes }, joined into one body. 'file' is Electron's
+  // other kind, which the system cannot send
+  function postBody(list) {
+    if (!isObject(list) || typeof list[Symbol.iterator] !== 'function') {
+      throw new TypeError('loadURL: postData must be an array, got ' + describeValue(list));
+    }
+    const parts = [];
+    let size = 0;
+    for (const item of list) {
+      if (!isObject(item)) throw new TypeError('loadURL: postData: each item must be an object, got ' + describeValue(item));
+      const type = toText(item.type);
+      if (type === 'file') throw notSupported("postData of type 'file' is not supported on Android");
+      if (type !== 'rawData') {
+        throw new TypeError('loadURL: postData: type has no value "' + type + '"; expected one of: "rawData", "file"');
+      }
+      const bytes = item.bytes;
+      let view;
+      if (bytes instanceof ArrayBuffer) view = new Uint8Array(bytes);
+      else if (ArrayBuffer.isView(bytes)) view = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      else throw new TypeError('loadURL: postData: bytes must be an ArrayBuffer or a typed array, got ' + describeValue(bytes));
+      parts.push(view);
+      size += view.length;
+    }
+    const body = new Uint8Array(size);
+    let at = 0;
+    for (const part of parts) {
+      body.set(part, at);
+      at += part.length;
+    }
+    return body;
+  }
+
+  // The content of a data: URL as text, and its MIME type without parameters. The system loads text
+  // with a base URL (as UTF-8), so the bytes are decoded here: percent-encoding, then base64 when
+  // marked
+  function dataContent(url) {
+    const comma = url.indexOf(',');
+    if (comma < 0) throw new TypeError('loadURL: the data: URL has no comma');
+    const params = url.slice(5, comma).split(';').map((p) => p.trim());
+    const base64 = params.length > 1 && params[params.length - 1].toLowerCase() === 'base64';
+    const mimeType = params[0] === '' ? 'text/plain' : params[0];
+    let bytes = percentDecode(url.slice(comma + 1));
+    if (base64) {
+      let binary = '';
+      for (const b of bytes) binary += String.fromCharCode(b);
+      const decoded = globalThis.atob(binary.replace(/\s+/g, ''));
+      bytes = new Uint8Array(decoded.length);
+      for (let i = 0; i < decoded.length; i++) bytes[i] = decoded.charCodeAt(i);
+    }
+    return { text: new globalThis.TextDecoder().decode(bytes), mimeType };
+  }
+
+  function percentDecode(text) {
+    const raw = new globalThis.TextEncoder().encode(text);
+    const out = new Uint8Array(raw.length);
+    const hex = (b) => (b >= 0x30 && b <= 0x39) || (b >= 0x41 && b <= 0x46) || (b >= 0x61 && b <= 0x66);
+    let n = 0;
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === 0x25 && i + 2 < raw.length && hex(raw[i + 1]) && hex(raw[i + 2])) {
+        out[n++] = parseInt(String.fromCharCode(raw[i + 1], raw[i + 2]), 16);
+        i += 2;
+      } else {
+        out[n++] = raw[i];
+      }
+    }
+    return out.subarray(0, n);
   }
 
   // ---- executeJavaScript ----
@@ -317,6 +477,60 @@
     // Does nothing when it cannot go back or forward
     goBack() { nativeCall(forAction(historyContents.get(this), 'goBack'), 'goBack', []); }
     goForward() { nativeCall(forAction(historyContents.get(this), 'goForward'), 'goForward', []); }
+
+    // Whether it can move this many entries (negative is back)
+    canGoToOffset(offset) {
+      const n = integerArgument(arguments, offset, 'canGoToOffset');
+      const standIn = forReading(historyContents.get(this), 'canGoToOffset');
+      return standIn === null ? false : nativeCall(standIn, 'canGoBackOrForward', [n]);
+    }
+    // Moves this many entries; RangeError when there is no such entry
+    goToOffset(offset) {
+      const n = integerArgument(arguments, offset, 'goToOffset');
+      const standIn = forAction(historyContents.get(this), 'goToOffset');
+      if (nativeCall(standIn, 'canGoBackOrForward', [n]) !== true) {
+        throw new RangeError(historyWhat('goToOffset') + ': there is no entry at offset ' + n);
+      }
+      nativeCall(standIn, 'goBackOrForward', [n]);
+    }
+    // Moves to the entry at this index (from 0); RangeError when there is no such entry
+    goToIndex(index) {
+      const i = integerArgument(arguments, index, 'goToIndex');
+      const standIn = forAction(historyContents.get(this), 'goToIndex');
+      const list = nativeCall(standIn, '@history', []);
+      if (i < 0 || i >= list.entries.length) {
+        throw new RangeError(historyWhat('goToIndex') + ': there is no entry at index ' + i + ' (there are ' +
+                             list.entries.length + ')');
+      }
+      nativeCall(standIn, 'goBackOrForward', [i - list.index]);
+    }
+    // The index of the current entry, from 0; null when there is none
+    getActiveIndex() {
+      const { index } = historyList(this, 'getActiveIndex');
+      return index < 0 ? null : index;
+    }
+    length() { return historyList(this, 'length').entries.length; }
+    // { url, title } of the entry at this index; null when there is none
+    getEntryAtIndex(index) {
+      const i = integerArgument(arguments, index, 'getEntryAtIndex');
+      const { entries } = historyList(this, 'getEntryAtIndex');
+      return i >= 0 && i < entries.length ? Object.freeze({ url: entries[i].url, title: entries[i].title }) : null;
+    }
+    getAllEntries() {
+      return historyList(this, 'getAllEntries').entries.map((e) => Object.freeze({ url: e.url, title: e.title }));
+    }
+    // Forgets every entry but the current one
+    clear() { nativeCall(forAction(historyContents.get(this), 'clear'), 'clearHistory', []); }
+  }
+  const historyWhat = (method) => "Failed to execute '" + method + "' on 'NavigationHistory'";
+  function integerArgument(args, v, method) {
+    if (args.length < 1) throw new TypeError(historyWhat(method) + ': 1 argument required, but only 0 present.');
+    return toInteger(v, historyWhat(method));
+  }
+  // The back / forward list: { index, entries: [{ url, title }] }; empty while not attached
+  function historyList(history, what) {
+    const standIn = forReading(historyContents.get(history), what);
+    return standIn === null ? { index: -1, entries: [] } : nativeCall(standIn, '@history', []);
   }
   const historyOf = new WeakMap();   // WebContents -> NavigationHistory
 
@@ -329,6 +543,7 @@
       contentsState.set(this, {
         web, destroyed: false, crashed: false, activity: null, execs: new Set(),
         preloadPath: null, preloadScript: null, partition: '',
+        userAgent: null, javascript: true, settingsVersion: 0, findRequests: 0,
       });
     }
 
@@ -336,15 +551,26 @@
     // another load or stopped by stop() (AbortError). As on iOS, an empty rejection handler is
     // attached first, so code that only listens to events without awaiting the Promise does not get
     // an extra unhandled rejection
-    loadURL(url) {
+    //
+    // options follow Electron: extraHeaders ("Name: value" lines), httpReferrer, postData (an array
+    // of { type: 'rawData', bytes }, sent as a form POST), baseURLForDataURL (the base URL of a
+    // data: URL's page, also its URL). Errors in options reject the Promise
+    loadURL(url, options) {
       const standIn = forAction(this, 'loadURL');
       const text = toText(url);
       let loading;
       try {
         new globalThis.URL(text);
-        loading = nativeCallAsync(standIn, 'loadURL', [text]).then(settled);
       } catch {
         loading = invalidURL('loadURL');
+      }
+      if (loading === undefined) {
+        try {
+          const load = loadOptions(text, options);
+          loading = nativeCallAsync(standIn, load.name, load.args).then(settled);
+        } catch (err) {
+          loading = Promise.reject(err);
+        }
       }
       loading.catch(() => {});
       return loading;
@@ -413,6 +639,66 @@
     isCrashed() { return stateOf(this).crashed; }
     isDestroyed() { return stateOf(this).destroyed; }
 
+    // Finds text in the page and highlights the matches; results come as found-in-page events
+    // stamped with the returned request id. Finding always ignores case on Android. findNext: move
+    // to the next (forward) or previous match of the same text instead of starting over
+    findInPage(text, options) {
+      const where = "Failed to execute 'findInPage' on 'WebContents'";
+      if (arguments.length < 1) throw new TypeError(where + ': 1 argument required, but only 0 present.');
+      const t = toText(text);
+      if (t === '') throw new TypeError(where + ': the text is empty');
+      const o = options == null ? {} : options;
+      if (!isObject(o)) throw new TypeError(where + ": parameter 2 is not of type 'object'.");
+      const forward = o.forward === undefined ? true : Boolean(o.forward);
+      const findNext = Boolean(o.findNext);
+      if (Boolean(o.matchCase)) {
+        throw new DOMException(where + ': matchCase is not supported on Android (finding always ignores case)',
+                               'NotSupportedError');
+      }
+      const standIn = forAction(this, 'findInPage');
+      const st = stateOf(this);
+      const id = ++st.findRequests;
+      nativeCall(standIn, 'findInPage', [t, forward, findNext, id]);
+      return id;
+    }
+    // Ends finding and clears the highlight. Only 'clearSelection' exists on Android
+    stopFindInPage(action) {
+      const where = "Failed to execute 'stopFindInPage' on 'WebContents'";
+      if (arguments.length < 1) throw new TypeError(where + ': 1 argument required, but only 0 present.');
+      const a = toText(action);
+      if (!STOP_ACTIONS.includes(a)) {
+        throw new TypeError(where + ': action has no value "' + a + '"; expected one of: ' +
+                            STOP_ACTIONS.map((n) => '"' + n + '"').join(', '));
+      }
+      if (a !== 'clearSelection') {
+        throw new DOMException(where + ": '" + a + "' is not supported on Android; use 'clearSelection'",
+                               'NotSupportedError');
+      }
+      nativeCall(forAction(this, 'stopFindInPage'), 'stopFindInPage', []);
+    }
+
+    // The User-Agent the page's requests and navigator.userAgent use. An empty string goes back to
+    // the system's. Can be set before the view is attached
+    setUserAgent(userAgent) {
+      if (arguments.length < 1) {
+        throw new TypeError("Failed to execute 'setUserAgent' on 'WebContents': 1 argument required, but only 0 present.");
+      }
+      const st = stateOf(this);
+      if (st.destroyed) throw destroyedError('setUserAgent');
+      const text = toText(userAgent);
+      st.userAgent = text === '' ? null : text;
+      st.settingsVersion++;
+      const web = st.web;
+      if (web[kView].activity !== null && !st.crashed) prepare(st, web[kView].standIn);
+    }
+    getUserAgent() {
+      const st = stateOf(this);
+      if (st.destroyed) throw destroyedError('getUserAgent');
+      if (st.userAgent !== null) return st.userAgent;
+      if (defaultUserAgent === null) defaultUserAgent = nativeClassCallValue('WebView', 'defaultUserAgent', []);
+      return defaultUserAgent;
+    }
+
     // Destroy this page: stop loading and clear it. Afterwards everything except isDestroyed(),
     // isCrashed() and close() throws on the spot. The WebView itself remains
     close() {
@@ -433,6 +719,8 @@
     }
   }
   define(globalThis, 'WebContents', WebContents);
+  const STOP_ACTIONS = ['clearSelection', 'keepSelection', 'activateSelection'];
+  let defaultUserAgent = null;   // the system's, asked once
 
   function destroy(contents, why) {
     const st = stateOf(contents);
@@ -671,6 +959,10 @@
       isMainFrame: e.isMainFrame,
     }));
     forward(web, 'did-stop-loading', () => new Event('did-stop-loading'));
+    forward(web, 'found-in-page', (e) => new FoundInPageEvent('found-in-page', {
+      requestId: e.requestId, activeMatchOrdinal: e.activeMatchOrdinal, matches: e.matches,
+      finalUpdate: e.finalUpdate,
+    }));
     forward(web, 'page-title-updated', (e) => new PageTitleUpdatedEvent('page-title-updated', { title: e.title }));
     forward(web, 'console-message', (e) => new ConsoleMessageEvent('console-message', {
       level: e.level, message: e.message, lineNumber: e.lineNumber, sourceId: e.sourceId,
@@ -709,7 +1001,9 @@
   function readPreferences(options) {
     const prefs = options == null || options.webPreferences == null ? {} : options.webPreferences;
     const partition = prefs.partition === undefined ? '' : partitionKey(prefs.partition, 'WebView');
-    if (prefs.preload === undefined) return { partition, path: null, script: null };
+    // Whether the page's scripts run (Electron's default: they do)
+    const javascript = prefs.javascript === undefined ? true : Boolean(prefs.javascript);
+    if (prefs.preload === undefined) return { partition, javascript, path: null, script: null };
     const path = toText(prefs.preload);
     if (path === '') throw new TypeError('preload: the path is empty');
     if (nativeClassCallValue('WebView', 'supportsPreload', []) !== true) {
@@ -722,7 +1016,7 @@
     } catch (err) {
       throw new SyntaxError('preload ' + path + ': ' + (err && err.message));
     }
-    return { partition, path, script: IPC_BOOTSTRAP_HEAD + source + IPC_BOOTSTRAP_TAIL };
+    return { partition, javascript, path, script: IPC_BOOTSTRAP_HEAD + source + IPC_BOOTSTRAP_TAIL };
   }
 
   class WebView extends View {
@@ -732,6 +1026,7 @@
       const contents = new WebContents(kCreate, this);
       const st = contentsState.get(contents);
       st.partition = prefs.partition;
+      st.javascript = prefs.javascript;
       st.preloadPath = prefs.path;
       st.preloadScript = prefs.script;
       webContentsOf.set(this, contents);
@@ -739,6 +1034,16 @@
       listen(this);
     }
     get webContents() { return webContentsOf.get(this); }
+
+    // Process-wide: whether Chrome's DevTools (chrome://inspect) can inspect the App's pages.
+    // Defaults to false. The system has no way to read it, so this reads back what was written
+    static get webContentsDebuggingEnabled() { return debugging; }
+    static set webContentsDebuggingEnabled(value) {
+      const on = Boolean(value);
+      nativeClassCallValue('WebView', 'setWebContentsDebuggingEnabled', [on]);
+      debugging = on;
+    }
   }
+  let debugging = false;
   defineNativeClass('WebView', WebView);
 })

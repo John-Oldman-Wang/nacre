@@ -24,16 +24,23 @@
 //   the native side (AnimatedImagePlace) that draws it: several views show the same frame and
 //   play together.
 // - ImageView's members are all states: they read back what was written; lengths are dp.
+// - Encoding (compress) and reading / writing many pixels (getPixels, setPixels) also happen in the
+//   background and return a Promise. Pixels cross as RGBA bytes, not premultiplied, sRGB, row by
+//   row, like the Web's ImageData.data, whatever the bitmap's config. compress encodes the pixels
+//   as they were at the call, and setPixels copies the data at the call. While one of the three is
+//   working on a bitmap, recycle() is rejected.
 // - Invalid input: what Web IDL cannot convert throws TypeError, out of range throws
 //   RangeError, a misspelled enum name or color logs a warning and leaves the value unchanged
-//   in a property position; using a recycled image, or reading pixels from an image held in GPU
-//   memory, throws InvalidStateError.
+//   in a property position; using a recycled image, or reading or writing pixels of an image held
+//   in GPU memory, throws InvalidStateError; writing to an immutable image throws
+//   NoModificationAllowedError.
 (function (ctx) {
   'use strict';
 
   const {
     Drawable,
     IGNORE,
+    colorArgument,
     colorState,
     colorText,
     define,
@@ -53,6 +60,7 @@
     nativeCall,
     nativeCallAsync,
     nativeCallObject,
+    nativeClassCallObject,
     nativeClassCallValue,
     nativeGet,
     nativeSet,
@@ -313,6 +321,74 @@
   function requireUsable(bitmap, where) {
     if (infoOf(bitmap).isRecycled) throw invalidState(where + ': the bitmap has been recycled');
   }
+  // Reading pixels: not recycled, not held in GPU memory
+  function requireReadable(info, where) {
+    if (info.isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+    if (info.config === 'hardware') {
+      throw invalidState(where + ": the pixels of a bitmap with config 'hardware' are not readable");
+    }
+  }
+  // Writing pixels: also mutable
+  function requireWritable(info, where) {
+    if (info.isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+    if (info.config === 'hardware') {
+      throw invalidState(where + ": the pixels of a bitmap with config 'hardware' cannot be changed");
+    }
+    if (!info.isMutable) {
+      throw new ctx.DOMException(where + ': the bitmap is immutable; copy({ isMutable: true }) it first',
+                                 'NoModificationAllowedError');
+    }
+  }
+
+  // An area of the bitmap, { x, y, width, height } in px, as [x, y, width, height]. null /
+  // undefined is the whole bitmap (null is returned; the size is only known after the bitmap's
+  // state is checked)
+  function areaArgument(rect, where) {
+    if (rect == null) return null;
+    const at = where + ': rect';
+    if (!isObject(rect)) throw new TypeError(at + ': expected an object { x, y, width, height }, got ' + describeValue(rect));
+    return [
+      toInteger(required(rect, 'x', at), at + '.x'),
+      toInteger(required(rect, 'y', at), at + '.y'),
+      positiveInteger(required(rect, 'width', at), at + '.width'),
+      positiveInteger(required(rect, 'height', at), at + '.height'),
+    ];
+  }
+  function areaInside(area, info, where) {
+    if (area === null) return [0, 0, info.width, info.height];
+    const [x, y, width, height] = area;
+    if (x < 0 || y < 0 || x + width > info.width || y + height > info.height) {
+      throw new RangeError(where + ': the area (' + x + ', ' + y + ', ' + width + ' × ' + height +
+                           ') is outside the bitmap (' + info.width + ' × ' + info.height + ')');
+    }
+    return area;
+  }
+
+  // Bitmaps that getPixels, setPixels or compress is working on, and how many such calls. recycle()
+  // is rejected while there are any: the background thread is still using the pixels
+  const working = new WeakMap();  // Bitmap -> number
+  function track(bitmap, promise) {
+    working.set(bitmap, (working.get(bitmap) || 0) + 1);
+    const done = () => {
+      const n = working.get(bitmap) - 1;
+      if (n === 0) working.delete(bitmap);
+      else working.set(bitmap, n);
+    };
+    return promise.then((v) => { done(); return v; }, (err) => { done(); throw err; });
+  }
+
+  // Bitmap.createBitmap({ width, height, config }): a blank bitmap, all transparent, mutable
+  function blankBitmap(options, where) {
+    const o = dictionary(options, where);
+    const width = positiveInteger(required(o, 'width', where), where + ': width');
+    const height = positiveInteger(required(o, 'height', where), where + ': height');
+    const config = o.config === undefined ? 'argb8888' : enumArgument('bitmapConfig', o.config, where + ': config');
+    if (config === 'hardware') {
+      throw new TypeError(where + ": a blank bitmap cannot have config 'hardware' (it would have no pixels to " +
+                          "write); create it with another config and copy({ config: 'hardware' }) it");
+    }
+    return nativeClassCallObject('Bitmap', 'createBitmap', [width, height, config]);
+  }
   function requireBitmap(v, where) {
     return requireInstance(v, Bitmap, where);
   }
@@ -348,10 +424,115 @@
       return colorText(nativeCall(this, 'getPixel', [px, py]));
     }
 
+    // Writes one pixel. The color is a CSS color string, written as is (not premultiplied). The
+    // bitmap must be mutable
+    setPixel(x, y, color) {
+      const where = "Failed to execute 'setPixel' on 'Bitmap'";
+      requireArgs(arguments, 3, where);
+      const px = toInteger(x, where);
+      const py = toInteger(y, where);
+      const argb = colorArgument(where, color);
+      const info = infoOf(this);
+      requireWritable(info, where);
+      if (px < 0 || px >= info.width || py < 0 || py >= info.height) {
+        throw new RangeError(where + ': (' + px + ', ' + py + ') is outside the bitmap (' + info.width + ' × ' +
+                             info.height + ')');
+      }
+      nativeCall(this, 'setPixel', [px, py, argb]);
+    }
+
+    // Fills the whole bitmap with one color. The bitmap must be mutable
+    eraseColor(color) {
+      const where = "Failed to execute 'eraseColor' on 'Bitmap'";
+      requireArgs(arguments, 1, where);
+      const argb = colorArgument(where, color);
+      requireWritable(infoOf(this), where);
+      nativeCall(this, 'eraseColor', [argb]);
+    }
+
+    // Reads the pixels of an area (the whole bitmap without rect) in the background: RGBA, one byte
+    // per channel, not premultiplied, sRGB, row by row. Each call gives a new array
+    getPixels(rect) {
+      const where = "Failed to execute 'getPixels' on 'Bitmap'";
+      return promised(() => {
+        const area = areaArgument(rect, where);
+        const info = infoOf(this);
+        requireReadable(info, where);
+        return track(this, nativeCallAsync(this, 'getPixels', areaInside(area, info, where)))
+          .then((buffer) => new Uint8ClampedArray(buffer));
+      });
+    }
+
+    // Writes the pixels of an area (the whole bitmap without rect) in the background. data is in
+    // getPixels' format and holds exactly width × height × 4 bytes; it is copied at the call
+    setPixels(data, rect) {
+      const where = "Failed to execute 'setPixels' on 'Bitmap'";
+      return promised(() => {
+        requireArgs(arguments, 1, where);
+        if (!(data instanceof Uint8ClampedArray || data instanceof Uint8Array)) {
+          throw new TypeError(where + ': data: expected a Uint8ClampedArray or a Uint8Array, got ' + describeValue(data));
+        }
+        const area = areaArgument(rect, where);
+        const info = infoOf(this);
+        requireWritable(info, where);
+        const [x, y, width, height] = areaInside(area, info, where);
+        const expected = width * height * 4;
+        if (data.length !== expected) {
+          throw new RangeError(where + ': data holds ' + data.length + ' bytes, but the area (' + width + ' × ' +
+                               height + ') needs ' + expected + ' (width × height × 4)');
+        }
+        // A Blob holds a copy of the bytes on the native side: changing data afterwards changes
+        // nothing
+        return track(this, nativeCallAsync(this, 'setPixels', [x, y, width, height, new Blob([data])]))
+          .then(() => undefined);
+      });
+    }
+
+    // A new bitmap with the same pixels. config defaults to this one's, isMutable to false
+    copy(options) {
+      const where = "Failed to execute 'copy' on 'Bitmap'";
+      let config;
+      let isMutable = false;
+      if (options != null) {
+        if (!isObject(options)) throw new TypeError(where + ": parameter 1 is not of type 'object'.");
+        if (options.config !== undefined) config = enumArgument('bitmapConfig', options.config, where + ': config');
+        if (options.isMutable !== undefined) isMutable = Boolean(options.isMutable);
+      }
+      const info = infoOf(this);
+      if (info.isRecycled) throw invalidState(where + ': the bitmap has been recycled');
+      if (config === undefined) config = info.config === null ? 'argb8888' : info.config;
+      if (config === 'hardware' && isMutable) {
+        throw new TypeError(where + ": a bitmap with config 'hardware' cannot be mutable; give another config");
+      }
+      return nativeCallObject(this, 'copy', [config, isMutable]);
+    }
+
+    // Encodes the pixels at the call to a file in the background: a Blob whose type is the format's
+    // MIME type. quality is 0–1, default 0.92, and only matters for 'jpeg' and 'webpLossy'
+    compress(options) {
+      const where = "Failed to execute 'compress' on 'Bitmap'";
+      return promised(() => {
+        requireArgs(arguments, 1, where);
+        const o = dictionary(options, where);
+        const format = enumArgument('bitmapCompressFormat', required(o, 'format', where), where + ': format');
+        const quality = o.quality === undefined ? 0.92 : unit(o.quality, where + ': quality');
+        requireUsable(this, where);
+        // Java's quality is 0–100. For WEBP_LOSSLESS it is how hard to try (100: the smallest file);
+        // PNG ignores it
+        const lossy = format === 'jpeg' || format === 'webpLossy';
+        return track(this, nativeCallAsync(this, 'compress', [format, lossy ? Math.round(quality * 100) : 100]));
+      });
+    }
+
     // Frees the memory the pixels take right away. Rejected if an attached view is still using it
-    // (Java does not reject, and the whole app crashes when the system draws it). Calling it again
-    // after recycling does nothing
+    // (Java does not reject, and the whole app crashes when the system draws it), or while
+    // getPixels, setPixels or compress is working on it. Calling it again after recycling does
+    // nothing
     recycle() {
+      if (working.has(this)) {
+        throw invalidState("Failed to execute 'recycle' on 'Bitmap': getPixels(), setPixels() or compress() " +
+                           'has not finished with the bitmap');
+      }
       if (displayed(this)) {
         throw invalidState("Failed to execute 'recycle' on 'Bitmap': the bitmap is displayed by a view " +
                            'that is attached to an activity');
@@ -373,11 +554,13 @@
       return nativeCallObject(src, 'createScaledBitmap', [width, height, filter]);
     }
 
-    // Crops a region from the original, px
+    // Two forms: createBitmap(src, { x, y, width, height }) crops a region from the original (px);
+    // createBitmap({ width, height, config }) creates a blank bitmap
     static createBitmap(src, options) {
       const where = "Failed to execute 'createBitmap' on 'Bitmap'";
+      requireArgs(arguments, 1, where);
+      if (!(src instanceof Bitmap)) return blankBitmap(src, where);
       requireArgs(arguments, 2, where);
-      requireBitmap(src, where);
       if (!isObject(options)) throw new TypeError(where + ": parameter 2 is not of type 'object'.");
       const x = nonNegativeInteger(required(options, 'x', where), where + ': x');
       const y = nonNegativeInteger(required(options, 'y', where), where + ': y');

@@ -46,36 +46,6 @@ internal class ClipboardDomain(host: DomainHost) : Domain(host) {
         }
     }
 
-    private fun descriptionJson(d: ClipDescription): JSONObject {
-        val types = JSONArray()
-        for (i in 0 until d.mimeTypeCount) types.put(d.getMimeType(i))
-        val extras = d.extras
-        // getTimestamp is in the System.currentTimeMillis time base; 0 when it was never put on the
-        // clipboard
-        val timestamp = d.timestamp
-        return JSONObject()
-            .put("label", d.label?.toString() ?: JSONObject.NULL)
-            .put("mimeTypes", types)
-            .put("timestamp", if (timestamp > 0) timestamp else JSONObject.NULL)
-            .put("isStyledText", if (Build.VERSION.SDK_INT >= 31) d.isStyledText else JSONObject.NULL)
-            .put("isSensitive", extras?.getBoolean(EXTRA_IS_SENSITIVE, false) ?: false)
-            .put("isRemoteDevice", extras?.getBoolean(EXTRA_IS_REMOTE_DEVICE, false) ?: false)
-    }
-
-    private fun clipJson(clip: ClipData): JSONObject {
-        val items = JSONArray()
-        for (i in 0 until clip.itemCount) {
-            val item = clip.getItemAt(i)
-            items.put(
-                JSONObject()
-                    .put("text", item.text?.toString() ?: JSONObject.NULL)
-                    .put("htmlText", item.htmlText ?: JSONObject.NULL)
-                    .put("uri", item.uri?.toString() ?: JSONObject.NULL),
-            )
-        }
-        return descriptionJson(clip.description).put("items", items)
-    }
-
     // ---- Writing ----
 
     // value: null clears; otherwise { label, mimeTypes, isSensitive, items: [{ text, htmlText, uri }] },
@@ -87,26 +57,9 @@ internal class ClipboardDomain(host: DomainHost) : Domain(host) {
             manager.clearPrimaryClip()
             return true
         }
-        val map = value as? Map<*, *> ?: throw NacreTypeError("primaryClip: expected a ClipData")
-        val label = map["label"] as String?
-        val types = (map["mimeTypes"] as? List<*> ?: throw NacreTypeError("primaryClip: mimeTypes missing"))
-            .map { it as String }.toTypedArray()
-        val items = (map["items"] as? List<*>)?.map { itemOf(it) }
-        if (items.isNullOrEmpty()) throw NacreTypeError("primaryClip: a ClipData needs at least one item")
-        val description = ClipDescription(label, types)
-        if (map["isSensitive"] == true) {
-            description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
-        }
-        val clip = ClipData(description, items[0])
-        for (i in 1 until items.size) clip.addItem(items[i])
+        val clip = clipOf(value, name)
         manager.setPrimaryClip(clip)
         return true
-    }
-
-    private fun itemOf(raw: Any?): ClipData.Item {
-        val m = raw as? Map<*, *> ?: throw NacreTypeError("primaryClip: each item must be an object")
-        val uri = (m["uri"] as String?)?.let(Uri::parse)
-        return ClipData.Item(m["text"] as String?, m["htmlText"] as String?, null, uri)
     }
 
     // ---- Events ----
@@ -126,12 +79,66 @@ internal class ClipboardDomain(host: DomainHost) : Domain(host) {
     override fun close() {
         manager.removePrimaryClipChangedListener(changeListener)
     }
-
-    private companion object {
-        // ClipDescription.EXTRA_IS_SENSITIVE (Android 13) and EXTRA_IS_REMOTE_DEVICE (Android 14),
-        // written out so that older systems can set and read them too (the keys are plain strings;
-        // the system only acts on them from those versions)
-        const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
-        const val EXTRA_IS_REMOTE_DEVICE = "android.content.extra.IS_REMOTE_DEVICE"
-    }
 }
+
+// ---- ClipData to and from JS (also used by ReceiveContentDomain) ----
+
+internal fun descriptionJson(d: ClipDescription): JSONObject {
+    val types = JSONArray()
+    for (i in 0 until d.mimeTypeCount) types.put(d.getMimeType(i))
+    val extras = d.extras
+    // getTimestamp is in the System.currentTimeMillis time base; 0 when it was never put on the
+    // clipboard
+    val timestamp = d.timestamp
+    return JSONObject()
+        .put("label", d.label?.toString() ?: JSONObject.NULL)
+        .put("mimeTypes", types)
+        .put("timestamp", if (timestamp > 0) timestamp else JSONObject.NULL)
+        .put("isStyledText", if (Build.VERSION.SDK_INT >= 31) d.isStyledText else JSONObject.NULL)
+        .put("isSensitive", extras?.getBoolean(EXTRA_IS_SENSITIVE, false) ?: false)
+        .put("isRemoteDevice", extras?.getBoolean(EXTRA_IS_REMOTE_DEVICE, false) ?: false)
+}
+
+internal fun clipJson(clip: ClipData): JSONObject {
+    val items = JSONArray()
+    for (i in 0 until clip.itemCount) {
+        val item = clip.getItemAt(i)
+        items.put(
+            JSONObject()
+                .put("text", item.text?.toString() ?: JSONObject.NULL)
+                .put("htmlText", item.htmlText ?: JSONObject.NULL)
+                .put("uri", item.uri?.toString() ?: JSONObject.NULL),
+        )
+    }
+    return descriptionJson(clip.description).put("items", items)
+}
+
+// A ClipData from what JS's payloadOf gives: { label, mimeTypes, isSensitive, items: [{ text,
+// htmlText, uri }] }, already checked and converted by JS
+internal fun clipOf(value: Any?, what: String): ClipData {
+    val map = value as? Map<*, *> ?: throw NacreTypeError("$what: expected a ClipData")
+    val label = map["label"] as String?
+    val types = (map["mimeTypes"] as? List<*> ?: throw NacreTypeError("$what: mimeTypes missing"))
+        .map { it as String }.toTypedArray()
+    val items = (map["items"] as? List<*>)?.map { itemOf(it, what) }
+    if (items.isNullOrEmpty()) throw NacreTypeError("$what: a ClipData needs at least one item")
+    val description = ClipDescription(label, types)
+    if (map["isSensitive"] == true) {
+        description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+    }
+    val clip = ClipData(description, items[0])
+    for (i in 1 until items.size) clip.addItem(items[i])
+    return clip
+}
+
+private fun itemOf(raw: Any?, what: String): ClipData.Item {
+    val m = raw as? Map<*, *> ?: throw NacreTypeError("$what: each item must be an object")
+    val uri = (m["uri"] as String?)?.let(Uri::parse)
+    return ClipData.Item(m["text"] as String?, m["htmlText"] as String?, null, uri)
+}
+
+// ClipDescription.EXTRA_IS_SENSITIVE (Android 13) and EXTRA_IS_REMOTE_DEVICE (Android 14), written
+// out so that older systems can set and read them too (the keys are plain strings; the system only
+// acts on them from those versions)
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+private const val EXTRA_IS_REMOTE_DEVICE = "android.content.extra.IS_REMOTE_DEVICE"

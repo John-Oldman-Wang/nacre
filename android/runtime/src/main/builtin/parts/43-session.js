@@ -1,8 +1,8 @@
 // Web pages, part three: storage partitions and cookies. The native side is SessionDomain.kt.
 //
 // Shaped like iOS (which follows Electron): the global session (defaultSession, fromPartition),
-// Session (cookies, isPersistent, clearStorageData), Cookies (get, set, remove). Three things
-// Android cannot do: cookies can only be read by URL (get must be given filter.url); there is no
+// Session (cookies, isPersistent, clearCache, clearStorageData), Cookies (get, set, remove). Three
+// things Android cannot do: cookies can only be read by URL (get must be given filter.url); there is no
 // changed event; there are no memory-only partitions. When the phone's WebView lacks one of the
 // capabilities used, it throws NotSupportedError on the spot (methods returning a Promise reject).
 //
@@ -228,6 +228,9 @@
     }
     // Partitions on Android are all persisted to disk
     isPersistent() { return true; }
+    // Clears the HTTP cache (memory and disk), through this partition; Android may share the cache
+    // across partitions. Cookies and data stored by web pages stay
+    clearCache() { return nativeCallAsync(this, 'clearCache', []).then(() => undefined); }
     // Clear data. With nothing given: cookies, cache and data stored by web pages are all cleared.
     //   storages  clear only these kinds. Without origin, writing any web-storage kind
     //             (localstorage, indexdb…) clears all of them; with origin, per-origin deletion

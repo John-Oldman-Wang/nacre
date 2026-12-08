@@ -6,7 +6,7 @@ status: partial
 
 # `WebContents`
 
-**`WebContents`** 表示 [`WebView`](web-view.md) 里的那张网页。加载地址、后退前进、监听加载过程、在网页里执行脚本、和网页互发消息，都在它上面。
+**`WebContents`** 表示 [`WebView`](web-view.md) 里的那张网页。加载地址、后退前进、监听加载过程、在网页里执行脚本、和网页互发消息、在网页里查找文字，都在它上面。
 
 `WebView` 管视图本身，`WebContents` 管网页：
 
@@ -31,7 +31,7 @@ status: partial
 
 | 属性 | 说明 |
 | --- | --- |
-| [`navigationHistory`](web-contents/navigationhistory.md) <small>只读</small> | 后退和前进 |
+| [`navigationHistory`](web-contents/navigationhistory.md) <small>只读</small> | 后退和前进、跳到历史里的某一页、清掉历史 |
 | [`ipc`](web-contents/ipc.md) <small>只读</small> | 应答网页用 `ipcRenderer.invoke()` 发来的请求 |
 | [`session`](web-contents/session.md) <small>只读</small> | 这张网页的数据存在哪个存储分区里 |
 
@@ -41,7 +41,7 @@ status: partial
 
 | 方法 | 说明 |
 | --- | --- |
-| [`loadURL()`](web-contents/loadurl.md) | 加载一个地址 |
+| [`loadURL()`](web-contents/loadurl.md) | 加载一个地址。可以带请求头，或者用 POST 提交表单 |
 | [`loadFile()`](web-contents/loadfile.md) | 加载一个本地的网页文件 |
 | [`stop()`](web-contents/stop.md) | 停掉正在进行的加载 |
 | [`reload()`](web-contents/reload.md) | 重新加载当前的地址 |
@@ -54,6 +54,20 @@ status: partial
 | [`getTitle()`](web-contents/gettitle.md) | 当前网页的标题 |
 | [`isLoading()`](web-contents/isloading.md) | 是不是正在加载 |
 | [`isCrashed()`](web-contents/iscrashed.md) | 网页的进程是不是已经没了 |
+
+User-Agent：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`setUserAgent()`](web-contents/setuseragent.md) | 设网页的请求和 `navigator.userAgent` 用的 User-Agent |
+| [`getUserAgent()`](web-contents/getuseragent.md) | 现在用的 User-Agent |
+
+在网页里查找文字：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`findInPage()`](web-contents/findinpage.md) | 查找一段文字并高亮，结果用 `found-in-page` 送来 |
+| [`stopFindInPage()`](web-contents/stopfindinpage.md) | 结束查找，去掉高亮 |
 
 和网页交换数据：
 
@@ -85,6 +99,7 @@ status: partial
 | [`did-stop-loading`](web-contents/did-stop-loading-event.md) | 不再加载。成功、失败、被停掉都会派发 |
 | [`page-title-updated`](web-contents/page-title-updated-event.md) | 标题变了 |
 | [`console-message`](web-contents/console-message-event.md) | 网页调了 `console` 的方法，或者有异常没被捕获 |
+| [`found-in-page`](web-contents/found-in-page-event.md) | 送来 `findInPage()` 的结果 |
 | [`ipc-message`](web-contents/ipc-message-event.md) | 网页的预加载脚本调了 `ipcRenderer.send()` |
 | [`preload-error`](web-contents/preload-error-event.md) | 预加载脚本执行时抛了异常 |
 | [`render-process-gone`](web-contents/render-process-gone-event.md) | 显示网页的进程没了 |
@@ -100,9 +115,13 @@ status: partial
 
 | 成员 | 自由时 |
 | --- | --- |
-| `loadURL()`、`loadFile()`、`executeJavaScript()`、`send()`、`stop()`、`reload()`、`navigationHistory.goBack()`、`navigationHistory.goForward()` | 当场抛 `DOMException`，`name` 是 `InvalidStateError`：`Failed to execute 'loadURL': the view is not attached to an activity`，引号里是方法名 |
+| `loadURL()`、`loadFile()`、`executeJavaScript()`、`send()`、`stop()`、`reload()`、`findInPage()`、`stopFindInPage()`，`navigationHistory` 的 `goBack()`、`goForward()`、`goToOffset()`、`goToIndex()`、`clear()` | 当场抛 `DOMException`，`name` 是 `InvalidStateError`：`Failed to execute 'loadURL': the view is not attached to an activity`，引号里是方法名 |
 | `getURL()`、`getTitle()` | `''` |
-| `isLoading()`、`navigationHistory.canGoBack()`、`navigationHistory.canGoForward()` | `false` |
+| `isLoading()`，`navigationHistory` 的 `canGoBack()`、`canGoForward()`、`canGoToOffset()` | `false` |
+| `navigationHistory.getActiveIndex()`、`navigationHistory.getEntryAtIndex()` | `null` |
+| `navigationHistory.length()` | `0` |
+| `navigationHistory.getAllEntries()` | 空数组 |
+| `setUserAgent()`、`getUserAgent()` | 照常。设的 User-Agent 放进页面之后的第一次加载就用 |
 | `isCrashed()`、`isDestroyed()`、`close()`、`session`、`ipc`、`navigationHistory`、监听事件 | 照常 |
 
 ## 销毁之后
@@ -110,7 +129,7 @@ status: partial
 调 [`close()`](web-contents/close.md) 之后，或者 `WebView` 所在的页面销毁之后（这一种**未在真机验证**），这张网页不能再用：
 
 - `isDestroyed()` 是 `true`。
-- 除了 `isDestroyed()`、`isCrashed()`、`close()`，其余方法，以及 `navigationHistory` 的四个方法，都当场抛 `DOMException`，`name` 是 `InvalidStateError`：`Failed to execute 'getURL' on 'WebContents': the web contents is destroyed`，引号里是方法名。
+- 除了 `isDestroyed()`、`isCrashed()`、`close()`，其余方法，以及 `navigationHistory` 的方法，都当场抛 `DOMException`，`name` 是 `InvalidStateError`：`Failed to execute 'getURL' on 'WebContents': the web contents is destroyed`，引号里是方法名。
 - 调 `close()` 时还没完成的 `loadURL()`、`loadFile()`、`executeJavaScript()`，`Promise` 以 `AbortError` 拒绝。
 - `WebView` 本身还在原来的位置上，只是里面空了。不用了就像别的视图一样从树上拿掉。
 
@@ -121,7 +140,7 @@ status: partial
 网页在一个单独的进程里运行。这个进程崩溃，或者被系统结束来回收内存时，App 照常运行，`webContents` 上派发 [`render-process-gone`](web-contents/render-process-gone-event.md)。之后：
 
 - `isCrashed()` 是 `true`。
-- 加载、执行脚本、发消息、`stop()`、`reload()`、后退前进都当场抛 `InvalidStateError`：`Failed to execute 'reload' on 'WebContents': the web page's process is gone; create a new WebView`，引号里是方法名。
+- 加载、执行脚本、发消息、查找、`stop()`、`reload()`、后退前进、清历史都当场抛 `InvalidStateError`：`Failed to execute 'reload' on 'WebContents': the web page's process is gone; create a new WebView`，引号里是方法名。
 - 还没完成的 `loadURL()`、`executeJavaScript()`，`Promise` 以 `AbortError` 拒绝。
 
 这张网页不能恢复。要继续显示，把这个 `WebView` 从树上拿掉，新建一个放回去再加载。这一节的行为**未在真机验证**。
@@ -180,10 +199,18 @@ application.addEventListener('activitycreate', async (e) => {
 | Java（`android.webkit.WebView`） | JS |
 | --- | --- |
 | `webView.loadUrl(url)` | `contents.loadURL(url)`，返回 `Promise` |
+| `webView.loadUrl(url, headers)`、`postUrl(url, body)`、`loadDataWithBaseURL(…)` | `contents.loadURL(url, { extraHeaders, httpReferrer, postData, baseURLForDataURL })` |
 | `webView.loadUrl("file:///android_asset/…")` | `contents.loadFile(path)` |
 | `webView.getUrl()` / `getTitle()` | `contents.getURL()` / `getTitle()` |
 | `webView.stopLoading()` / `reload()` | `contents.stop()` / `reload()` |
 | `webView.canGoBack()` / `goBack()` | `contents.navigationHistory.canGoBack()` / `goBack()` |
+| `webView.canGoBackOrForward(steps)` / `goBackOrForward(steps)` | `contents.navigationHistory.canGoToOffset(offset)` / `goToOffset(offset)` |
+| `webView.copyBackForwardList()` | `contents.navigationHistory.getAllEntries()`、`getActiveIndex()` 这一组 |
+| `webView.clearHistory()` | `contents.navigationHistory.clear()` |
+| `webView.findAllAsync(text)` / `findNext(forward)` | `contents.findInPage(text, { findNext, forward })` |
+| `webView.clearMatches()` | `contents.stopFindInPage('clearSelection')` |
+| `webView.setFindListener(listener)` | `found-in-page` 事件 |
+| `webView.getSettings().setUserAgentString(ua)` | `contents.setUserAgent(ua)` |
 | `webView.evaluateJavascript(code, callback)` | `contents.executeJavaScript(code)`，返回 `Promise`，等表达式的 `Promise` |
 | `WebViewClient.shouldOverrideUrlLoading()` | `will-navigate` 事件，返回 `true` 对应 `e.preventDefault()` |
 | `WebViewClient.onPageStarted()` | `did-start-loading`、`did-navigate` 事件 |

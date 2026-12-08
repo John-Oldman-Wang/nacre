@@ -33,4 +33,7 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     AccessibilitySettingsDomain(host),
     AccessibilityDelegateDomain(host),
     PermissionsDomain(host),
+    AutofillDomain(host),
+    ScreenCaptureDomain(host),
+    ReceiveContentDomain(host),
 )

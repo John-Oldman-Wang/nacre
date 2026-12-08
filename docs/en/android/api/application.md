@@ -57,6 +57,7 @@ Entry points to capabilities. What you read is always the same object:
 | [`fileSystem`](application/filesystem.md) <small>read-only</small> | Reading and writing files |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>read-only</small> | Whether accessibility services such as screen readers are on |
 | [`clipboardManager`](application/clipboardmanager.md) <small>read-only</small> | The system clipboard |
+| [`contentResolver`](application/contentresolver.md) <small>read-only</small> | Reads content by an address such as `content://…`, for example an image sent by the keyboard |
 | [`nativeModules`](application/nativemodules.md) <small>read-only</small> | The app's own native modules and third-party ones |
 
 ## Instance methods
@@ -195,6 +196,7 @@ This code hasn't been run as a whole on a device. Every API used in it has been 
 | `context.getSharedPreferences(…)` | `application.storage` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
+| `context.getContentResolver()` | `application.contentResolver` |
 | `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## See also

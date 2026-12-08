@@ -8,7 +8,8 @@
 // (before the first load).
 //
 // What the system provides: reading cookies with attributes by URL (GET_COOKIE_INFO), writing one,
-// deleting all; clearing cookies, cache and data stored by web pages in one go
+// deleting all; clearing the HTTP cache; clearing cookies, cache and data stored by web pages in one
+// go
 // (DELETE_BROWSING_DATA, optionally per site); clearing only data stored by web pages (WebStorage,
 // all or per origin). It cannot list all cookies in a partition, and has no cookie change
 // notification. Whether a capability exists is checked first on the JS side (supports) and not
@@ -17,9 +18,11 @@ package nacre.runtime
 
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import android.webkit.WebView
 import androidx.webkit.CookieManagerCompat
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebStorageCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import org.json.JSONArray
 import org.json.JSONObject
@@ -83,6 +86,19 @@ internal class SessionDomain(host: DomainHost) : Domain(host) {
                     manager.flush()
                     host.settle.json(callId, "null")
                 }
+            }
+            // Clears the HTTP cache (memory and disk). Java only has it on a WebView instance: a
+            // throwaway WebView in this partition does it. Android documents the cache as shared by
+            // the whole App, so other partitions' caches may be cleared too (not measurable)
+            "clearCache" -> {
+                val web = WebView(host.app)
+                try {
+                    if (target.partition.isNotEmpty()) WebViewCompat.setProfile(web, target.partition)
+                    web.clearCache(true)
+                } finally {
+                    web.destroy()
+                }
+                host.settle.json(callId, "null")
             }
             // Clears cookies, cache and data stored by web pages together. With a site given, only
             // that site's are cleared (the system goes by registrable domain)

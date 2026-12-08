@@ -67,6 +67,12 @@ status: partial
 | [`recentsScreenshotEnabled`](activity/recentsscreenshotenabled.md) | 「最近使用的应用」里显示不显示页面的截图，默认 `true`。Android 13 起才有 |
 | [`windowInsetsController`](activity/windowinsetscontroller.md) <small>只读</small> | 藏起、显示系统栏，设栏上图标的深浅，一个 [`WindowInsetsController`](window-insets-controller.md) |
 
+自动填充：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`autofillManager`](activity/autofillmanager.md) <small>只读</small> | 这个页面的自动填充：开没开，告诉系统一次填写完成了还是放弃了，一个 [`AutofillManager`](autofill-manager.md) |
+
 ## 实例方法
 
 | 方法 | 说明 |
@@ -130,6 +136,7 @@ status: partial
 | [`multiwindowmodechange`](activity/multiwindowmodechange-event.md) | 进入或离开分屏（多窗口模式） |
 | [`focus`](activity/focus-event.md) | 窗口拿到输入焦点，比如收起了通知栏 |
 | [`blur`](activity/blur-event.md) | 窗口失去输入焦点，比如拉下了通知栏 |
+| [`screenshot`](activity/screenshot-event.md) | 页面显示着时用户截了屏。Android 14 起才有，要声明权限 |
 
 页面上的 `focus`、`blur` 说的是整个窗口，和视图上的 [`focus`](view/focus-event.md)、[`blur`](view/blur-event.md) 是不同的事件。
 
@@ -141,7 +148,7 @@ status: partial
 
 | 事件 | 什么时候执行回调 | `cancelable` |
 | --- | --- | --- |
-| 生命周期、返回、`configurationchange`、`multiwindowmodechange`、`focus`、`blur` | 事情发生之后稍晚一点，系统那边的处理已经结束 | `false` |
+| 生命周期、返回、`configurationchange`、`multiwindowmodechange`、`focus`、`blur`、`screenshot` | 事情发生之后稍晚一点，系统那边的处理已经结束 | `false` |
 | `windowinsetschange` 和窗口边衬动画的四个事件 | 当场：系统分发边衬、排这一帧的那一刻。回调里改的界面这一帧就生效 | `false` |
 
 不能取消的事件上调 `preventDefault()` 没有效果，也不报错。运行时派发的这些事件，`target` 都是页面。
@@ -160,6 +167,7 @@ status: partial
 | `requestedOrientation`、`isSecure`、`screenBrightness`、`isInMultiWindowMode`、`volumeControlStream`、`recentsScreenshotEnabled` | 读出销毁那一刻的值。可写的照样读写，不再起作用 |
 | `hasWindowFocus` | `false` |
 | `windowInsetsController` | 还是同一个对象。它的 `systemBarsBehavior`、`systemBarsAppearance` 照样读写，不再起作用；`hide()`、`show()` 抛 `InvalidStateError` |
+| `autofillManager` | 还是同一个对象。它的 `isEnabled`、`hasEnabledAutofillServices`、`isAutofillSupported` 读出销毁那一刻的值；`commit()`、`cancel()`、`requestAutofill()` 抛 `InvalidStateError` |
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
 | `requestPermissions()`、`shouldShowRequestPermissionRationale()` | 抛 `InvalidStateError`。销毁时还在等用户回答的申请，`Promise` 拒绝，错误是 `AbortError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
@@ -225,6 +233,8 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack(nonRoot)` | `activity.finish()`、`activity.finishAndRemoveTask()`、`activity.moveTaskToBack({ nonRoot })` |
 | `requestPermissions(permissions, requestCode)` 和 `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
+| `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
+| `registerScreenCaptureCallback(executor, callback)`、`unregisterScreenCaptureCallback(callback)` | `screenshot` 事件 |
 | `onCreate()`、`onDestroy()` | `application` 上的 `activitycreate`、`activitydestroy` 事件 |
 
 ## 参见
@@ -235,5 +245,6 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 - [申请运行时权限](../guides/permissions.md)
 - [`Application`](application.md)
 - [`WindowInsetsController`](window-insets-controller.md)：藏起、显示系统栏
+- [`AutofillManager`](autofill-manager.md)：自动填充
 - [运行时怎么工作](how-it-works.md#页面会来也会走)
 - [`EventTarget`](event-target.md)、[`Event`](event.md)：事件模型

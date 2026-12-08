@@ -33,8 +33,12 @@
 //   /lines                    Text with one JSON per line, each line deliberately sent in two parts
 //       count=5 interval=100 id=
 //   /status?code=204          Returns only this status code, with no body
+//   /echo                     Answers with the request it got, as JSON in a text/plain body:
+//                             { method, headers (names in lowercase), body (as UTF-8 text) }. The
+//                             one endpoint that also takes POST
 //   /stats?id=<name>          Looks up one response: how much was sent, whether it was held up by
-//                             the client's slow reading, whether the connection was closed
+//                             the client's slow reading, whether the connection was closed, and
+//                             when the request arrived and the response ended (server clock)
 //   /heap                     Android device: has this package's process collect garbage first,
 //       package=                then dumps the Java heap and counts the instances of class and its
 //       class=                  subclasses, added up. Returns {"debuggable":true,"count":N}; a
@@ -132,8 +136,13 @@ export function startTestServer(options = {}) {
 
   /**
    * Statistics of every response that has an id; this is what /stats looks up.
+   * startedAt and endedAt are on the server's clock (Date.now(), milliseconds): when the request
+   * was taken, and when its response ended or its connection closed (null until then). Comparing
+   * them across responses tells whether several requests were held at the same time, without
+   * depending on how busy the client's thread was.
    * @type {Map<string, { bytesSent: number, chunksSent: number, blocked: boolean,
-   *                      finished: boolean, closed: boolean }>}
+   *                      finished: boolean, closed: boolean, startedAt: number,
+   *                      endedAt: number | null }>}
    */
   const tracked = new Map();
 
@@ -142,7 +151,10 @@ export function startTestServer(options = {}) {
    * up.
    */
   const track = (id, res) => {
-    const entry = { bytesSent: 0, chunksSent: 0, blocked: false, finished: false, closed: false };
+    const entry = {
+      bytesSent: 0, chunksSent: 0, blocked: false, finished: false, closed: false,
+      startedAt: Date.now(), endedAt: /** @type {number | null} */ (null),
+    };
     if (id !== null && id !== '') {
       tracked.delete(id);
       tracked.set(id, entry);
@@ -150,7 +162,10 @@ export function startTestServer(options = {}) {
     }
     // close: the connection is gone, or this response has ended. Both happen; finished tells
     // whether everything was sent
-    res.on('close', () => { entry.closed = true; });
+    res.on('close', () => {
+      entry.closed = true;
+      if (entry.endedAt === null) entry.endedAt = Date.now();
+    });
     return entry;
   };
 
@@ -288,8 +303,8 @@ export function startTestServer(options = {}) {
   const handle = async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://' + HOST);
     const query = url.searchParams;
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      sendJSON(res, 405, { error: 'only GET and HEAD' });
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && url.pathname === '/echo')) {
+      sendJSON(res, 405, { error: 'only GET and HEAD (and POST to /echo)' });
       return;
     }
     switch (url.pathname) {
@@ -308,6 +323,23 @@ export function startTestServer(options = {}) {
       case '/lines':
         await sendLines(req, res, query);
         return;
+      case '/echo': {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = JSON.stringify({
+          method: req.method,
+          headers: req.headers,
+          body: Buffer.concat(chunks).toString('utf8'),
+        });
+        // text/plain, so that a web page shows it as text: document.body.innerText is the JSON
+        res.writeHead(200, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Length': Buffer.byteLength(body),
+          'Cache-Control': 'no-store',
+        });
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
       case '/status': {
         const code = intParam(query, 'code', 204, 599);
         if (code < 200) throw new BadRequest('code must be between 200 and 599');

@@ -180,6 +180,12 @@ interface WebContentsIPC {
   removeHandler(channel: string): void;
 }
 
+/** One page in the back-forward list. */
+interface NavigationEntry {
+  readonly url: string;
+  readonly title: string;
+}
+
 /** Going back and forward, from `webContents.navigationHistory`. */
 interface NavigationHistory {
   /** `false` while the view is free. */
@@ -190,6 +196,74 @@ interface NavigationHistory {
   goBack(): void;
   /** Does nothing when it cannot go forward. Throws an `InvalidStateError` `DOMException` while free. */
   goForward(): void;
+  /** Whether it can go `offset` pages (negative is back). `false` while free. */
+  canGoToOffset(offset: number): boolean;
+  /**
+   * Goes `offset` pages (negative is back). Throws a `RangeError` when it cannot, and an
+   * `InvalidStateError` `DOMException` while free.
+   */
+  goToOffset(offset: number): void;
+  /**
+   * Goes to the page at `index`, counted from 0. Throws a `RangeError` when there is none, and an
+   * `InvalidStateError` `DOMException` while free.
+   */
+  goToIndex(index: number): void;
+  /** The index of the current page, from 0. `null` while free or before anything is loaded. */
+  getActiveIndex(): number | null;
+  /** How many pages the list holds. `0` while free. */
+  length(): number;
+  /** The page at `index`, or `null` when there is none. */
+  getEntryAtIndex(index: number): NavigationEntry | null;
+  /** Every page, oldest first. A new array each time. */
+  getAllEntries(): NavigationEntry[];
+  /**
+   * Empties the list except for the current page. Throws an `InvalidStateError` `DOMException`
+   * while free.
+   */
+  clear(): void;
+}
+
+interface FoundInPageEventInit extends EventInit {
+  requestId: number;
+  activeMatchOrdinal?: number;
+  matches?: number;
+  finalUpdate?: boolean;
+}
+
+/** A result of `findInPage()`. Several may come for one request; the last has `finalUpdate`. */
+declare class FoundInPageEvent extends Event {
+  /** `init.requestId` is required, otherwise `TypeError`. */
+  constructor(type: string, init: FoundInPageEventInit);
+  /** What `findInPage()` returned for this request. */
+  readonly requestId: number;
+  /** Which match is selected, from 1; `0` when there is none. */
+  readonly activeMatchOrdinal: number;
+  /** How many matches there are. */
+  readonly matches: number;
+  /** Counting has finished: `matches` is final. */
+  readonly finalUpdate: boolean;
+}
+
+/** `loadURL()`'s options. */
+interface LoadURLOptions {
+  /**
+   * Request headers, one `'Name: value'` per line (separated by `'\n'`). Not with `postData`.
+   */
+  extraHeaders?: string;
+  /** Sent as the `Referer` header. Not with `postData`. */
+  httpReferrer?: string;
+  /**
+   * Sends a POST with these bytes, joined in order, as a form
+   * (`application/x-www-form-urlencoded`). Only `'rawData'` items; `'file'` throws a
+   * `NotSupportedError` `DOMException`, and so does giving `extraHeaders` or `httpReferrer` too.
+   */
+  postData?: readonly { type: 'rawData'; bytes: ArrayBuffer | ArrayBufferView }[];
+  /**
+   * Only for a `data:` address: the address relative paths in the page resolve against, and its
+   * `document.baseURI`; `getURL()` reads it afterward. Must be absolute, otherwise a `TypeError`.
+   * End a directory with `/`.
+   */
+  baseURLForDataURL?: string;
 }
 
 // ---- WebContents ----
@@ -214,6 +288,8 @@ interface WebContentsEventMap {
   'render-process-gone': WebContentsRenderProcessGoneEvent;
   /** The page was destroyed by `close()` or with its activity. */
   'destroyed': Event;
+  /** A result of `findInPage()`. Dispatched on the next turn. */
+  'found-in-page': FoundInPageEvent;
 }
 
 /**
@@ -240,7 +316,7 @@ declare class WebContents extends EventTarget {
    * by another load, stopped, closed, or destroyed with its activity. A failure is not reported as
    * an unhandled rejection, so listening only to events is fine.
    */
-  loadURL(url: string): Promise<void>;
+  loadURL(url: string, options?: LoadURLOptions | null): Promise<void>;
   /**
    * Loads a local page file. A relative path is relative to the project's `assets/`; an absolute
    * path is a file on disk. The Promise behaves like `loadURL()`'s.
@@ -291,6 +367,26 @@ declare class WebContents extends EventTarget {
   /** Whether it was destroyed. */
   isDestroyed(): boolean;
   /**
+   * Finds `text` in the page, ignoring case, and highlights the matches. Returns this request's id;
+   * the results come as `found-in-page`. `findNext: true` moves to the next match of the same text
+   * (`forward: false` to the previous one). `matchCase: true` throws a `NotSupportedError`
+   * `DOMException` (Android cannot); an empty `text` throws a `TypeError`. Throws an
+   * `InvalidStateError` `DOMException` while the view is free.
+   */
+  findInPage(text: string, options?: { forward?: boolean; findNext?: boolean; matchCase?: boolean } | null): number;
+  /**
+   * Ends finding and clears the highlight. Only `'clearSelection'`: the other two throw a
+   * `NotSupportedError` `DOMException` (Android cannot keep or activate the selection).
+   */
+  stopFindInPage(action: 'clearSelection' | 'keepSelection' | 'activateSelection'): void;
+  /**
+   * Sets the User-Agent the page and its requests use from the next load on. `''` goes back to the
+   * system's. Works while the view is free too.
+   */
+  setUserAgent(userAgent: string): void;
+  /** The User-Agent in use: the one set, or the system's. */
+  getUserAgent(): string;
+  /**
    * Destroys the page: stops loading and clears it, then dispatches `destroyed`. The `WebView` stays
    * where it is. Does nothing when already destroyed.
    */
@@ -328,6 +424,8 @@ interface WebPreferences {
    * and a `NotSupportedError` `DOMException` when the phone's Android System WebView is too old.
    */
   preload?: string;
+  /** Whether the page's own scripts run. Defaults to `true`. */
+  javascript?: boolean;
 }
 
 /**
@@ -345,6 +443,12 @@ declare class WebView extends View {
   constructor(options?: { webPreferences?: WebPreferences });
   /** The web page inside. Every read gives the same object. */
   readonly webContents: WebContents;
+  /**
+   * Whether every web page in this App can be inspected from a computer (Chrome's
+   * `chrome://inspect`). One switch for the whole process. Defaults to `false`; reads back what was
+   * written.
+   */
+  static webContentsDebuggingEnabled: boolean;
 }
 
 // ---- Storage partitions and cookies ----
@@ -464,6 +568,8 @@ declare class Session {
    * with a `TypeError` for a misspelled storage name or an invalid origin.
    */
   clearStorageData(options?: { origin?: string; storages?: readonly SessionStorageType[] }): Promise<void>;
+  /** Clears the HTTP cache. */
+  clearCache(): Promise<void>;
 }
 
 /**

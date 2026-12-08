@@ -196,4 +196,12 @@
     enumerable: true,
     configurable: true,
   });
+
+  // For other parts that pass ClipData across the bridge (receiving rich content, 56-receive-content.js):
+  // a ClipData from what native gives, and the plain object native takes (undefined when the value
+  // is not a ClipData)
+  Object.assign(ctx, {
+    clipDataOf: (raw) => new ClipData(kToken, raw),
+    clipPayloadOf: (v) => payloadOf(v),
+  });
 })

@@ -6,7 +6,7 @@ status: partial
 
 # `WebContents`
 
-**`WebContents`** represents the web page inside a [`WebView`](web-view.md). Loading URLs, going back and forward, listening to the loading process, running scripts in the page, and exchanging messages with the page all happen on it.
+**`WebContents`** represents the web page inside a [`WebView`](web-view.md). Loading URLs, going back and forward, listening to the loading process, running scripts in the page, exchanging messages with the page, and finding text in the page all happen on it.
 
 `WebView` handles the view itself, and `WebContents` handles the web page:
 
@@ -31,7 +31,7 @@ It cannot be created with `new`: `new WebContents()` throws `TypeError: Illegal 
 
 | Property | Description |
 | --- | --- |
-| [`navigationHistory`](web-contents/navigationhistory.md) <small>read-only</small> | Going back and forward |
+| [`navigationHistory`](web-contents/navigationhistory.md) <small>read-only</small> | Going back and forward, going to a page in the history, clearing the history |
 | [`ipc`](web-contents/ipc.md) <small>read-only</small> | Answers requests the web page sends with `ipcRenderer.invoke()` |
 | [`session`](web-contents/session.md) <small>read-only</small> | Which storage partition this web page's data is stored in |
 
@@ -41,7 +41,7 @@ Loading and navigation:
 
 | Method | Description |
 | --- | --- |
-| [`loadURL()`](web-contents/loadurl.md) | Loads a URL |
+| [`loadURL()`](web-contents/loadurl.md) | Loads a URL. Can carry request headers, or submit a form with POST |
 | [`loadFile()`](web-contents/loadfile.md) | Loads a local web page file |
 | [`stop()`](web-contents/stop.md) | Stops the loading in progress |
 | [`reload()`](web-contents/reload.md) | Reloads the current URL |
@@ -54,6 +54,20 @@ Reading the web page's state:
 | [`getTitle()`](web-contents/gettitle.md) | The title of the current web page |
 | [`isLoading()`](web-contents/isloading.md) | Whether it is loading |
 | [`isCrashed()`](web-contents/iscrashed.md) | Whether the web page's process is gone |
+
+User-Agent:
+
+| Method | Description |
+| --- | --- |
+| [`setUserAgent()`](web-contents/setuseragent.md) | Sets the User-Agent used by the web page's requests and `navigator.userAgent` |
+| [`getUserAgent()`](web-contents/getuseragent.md) | The User-Agent in use |
+
+Finding text in the web page:
+
+| Method | Description |
+| --- | --- |
+| [`findInPage()`](web-contents/findinpage.md) | Finds a piece of text and highlights it; the results come in `found-in-page` |
+| [`stopFindInPage()`](web-contents/stopfindinpage.md) | Ends the find and removes the highlight |
 
 Exchanging data with the web page:
 
@@ -85,6 +99,7 @@ Listen with `addEventListener()`; you can add listeners while the view is free. 
 | [`did-stop-loading`](web-contents/did-stop-loading-event.md) | Loading is no longer in progress. Dispatched on success, failure, and when stopped |
 | [`page-title-updated`](web-contents/page-title-updated-event.md) | The title changed |
 | [`console-message`](web-contents/console-message-event.md) | The web page called a `console` method, or an exception was not caught |
+| [`found-in-page`](web-contents/found-in-page-event.md) | Delivers the results of `findInPage()` |
 | [`ipc-message`](web-contents/ipc-message-event.md) | The web page's preload script called `ipcRenderer.send()` |
 | [`preload-error`](web-contents/preload-error-event.md) | The preload script threw an exception while running |
 | [`render-process-gone`](web-contents/render-process-gone-event.md) | The process that displays the web page is gone |
@@ -100,9 +115,13 @@ A free `WebView` has no web page:
 
 | Member | When free |
 | --- | --- |
-| `loadURL()`, `loadFile()`, `executeJavaScript()`, `send()`, `stop()`, `reload()`, `navigationHistory.goBack()`, `navigationHistory.goForward()` | Throw `DOMException` on the spot, with `name` `InvalidStateError`: `Failed to execute 'loadURL': the view is not attached to an activity`, where the quoted name is the method name |
+| `loadURL()`, `loadFile()`, `executeJavaScript()`, `send()`, `stop()`, `reload()`, `findInPage()`, `stopFindInPage()`, and `goBack()`, `goForward()`, `goToOffset()`, `goToIndex()`, `clear()` of `navigationHistory` | Throw `DOMException` on the spot, with `name` `InvalidStateError`: `Failed to execute 'loadURL': the view is not attached to an activity`, where the quoted name is the method name |
 | `getURL()`, `getTitle()` | `''` |
-| `isLoading()`, `navigationHistory.canGoBack()`, `navigationHistory.canGoForward()` | `false` |
+| `isLoading()`, and `canGoBack()`, `canGoForward()`, `canGoToOffset()` of `navigationHistory` | `false` |
+| `navigationHistory.getActiveIndex()`, `navigationHistory.getEntryAtIndex()` | `null` |
+| `navigationHistory.length()` | `0` |
+| `navigationHistory.getAllEntries()` | An empty array |
+| `setUserAgent()`, `getUserAgent()` | As usual. The User-Agent set is used by the first load after the view is put in an activity |
 | `isCrashed()`, `isDestroyed()`, `close()`, `session`, `ipc`, `navigationHistory`, listening to events | As usual |
 
 ## After destruction
@@ -110,7 +129,7 @@ A free `WebView` has no web page:
 After [`close()`](web-contents/close.md) is called, or after the activity the `WebView` is in is destroyed (the latter is **not verified on a device**), this web page can no longer be used:
 
 - `isDestroyed()` is `true`.
-- Except for `isDestroyed()`, `isCrashed()`, and `close()`, the other methods, and the four methods of `navigationHistory`, all throw `DOMException` on the spot, with `name` `InvalidStateError`: `Failed to execute 'getURL' on 'WebContents': the web contents is destroyed`, where the quoted name is the method name.
+- Except for `isDestroyed()`, `isCrashed()`, and `close()`, the other methods, and the methods of `navigationHistory`, all throw `DOMException` on the spot, with `name` `InvalidStateError`: `Failed to execute 'getURL' on 'WebContents': the web contents is destroyed`, where the quoted name is the method name.
 - A `loadURL()`, `loadFile()`, or `executeJavaScript()` that has not finished when `close()` is called has its `Promise` rejected with `AbortError`.
 - The `WebView` itself is still in its original position, just empty inside. When it's no longer needed, take it off the tree like any other view.
 
@@ -121,7 +140,7 @@ Destruction can't be undone; to show a web page again, create a new `WebView`.
 The web page runs in a separate process. When this process crashes, or is ended by the system to reclaim memory, the app keeps running and [`render-process-gone`](web-contents/render-process-gone-event.md) is dispatched on `webContents`. After that:
 
 - `isCrashed()` is `true`.
-- Loading, running scripts, sending messages, `stop()`, `reload()`, and going back and forward all throw `InvalidStateError` on the spot: `Failed to execute 'reload' on 'WebContents': the web page's process is gone; create a new WebView`, where the quoted name is the method name.
+- Loading, running scripts, sending messages, finding, `stop()`, `reload()`, going back and forward, and clearing the history all throw `InvalidStateError` on the spot: `Failed to execute 'reload' on 'WebContents': the web page's process is gone; create a new WebView`, where the quoted name is the method name.
 - A `loadURL()` or `executeJavaScript()` that has not finished has its `Promise` rejected with `AbortError`.
 
 This web page can't be recovered. To keep displaying, take this `WebView` off the tree, create a new one, put it back, and load again. The behavior in this section is **not verified on a device**.
@@ -180,10 +199,18 @@ This code has not been run on a device as a whole. Every API it uses has been ru
 | Java (`android.webkit.WebView`) | JS |
 | --- | --- |
 | `webView.loadUrl(url)` | `contents.loadURL(url)`, returns a `Promise` |
+| `webView.loadUrl(url, headers)`, `postUrl(url, body)`, `loadDataWithBaseURL(…)` | `contents.loadURL(url, { extraHeaders, httpReferrer, postData, baseURLForDataURL })` |
 | `webView.loadUrl("file:///android_asset/…")` | `contents.loadFile(path)` |
 | `webView.getUrl()` / `getTitle()` | `contents.getURL()` / `getTitle()` |
 | `webView.stopLoading()` / `reload()` | `contents.stop()` / `reload()` |
 | `webView.canGoBack()` / `goBack()` | `contents.navigationHistory.canGoBack()` / `goBack()` |
+| `webView.canGoBackOrForward(steps)` / `goBackOrForward(steps)` | `contents.navigationHistory.canGoToOffset(offset)` / `goToOffset(offset)` |
+| `webView.copyBackForwardList()` | The `contents.navigationHistory.getAllEntries()`, `getActiveIndex()` group |
+| `webView.clearHistory()` | `contents.navigationHistory.clear()` |
+| `webView.findAllAsync(text)` / `findNext(forward)` | `contents.findInPage(text, { findNext, forward })` |
+| `webView.clearMatches()` | `contents.stopFindInPage('clearSelection')` |
+| `webView.setFindListener(listener)` | The `found-in-page` event |
+| `webView.getSettings().setUserAgentString(ua)` | `contents.setUserAgent(ua)` |
 | `webView.evaluateJavascript(code, callback)` | `contents.executeJavaScript(code)`, returns a `Promise`, and waits for the expression's `Promise` |
 | `WebViewClient.shouldOverrideUrlLoading()` | The `will-navigate` event; returning `true` corresponds to `e.preventDefault()` |
 | `WebViewClient.onPageStarted()` | The `did-start-loading` and `did-navigate` events |

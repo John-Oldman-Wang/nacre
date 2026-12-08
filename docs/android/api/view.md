@@ -125,6 +125,12 @@ status: partial
 | [`focusable`](view/focusable.md) | 能不能拿到焦点 |
 | [`isFocused`](view/isfocused.md) <small>只读</small> | 现在是不是有焦点，自由时是 `null` |
 
+接收内容（粘贴、键盘发来的图片、拖放）：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`receiveContentMimeTypes`](view/receivecontentmimetypes.md) | 自己会处理的之外，还收哪些类型的内容，比如图片。Android 12 起才有 |
+
 滚动：
 
 | 属性 | 说明 |
@@ -176,6 +182,13 @@ status: partial
 | [`accessibilityActions`](view/accessibilityactions.md) | 读屏在它上面提供哪些操作 |
 | [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>只读</small> | 读屏的焦点现在在不在它上面，自由时是 `null` |
 
+自动填充（密码管理器这类服务认出表单）：
+
+| 属性 | 说明 |
+| --- | --- |
+| [`autofillHints`](view/autofillhints.md) | 告诉自动填充服务这个视图里该填什么：用户名、密码、邮箱…… |
+| [`importantForAutofill`](view/importantforautofill.md) | 自动填充服务看不看它，以及它里面的视图 |
+
 ## 实例方法
 
 | 方法 | 说明 |
@@ -190,6 +203,7 @@ status: partial
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | 振动一下 |
 | [`playSoundEffect()`](view/playsoundeffect.md) | 播放一种系统的提示音，比如点击声 |
 | [`performAccessibilityAction()`](view/performaccessibilityaction.md) | 用代码做一个读屏的操作 |
+| [`performReceiveContent()`](view/performreceivecontent.md) | 用代码交给它一份内容，和用户粘贴一样。Android 12 起才有 |
 
 继承自 [`EventTarget`](event-target.md)：[`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
@@ -207,6 +221,7 @@ status: partial
 | [`touchcancel`](view/touchcancel-event.md) | 手势被拿走了（比如被滚动的父视图接管） |
 | [`focus`](view/focus-event.md) | 拿到了焦点 |
 | [`blur`](view/blur-event.md) | 失去了焦点 |
+| [`receivecontent`](view/receivecontent-event.md) | 收到了一份内容：粘贴、键盘发来图片、拖放。事件是 [`ReceiveContentEvent`](receive-content-event.md) |
 | [`layoutchange`](view/layoutchange-event.md) | 排版之后，位置或大小变了 |
 | [`scroll`](view/scroll-event.md) | 滚动位置变了 |
 | [`accessibilityaction`](view/accessibilityaction-event.md) | 用读屏的用户对它做了一个操作。事件是 [`AccessibilityActionEvent`](accessibility-action-event.md) |
@@ -280,6 +295,8 @@ card.addEventListener('click', () => {
 | `view.setOnClickListener(listener)` | `view.addEventListener('click', listener)` |
 | `view.addOnLayoutChangeListener(listener)` | `view.addEventListener('layoutchange', listener)` |
 | `view.setKeepScreenOn(true)` | `view.keepScreenOn = true` |
+| `view.setAutofillHints(View.AUTOFILL_HINT_PASSWORD)` | `view.autofillHints = ['password']` |
+| `view.setOnReceiveContentListener(mimeTypes, listener)` | `view.receiveContentMimeTypes = mimeTypes`，加上 `view.addEventListener('receivecontent', listener)` |
 | `view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)` | `view.layoutDirection = 'rtl'` |
 | `view.setClipBounds(new Rect(0, 0, 200, 100))`（像素） | `view.clipBounds = { x: 0, y: 0, width: 200, height: 100 }`（dp） |
 | `view.getParent()` | `view.parent` |

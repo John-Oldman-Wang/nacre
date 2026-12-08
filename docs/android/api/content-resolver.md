@@ -1,0 +1,103 @@
+---
+type: reference
+native: android.content.ContentResolver
+status: partial
+---
+
+# `ContentResolver`
+
+**`ContentResolver`** 表示按地址读内容的入口：给它一个 `content://` 这类地址，它告诉你那里是什么类型的内容，并把内容读出来。
+
+在 Android 上，App 之间交给对方的图片、文件通常不是一个文件路径，而是一个 `content://` 开头的地址。内容由另一个 App（或者系统）保管，只有它知道内容在哪；这个 App 能不能读，也由它决定。键盘发来的图片、拖进来的文件、剪贴板上的某些内容，到手的都是这样的地址：[`ReceiveContentEvent`](receive-content-event.md) 的 `clip`、[`ClipData`](clip-data.md) 里 `uri` 不是 `null` 的项。要拿到内容本身，就用 `ContentResolver` 读。
+
+整个 App 只有一个 `ContentResolver`，从 [`application.contentResolver`](application/contentresolver.md) 拿到。所有 Android 版本上都有，不依赖页面，`main.js` 的最外层就能用。
+
+**继承关系**：`ContentResolver` 不继承任何类。
+
+## 构造函数
+
+不能用 `new` 创建：`new ContentResolver()` 抛 `TypeError`，信息是 `Illegal constructor: ContentResolver is created by the system, not by new`。唯一的实例从 [`application.contentResolver`](application/contentresolver.md) 拿到，每次读到的是同一个对象。
+
+## 实例方法
+
+| 方法 | 说明 |
+| --- | --- |
+| [`getType()`](content-resolver/gettype.md) | 地址上的内容是什么 MIME 类型，不读内容 |
+| [`read()`](content-resolver/read.md) | 在后台读出地址上的全部内容，得到一个 [`Blob`](blob.md) |
+
+## 能读哪些地址
+
+| 地址 | 是什么 |
+| --- | --- |
+| `content://…` | 另一个 App 或者系统保管的内容 |
+| `android.resource://…` | 某个 App 安装包里的资源，比如 `android.resource://android/drawable/ic_menu_add` 是系统自带的一个图标 |
+| `file://…` | 一个文件路径 |
+
+网络上的地址（`https://…`）用 [`fetch()`](fetch.md) 读。App 自己的文件用 [`application.fileSystem`](file-system.md) 读。
+
+能不能读一个 `content://` 地址，由保管内容的 App 决定。不让读时，`read()` 返回的 `Promise` 以 `NotAllowedError` 被拒绝。键盘发来图片时，读它的权限随内容一起给到这个 App；这个权限在 [`receivecontent`](view/receivecontent-event.md) 的监听器返回之后还在不在，**未在真机验证**，所以在监听器里就调 `read()`。
+
+## 示例
+
+### 读系统自带的一个图标
+
+从空白 App 开始，读出系统安装包里的一个图标。
+
+```js
+async function readIcon() {
+  const blob = await application.contentResolver.read('android.resource://android/drawable/ic_menu_add');
+  console.log(blob instanceof Blob, blob.size > 0);
+}
+readIcon();
+```
+
+**结果**：控制台输出 `true true`。
+
+### 显示键盘发来的图片
+
+输入框收图片，键盘发来一张图片时把它显示在输入框下面。
+
+```js
+application.addEventListener('activitycreate', (e) => {
+  const root = new LinearLayout();
+  root.orientation = 'vertical';
+  const field = new EditText();
+  const preview = new ImageView();
+  root.addView(field);
+  root.addView(preview);
+  e.activity.contentView = root;
+
+  if (!('receiveContentMimeTypes' in View.prototype)) return;
+  field.receiveContentMimeTypes = ['image/*'];
+  field.addEventListener('receivecontent', (ev) => {
+    const item = ev.clip.items[0];
+    if (ev.source !== 'inputMethod' || item.uri === null) return;
+    ev.remaining = null;
+    application.contentResolver.read(item.uri)
+      .then((blob) => AImageDecoder.decodeBitmap(blob))
+      .then((bitmap) => {
+        preview.drawable = new BitmapDrawable(bitmap);
+      })
+      .catch((err) => console.log('读不出这张图片', err.name));
+  });
+});
+```
+
+**效果**：在 Android 12 起的系统上，用户在键盘里选一张图片或 GIF 发送，图片显示在输入框下面，输入框里不插入任何文字；GIF 只显示第一帧。**未在真机验证。**
+
+## 对应的 Android API
+
+| Java | JS |
+| --- | --- |
+| `context.getContentResolver()` | `application.contentResolver` |
+| `resolver.getType(uri)` | `resolver.getType('content://…')` |
+| `resolver.openInputStream(uri)`，再读到末尾 | `await resolver.read('content://…')` |
+
+Java 的地址是 `Uri` 对象，这里是字符串。Java 的 `openInputStream()` 在调用的线程上打开，给一个要自己读完、关掉的流；这里在后台读完，给一个 `Blob`。
+
+## 参见
+
+- [`receivecontent`](view/receivecontent-event.md)：键盘发图片、粘贴、拖放进来的内容从这里到手
+- [`ClipData`](clip-data.md)：`items` 里的 `uri` 是要用它读的地址
+- [`AImageDecoder`](a-image-decoder.md)：把读到的 `Blob` 解码成图片
+- [`FileSystem`](file-system.md)：读写 App 自己的文件

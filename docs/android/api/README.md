@@ -134,6 +134,7 @@ API 分两类：
 | [`EditText`](edit-text.md) | 输入框 |
 | [`BeforeInputEvent`](before-input-event.md) | 输入框里的文字改之前的事件对象 |
 | [`ImeActionEvent`](ime-action-event.md) | 按键盘上的动作键的事件对象 |
+| [`ReceiveContentEvent`](receive-content-event.md) | 视图收到一份内容（粘贴、键盘发来的图片、拖放）的事件对象 |
 
 ### 动画
 
@@ -169,6 +170,7 @@ API 分两类：
 | [`WebContentsIpcMessageEvent`](web-contents-ipc-message-event.md) | 网页发来消息的事件对象 |
 | [`WebContentsPreloadErrorEvent`](web-contents-preload-error-event.md) | 预加载脚本出错的事件对象 |
 | [`WebContentsRenderProcessGoneEvent`](web-contents-render-process-gone-event.md) | 显示网页的进程没了的事件对象 |
+| [`FoundInPageEvent`](found-in-page-event.md) | 网页内查找结果的事件对象 |
 | [`Session`](session.md) | 网页的存储分区和 cookie |
 
 ### 数据
@@ -178,6 +180,7 @@ API 分两类：
 | [`SharedPreferences`](shared-preferences.md) | 本地存储：`application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | 本地存储里的值变了的事件对象 |
 | [`FileSystem`](file-system.md) | 读写文件：`application.fileSystem` |
+| [`ContentResolver`](content-resolver.md) | 按 `content://` 这类地址读内容：`application.contentResolver` |
 
 ### 系统能力
 
@@ -187,6 +190,7 @@ API 分两类：
 | [`ClipData`](clip-data.md) | 剪贴板上的内容：一份描述和一项或几项 |
 | [`ClipDescription`](clip-description.md) | 剪贴板内容的标签、MIME 类型、放上去的时间 |
 | [`Build`](build.md) | 手机的型号、厂商和系统版本 |
+| [`AutofillManager`](autofill-manager.md) | 页面的自动填充：`activity.autofillManager` |
 
 ### 无障碍
 

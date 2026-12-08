@@ -61,3 +61,4 @@ application.clipboardManager.primaryClip = clip;
 
 - [`ClipboardManager`](clipboard-manager.md)：把它放上剪贴板、从剪贴板读出来
 - [`ClipDescription`](clip-description.md)：它的说明
+- [`ContentResolver`](content-resolver.md)：读 `items` 里 `uri` 是 `content://` 地址的项

@@ -51,6 +51,7 @@ Gets a partition by its name. A partition name is written the same way as `webPr
 | --- | --- |
 | [`isPersistent()`](session/ispersistent.md) | Whether this partition's data is still there after the app restarts. Always `true` |
 | [`clearStorageData()`](session/clearstoragedata.md) | Clears the data in this partition; can clear only cookies, or only one site's |
+| [`clearCache()`](session/clearcache.md) | Clears only the web pages' HTTP cache; cookies and data stored by web pages are left alone |
 
 ## Partitions
 
@@ -131,6 +132,7 @@ await session.defaultSession.clearStorageData();
 | `WebViewCompat.getProfile(webView)` | `webView.webContents.session` |
 | `profile.getCookieManager()` | `ses.cookies` |
 | `WebStorageCompat.deleteBrowsingData()`, `deleteBrowsingDataForSite()`, `WebStorage.deleteAllData()`, `deleteOrigin()`, `CookieManager.removeAllCookies()` | `ses.clearStorageData()` |
+| `webView.clearCache(true)` | `ses.clearCache()` |
 
 The partition name is the `Profile`'s name (including the `persist:` prefix). The style follows Electron's `session`.
 

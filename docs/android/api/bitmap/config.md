@@ -19,7 +19,7 @@ native: "android.graphics.Bitmap#getConfig"
 | `'alpha8'` | 每个像素 1 字节，只有透明度 |
 | `'rgbaF16'` | 每个像素 8 字节：四个通道各是一个 16 位的浮点数 |
 | `'rgba1010102'` | 每个像素 4 字节：红、绿、蓝各 10 位，透明度 2 位。Android 13 起才有 |
-| `'hardware'` | 像素放在显存里。不能改，[`getPixel()`](getpixel.md) 读不了 |
+| `'hardware'` | 像素放在显存里。不能改，[`getPixel()`](getpixel.md)、[`getPixels()`](getpixels.md) 读不了；用 [`copy()`](copy.md) 复制成 `'argb8888'` 才能读写像素。[`compress()`](compress.md) 能直接编码 |
 | `null` | 不是上面任何一种 |
 
 - 可读：是。

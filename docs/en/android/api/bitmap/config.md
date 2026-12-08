@@ -19,7 +19,7 @@ One of these strings, or `null`:
 | `'alpha8'` | 1 byte per pixel, alpha only |
 | `'rgbaF16'` | 8 bytes per pixel: each of the four channels is a 16-bit float |
 | `'rgba1010102'` | 4 bytes per pixel: 10 bits each for red, green and blue, 2 bits for alpha. Only from Android 13 |
-| `'hardware'` | The pixels are in graphics memory. It can't be changed, and [`getPixel()`](getpixel.md) can't read it |
+| `'hardware'` | The pixels are in graphics memory. It can't be changed, and [`getPixel()`](getpixel.md) and [`getPixels()`](getpixels.md) can't read it; [`copy()`](copy.md) it to `'argb8888'` to read and write pixels. [`compress()`](compress.md) can encode it directly |
 | `null` | None of the above |
 
 - Readable: yes.

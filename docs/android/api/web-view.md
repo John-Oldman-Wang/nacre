@@ -20,7 +20,13 @@ status: partial
 
 [`WebView()`](web-view/constructor.md)
 
-创建一个自由的 `WebView`。可以指定存储分区和预加载脚本，创建之后不能改。
+创建一个自由的 `WebView`。可以指定存储分区、预加载脚本，以及网页自己的脚本执不执行，创建之后不能改。
+
+## 静态属性
+
+[`WebView.webContentsDebuggingEnabled`](web-view/webcontentsdebuggingenabled.md)
+
+App 里的网页能不能在电脑上用 Chrome 的开发者工具检查。整个 App 一个开关，默认 `false`。
 
 ## 实例属性
 
@@ -138,7 +144,8 @@ status: partial
 | 网页里的功能 | 在 `WebView` 里 |
 | --- | --- |
 | 点链接、提交表单、脚本跳转 | 正常。App 可以用 [`will-navigate`](web-contents/will-navigate-event.md) 拦住 |
-| 脚本、`localStorage` | 默认开着，存在[存储分区](#存储分区)里 |
+| 脚本 | 默认开着。建 `WebView` 时写 `webPreferences: { javascript: false }` 关掉 |
+| `localStorage` | 开着，存在[存储分区](#存储分区)里 |
 | 明文的 `http://` 地址 | `nacre.config.json` 的 `cleartextDomains` 里列出的主机可以加载，见[配置 App](../guides/project-config.md)。没列出的被系统拦截、加载失败（**未在真机验证**） |
 | `alert()`、`confirm()`、`prompt()` | 不显示对话框。`alert()` 立刻返回，`confirm()` 返回 `false`，`prompt()` 返回 `null`。**未在真机验证** |
 | 打开新窗口（`window.open`、`target="_blank"` 的链接） | 不打开新窗口。**未在真机验证** |
@@ -214,6 +221,8 @@ console.log(other.webContents.session === session.defaultSession);
 | --- | --- |
 | `new WebView(context)` | `new WebView()` |
 | `webView.getSettings().setJavaScriptEnabled(true)`、`setDomStorageEnabled(true)` | 默认就是这样 |
+| `webView.getSettings().setJavaScriptEnabled(false)` | `new WebView({ webPreferences: { javascript: false } })` |
+| `WebView.setWebContentsDebuggingEnabled(enabled)` | `WebView.webContentsDebuggingEnabled = enabled` |
 | `WebViewCompat.setProfile(webView, name)`（AndroidX `webkit`） | `new WebView({ webPreferences: { partition: 'persist:name' } })` |
 | `WebViewCompat.addDocumentStartJavaScript(…)` 加 `WebViewCompat.addWebMessageListener(…)`（AndroidX `webkit`） | `new WebView({ webPreferences: { preload } })` |
 | `WebViewClient`、`WebChromeClient` 的回调 | `webContents` 上的事件 |

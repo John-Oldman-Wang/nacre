@@ -349,6 +349,8 @@ press_requests() {
 # JS logs "[acceptance] <command> <arguments>" to request something the App cannot do by itself;
 # each is done once, in the order printed:
 #   key <key name>          presses a key (input keyevent KEYCODE_<key name>): back, enter, del...
+#                           sysrq takes a screenshot the system's way; the screenshots taken
+#                           this way are deleted when the script exits
 #   type <text>             types into the focused text field (input text); only letters, digits and
 #                           symbols common in URLs are accepted
 #   backswipe commit|cancel  swipes in from the left edge: release after swiping across, or swipe
@@ -385,6 +387,25 @@ press_requests() {
 #                           app would. Every declared permission is revoked again before the next
 #                           run starts
 ACTED=0
+# Screenshots taken with "key sysrq": what the folder held before the first one, so that only the
+# files this run added are deleted when the script exits (the phone's own screenshots stay)
+SHOTS_DIR=/sdcard/Pictures/Screenshots
+SHOTS_BEFORE=""
+SHOTS_TAKEN=0
+list_screenshots() {
+  "$ADB" shell ls "$SHOTS_DIR" 2>/dev/null | tr -d '\r'
+}
+restore_screenshots() {
+  [ "$SHOTS_TAKEN" = 1 ] || return 0
+  SHOTS_TAKEN=0
+  local f
+  for f in $(list_screenshots); do
+    printf '%s\n' "$SHOTS_BEFORE" | grep -qxF "$f" && continue
+    "$ADB" shell rm -f "$SHOTS_DIR/$f" >/dev/null 2>&1 || true
+    # Tell the media database the file is gone, so the gallery does not keep an empty entry
+    "$ADB" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$SHOTS_DIR/$f" >/dev/null 2>&1 || true
+  done
+}
 # The App's task while it is in split screen, empty otherwise
 SPLIT_TASK=""
 app_task_id() {
@@ -574,7 +595,12 @@ action_requests() {
     # memory warning), it is only printed and does not make the whole script exit: JS will not get
     # the event, and that assertion will fail
     case "$cmd" in
-      key) "$ADB" shell input keyevent "KEYCODE_$(printf '%s' "$arg" | tr '[:lower:]' '[:upper:]')" ;;
+      key)
+        if [ "$arg" = "sysrq" ] && [ "$SHOTS_TAKEN" = 0 ]; then
+          SHOTS_BEFORE="$(list_screenshots)"
+          SHOTS_TAKEN=1
+        fi
+        "$ADB" shell input keyevent "KEYCODE_$(printf '%s' "$arg" | tr '[:lower:]' '[:upper:]')" ;;
       # Types into the focused text field: one key event per character, going through the text
       # field's key handling (not through the input method)
       type) "$ADB" shell input text "$arg" ;;
@@ -654,7 +680,7 @@ action_requests() {
     echo "  $(date +%T) did \"${line}\""
   done
 }
-trap 'stop_log; restore_split; restore_shade; restore_a11y_settings; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
+trap 'stop_log; restore_screenshots; restore_split; restore_shade; restore_a11y_settings; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do

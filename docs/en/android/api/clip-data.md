@@ -61,3 +61,4 @@ application.clipboardManager.primaryClip = clip;
 
 - [`ClipboardManager`](clipboard-manager.md): put it on the clipboard and read it from the clipboard
 - [`ClipDescription`](clip-description.md): its description
+- [`ContentResolver`](content-resolver.md): read the items in `items` whose `uri` is a `content://` address
