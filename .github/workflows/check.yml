@@ -56,11 +56,14 @@ jobs:
       # Android packaging tool tests below
       - name: Android types agree with the built-in scripts and the enum tables
         run: node android/scripts/check-types.mjs
-      - name: 'Example: type check'
-        working-directory: examples/hello
+      # The main.js files nacre create copies into a new project, checked against the types in the
+      # repository: the acceptance suite installed above links node_modules/@nacrejs/types to
+      # packages/types, and its TypeScript is the one pinned for the repository
+      - name: 'CLI templates: type check'
         run: |
-          npm ci
-          npx tsc --noEmit
+          for platform in ios android; do
+            acceptance/node_modules/.bin/tsc -p "packages/cli/templates/$platform" --typeRoots "$PWD/acceptance/node_modules"
+          done
       - name: CLI tests
         working-directory: packages/cli
         run: npm test
@@ -143,12 +146,13 @@ jobs:
         run: |
           bash android/scripts/fetch-v8.sh
           bash android/scripts/fetch-ada.sh
-      - name: Generate the acceptance suite project and bundle
+      # Bundle first: generate copies the bundle (the "entry" in nacre.config.json) into the project
+      - name: Bundle the acceptance suite and generate its project
         working-directory: acceptance-android
         run: |
           npm ci
-          node ../packages/cli/bin/nacre.js generate . --runtime=source
           npm run build
+          node ../packages/cli/bin/nacre.js generate . --runtime=source
       # No signing config is given for Release, so the output is an unsigned package; this only
       # checks that it builds
       - name: Build the acceptance suite project (Debug and Release)
@@ -163,10 +167,11 @@ jobs:
       # shell depend on, placed in packages/android/maven/
       - name: Build the prebuilt runtime for @nacrejs/android
         run: bash android/scripts/build-maven.sh
-      # Outside the repository, installs only the packed @nacrejs/cli and @nacrejs/android,
-      # generates in framework mode and builds Debug and Release. The app's libraries may only come
-      # from the package, so if one is missing the build fails
-      - name: 'Smoke test: install only the built packages, generate in framework mode and build'
+      # Outside the repository, creates a project with the packed @nacrejs/cli, installs only the
+      # packed @nacrejs/cli, @nacrejs/android and @nacrejs/types, generates in framework mode and
+      # builds Debug and Release. The app's libraries may only come from the package, so if one is
+      # missing the build fails
+      - name: 'Smoke test: create a project, install only the built packages, generate in framework mode and build'
         run: bash scripts/smoke-android.sh
 
   build:
@@ -216,5 +221,5 @@ jobs:
       # Linux, and smoke-android.sh checks it there with release.mjs check-android
       - name: Check that every package is complete
         run: node scripts/release.mjs check-ios
-      - name: 'Smoke test: install only the built packages, generate the project and build'
+      - name: 'Smoke test: create a project, install only the built packages, generate and build'
         run: bash scripts/smoke.sh

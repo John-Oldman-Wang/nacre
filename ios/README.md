@@ -26,12 +26,12 @@ bash ios/scripts/run-sim.sh --release
 
 **Both runs must pass.** The shipped `Nacre.xcframework` is a Release build, and some problems only appear with optimization on. For example, when an object is handed over as a raw pointer without being kept alive, in Debug it happens to still be in the autorelease pool, while in Release it is already gone. This has bitten us once.
 
-The script, in order: downloads and verifies V8 → generates the runtime project → generates the acceptance app's `ios/` with the CLI from [`@nacrejs/ios`](../packages/ios/README.md) → bundles the acceptance JS → generates the app project → builds → installs it in the simulator and launches it. JS `console` output shows up in the terminal (Ctrl+C to quit).
+The script, in order: downloads and verifies V8 → generates the runtime project → bundles the acceptance JS into `acceptance/dist/main.js` → generates the acceptance app's `ios/` and its Xcode project with the CLI from [`@nacrejs/ios`](../packages/ios/README.md) → builds → installs it in the simulator and launches it. JS `console` output shows up in the terminal (Ctrl+C to quit).
 
-Run an example (it uses the prebuilt `Nacre.xcframework`, which is what users get):
+Run another Nacre project, for example one made with `nacre create` (with `--runtime=framework` it uses the prebuilt `Nacre.xcframework`, which is what users get):
 
 ```bash
-bash ios/scripts/run-sim.sh examples/hello --runtime=framework
+bash ios/scripts/run-sim.sh ~/my-app --runtime=framework
 ```
 
 Choose a simulator:
@@ -45,9 +45,8 @@ To debug in Xcode, open the acceptance project. It pulls in the runtime project 
 ```bash
 bash ios/scripts/fetch-v8.sh                 # download the prebuilt V8 into Vendor/v8 (once)
 (cd ios && xcodegen generate)
-node packages/cli/bin/nacre.js generate acceptance --runtime=source
-bash ios/scripts/build-js.sh acceptance
-(cd acceptance/ios && xcodegen generate)
+bash ios/scripts/build-js.sh acceptance      # bundle into acceptance/dist/main.js
+node packages/cli/bin/nacre.js generate acceptance --runtime=source   # also generates the Xcode project
 open acceptance/ios/Nacre.xcodeproj
 ```
 

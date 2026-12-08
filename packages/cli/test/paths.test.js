@@ -40,7 +40,7 @@ function install(dir, name, target) {
 }
 
 function run(projectDir, args) {
-  const out = spawnSync('node', [CLI, 'generate', projectDir, ...args], { encoding: 'utf8' });
+  const out = spawnSync('node', [CLI, 'generate', projectDir, ...args, '--no-xcodegen'], { encoding: 'utf8' });
   return { ok: out.status === 0, stdout: out.stdout || '', stderr: out.stderr || '' };
 }
 
@@ -49,6 +49,7 @@ function project(dir, config, pkg = {}) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+  fs.writeFileSync(path.join(dir, 'main.js'), '');
 }
 
 /**

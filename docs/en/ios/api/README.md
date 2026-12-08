@@ -31,6 +31,7 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | Page | Description |
 | --- | --- |
 | [How the runtime works](how-it-works.md) | Nacre is a JavaScript runtime on iOS. |
+| [CLI reference](cli.md) | `nacre` is the command that `@nacrejs/cli` provides. |
 | [Core and capability packages](capabilities.md) | Nacre's API is split into two parts: the **core** and **capability packages**. |
 | [Native classes](native-classes.md) | **Native classes** represent the classes iOS provides: views (`UIView`), text labels (`UILabel`), view controllers (`UIViewController`), layers (`CALayer`), and so on. |
 | [Units](units.md) | In Nacre's APIs, numeric units match iOS: lengths are in points (pt), angles in radians, and animation times in seconds. |

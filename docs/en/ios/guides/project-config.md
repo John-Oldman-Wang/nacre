@@ -4,7 +4,7 @@ The app's name, bundle ID, supported languages, the sentence shown when asking t
 
 The app icon and the launch screen image are not written in this file. They are files with fixed names at the project root; see [App icon](#app-icon) and [Launch screen](#launch-screen).
 
-After changing `nacre.config.json`, or replacing the icon or the launch screen image, regenerate `ios/` for the change to take effect. When running with `run-sim.sh`, it regenerates every time.
+After changing `nacre.config.json`, or replacing the icon or the launch screen image, regenerate `ios/` for the change to take effect. When running with `npm start` ([`nacre run`](../api/cli.md#nacre-run)), it notices these changes and regenerates on its own.
 
 ## All configuration options
 
@@ -42,6 +42,7 @@ After changing `nacre.config.json`, or replacing the icon or the launch screen i
 | `version` | No | String | The version number shown to users. Defaults to `"0.1.0"` |
 | `buildNumber` | No | String | The build number. Defaults to `"1"` |
 | `deploymentTarget` | No | String | The minimum supported iOS version. Defaults to the lowest version the runtime supports |
+| `entry` | No | String | The [JS entry](../api/cli.md#js-entry): the JS file copied into the app, relative to the project directory. Defaults to `"main.js"`; with a bundler, the file it writes |
 | `launchScreen` | No | Color string, or `{ light, dark }` | The background color of the [launch screen](#launch-screen) |
 | `languages` | No | Array of language codes | Which languages the app supports. The first is the default language |
 | `urlSchemes` | No | Array of scheme names | Which custom schemes (`myapp://…`) can open this app |
@@ -105,7 +106,7 @@ my-app/
 ├─ package.json
 ├─ nacre.config.json
 ├─ icon.png               app icon: a 1024×1024 pixel PNG
-├─ src/main.js
+├─ main.js
 └─ assets/
 ```
 
@@ -141,7 +142,7 @@ my-app/
 ├─ icon.icon/             shown as a single file in Finder, but actually a directory
 │  ├─ icon.json
 │  └─ Assets/
-└─ src/main.js
+└─ main.js
 ```
 
 **Effect**: the home screen shows the icon designed in this file (verified by testing). The generated app bundle contains light, dark, and tinted sets (verified by testing); how it looks on screen when the home screen switches to dark or tinted style is **not verified in the simulator**.
@@ -182,7 +183,7 @@ The launch screen is what the system shows after the user opens the app and befo
 my-app/
 ├─ nacre.config.json
 ├─ launch.png             launch screen image: a PNG with a transparent background
-├─ src/main.js
+├─ main.js
 └─ assets/
 ```
 
@@ -256,7 +257,7 @@ When the form above is not enough (you need two images, or an image off-center),
 my-app/
 ├─ nacre.config.json
 ├─ launch.storyboard      your own launch screen
-├─ src/main.js
+├─ main.js
 └─ assets/
    └─ mark.png            image used in the storyboard
 ```
@@ -482,6 +483,11 @@ When the configuration has an error, generation stops before changing any file. 
 | `launch.png` is not a PNG | `launch.png is not a PNG file (bad file signature). The launch screen image must be a PNG` |
 | `launch.png` exceeds 4 million pixels | `launch.png is 2600×2600, more than 4000000 pixels. When the image is too large the system draws no launch screen and the whole screen is black. It is shown at 3x (360×360 pixels is 120×120 points), so it does not need to be this large` |
 | `launch.png` or `launch.storyboard` is a directory | `launch.png is a directory. The launch screen image must be a PNG` |
+| `entry` is not a non-empty string | `"entry" in nacre.config.json must be a non-empty string, the path of your JS file in the project, such as "dist/main.js"; got 42` |
+| `entry` points outside the project | `"entry" in nacre.config.json must be inside the project, relative to nacre.config.json; got "../main.js"` |
+| `entry` points into `ios/` | `"entry" in nacre.config.json points into ios/, which nacre generates and may delete; have your bundler write somewhere else in the project, such as dist/main.js; got "ios/main.js"` |
+| The file `entry` names doesn't exist | `cannot find JS entry dist/main.js in <project directory>. Run your bundler first, or fix "entry" in nacre.config.json` |
+| No `entry`, and no `main.js` in the project | `cannot find JS entry main.js in <project directory>. Write your app in main.js, or set "entry" in nacre.config.json to the file your bundler writes` |
 
 Icon errors apply only to the file actually used. When both `icon.icon` and `icon.png` exist, `icon.icon` is used, and problems with `icon.png` are not reported.
 

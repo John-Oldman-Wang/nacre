@@ -19,18 +19,21 @@ An early release that can already build a real app.
 ## Getting started
 
 ```bash
-npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types
+npx @nacrejs/cli create my-app --platform ios
+cd my-app
+npm start
 ```
+
+`create` writes a new project whose app is one `main.js` and installs its packages; `npm start` (`nacre run`) builds the app and opens it in the iOS simulator. With `--platform android` the app runs on a connected Android phone or an emulator. If something is missing on your computer, `npx nacre doctor` says what and how to get it.
 
 | Package | What it provides |
 | --- | --- |
 | `@nacrejs/ios` | The compiled runtime and the host shell |
-| `@nacrejs/cli` | The `nacre` command: generates the iOS or Android project from your project |
+| `@nacrejs/android` | The same for Android |
+| `@nacrejs/cli` | The `nacre` command: creates a project, generates its iOS or Android project, runs the app, checks the tools |
 | `@nacrejs/types` | Types for writing code |
 
-For an Android app, install `@nacrejs/android` instead of `@nacrejs/ios`.
-
-To build and run an app from scratch, follow [Building your own app](docs/en/ios/guides/your-own-app.md) for iOS or [Building an Android app](docs/en/android/guides/your-own-app.md) for Android. To work on the runtime itself, see [ios/README.md](ios/README.md).
+What a project contains and how to grow it is in [Building your own app](docs/en/ios/guides/your-own-app.md) for iOS and [Building an Android app](docs/en/android/guides/your-own-app.md) for Android; every command and option is in the [CLI reference](docs/en/ios/api/cli.md). To work on the runtime itself, see [ios/README.md](ios/README.md).
 
 ## The hard rule
 
@@ -56,10 +59,9 @@ Anything that decides what the app does (creating UI, navigating between pages, 
 | `packages/<capability>/` | Capability packages, one directory each, for example `packages/keychain/` | **Yes** |
 | `acceptance/` | The acceptance suite and the app that runs it | No |
 | `scripts/` | Scripts for publishing the npm packages | No |
-| `examples/hello/` | A minimal example | **Yes** |
+| `examples/` | Example apps, each one a Nacre project | **Yes** |
 | `android/` | Android runtime source, the source of the prebuilt runtime in `@nacrejs/android` | **Yes** |
 | `acceptance-android/` | The Android acceptance suite | No |
-| `examples/hello-android/` | A minimal Android example | **Yes** |
 
 ## Constraints of the first phase
 
@@ -68,7 +70,7 @@ Anything that decides what the app does (creating UI, navigating between pages, 
 - The JS engine is V8 (lite mode, i.e. jitless). **JS runs on the main thread**, the same thread as UIKit, so reading layout synchronously and synchronous callbacks just work
 - JS is bundled into the app at build time, not loaded over HTTP
 - Modules and bundling are left to community tools; the runtime only executes JS files
-- Plugins, a development mode and hot reload are out of scope for now. The command-line tool is [`@nacrejs/cli`](packages/cli/README.md); generating the project is its only command so far
+- Plugins, a development mode and hot reload are out of scope for now. The command-line tool is [`@nacrejs/cli`](packages/cli/README.md): it creates a project, generates its native project, runs it in the simulator or on an Android device, and checks the tools
 
 ## License
 

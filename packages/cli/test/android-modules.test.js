@@ -92,6 +92,7 @@ function generate(options = {}) {
       devDependencies: Object.fromEntries((options.devListed || []).map((name) => [name, '1.0.0'])),
     };
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify(pkg));
+    fs.writeFileSync(path.join(dir, 'main.js'), '');
   }
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(SHOP));
   const out = spawnSync('node', [CLI, 'generate', dir, ...(options.args || ['--runtime=source'])],

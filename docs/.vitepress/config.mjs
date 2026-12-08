@@ -280,6 +280,7 @@ function iosSidebar(lang) {
           items: [
             api('总览', ''),
             api('运行时怎么工作', 'how-it-works'),
+            api('CLI 参考', 'cli'),
             api('核心和能力包', 'capabilities'),
             api('原生类', 'native-classes'),
             api('单位', 'units'),
@@ -723,6 +724,7 @@ function androidSidebar(lang) {
         items: [
           api('总览', ''),
           api('运行时怎么工作', 'how-it-works'),
+          api('CLI 参考', 'cli'),
           api('原生类', 'native-classes'),
           api('单位', 'units'),
           api('枚举', 'enums'),

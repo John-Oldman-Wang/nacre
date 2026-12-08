@@ -74,6 +74,7 @@ function generate(config, options = {}) {
     fs.mkdirSync(path.dirname(at), { recursive: true });
     fs.symlinkSync(ANDROID_PKG, at, 'dir');
     fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'main.js'), '');
   }
   for (const [file, content] of Object.entries(options.files || {})) {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });

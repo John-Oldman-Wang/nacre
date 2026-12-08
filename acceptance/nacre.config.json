@@ -1,6 +1,7 @@
 {
   "platform": "ios",
   "name": "Nacre",
+  "entry": "dist/main.js",
   "bundleId": "nacre.acceptance",
   "urlSchemes": ["nacre-acceptance"],
   "orientations": ["portrait", "landscape"],

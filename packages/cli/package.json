@@ -1,7 +1,7 @@
 {
   "name": "@nacrejs/cli",
   "version": "0.0.4",
-  "description": "Nacre's command-line tool: generates the native project from a Nacre project",
+  "description": "Nacre's command-line tool: creates a project, generates its native project, and builds and runs the app",
   "license": "FSL-1.1-MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
@@ -14,7 +14,8 @@
   },
   "files": [
     "bin",
-    "lib"
+    "lib",
+    "templates"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"

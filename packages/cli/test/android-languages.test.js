@@ -39,6 +39,7 @@ function generate(config, options = {}) {
     fs.mkdirSync(path.dirname(at), { recursive: true });
     fs.symlinkSync(ANDROID_PKG, at, 'dir');
     fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'main.js'), '');
   }
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
   const out = spawnSync('node', [CLI, 'generate', dir, '--runtime=source'], { encoding: 'utf8' });

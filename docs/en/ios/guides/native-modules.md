@@ -360,7 +360,7 @@ Write `exports`, not just `main`: Nacre projects bundle with `--platform=neutral
 npm install @example/risk
 ```
 
-After installing, regenerate `ios/` (`run-sim.sh` regenerates it on every run). Then in JS:
+After installing, regenerate `ios/` (`npm start` notices the new package and regenerates it on its own). Then in JS:
 
 ```js
 import { collect, onLevelChange, sdkVersion } from '@example/risk';

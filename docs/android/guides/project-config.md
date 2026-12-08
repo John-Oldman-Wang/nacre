@@ -2,7 +2,7 @@
 
 App 的名字、包名、版本号、支持哪些语言、哪些链接能打开它、要哪些权限，都写在项目根目录的 `nacre.config.json` 里。图标和启动屏上的图是项目根目录下名字固定的几张图。`nacre generate` 生成 `android/` 时把这些写进 Android 工程，`android/` 里没有需要手改的文件。
 
-改了 `nacre.config.json`、换了图之后，要重新跑一次 `nacre generate` 再编译才生效。
+改了 `nacre.config.json`、换了图之后，要重新生成 `android/` 再编译才生效。用 `npm start`（[`nacre run`](../api/cli.md#nacre-run)）运行时，它发现这些变了会自己重新生成。
 
 ## 全部配置项
 
@@ -37,6 +37,7 @@ App 的名字、包名、版本号、支持哪些语言、哪些链接能打开�
 | `versionName` | 否 | 字符串 | 给用户看的版本号。默认 `"0.1.0"` |
 | `versionCode` | 否 | 整数 | 内部的版本号，每次发布要比上一次大。默认 `1` |
 | `minSdk` | 否 | 整数 | 最低支持的 Android 版本，写 API 级别。默认 `30`（Android 11） |
+| `entry` | 否 | 字符串 | [JS 入口](../api/cli.md#js-入口)：拷进 App 的那个 JS 文件，相对项目目录。默认 `"main.js"`；用打包工具时写打包出来的文件 |
 | `iconBackground` | 否 | 色值字符串 | [App 图标](#app-图标)的背景色 |
 | `launchScreen` | 否 | 色值字符串，或 `{ light, dark }` | [启动屏](#启动屏)的底色 |
 | `urlSchemes` | 否 | 协议名的数组 | 哪些自定义协议（`shop://…`）的链接能打开这个 App |
@@ -281,6 +282,11 @@ Android 11 上的启动屏只在 Pixel 6 上用 Android 12 起的系统代替着
 | `cleartextDomains` 不是数组 | `cleartextDomains must be a list of host names (no scheme, port or path), e.g. ["127.0.0.1", "localhost"]` |
 | 主机名带了协议、端口或路径 | `cleartextDomains: "http://localhost" is not a host name; write only the host, without scheme, port or path, e.g. "localhost"` |
 | 主机名写了两次（不分大小写） | `cleartextDomains: localhost is listed twice` |
+| `entry` 不是非空字符串 | `"entry" in nacre.config.json must be a non-empty string, the path of your JS file in the project, such as "dist/main.js"; got 42` |
+| `entry` 指到项目外面 | `"entry" in nacre.config.json must be inside the project, relative to nacre.config.json; got "../main.js"` |
+| `entry` 指到 `android/` 里 | `"entry" in nacre.config.json points into android/, which nacre generates and may delete; have your bundler write somewhere else in the project, such as dist/main.js; got "android/main.js"` |
+| `entry` 写的文件不存在 | `cannot find JS entry dist/main.js in <项目目录>. Run your bundler first, or fix "entry" in nacre.config.json` |
+| 没写 `entry`，项目里也没有 `main.js` | `cannot find JS entry main.js in <项目目录>. Write your app in main.js, or set "entry" in nacre.config.json to the file your bundler writes` |
 
 装了带原生模块的包时还会查那个包，报错见[写自己的原生模块](native-modules.md#生成时的报错)。
 

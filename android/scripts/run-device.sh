@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs the acceptance tests on a connected Android device: generates the acceptance-android project
-# with the CLI, bundles, builds, installs, launches, and judges by reading logcat.
+# Runs the acceptance tests on a connected Android device: bundles the acceptance-android project,
+# generates its android/ with the CLI, builds, installs, launches, and judges by reading logcat.
 #
 #   bash android/scripts/run-device.sh                        # Debug
 #   bash android/scripts/run-device.sh --release              # Release
@@ -86,13 +86,16 @@ if [ "$RUNTIME" = "framework" ]; then
   fi
 fi
 
-echo "== Generating the project ($RUNTIME mode)"
 ( cd "$PROJECT" && { { [ -e node_modules/@nacrejs/android ] && [ -e node_modules/@nacrejs/cli ] &&
                      [ -e node_modules/@nacrejs/example-module ]; } || npm ci --silent; } )
-node "$REPO/packages/cli/bin/nacre.js" generate "$PROJECT" --runtime="$RUNTIME" >/dev/null
 
+# Bundle first: nacre generate copies the bundle (the "entry" in nacre.config.json, dist/main.js)
+# into the generated project
 echo "== Bundling the acceptance suite"
 ( cd "$PROJECT" && npm run --silent build )
+
+echo "== Generating the project ($RUNTIME mode)"
+node "$REPO/packages/cli/bin/nacre.js" generate "$PROJECT" --runtime="$RUNTIME" >/dev/null
 
 # Release is signed with the local debug certificate, so it runs once installed on the phone. The
 # generated project reads signing from Gradle properties (nacre.signing.*), and these four values
@@ -734,7 +737,8 @@ NODE
 echo
 echo "== Updating the app while it was opened by a link, then opening it again"
 RELAUNCH=0
-# Overwrite the bundled main.js and build again (the next acceptance run bundles again)
+# Overwrite the main.js nacre generate copied in and build again (the next acceptance run copies
+# the bundle in again)
 cp "$PROJECT/relaunch/main.js" "$APP_DIR/app/src/main/assets/main.js"
 ( cd "$APP_DIR" && ./gradlew --quiet ":app:assemble$VARIANT" ${SIGNING[@]+"${SIGNING[@]}"} )
 RELAUNCH_APK="$(ls "$APP_DIR"/app/build/outputs/apk/"$VARIANT_DIR"/*.apk | head -1)"

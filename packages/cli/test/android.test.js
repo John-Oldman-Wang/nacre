@@ -31,6 +31,9 @@ const SHOP = { platform: 'android', name: 'Shop', applicationId: 'com.example.sh
  *   dir: run again on this existing project; args: command arguments (default --runtime=source);
  *   files: extra files in the project
  */
+/** The JS entry each new project gets */
+const ENTRY = "console.log('entry');\n";
+
 function generate(config, options = {}) {
   let dir = options.dir;
   if (!dir) {
@@ -39,6 +42,7 @@ function generate(config, options = {}) {
     fs.mkdirSync(path.dirname(at), { recursive: true });
     fs.symlinkSync(ANDROID_PKG, at, 'dir');
     fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'main.js'), ENTRY);
   }
   for (const [file, content] of Object.entries(options.files || {})) {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
@@ -322,19 +326,19 @@ test('the project assets/ is copied to app/src/main/assets/app/', () => {
   assert.equal(out.read('android/app/src/main/assets/app/data.txt'), 'hi');
 });
 
-test('app/src/main/assets/ is created even without assets/, the bundler writes main.js there', () => {
+test('app/src/main/assets/ is created even without assets/, with the JS entry copied into it', () => {
   const out = generate(SHOP);
   assertGenerated(out);
-  assert.equal(out.exists('android/app/src/main/assets'), true);
+  assert.equal(out.read('android/app/src/main/assets/main.js'), ENTRY);
   assert.equal(out.exists('android/app/src/main/assets/app'), false);
 });
 
-test('generating again: main.js from the bundler and build outputs are kept, removed assets and settings go away', () => {
+test('generating again: build outputs are kept, main.js is copied from the entry again, removed assets and settings go away', () => {
   const first = generate({ ...SHOP, cleartextDomains: ['localhost'] },
     { files: { 'assets/old.txt': 'old' } });
   assertGenerated(first);
+  fs.writeFileSync(path.join(first.dir, 'android/app/src/main/assets/main.js'), 'console.log(1)');
   const keep = {
-    'android/app/src/main/assets/main.js': 'console.log(1)',
     'android/app/build/marker': 'x',
     'android/.gradle/marker': 'x',
     'android/build/marker': 'x',
@@ -347,13 +351,14 @@ test('generating again: main.js from the bundler and build outputs are kept, rem
   const second = generate(SHOP, { dir: first.dir, files: { 'assets/new.txt': 'new' } });
   assertGenerated(second);
   for (const file of Object.keys(keep)) assert.equal(second.exists(file), true, file + ' was deleted');
+  assert.equal(second.read('android/app/src/main/assets/main.js'), ENTRY);
   assert.equal(second.exists('android/app/src/main/assets/app/old.txt'), false);
   assert.equal(second.read('android/app/src/main/assets/app/new.txt'), 'new');
   assert.equal(second.exists(NETWORK_CONFIG), false);
   assert.doesNotMatch(second.read(ANDROID_MANIFEST), /networkSecurityConfig/);
 });
 
-test('output: where it was generated and where to bundle the JS next', () => {
+test('output: where it was generated, where the JS entry went and what to run next', () => {
   const out = generate(SHOP);
   assertGenerated(out);
   assert.match(out.stdout, /runtime: source/);

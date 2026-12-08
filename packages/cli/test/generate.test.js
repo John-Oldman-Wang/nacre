@@ -38,6 +38,7 @@ function linkPlatform(dir) {
 function generate(config, capabilities = {}, files = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-test-'));
   linkPlatform(dir);
+  fs.writeFileSync(path.join(dir, 'main.js'), '');
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
   const dependencies = {};
   for (const [name, manifest] of Object.entries(capabilities)) {
@@ -55,7 +56,7 @@ function generate(config, capabilities = {}, files = {}) {
   let stderr = '';
   let ok = true;
   try {
-    stdout = execFileSync('node', [CLI, 'generate', dir, '--runtime=source'],
+    stdout = execFileSync('node', [CLI, 'generate', dir, '--runtime=source', '--no-xcodegen'],
                           { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (err) {
     ok = false;
@@ -122,10 +123,11 @@ test('displayName per language', () => {
 test('a language removed before generating again: its folder is not kept', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-test-'));
   linkPlatform(dir);
+  fs.writeFileSync(path.join(dir, 'main.js'), '');
   fs.writeFileSync(path.join(dir, 'package.json'), '{}');
   const run = (config) => {
     fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
-    execFileSync('node', [CLI, 'generate', dir, '--runtime=source'], { stdio: 'ignore' });
+    execFileSync('node', [CLI, 'generate', dir, '--runtime=source', '--no-xcodegen'], { stdio: 'ignore' });
   };
   run({ ...BASE, languages: ['en', 'ja'] });
   assert.equal(fs.existsSync(path.join(dir, 'ios/App/ja.lproj')), true);

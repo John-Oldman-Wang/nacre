@@ -1,56 +1,47 @@
 # `@nacrejs/cli`
 
-The command-line tool for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS and Android apps. The command is `nacre`, and it has one subcommand: generate a Nacre project's `ios/` or `android/` folder.
+The command-line tool for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS and Android apps. The command is `nacre`: it creates a project, generates its `ios/` or `android/` folder, builds and runs the app, and checks what this computer is missing.
 
 [Documentation](https://john-oldman-wang.github.io/nacre/) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/)
 
-## Install
-
-The command takes everything it puts into `ios/` from [`@nacrejs/ios`](https://www.npmjs.com/package/@nacrejs/ios), and everything it puts into `android/` from [`@nacrejs/android`](https://www.npmjs.com/package/@nacrejs/android), so the project installs the command and its platform's package. For iOS:
+## Get started
 
 ```bash
-npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types
+npx @nacrejs/cli create my-app --platform ios
+cd my-app
+npm start
 ```
 
-For Android:
+**Effect**: `my-app/` is created with its dependencies installed, and `npm start` (`nacre run`) builds the app, runs it in the iOS simulator and shows its log in the terminal. Use `--platform android` for an Android app; it runs on a connected phone, or starts an emulator. The app is all in `main.js`: edit it and run `npm start` again.
 
-```bash
-npm install -D @nacrejs/android @nacrejs/cli @nacrejs/types
-```
+If something is missing (Xcode, XcodeGen, a JDK, the Android SDK, a simulator or emulator), `npx @nacrejs/cli doctor` lists it and says how to install it.
 
-## Usage
+## Commands
 
-```bash
-npx nacre generate .
-```
-
-**Effect**: the project gets a new (or fully rebuilt) `ios/` folder with the launch shell, the runtime, the capability packages the project installed, the app icon, the launch screen, and an XcodeGen project description, `project.yml`.
-
-`ios/` is generated: keep it out of version control and don't edit files inside it. Delete and regenerate it at any time.
-
-After generating, two more steps: bundle your JS into `ios/JS/main.js`, then run `xcodegen generate` inside `ios/`. [Building your own app](https://john-oldman-wang.github.io/nacre/ios/guides/your-own-app) puts the three steps into one `npm run ios` script.
-
-In an Android project the command generates `android/`, a Gradle project with the launch shell and resources. After generating, bundle your JS into `android/app/src/main/assets/main.js`, then run `./gradlew assembleDebug` inside `android/`. See [Building an Android app](https://john-oldman-wang.github.io/nacre/android/guides/your-own-app).
-
-```
-nacre generate <project-dir> [--runtime=framework|source] [--runtime-path=<dir>]
-```
-
-| Option | Meaning |
+| Command | What it does |
 | --- | --- |
-| `--runtime=framework` | The default. The project uses the compiled runtime from the platform package: `Nacre.xcframework` from `@nacrejs/ios`, or the runtime in `maven/` from `@nacrejs/android` |
-| `--runtime=source` | The project builds the runtime from its source tree. Only for working on Nacre itself |
-| `--runtime-path=<dir>` | Where the runtime's source tree is, for `--runtime=source` |
+| `nacre create <dir> [--platform ios\|android] [--name <name>] [--id <id>] [--no-install]` | Creates a project in a new or empty directory and runs `npm install` in it |
+| `nacre run [dir] [--target <id>]` | Builds the Debug app and runs it in the iOS simulator, or on an Android phone or emulator, with its log in the terminal. Generates `ios/` or `android/` first when it is missing or out of date |
+| `nacre generate [dir] [--no-xcodegen] [--runtime=framework\|source] [--runtime-path=<dir>]` | Generates `ios/` or `android/` from `nacre.config.json` and copies the JS entry and `assets/` into it |
+| `nacre doctor [dir] [--runtime=source]` | Checks Node, the project, and what building and running needs on each platform |
 
-The project's settings (platform, name, bundle ID, languages, orientations, usage descriptions, app icon, launch screen) are in `nacre.config.json`. Its `platform`, `"ios"` or `"android"`, is required: it tells the command which folder to generate. See Configuring the app for [iOS](https://john-oldman-wang.github.io/nacre/ios/guides/project-config) and for [Android](https://john-oldman-wang.github.io/nacre/android/guides/project-config).
+`[dir]` is the project directory, the current directory by default. `nacre <command> --help` lists a command's options. Every option is described in the CLI reference for [iOS](https://john-oldman-wang.github.io/nacre/ios/api/cli) and for [Android](https://john-oldman-wang.github.io/nacre/android/api/cli).
 
-## Capability packages
+The command takes everything it puts into `ios/` from [`@nacrejs/ios`](https://www.npmjs.com/package/@nacrejs/ios), and everything it puts into `android/` from [`@nacrejs/android`](https://www.npmjs.com/package/@nacrejs/android), installed in the project. A project made by `nacre create` has the command, its platform's package and [`@nacrejs/types`](https://www.npmjs.com/package/@nacrejs/types) at the same version.
 
-On iOS, capability packages such as `@nacrejs/core-location` are added to the generated project when they are in the project's own `dependencies` or `devDependencies`. There is nothing else to declare. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
+## The project
+
+The project's settings (platform, name, bundle ID or application ID, languages, permissions, app icon, launch screen) are in `nacre.config.json`. Its `platform`, `"ios"` or `"android"`, is required: it tells the command which folder to generate. See Configuring the app for [iOS](https://john-oldman-wang.github.io/nacre/ios/guides/project-config) and for [Android](https://john-oldman-wang.github.io/nacre/android/guides/project-config).
+
+The app's JS is one file, `main.js` by default. To bundle several files, npm packages or TypeScript with a bundler, set `"entry"` in `nacre.config.json` to the bundle (such as `"dist/main.js"`) and bundle before `nacre run`. The bundle must be a plain script (`--format=iife` with esbuild); see the CLI reference for the other requirements.
+
+`ios/` and `android/` are generated: keep them out of version control and don't edit files inside them. Delete and generate them again at any time.
+
+Capability packages (iOS, such as `@nacrejs/core-location`) and native module packages are added to the generated project when they are in the project's own `dependencies` or `devDependencies`. There is nothing else to declare.
 
 ## Errors
 
-Errors start with `nacre:`. **When there is an error, the command stops before changing any file.**
+Errors start with `nacre:`, and the command exits with 1. **When there is an error in the project, the command stops before changing any file.**
 
 | Situation | Error |
 | --- | --- |
@@ -58,7 +49,8 @@ Errors start with `nacre:`. **When there is an error, the command stops before c
 | The platform's package and `@nacrejs/cli` are versions that don't match | `the installed @nacrejs/ios uses manifest version …, but this @nacrejs/cli reads manifest version 1. Update @nacrejs/cli and @nacrejs/ios so that they match` (`@nacrejs/android` likewise) |
 | A package is missing its compiled framework | `<package>: <file> is missing from <dir>. The package is incomplete; reinstall it` |
 | A dependency is listed in `package.json` but not installed | `dependency <package> is not installed. Run npm install in the project first` |
-| A mistake in `nacre.config.json` | See [Errors for invalid configuration](https://john-oldman-wang.github.io/nacre/ios/guides/project-config#errors-for-invalid-configuration) |
+| The JS entry isn't there | `cannot find JS entry dist/main.js in <project-dir>. Run your bundler first, or fix "entry" in nacre.config.json` |
+| A mistake in `nacre.config.json` | See Errors for invalid configuration for [iOS](https://john-oldman-wang.github.io/nacre/ios/guides/project-config#errors-for-invalid-configuration) and for [Android](https://john-oldman-wang.github.io/nacre/android/guides/project-config#errors-for-invalid-configuration) |
 
 ## License
 

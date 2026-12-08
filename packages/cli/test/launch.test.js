@@ -78,6 +78,7 @@ function generate(config = {}, prepare = () => {}) {
   linkPlatform(dir);
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify({ ...BASE, ...config }));
   fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'main.js'), '');
   prepare(dir);
   return run(dir);
 }
@@ -87,7 +88,7 @@ function run(dir) {
   let stderr = '';
   let ok = true;
   try {
-    stdout = execFileSync('node', [CLI, 'generate', dir, '--runtime=source'],
+    stdout = execFileSync('node', [CLI, 'generate', dir, '--runtime=source', '--no-xcodegen'],
                           { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (err) {
     ok = false;
