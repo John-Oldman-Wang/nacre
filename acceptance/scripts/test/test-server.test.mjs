@@ -217,6 +217,72 @@ test('/chunks is recorded in /stats too: finished after sending, and the connect
   });
 });
 
+test('/stats records when the server got each request and when its response ended (server clock)', async () => {
+  await withServer(async (origin) => {
+    const before = Date.now();
+    await (await fetch(origin + '/chunks?id=t1&count=1&size=1&delay=100')).arrayBuffer();
+    await sleep(50);
+    const s = await stats(origin, 't1');
+    assert.equal(typeof s.startedAt, 'number');
+    assert.equal(typeof s.endedAt, 'number');
+    assert.ok(s.startedAt >= before, 'startedAt is on the server clock, after the request was sent');
+    assert.ok(s.endedAt - s.startedAt >= 90, 'endedAt comes after the delay');
+  });
+});
+
+test('/stats: endedAt is null while the response is still being held', async () => {
+  await withServer(async (origin) => {
+    const pending = fetch(origin + '/chunks?id=t2&count=1&size=1&delay=300').then((r) => r.arrayBuffer());
+    await sleep(100);
+    const during = await stats(origin, 't2');
+    assert.equal(during.found, true);
+    assert.equal(typeof during.startedAt, 'number');
+    assert.equal(during.endedAt, null);
+    await pending;
+  });
+});
+
+test('/stats tells requests held at the same time from ones handled one after another', async () => {
+  await withServer(async (origin) => {
+    const slow = origin + '/chunks?count=1&size=1&delay=200&id=';
+    const overlapOf = async (ids) => {
+      await sleep(50);
+      const all = await Promise.all(ids.map((id) => stats(origin, id)));
+      return Math.min(...all.map((s) => s.endedAt)) - Math.max(...all.map((s) => s.startedAt));
+    };
+    await Promise.all(['p0', 'p1', 'p2'].map((id) => fetch(slow + id).then((r) => r.arrayBuffer())));
+    assert.ok(await overlapOf(['p0', 'p1', 'p2']) > 0, 'in parallel: the last one arrived before the first one ended');
+    for (const id of ['q0', 'q1']) await (await fetch(slow + id)).arrayBuffer();
+    assert.ok(await overlapOf(['q0', 'q1']) <= 0, 'one after another: the second arrived after the first ended');
+  });
+});
+
+test('/echo: answers with the request it got (method, headers, body as text)', async () => {
+  await withServer(async (origin) => {
+    const get = await fetch(origin + '/echo', { headers: { 'X-Nacre-Test': 'one' } });
+    assert.equal(get.status, 200);
+    assert.match(get.headers.get('content-type') ?? '', /^text\/plain/);
+    const seen = await get.json();
+    assert.equal(seen.method, 'GET');
+    assert.equal(seen.headers['x-nacre-test'], 'one');
+    assert.equal(seen.body, '');
+    const post = await (await fetch(origin + '/echo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'a=1&b=2',
+    })).json();
+    assert.equal(post.method, 'POST');
+    assert.equal(post.headers['content-type'], 'application/x-www-form-urlencoded');
+    assert.equal(post.body, 'a=1&b=2');
+  });
+});
+
+test('POST is only taken by /echo', async () => {
+  await withServer(async (origin) => {
+    assert.equal((await fetch(origin + '/ping', { method: 'POST', body: 'x' })).status, 405);
+  });
+});
+
 test('/stats: an unknown id', async () => {
   await withServer(async (origin) => {
     assert.deepEqual(await stats(origin, 'nope'), { id: 'nope', found: false });

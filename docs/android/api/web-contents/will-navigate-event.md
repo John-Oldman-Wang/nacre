@@ -39,7 +39,7 @@ contents.addEventListener('will-navigate', (event) => {})
 | 网页的脚本调 `location.reload()`，`url` 是现在的地址 | 是 |
 | `tel:` 链接、自定义协议（比如 `myapp://`）的链接，`url` 原样给 | 是 |
 | 网页的脚本调 `history.back()` / `forward()` | 否 |
-| App 调 `loadURL()`、`loadFile()`、`reload()`、`navigationHistory.goBack()` / `goForward()` | 否 |
+| App 调 `loadURL()`、`loadFile()`、`reload()`、`navigationHistory.goBack()` / `goForward()` / `goToOffset()` / `goToIndex()` | 否 |
 | 只改 `#` 后面的部分 | 否 |
 | `<iframe>` 里的跳转 | 否 |
 | 服务器重定向（301、302） | 否。只为重定向之前的那个地址派发一次 |

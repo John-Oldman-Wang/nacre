@@ -20,7 +20,13 @@ For how to display a web page, handle load failures, and restrict which URLs the
 
 [`WebView()`](web-view/constructor.md)
 
-Creates a free `WebView`. You can specify a storage partition and a preload script, which cannot be changed after creation.
+Creates a free `WebView`. You can specify a storage partition, a preload script, and whether the web page's own scripts run, which cannot be changed after creation.
+
+## Static properties
+
+[`WebView.webContentsDebuggingEnabled`](web-view/webcontentsdebuggingenabled.md)
+
+Whether the web pages in the app can be inspected from a computer with Chrome's developer tools. One switch for the whole app, `false` by default.
 
 ## Instance properties
 
@@ -138,7 +144,8 @@ If you don't use these items, the rest of the members of `WebView` and `webConte
 | Web feature | In `WebView` |
 | --- | --- |
 | Tapping links, submitting forms, navigating from script | Normal. The app can block them with [`will-navigate`](web-contents/will-navigate-event.md) |
-| Scripts, `localStorage` | On by default, stored in the [storage partition](#storage-partitions) |
+| Scripts | On by default. Turn them off with `webPreferences: { javascript: false }` when creating the `WebView` |
+| `localStorage` | On, stored in the [storage partition](#storage-partitions) |
 | Plain `http://` URLs | Hosts listed in `cleartextDomains` of `nacre.config.json` can be loaded; see [Configuring the app](../guides/project-config.md). Hosts not listed are blocked by the system and loading fails (**not verified on a device**) |
 | `alert()`, `confirm()`, `prompt()` | No dialog is shown. `alert()` returns immediately, `confirm()` returns `false`, and `prompt()` returns `null`. **Not verified on a device** |
 | Opening a new window (`window.open`, links with `target="_blank"`) | No new window is opened. **Not verified on a device** |
@@ -214,6 +221,8 @@ console.log(other.webContents.session === session.defaultSession);
 | --- | --- |
 | `new WebView(context)` | `new WebView()` |
 | `webView.getSettings().setJavaScriptEnabled(true)`, `setDomStorageEnabled(true)` | Already the default |
+| `webView.getSettings().setJavaScriptEnabled(false)` | `new WebView({ webPreferences: { javascript: false } })` |
+| `WebView.setWebContentsDebuggingEnabled(enabled)` | `WebView.webContentsDebuggingEnabled = enabled` |
 | `WebViewCompat.setProfile(webView, name)` (AndroidX `webkit`) | `new WebView({ webPreferences: { partition: 'persist:name' } })` |
 | `WebViewCompat.addDocumentStartJavaScript(…)` plus `WebViewCompat.addWebMessageListener(…)` (AndroidX `webkit`) | `new WebView({ webPreferences: { preload } })` |
 | Callbacks of `WebViewClient` and `WebChromeClient` | Events on `webContents` |

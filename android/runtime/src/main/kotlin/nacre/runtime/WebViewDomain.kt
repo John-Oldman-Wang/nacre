@@ -33,12 +33,14 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.WeakHashMap
@@ -64,6 +66,10 @@ internal class NacreWebView(context: Context) : WebView(context) {
     // Message channel of the preload script: the reply channel the system gave when the page's main
     // document last sent a message (used to send to the page and to answer invoke)
     var replyProxy: JavaScriptReplyProxy? = null
+    // findInPage: the request id the results are stamped with, and the text being found (findNext
+    // only moves within the current search when the text is the same)
+    var findRequest = 0
+    var findText: String? = null
 }
 
 internal class WebViewDomain(host: DomainHost) : Domain(host) {
@@ -117,6 +123,17 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         }
         view.webViewClient = Client(view)
         view.webChromeClient = Chrome(view)
+        // Results of findInPage: Java counts the active match from 0, Electron (and JS) from 1;
+        // with no matches both are 0. Stamped with the request that asked
+        view.setFindListener { ordinal, count, done ->
+            if (view.closed) return@setFindListener
+            val payload = JSONObject()
+                .put("requestId", view.findRequest)
+                .put("activeMatchOrdinal", if (count == 0) 0 else ordinal + 1)
+                .put("matches", count)
+                .put("finalUpdate", done)
+            host.emitter.json(view, "@found-in-page", payload.toString(), "FoundInPageEvent")
+        }
         views[view] = Unit
         return view
     }
@@ -132,6 +149,15 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
                 val path = args.getOrNull(0) as? String ?: throw NacreTypeError("preload: the path must be a string")
                 JSONObject.quote(readText(path) ?: throw NacreTypeError("preload: cannot read $path as UTF-8 text"))
             }
+            // The system's User-Agent, what a page gets when none is set
+            "defaultUserAgent" -> JSONObject.quote(WebSettings.getDefaultUserAgent(host.app))
+            // Process-wide: whether Chrome's DevTools can inspect the App's pages. Java has no getter;
+            // JS keeps the value
+            "setWebContentsDebuggingEnabled" -> {
+                val on = args.getOrNull(0) as? Boolean ?: throw NacreTypeError("webContentsDebuggingEnabled: expected a boolean")
+                WebView.setWebContentsDebuggingEnabled(on)
+                "null"
+            }
             else -> null
         }
     }
@@ -146,6 +172,9 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
         null
     }
 
+    private fun int(v: Any?, what: String): Int =
+        (v as? Double)?.toInt() ?: throw NacreTypeError("$what: expected a number")
+
     override fun call(target: Any, name: String, args: List<*>, objects: List<Any?>): String? {
         if (target !is NacreWebView) return null
         return when (name) {
@@ -154,6 +183,51 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
             "isLoading" -> target.loading.toString()
             "canGoBack" -> (!target.closed && target.canGoBack()).toString()
             "canGoForward" -> (!target.closed && target.canGoForward()).toString()
+            "canGoBackOrForward" -> (!target.closed && target.canGoBackOrForward(int(args.getOrNull(0), name))).toString()
+            "goBackOrForward" -> {
+                val steps = int(args.getOrNull(0), name)
+                if (live(target) && target.canGoBackOrForward(steps)) target.goBackOrForward(steps)
+                "null"
+            }
+            "clearHistory" -> { if (live(target)) target.clearHistory(); "null" }
+            // The whole back / forward list: { index, entries: [{ url, title }] }; index is -1 when
+            // it is empty
+            "@history" -> {
+                val list = target.copyBackForwardList()
+                val entries = JSONArray()
+                for (i in 0 until list.size) {
+                    val item = list.getItemAtIndex(i)
+                    entries.put(JSONObject().put("url", item.url ?: "").put("title", item.title ?: ""))
+                }
+                JSONObject().put("index", list.currentIndex).put("entries", entries).toString()
+            }
+            // [text, forward, findNext, requestId]
+            "findInPage" -> {
+                val text = args.getOrNull(0) as? String ?: throw NacreTypeError("findInPage: expected a string")
+                val forward = args.getOrNull(1) as? Boolean ?: true
+                val next = args.getOrNull(2) as? Boolean ?: false
+                if (live(target)) {
+                    target.findRequest = int(args.getOrNull(3), name)
+                    if (next && text == target.findText) {
+                        target.findNext(forward)
+                    } else {
+                        target.findText = text
+                        target.findAllAsync(text)
+                    }
+                }
+                "null"
+            }
+            "stopFindInPage" -> {
+                if (live(target)) target.clearMatches()
+                target.findText = null
+                "null"
+            }
+            // [userAgent or null (the system's), javascript]
+            "@settings" -> {
+                target.settings.userAgentString = args.getOrNull(0) as String?
+                target.settings.javaScriptEnabled = args.getOrNull(1) as? Boolean ?: true
+                "null"
+            }
             "goBack" -> { if (live(target) && target.canGoBack()) target.goBack(); "null" }
             "goForward" -> { if (live(target) && target.canGoForward()) target.goForward(); "null" }
             "reload" -> { if (live(target)) target.reload(); "null" }
@@ -207,10 +281,29 @@ internal class WebViewDomain(host: DomainHost) : Domain(host) {
     override fun callAsync(target: Any, name: String, args: List<*>, objects: List<Any?>, callId: Int): Boolean {
         if (target !is NacreWebView) return false
         when (name) {
+            // [url, extra headers (a map of name to value) or null]. A Referer among them is the
+            // referrer
             "loadURL" -> {
                 val url = args.getOrNull(0) as? String ?: return false
+                val headers = (args.getOrNull(1) as? Map<*, *>)?.entries?.associate { (k, v) -> k.toString() to v.toString() }
                 startLoad(target, callId, url)
-                target.loadUrl(url)
+                if (headers.isNullOrEmpty()) target.loadUrl(url) else target.loadUrl(url, headers)
+            }
+            // [url, body]: a POST, the body is a Blob JS made from postData (sent as a form)
+            "postURL" -> {
+                val url = args.getOrNull(0) as? String ?: return false
+                val body = (objects.getOrNull(1) as? NacreBlob)?.data ?: return false
+                startLoad(target, callId, url)
+                target.postUrl(url, body)
+            }
+            // [text, MIME type, base URL]: a data: URL's content loaded with a base URL, which is also
+            // the page's URL. JS has decoded the data: URL's content into text
+            "loadData" -> {
+                val data = args.getOrNull(0) as? String ?: return false
+                val mimeType = args.getOrNull(1) as? String ?: return false
+                val base = args.getOrNull(2) as? String ?: return false
+                startLoad(target, callId, base)
+                target.loadDataWithBaseURL(base, data, mimeType, null, base)
             }
             "loadFile" -> {
                 val path = args.getOrNull(0) as? String ?: return false

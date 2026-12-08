@@ -39,3 +39,6 @@
 /// <reference path="./android/accessibility-settings.d.ts" />
 /// <reference path="./android/accessibility-delegate.d.ts" />
 /// <reference path="./android/permissions.d.ts" />
+/// <reference path="./android/autofill.d.ts" />
+/// <reference path="./android/screenshot.d.ts" />
+/// <reference path="./android/receive-content.d.ts" />

@@ -58,6 +58,20 @@ type RepeatCount = 'infinite';
  */
 type BitmapConfig = 'alpha8' | 'rgb565' | 'argb4444' | 'argb8888' | 'rgbaF16' | 'hardware' | 'rgba1010102';
 
+/**
+ * `Bitmap.compress()`'s `format`: `'jpeg'` and `'webpLossy'` lose detail (`quality` sets how much),
+ * `'png'` and `'webpLossless'` do not.
+ */
+type BitmapCompressFormat = 'jpeg' | 'png' | 'webpLossy' | 'webpLossless';
+
+/** An area of a bitmap, in px. */
+interface BitmapRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 // ---- AImageDecoder ----
 
 /**
@@ -161,8 +175,11 @@ declare namespace AImageDecoder {
 
 /**
  * Decoded pixels. JS cannot `new` it; it comes from `AImageDecoder.decodeBitmap()`,
- * `Bitmap.createScaledBitmap()` or `Bitmap.createBitmap()`. To show one, wrap it in a
+ * `Bitmap.createScaledBitmap()`, `Bitmap.createBitmap()` or `copy()`. To show one, wrap it in a
  * `BitmapDrawable`.
+ *
+ * Pixel data (`getPixels()`, `setPixels()`) is RGBA, one byte per channel, not premultiplied, sRGB,
+ * row by row, like the Web's `ImageData.data`, whatever `config` is.
  *
  * Using a recycled bitmap throws an `InvalidStateError` `DOMException`.
  */
@@ -195,8 +212,44 @@ declare class Bitmap {
    */
   getPixel(x: number, y: number): string;
   /**
+   * Reads the pixels of `rect` (the whole bitmap when not given) on a background thread. Resolves
+   * with a new array of `width × height × 4` bytes. Rejects with a `RangeError` when `rect` is
+   * outside the bitmap, and with an `InvalidStateError` `DOMException` when the bitmap is recycled or
+   * its config is `'hardware'` (`copy()` it to `'argb8888'` first).
+   */
+  getPixels(rect?: BitmapRect | null): Promise<Uint8ClampedArray>;
+  /**
+   * Writes `data` into `rect` (the whole bitmap when not given). `data` is copied at the call; the
+   * bitmap has changed when the Promise resolves. Rejects with a `RangeError` when the length of
+   * `data` is not `width × height × 4` or `rect` is outside the bitmap, with a
+   * `NoModificationAllowedError` `DOMException` when the bitmap is immutable, and with an
+   * `InvalidStateError` `DOMException` when it is recycled or its config is `'hardware'`.
+   */
+  setPixels(data: Uint8ClampedArray | Uint8Array, rect?: BitmapRect | null): Promise<void>;
+  /**
+   * Sets one pixel to a CSS color. Coordinates are px. Throws a `RangeError` outside the bitmap, a
+   * `NoModificationAllowedError` `DOMException` when the bitmap is immutable, and an
+   * `InvalidStateError` `DOMException` when it is recycled or its config is `'hardware'`.
+   */
+  setPixel(x: number, y: number, color: string): void;
+  /** Fills the whole bitmap with a CSS color. Throws like `setPixel()`. */
+  eraseColor(color: string): void;
+  /**
+   * Copies into a new bitmap. `config` defaults to this bitmap's, `isMutable` to `false`. Throws a
+   * `TypeError` for a `'hardware'` copy that is mutable.
+   */
+  copy(options?: { config?: BitmapConfig; isMutable?: boolean } | null): Bitmap;
+  /**
+   * Encodes the pixels as they are at the call into an image file, on a background thread.
+   * `quality` is 0–1 and defaults to 0.92; the lossless formats ignore it. Resolves with a `Blob`
+   * whose `type` is `'image/jpeg'`, `'image/png'` or `'image/webp'`. Rejects with an
+   * `EncodingError` `DOMException` when Android cannot encode it.
+   */
+  compress(options: { format: BitmapCompressFormat; quality?: number }): Promise<Blob>;
+  /**
    * Frees the pixels' memory now. Throws an `InvalidStateError` `DOMException` while a view attached
-   * to an activity shows it. Calling it again does nothing.
+   * to an activity shows it, or while `getPixels()`, `setPixels()` or `compress()` is working on it.
+   * Calling it again does nothing.
    */
   recycle(): void;
   /**
@@ -205,7 +258,12 @@ declare class Bitmap {
    */
   static createScaledBitmap(src: Bitmap, options: { width: number; height: number; filter?: boolean }): Bitmap;
   /** Copies an area into a new bitmap, in px. Throws a `RangeError` when the area is outside `src`. */
-  static createBitmap(src: Bitmap, options: { x: number; y: number; width: number; height: number }): Bitmap;
+  static createBitmap(src: Bitmap, options: BitmapRect): Bitmap;
+  /**
+   * A new blank bitmap, fully transparent and mutable, in px. `config` defaults to `'argb8888'`
+   * and cannot be `'hardware'`.
+   */
+  static createBitmap(options: { width: number; height: number; config?: BitmapConfig }): Bitmap;
 }
 
 // ---- Drawables ----

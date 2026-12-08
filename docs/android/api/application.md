@@ -57,6 +57,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | [`fileSystem`](application/filesystem.md) <small>只读</small> | 读写文件 |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>只读</small> | 读屏等无障碍服务开没开 |
 | [`clipboardManager`](application/clipboardmanager.md) <small>只读</small> | 系统剪贴板 |
+| [`contentResolver`](application/contentresolver.md) <small>只读</small> | 按 `content://` 这类地址读内容，比如键盘发来的图片 |
 | [`nativeModules`](application/nativemodules.md) <small>只读</small> | App 自己的和第三方的原生模块 |
 
 ## 实例方法
@@ -195,6 +196,7 @@ application.addEventListener('activitycreate', (e) => {
 | `context.getSharedPreferences(…)` | `application.storage` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
+| `context.getContentResolver()` | `application.contentResolver` |
 | `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## 参见

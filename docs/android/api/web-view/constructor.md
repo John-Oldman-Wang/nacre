@@ -22,7 +22,7 @@ new WebView({ webPreferences })
 
 **`options.webPreferences`**
 
-对象，可以不传。传 `null` 和不传相同。下面两个成员都只能在这里指定，创建之后不能改。成员的值是 `undefined` 等于没写。
+对象，可以不传。传 `null` 和不传相同。下面三个成员都只能在这里指定，创建之后不能改。成员的值是 `undefined` 等于没写。
 
 **`options.webPreferences.partition`**
 
@@ -38,6 +38,15 @@ new WebView({ webPreferences })
 字符串，[预加载脚本](../web-view.md#预加载脚本)的路径。相对路径从项目的 `assets/` 算起，比如 `'web/preload.js'` 是项目里的 `assets/web/preload.js`；`/` 开头的是手机上的绝对路径，比如 App 自己写在 [`application.fileSystem.files`](../file-system/files.md) 下的文件。不写就没有预加载脚本，网页里没有消息通道。
 
 脚本在创建的这一刻就被读出来并检查语法，所以文件读不到、有语法错时，构造函数当场抛。
+
+**`options.webPreferences.javascript`**
+
+布尔值，按真假值转换，不写是 `true`。
+
+| 取值 | 效果 |
+| --- | --- |
+| `true` | 网页自己的脚本照常执行 |
+| `false` | 网页自己的脚本不执行。比如网页的 `<script>` 改 `document.title`，标题还是 `<title>` 里写的 |
 
 ### 返回值
 
@@ -68,7 +77,7 @@ Android System WebView 是手机上负责显示网页的系统组件，见[手�
 
 ## 说明
 
-`WebView` 是唯一在 `new` 时收参数的视图：存储分区和预加载脚本要在网页做任何事之前定下，之后不能改。
+`WebView` 是唯一在 `new` 时收参数的视图：存储分区、预加载脚本和网页的脚本执不执行，要在网页做任何事之前定下，之后不能改。
 
 JS 的类可以继承 `WebView`：`class MyWeb extends WebView {}` 之后 `new MyWeb()` 得到一个带着 `webContents` 的 `WebView`。
 
@@ -106,9 +115,17 @@ try {
 
 **结果**：控制台输出 `NotSupportedError`。分区名要写成 `'persist:guest'`。
 
+### 只显示内容，不执行网页的脚本
+
+```js
+const web = new WebView({ webPreferences: { javascript: false } });
+```
+
+**效果**：放进页面、加载之后，网页里的 `<script>` 都不执行，网页只显示 HTML 和样式表写出来的内容。
+
 ## 对应的 Android API
 
-`new WebView(context)`。JS 里不传 `Context`，放进哪个页面就在哪个页面上建出网页。运行时建的时候打开了网页的 JavaScript 和 `localStorage`（`setJavaScriptEnabled(true)`、`setDomStorageEnabled(true)`）。`partition` 对应 AndroidX `webkit` 的 `WebViewCompat.setProfile()`；`preload` 对应 `WebViewCompat.addDocumentStartJavaScript()` 加 `WebViewCompat.addWebMessageListener()`。
+`new WebView(context)`。JS 里不传 `Context`，放进哪个页面就在哪个页面上建出网页。`javascript` 对应 `WebSettings.setJavaScriptEnabled()`，不写时运行时把它打开；`localStorage` 总是打开的（`setDomStorageEnabled(true)`）。`partition` 对应 AndroidX `webkit` 的 `WebViewCompat.setProfile()`；`preload` 对应 `WebViewCompat.addDocumentStartJavaScript()` 加 `WebViewCompat.addWebMessageListener()`。
 
 ## 参见
 

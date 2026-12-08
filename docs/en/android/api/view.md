@@ -125,6 +125,12 @@ Focus:
 | [`focusable`](view/focusable.md) | Whether it can take focus |
 | [`isFocused`](view/isfocused.md) <small>read-only</small> | Whether it has focus now; `null` while free |
 
+Receiving content (pasting, images from the keyboard, drag and drop):
+
+| Property | Description |
+| --- | --- |
+| [`receiveContentMimeTypes`](view/receivecontentmimetypes.md) | Which types of content it takes beyond what it handles itself, such as images. Android 12 and later only |
+
 Scrolling:
 
 | Property | Description |
@@ -176,6 +182,13 @@ Accessibility (what a screen reader says and how):
 | [`accessibilityActions`](view/accessibilityactions.md) | Which actions the screen reader offers on it |
 | [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>read-only</small> | Whether the screen reader's focus is on it now; `null` while free |
 
+Autofill (how services such as password managers recognize a form):
+
+| Property | Description |
+| --- | --- |
+| [`autofillHints`](view/autofillhints.md) | Tells the autofill service what this view holds: a username, a password, an email address… |
+| [`importantForAutofill`](view/importantforautofill.md) | Whether the autofill service looks at it, and at the views inside it |
+
 ## Instance methods
 
 | Method | Description |
@@ -190,6 +203,7 @@ Accessibility (what a screen reader says and how):
 | [`performHapticFeedback()`](view/performhapticfeedback.md) | Vibrates once |
 | [`playSoundEffect()`](view/playsoundeffect.md) | Plays one of the system's sound effects, such as the click sound |
 | [`performAccessibilityAction()`](view/performaccessibilityaction.md) | Performs a screen reader action from code |
+| [`performReceiveContent()`](view/performreceivecontent.md) | Hands it a piece of content from code, the same as the user pasting. Android 12 and later only |
 
 Inherited from [`EventTarget`](event-target.md): [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), [`dispatchEvent()`](event-target/dispatchevent.md).
 
@@ -207,6 +221,7 @@ Listen with `addEventListener()`.
 | [`touchcancel`](view/touchcancel-event.md) | The gesture was taken away (by a scrolling parent view, for example) |
 | [`focus`](view/focus-event.md) | It got focus |
 | [`blur`](view/blur-event.md) | It lost focus |
+| [`receivecontent`](view/receivecontent-event.md) | It received a piece of content: pasting, an image from the keyboard, drag and drop. The event is a [`ReceiveContentEvent`](receive-content-event.md) |
 | [`layoutchange`](view/layoutchange-event.md) | After layout, the position or size changed |
 | [`scroll`](view/scroll-event.md) | The scroll position changed |
 | [`accessibilityaction`](view/accessibilityaction-event.md) | A screen reader user performed an action on it. The event is an [`AccessibilityActionEvent`](accessibility-action-event.md) |
@@ -280,6 +295,8 @@ card.addEventListener('click', () => {
 | `view.setOnClickListener(listener)` | `view.addEventListener('click', listener)` |
 | `view.addOnLayoutChangeListener(listener)` | `view.addEventListener('layoutchange', listener)` |
 | `view.setKeepScreenOn(true)` | `view.keepScreenOn = true` |
+| `view.setAutofillHints(View.AUTOFILL_HINT_PASSWORD)` | `view.autofillHints = ['password']` |
+| `view.setOnReceiveContentListener(mimeTypes, listener)` | `view.receiveContentMimeTypes = mimeTypes`, plus `view.addEventListener('receivecontent', listener)` |
 | `view.setLayoutDirection(View.LAYOUT_DIRECTION_RTL)` | `view.layoutDirection = 'rtl'` |
 | `view.setClipBounds(new Rect(0, 0, 200, 100))` (pixels) | `view.clipBounds = { x: 0, y: 0, width: 200, height: 100 }` (dp) |
 | `view.getParent()` | `view.parent` |

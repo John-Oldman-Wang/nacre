@@ -1,0 +1,42 @@
+---
+type: reference
+native: "android.view.ContentInfo#getLinkUri"
+---
+
+# `ReceiveContentEvent`: `linkUri` property
+
+The read-only **`linkUri`** property is a web address that came with the content: where the content is from on the web. For example, when a GIF found with the keyboard's search is sent, the keyboard can attach the address of the web page the GIF is on.
+
+## Value
+
+A string or `null`.
+
+- Read-only. Assigning to it throws `TypeError`.
+- When an address came with the content, it is that address, usually `https://…`. Whether content sent by the keyboard carries an address, and which one, is up to the keyboard. **Not verified on a device.**
+- When no address came with it, it is `null`.
+- The content itself isn't at this address: to read the content, read the `uri` of the items in [`clip`](clip.md). `linkUri` is only for showing or recording where the content is from.
+- Dispatched by [`performReceiveContent()`](../view/performreceivecontent.md): the `linkUri` that was passed in, or `null` when none was passed.
+- Created with [`new`](constructor.md) without giving it: `null`.
+
+## Examples
+
+```js
+const field = new EditText();
+if ('receiveContentMimeTypes' in View.prototype) {
+  field.receiveContentMimeTypes = ['image/*'];
+  field.addEventListener('receivecontent', (e) => {
+    if (e.linkUri !== null) console.log('Source: ' + e.linkUri);
+  });
+}
+```
+
+**Effect**: After the text field is put in an activity, when the keyboard sends a GIF with a web address attached, the console prints `Source: ` followed by that address. **Not verified on a device.**
+
+## Corresponding Android API
+
+`ContentInfo.getLinkUri()`. Java gives a `Uri` object; here it is a string.
+
+## See also
+
+- [`ReceiveContentEvent`](../receive-content-event.md)
+- [`clip`](clip.md): the content itself

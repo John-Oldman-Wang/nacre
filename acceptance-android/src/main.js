@@ -79,6 +79,11 @@ import { stepViewExtras } from './steps/view-extras.js';
 import { stepAccessibilitySettings } from './steps/accessibility-settings.js';
 import { stepAccessibilityDelegate, stepAccessibilityDelegateTalkBack } from './steps/accessibility-delegate.js';
 import { stepPermissions } from './steps/permissions.js';
+import { stepBitmapPixels } from './steps/bitmap-pixels.js';
+import { stepAutofill, stepAutofillAfterClose } from './steps/autofill.js';
+import { stepScreenshot } from './steps/screenshot.js';
+import { stepReceiveContent } from './steps/receive-content.js';
+import { stepWebViewMore } from './steps/webview-more.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -203,6 +208,8 @@ const sliceDone = (async () => {
   await runAsync('stepWebView', () => stepWebView(ctx));
   await runAsync('stepWebViewIPC', () => stepWebViewIPC(ctx));
   await runAsync('stepWebViewSession', () => stepWebViewSession(ctx));
+  // More on web pages: finding text, loadURL's options, history, the User-Agent
+  await runAsync('stepWebViewMore', () => stepWebViewMore(ctx));
   await runAsync('stepAccessibility', () => stepAccessibility(ctx));
   // More on TextView and EditText: line breaking, languages, metrics, cursor and handles
   await runAsync('stepTextLayout', () => stepTextLayout(ctx));
@@ -251,6 +258,8 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
+  // Bitmap: encoding, reading and writing pixels. No UI
+  await runAsync('stepBitmapPixels', () => stepBitmapPixels(ctx));
   // Native modules: no UI. The example module is in @nacrejs/example-module
   await runAsync('stepNativeModules', () => stepNativeModules(ctx));
   // Device information: no UI; compares with the phone's system properties through the test server
@@ -258,12 +267,21 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // The clipboard: reading it needs the App to have focus, so it runs while the activity is in the
   // foreground; puts back what was on the clipboard at the end
   await runAsync('stepClipboard', () => stepClipboard(ctx));
+  // Receiving rich content: needs the activity in the foreground (the runner presses the paste key);
+  // puts back what was on the clipboard at the end
+  await runAsync('stepReceiveContent', () => stepReceiveContent(ctx));
+  // Screenshot detection: the runner takes two system screenshots (deleted when the script exits)
+  await runAsync('stepScreenshot', () => stepScreenshot(ctx));
   // The user's accessibility settings: switches high contrast text and audio description for real
   // (restored when the script exits)
   await runAsync('stepAccessibilitySettings', () => stepAccessibilitySettings(ctx));
   // Runtime permissions: the runner taps the system's dialog; closes the activity once and opens it
   // again, after that ctx.activity is the new activity
+  // Autofill: the first part keeps the activity's AutofillManager, the second checks it after the
+  // permissions step closed that activity
+  await runAsync('stepAutofill', () => stepAutofill(ctx));
   await runAsync('stepPermissions', () => stepPermissions(ctx));
+  await runAsync('stepAutofillAfterClose', () => stepAutofillAfterClose(ctx));
   // Events the runtime dispatches itself don't go through an overridden dispatchEvent: sets the
   // activity's content and clears it again at the end
   await runAsync('stepRuntimeDispatch', () => stepRuntimeDispatch(ctx));

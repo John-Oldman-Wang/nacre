@@ -2,8 +2,9 @@
 // activity.shouldShowRequestPermissionRationale().
 //
 // - Permission names are the full names, the same strings as in nacre.config.json's permissions
-//   ('android.permission.CAMERA'). This App declares CAMERA and RECORD_AUDIO; INTERNET comes from
-//   the runtime's own manifest (a normal permission: granted at install).
+//   ('android.permission.CAMERA'). This App declares CAMERA and RECORD_AUDIO, and
+//   DETECT_SCREEN_CAPTURE for the screenshot step (a normal permission, like INTERNET, which comes
+//   from the runtime's own manifest: granted at install).
 // - checkSelfPermission(name): 'granted' or 'denied', synchronous, only on application. A permission
 //   that is not declared, or that the system does not have, is 'denied' (Java's answer).
 // - requestPermissions(names): a Promise of { name: 'granted' | 'denied' }, one key per name in the

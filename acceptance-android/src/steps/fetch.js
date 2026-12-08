@@ -160,27 +160,38 @@ export function stepFetch(ctx) {
 
       // Concurrency: checks that requests are sent in parallel, not one after another.
       //
-      // Against the test server on the Mac (not httpbin, unlike iOS): the server holds each request
-      // for a fixed 300 milliseconds before sending the body, so one after another takes 3 seconds,
-      // while in parallel it takes about as long as a single one. Against the public httpbin both
-      // the single and concurrent timings jittered with the network, and this assertion was flaky
-      // (it failed two runs out of five). The delay starts after the response headers are sent, so
-      // the timing includes reading the body
+      // Against the test server on the Mac: it holds each request for a fixed 300 milliseconds
+      // before sending the body. The check is on the server's clock: all 10 requests must have
+      // arrived before the first of them ended, so at some moment the server was holding all 10.
+      // Timing the batch on the App's main thread was flaky: the network steps run alongside the
+      // UI steps on the same thread, and when those kept it busy the batch looked slow even though
+      // the requests went out together. The server's clock does not depend on that, and the check
+      // is stricter: a limit of 5 per host would also fail it. The App-side timings are only logged
       const slow = TEST_SERVER_ORIGIN + '/chunks?count=1&size=8&delay=300';
+      // The ids differ on every run: the server does not restart with the App
+      const run = Date.now().toString(36);
       const single0 = Date.now();
-      await fetch(slow + '&id=warm').then((r) => r.arrayBuffer());
+      await fetch(slow + '&id=warm-' + run).then((r) => r.arrayBuffer());
       const singleMs = Date.now() - single0;
 
       const t0 = Date.now();
+      const ids = Array.from({ length: 10 }, (_, i) => 'c' + i + '-' + run);
       const batch = await Promise.allSettled(
-        Array.from({ length: 10 }, (_, i) =>
-          fetch(slow + '&id=c' + i).then(async (r) => { await r.arrayBuffer(); return r.status; })));
+        ids.map((id) =>
+          fetch(slow + '&id=' + id).then(async (r) => { await r.arrayBuffer(); return r.status; })));
       const batchMs = Date.now() - t0;
       const ok200 = batch.filter(
         (r) => r.status === 'fulfilled' && r.value === 200).length;
       assert('10 个请求全都有结果', batch.length, 10);
-      assert('没有串行（10 个的耗时 < 单次的 4 倍）', batchMs < singleMs * 4, true);
-      console.log('  ✓ 单次', singleMs, 'ms，10 个并发', batchMs, 'ms，其中 200 的有', ok200, '个');
+      /** @type {{ found: boolean, startedAt: number, endedAt: number | null }[]} */
+      const held = await Promise.all(ids.map((id) =>
+        fetch(TEST_SERVER_ORIGIN + '/stats?id=' + id).then((r) => r.json())));
+      const lastArrived = Math.max(...held.map((s) => s.startedAt));
+      const firstEnded = Math.min(...held.map((s) => s.endedAt ?? Infinity));
+      assert('服务器上 10 个请求都找得到', held.every((s) => s.found), true);
+      assert('没有串行（服务器上最后一个请求到的时候，第一个还没结束）', lastArrived < firstEnded, true);
+      console.log('  ✓ 单次', singleMs, 'ms，10 个并发', batchMs, 'ms，其中 200 的有', ok200,
+                  '个；服务器上 10 个同时挂着', firstEnded - lastArrived, 'ms');
     } catch (err) {
       console.log('  ✗ fetch 用例整体出错:', err && err.message);
     }

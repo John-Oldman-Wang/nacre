@@ -39,7 +39,7 @@ It is dispatched only for navigation of **the main document that the web page it
 | A script in the web page calls `location.reload()`, with `url` being the current address | Yes |
 | A `tel:` link or a custom-scheme link (such as `myapp://`), with `url` given as is | Yes |
 | A script in the web page calls `history.back()` / `forward()` | No |
-| The app calls `loadURL()`, `loadFile()`, `reload()`, `navigationHistory.goBack()` / `goForward()` | No |
+| The app calls `loadURL()`, `loadFile()`, `reload()`, `navigationHistory.goBack()` / `goForward()` / `goToOffset()` / `goToIndex()` | No |
 | Only the part after `#` changes | No |
 | Navigation inside an `<iframe>` | No |
 | A server redirect (301, 302) | No. It is dispatched once, for the address before the redirect |

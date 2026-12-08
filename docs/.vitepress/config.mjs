@@ -808,6 +808,7 @@ function androidSidebar(lang) {
           api('EditText', 'edit-text'),
           api('BeforeInputEvent', 'before-input-event'),
           api('ImeActionEvent', 'ime-action-event'),
+          api('ReceiveContentEvent', 'receive-content-event'),
         ],
       },
       {
@@ -843,6 +844,7 @@ function androidSidebar(lang) {
           api('WebContentsIpcMessageEvent', 'web-contents-ipc-message-event'),
           api('WebContentsPreloadErrorEvent', 'web-contents-preload-error-event'),
           api('WebContentsRenderProcessGoneEvent', 'web-contents-render-process-gone-event'),
+          api('FoundInPageEvent', 'found-in-page-event'),
           api('Session', 'session'),
         ],
       },
@@ -852,6 +854,7 @@ function androidSidebar(lang) {
           api('SharedPreferences', 'shared-preferences'),
           api('SharedPreferencesChangeEvent', 'shared-preferences-change-event'),
           api('FileSystem', 'file-system'),
+          api('ContentResolver', 'content-resolver'),
         ],
       },
       {
@@ -861,6 +864,7 @@ function androidSidebar(lang) {
           api('ClipData', 'clip-data'),
           api('ClipDescription', 'clip-description'),
           api('Build', 'build'),
+          api('AutofillManager', 'autofill-manager'),
         ],
       },
       {

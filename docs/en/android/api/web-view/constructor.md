@@ -22,7 +22,7 @@ An object, optional. Passing `null` or `undefined` is the same as omitting it.
 
 **`options.webPreferences`**
 
-An object, optional. Passing `null` is the same as omitting it. Both members below can only be specified here and cannot be changed after creation. A member whose value is `undefined` counts as not written.
+An object, optional. Passing `null` is the same as omitting it. The three members below can only be specified here and cannot be changed after creation. A member whose value is `undefined` counts as not written.
 
 **`options.webPreferences.partition`**
 
@@ -38,6 +38,15 @@ A string: which [storage partition](../web-view.md#storage-partitions) the web p
 A string: the path of the [preload script](../web-view.md#preload-scripts). A relative path is counted from the project's `assets/`: for example `'web/preload.js'` is `assets/web/preload.js` in the project; a path starting with `/` is an absolute path on the phone, such as a file the app itself wrote under [`application.fileSystem.files`](../file-system/files.md). If omitted there is no preload script, and the web page has no message channel.
 
 The script is read and its syntax checked at the moment of creation, so the constructor throws on the spot if the file can't be read or has a syntax error.
+
+**`options.webPreferences.javascript`**
+
+A boolean, converted by truthiness; `true` when not written.
+
+| Value | Effect |
+| --- | --- |
+| `true` | The web page's own scripts run as usual |
+| `false` | The web page's own scripts don't run. For example, when a `<script>` in the web page changes `document.title`, the title stays what `<title>` says |
 
 ### Return value
 
@@ -68,7 +77,7 @@ Exceptions thrown while the preload script runs are not reported here; see the [
 
 ## Description
 
-`WebView` is the only view that takes arguments in `new`: the storage partition and the preload script must be decided before the web page does anything, and cannot be changed afterward.
+`WebView` is the only view that takes arguments in `new`: the storage partition, the preload script, and whether the web page's scripts run must be decided before the web page does anything, and cannot be changed afterward.
 
 A JS class can extend `WebView`: after `class MyWeb extends WebView {}`, `new MyWeb()` gives a `WebView` that carries a `webContents`.
 
@@ -106,9 +115,17 @@ try {
 
 **Result**: The console prints `NotSupportedError`. The partition name has to be written as `'persist:guest'`.
 
+### Showing the content without running the web page's scripts
+
+```js
+const web = new WebView({ webPreferences: { javascript: false } });
+```
+
+**Effect**: After it is put in an activity and loads, none of the web page's `<script>` elements run, and the web page shows only what the HTML and style sheets produce.
+
 ## Corresponding Android API
 
-`new WebView(context)`. In JS you don't pass a `Context`; the web page is created on whichever activity the view is put in. When the runtime creates it, it turns on the page's JavaScript and `localStorage` (`setJavaScriptEnabled(true)`, `setDomStorageEnabled(true)`). `partition` corresponds to `WebViewCompat.setProfile()` in AndroidX `webkit`; `preload` corresponds to `WebViewCompat.addDocumentStartJavaScript()` plus `WebViewCompat.addWebMessageListener()`.
+`new WebView(context)`. In JS you don't pass a `Context`; the web page is created on whichever activity the view is put in. `javascript` corresponds to `WebSettings.setJavaScriptEnabled()`, which the runtime turns on when it isn't written; `localStorage` is always on (`setDomStorageEnabled(true)`). `partition` corresponds to `WebViewCompat.setProfile()` in AndroidX `webkit`; `preload` corresponds to `WebViewCompat.addDocumentStartJavaScript()` plus `WebViewCompat.addWebMessageListener()`.
 
 ## See also
 

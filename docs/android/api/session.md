@@ -51,6 +51,7 @@ status: partial
 | --- | --- |
 | [`isPersistent()`](session/ispersistent.md) | 这个分区的数据在 App 重启之后还在不在。总是 `true` |
 | [`clearStorageData()`](session/clearstoragedata.md) | 清掉这个分区里的数据，可以只清 cookie、只清某一个站点的 |
+| [`clearCache()`](session/clearcache.md) | 只清网页的 HTTP 缓存，cookie 和网页存的数据不动 |
 
 ## 分区
 
@@ -131,6 +132,7 @@ await session.defaultSession.clearStorageData();
 | `WebViewCompat.getProfile(webView)` | `webView.webContents.session` |
 | `profile.getCookieManager()` | `ses.cookies` |
 | `WebStorageCompat.deleteBrowsingData()`、`deleteBrowsingDataForSite()`、`WebStorage.deleteAllData()`、`deleteOrigin()`、`CookieManager.removeAllCookies()` | `ses.clearStorageData()` |
+| `webView.clearCache(true)` | `ses.clearCache()` |
 
 分区名就是 `Profile` 的名字（连同 `persist:` 前缀）。写法照 Electron 的 `session`。
 
