@@ -45,7 +45,7 @@ eraseColor(color)
 
 - 常用在刚建好的空白图上，先铺一层底色，再用 [`setPixel()`](setpixel.md)、[`setPixels()`](setpixels.md) 往上改。
 - 要改一张不能改的图（比如解码出来的），先用 [`copy()`](copy.md) 复制一张能改的：`copy({ isMutable: true })`。
-- 改过像素的图正在页面上的视图里显示时，屏幕上什么时候跟着变，**未在真机验证**。
+- 图正在页面上的视图里显示时（`ImageView` 的图、视图的背景或前景，包括套在别的 Drawable 里的），改完之后显示它的视图自己会重画，下一帧屏幕上就是新的像素，不用另外通知视图。
 
 ## 示例
 
@@ -61,7 +61,7 @@ console.log(bitmap.getPixel(0, 0));
 
 ## 对应的 Android API
 
-`Bitmap.eraseColor(int c)`。Java 的颜色是 ARGB 整数，这里是颜色字符串。Java 对不能改的图抛 `IllegalStateException`，这里是 `NoModificationAllowedError`。
+`Bitmap.eraseColor(int c)`。Java 的颜色是 ARGB 整数，这里是颜色字符串。Java 对不能改的图抛 `IllegalStateException`，这里是 `NoModificationAllowedError`。Java 改了像素不通知显示这张图的视图，要自己调 `invalidate()`；这里不用。
 
 ## 参见
 

@@ -64,7 +64,7 @@ The image can't be changed ([`isMutable`](ismutable.md) is `false`): `the bitmap
 - Colors are written as values not multiplied by alpha: after writing a semi-transparent blue `0, 0, 255, 128`, `getPixel()` reads back `'#0000ff80'`.
 - Information the image can't store is lost when written: an image whose `config` is `'rgb565'` has no alpha; in an image whose [`isPremultiplied`](ispremultiplied.md) is `true`, a pixel with alpha 0 keeps no color and reads back as `0, 0, 0, 0`. These two cases are **not verified on a device**.
 - To change an image that can't be changed (one that was decoded, for example), first [`copy()`](copy.md) it into one that can: `copy({ isMutable: true })`.
-- When an image whose pixels were changed is being shown in a view on an activity, when the screen follows the change is **not verified on a device**.
+- When the image is being shown in a view on an activity (an `ImageView`'s image, a view's background or foreground, including inside another drawable), the views showing it redraw by themselves after the write: the next frame after the `Promise` is fulfilled has the new pixels on screen, with no need to tell the views.
 
 ## Examples
 
@@ -99,6 +99,7 @@ console.log(canvas.getPixel(0, 0), canvas.getPixel(1, 1));
 - There is no `offset` or `stride`: in the array each row follows straight after the previous one.
 - The area is written as a `rect` object, and leaving it out means the whole image.
 - Java writes synchronously on the calling thread; here it writes in the background and returns a `Promise`.
+- Java doesn't tell the views showing the image that its pixels changed, and you call `invalidate()` yourself; here you don't.
 - Java throws `IllegalStateException` for an image that can't be changed, an image in graphics memory and a released image; here the first is `NoModificationAllowedError` and the other two are `InvalidStateError`. For an out-of-bounds area Java throws `IllegalArgumentException`; here it is `RangeError`.
 
 ## See also

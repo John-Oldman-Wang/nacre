@@ -10,6 +10,7 @@
 //   has changed the bitmap when its Promise resolves.
 // - While compress / getPixels / setPixels is pending on a bitmap, its recycle() throws
 //   InvalidStateError.
+// - After setPixel, eraseColor and setPixels the views showing the bitmap redraw by themselves.
 //
 // The test images are in acceptance-android/assets/images/ (scripts/make-test-images.py):
 //   halves.png  40 × 30, left half solid red, right half solid blue
@@ -293,5 +294,30 @@ export async function stepBitmapPixels(ctx) {
     await working;
     busy.recycle();
     assert(what + ' 完了之后 recycle 可以', busy.isRecycled, true);
+  }
+
+  // ---- Writing to a bitmap that is displayed ----
+  // The views showing it redraw by themselves after the pixels change. That the screen follows was
+  // checked with screenshots; this only checks that writing to a displayed bitmap works (the views
+  // are told on the main thread) and reads back
+  const activity = ctx.activity;
+  if (activity !== undefined) {
+    const shown = Bitmap.createBitmap({ width: 4, height: 4 });
+    const image = new ImageView();
+    image.drawable = new BitmapDrawable(shown);
+    const backed = new View();
+    backed.background = new BitmapDrawable(shown);
+    const box = new LinearLayout();
+    box.addView(image);
+    box.addView(backed);
+    const before = activity.contentView;
+    activity.contentView = box;
+    shown.eraseColor('#0000ff');
+    assert('显示着的图 eraseColor 之后读回新颜色', shown.getPixel(3, 3), '#0000ff');
+    shown.setPixel(0, 0, '#00ff00');
+    assert('显示着的图 setPixel 之后读回新颜色', shown.getPixel(0, 0), '#00ff00');
+    await shown.setPixels(new Uint8ClampedArray(4 * 4 * 4).fill(255));
+    assert('显示着的图 setPixels 兑现之后读回新像素', shown.getPixel(2, 2), '#ffffff');
+    activity.contentView = before;
   }
 }

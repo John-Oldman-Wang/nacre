@@ -45,7 +45,7 @@ The image can't be changed ([`isMutable`](ismutable.md) is `false`): `the bitmap
 
 - It is often used on a freshly created blank image to lay down a background color first, before changing it with [`setPixel()`](setpixel.md) and [`setPixels()`](setpixels.md).
 - To change an image that can't be changed (one that was decoded, for example), first [`copy()`](copy.md) it into one that can: `copy({ isMutable: true })`.
-- When an image whose pixels were changed is being shown in a view on an activity, when the screen follows the change is **not verified on a device**.
+- When the image is being shown in a view on an activity (an `ImageView`'s image, a view's background or foreground, including inside another drawable), the views showing it redraw by themselves after the change: the next frame on screen has the new pixels, with no need to tell the views.
 
 ## Examples
 
@@ -61,7 +61,7 @@ console.log(bitmap.getPixel(0, 0));
 
 ## Corresponding Android API
 
-`Bitmap.eraseColor(int c)`. Java's color is an ARGB integer; here it is a color string. For an image that can't be changed Java throws `IllegalStateException`; here it is `NoModificationAllowedError`.
+`Bitmap.eraseColor(int c)`. Java's color is an ARGB integer; here it is a color string. For an image that can't be changed Java throws `IllegalStateException`; here it is `NoModificationAllowedError`. Java doesn't tell the views showing the image that its pixels changed, and you call `invalidate()` yourself; here you don't.
 
 ## See also
 

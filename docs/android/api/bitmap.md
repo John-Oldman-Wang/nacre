@@ -93,6 +93,8 @@ TypeError: Illegal constructor: Bitmap is created by AImageDecoder.decodeBitmap(
 
 放在显存里的图（`config` 是 `'hardware'`）像素读不了也写不了，复制成 `'argb8888'` 之后就能读写。
 
+改了正在显示的图，显示它的视图自己会重画，不用另外通知。
+
 ## 释放了的图
 
 [`recycle()`](bitmap/recycle.md) 之后，图的像素没有了，[`isRecycled`](bitmap/isrecycled.md) 是 `true`。这时：

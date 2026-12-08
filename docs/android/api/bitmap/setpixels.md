@@ -64,7 +64,7 @@ setPixels(data, rect)
 - 颜色按不乘透明度的值写进去：写进半透明的蓝 `0, 0, 255, 128`，`getPixel()` 读回 `'#0000ff80'`。
 - 图存不下的信息写进去之后会丢掉：`config` 是 `'rgb565'` 的图没有透明度；[`isPremultiplied`](ispremultiplied.md) 是 `true` 的图里，透明度是 0 的像素不留颜色，读回来是 `0, 0, 0, 0`。这两种情况**未在真机验证**。
 - 要改一张不能改的图（比如解码出来的），先用 [`copy()`](copy.md) 复制一张能改的：`copy({ isMutable: true })`。
-- 改过像素的图正在页面上的视图里显示时，屏幕上什么时候跟着变，**未在真机验证**。
+- 图正在页面上的视图里显示时（`ImageView` 的图、视图的背景或前景，包括套在别的 Drawable 里的），写完之后显示它的视图自己会重画：`Promise` 兑现之后的下一帧，屏幕上就是新的像素，不用另外通知视图。
 
 ## 示例
 
@@ -99,6 +99,7 @@ console.log(canvas.getPixel(0, 0), canvas.getPixel(1, 1));
 - 没有 `offset` 和 `stride`：数组里一行紧接着一行。
 - 区域写成 `rect` 对象，不传是整张图。
 - Java 在调用的线程上同步写，这里在后台写，返回 `Promise`。
+- Java 改了像素不通知显示这张图的视图，要自己调 `invalidate()`；这里不用。
 - Java 对不能改的图、显存里的图、释放了的图都抛 `IllegalStateException`；这里不能改的图是 `NoModificationAllowedError`，另外两种是 `InvalidStateError`。区域越界 Java 抛 `IllegalArgumentException`，这里是 `RangeError`。
 
 ## 参见
