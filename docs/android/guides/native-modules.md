@@ -463,7 +463,7 @@ export function onLevelChange(listener) {
 npm install @example/risk
 ```
 
-装好之后重新生成 `android/` 并重新编译（照[建一个 Android App](your-own-app.md) 的写法是 `npm run android`，再 `./gradlew assembleDebug`）。生成时多打一行：
+装好之后重新生成 `android/` 并重新编译（照[建一个 Android App](your-own-app.md) 的写法跑 `npm start`，它发现装了新的包，会自己重新生成）。生成时多打一行：
 
 ```
 Native modules: @example/risk

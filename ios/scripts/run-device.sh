@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# One step: download V8 -> generate ios/ -> bundle JS -> build -> sign -> install and launch on a
+# One step: download V8 -> bundle JS -> generate ios/ -> build -> sign -> install and launch on a
 # real device, console output in the terminal
 #
 #   bash ios/scripts/run-device.sh                     run the acceptance suite (Debug)
 #   bash ios/scripts/run-device.sh --release           run acceptance with the Release configuration
-#   bash ios/scripts/run-device.sh examples/hello      run an example
 #
 # Same steps as run-sim.sh except the last three: build for a real device (unsigned), sign with this
 # machine's development certificate and provisioning profile, install and launch with devicectl. The
@@ -54,9 +53,9 @@ elif [ ! -d packages/ios/Nacre.xcframework ]; then
   bash ios/scripts/build-xcframework.sh
 fi
 
-node packages/cli/bin/nacre.js generate "$PROJECT" --runtime="$RUNTIME"
+# Bundle first: nacre generate copies the bundled entry into ios/, and runs XcodeGen itself
 bash ios/scripts/build-js.sh "$PROJECT"
-(cd "$PROJECT/ios" && xcodegen generate --quiet)
+node packages/cli/bin/nacre.js generate "$PROJECT" --runtime="$RUNTIME"
 
 # Build unsigned and sign afterwards: the project needs no team or provisioning profile, and it
 # works the same on another Mac

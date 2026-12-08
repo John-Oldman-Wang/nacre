@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# One step: download V8 -> generate ios/ -> bundle JS -> build -> install and launch in the
+# One step: download V8 -> bundle JS -> generate ios/ -> build -> install and launch in the
 # simulator, console output in the terminal
 #
 #   bash ios/scripts/run-sim.sh                                     run the acceptance suite
 #   bash ios/scripts/run-sim.sh --release                           run acceptance with the Release configuration
-#   bash ios/scripts/run-sim.sh examples/hello --runtime=framework  run an example
 #   bash ios/scripts/run-sim.sh ~/my-app --runtime=framework        run a project outside the repository
 #
 # **Acceptance has to run once in Debug and once in Release.** The shipped Nacre.xcframework is
@@ -58,9 +57,9 @@ elif [ ! -d packages/ios/Nacre.xcframework ]; then
   bash ios/scripts/build-xcframework.sh
 fi
 
-node packages/cli/bin/nacre.js generate "$PROJECT" --runtime="$RUNTIME"
+# Bundle first: nacre generate copies the bundled entry into ios/, and runs XcodeGen itself
 bash ios/scripts/build-js.sh "$PROJECT"
-(cd "$PROJECT/ios" && xcodegen generate --quiet)
+node packages/cli/bin/nacre.js generate "$PROJECT" --runtime="$RUNTIME"
 
 BUILD="$PROJECT/ios/build"
 mkdir -p "$BUILD"

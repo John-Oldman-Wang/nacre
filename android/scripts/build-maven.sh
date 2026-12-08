@@ -48,6 +48,8 @@ ln -s "$PKG" "$APP/node_modules/@nacrejs/android"
 echo '{}' > "$APP/package.json"
 echo '{ "platform": "android", "name": "Components", "applicationId": "com.example.components" }' \
   > "$APP/nacre.config.json"
+# nacre generate copies the project's JS entry into the generated project, so there has to be one
+echo '' > "$APP/main.js"
 node "$REPO/packages/cli/bin/nacre.js" generate "$APP" --runtime=source --runtime-path="$ROOT" >/dev/null
 ( cd "$APP/android" && ./gradlew --quiet --no-configuration-cache \
     --init-script "$ROOT/scripts/list-components.init.gradle.kts" :app:nacreListComponents ) \

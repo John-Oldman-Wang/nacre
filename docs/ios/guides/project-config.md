@@ -4,7 +4,7 @@ App 的名字、包名、支持哪些语言、向用户申请权限时显示的�
 
 App 图标和启动屏上的图不写在这份文件里。它们是项目根目录下名字固定的文件，见 [App 图标](#app-图标)和[启动屏](#启动屏)。
 
-改了 `nacre.config.json`、换了图标或者启动屏的图之后，要重新生成一次 `ios/` 才生效。用 `run-sim.sh` 运行时它每次都会重新生成。
+改了 `nacre.config.json`、换了图标或者启动屏的图之后，要重新生成一次 `ios/` 才生效。用 `npm start`（[`nacre run`](../api/cli.md#nacre-run)）运行时，它发现这些变了会自己重新生成。
 
 ## 全部配置项
 
@@ -42,6 +42,7 @@ App 图标和启动屏上的图不写在这份文件里。它们是项目根目�
 | `version` | 否 | 字符串 | 给用户看的版本号。默认 `"0.1.0"` |
 | `buildNumber` | 否 | 字符串 | 构建号。默认 `"1"` |
 | `deploymentTarget` | 否 | 字符串 | 最低支持的 iOS 版本。默认是运行时支持的最低版本 |
+| `entry` | 否 | 字符串 | [JS 入口](../api/cli.md#js-入口)：拷进 App 的那个 JS 文件，相对项目目录。默认 `"main.js"`；用打包工具时写打包出来的文件 |
 | `launchScreen` | 否 | 色值字符串，或 `{ light, dark }` | [启动屏](#启动屏)的底色 |
 | `languages` | 否 | 语言代码的数组 | App 支持哪些语言。第一个是默认语言 |
 | `urlSchemes` | 否 | 协议名的数组 | 哪些自定义协议（`myapp://…`）的链接能打开这个 App |
@@ -105,7 +106,7 @@ my-app/
 ├─ package.json
 ├─ nacre.config.json
 ├─ icon.png               App 图标：一张 1024×1024 像素的 PNG
-├─ src/main.js
+├─ main.js
 └─ assets/
 ```
 
@@ -141,7 +142,7 @@ my-app/
 ├─ icon.icon/             在访达里显示成一个文件，实际是一个目录
 │  ├─ icon.json
 │  └─ Assets/
-└─ src/main.js
+└─ main.js
 ```
 
 **效果**：桌面上是这个文件里设计的图标（实测）。生成的 App 包里带着浅色、深色、着色三套（实测）；桌面切到深色、着色样式时屏幕上的样子**未在模拟器验证**。
@@ -182,7 +183,7 @@ my-app/
 my-app/
 ├─ nacre.config.json
 ├─ launch.png             启动屏上的图：透明底的 PNG
-├─ src/main.js
+├─ main.js
 └─ assets/
 ```
 
@@ -256,7 +257,7 @@ my-app/
 my-app/
 ├─ nacre.config.json
 ├─ launch.storyboard      自己写的启动屏
-├─ src/main.js
+├─ main.js
 └─ assets/
    └─ mark.png            storyboard 里用到的图
 ```
@@ -482,6 +483,11 @@ xcrun simctl openurl booted 'myapp://orders/42'
 | `launch.png` 不是 PNG | `launch.png is not a PNG file (bad file signature). The launch screen image must be a PNG` |
 | `launch.png` 超过 400 万像素 | `launch.png is 2600×2600, more than 4000000 pixels. When the image is too large the system draws no launch screen and the whole screen is black. It is shown at 3x (360×360 pixels is 120×120 points), so it does not need to be this large` |
 | `launch.png` 或 `launch.storyboard` 是一个目录 | `launch.png is a directory. The launch screen image must be a PNG` |
+| `entry` 不是非空字符串 | `"entry" in nacre.config.json must be a non-empty string, the path of your JS file in the project, such as "dist/main.js"; got 42` |
+| `entry` 指到项目外面 | `"entry" in nacre.config.json must be inside the project, relative to nacre.config.json; got "../main.js"` |
+| `entry` 指到 `ios/` 里 | `"entry" in nacre.config.json points into ios/, which nacre generates and may delete; have your bundler write somewhere else in the project, such as dist/main.js; got "ios/main.js"` |
+| `entry` 写的文件不存在 | `cannot find JS entry dist/main.js in <项目目录>. Run your bundler first, or fix "entry" in nacre.config.json` |
+| 没写 `entry`，项目里也没有 `main.js` | `cannot find JS entry main.js in <项目目录>. Write your app in main.js, or set "entry" in nacre.config.json to the file your bundler writes` |
 
 图标的报错只针对用上的那个文件。`icon.icon` 和 `icon.png` 都在时用的是 `icon.icon`，这时 `icon.png` 有问题也不报。
 

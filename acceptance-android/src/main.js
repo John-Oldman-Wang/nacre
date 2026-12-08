@@ -24,7 +24,7 @@
 // The output format is the same as on iOS: one line per assertion ("  ✓ name = value", "  ✗ name =
 // …"), and after everything has run one line "[acceptance] done {…}".
 //
-// Bundling: npm run build  →  build/main.js (iife, classic script)
+// Bundling: npm run build  →  dist/main.js (iife, classic script), the "entry" in nacre.config.json
 
 // —— Top level: imported for side effects, run at the top level of the script ——
 import './steps/console-basics.js';

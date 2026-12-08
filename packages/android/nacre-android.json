@@ -36,14 +36,9 @@
   },
 
   "js": {
-    "//": "How the JS is bundled and where it goes. format and platform are hard requirements: the runtime compiles classic scripts, so an ESM import throws; platform must not inject process / Buffer polyfills. The project's assets/ is copied to assetsTo, and the runtime reads it from /android_asset/app.",
-    "entry": "src/main.js",
+    "//": "Where the JS goes in the generated project. nacre generate copies the project's JS entry (\"entry\" in nacre.config.json, main.js by default) to outfile, and the project's assets/ to assetsTo; the runtime reads it from /android_asset/app.",
     "outfile": "android/app/src/main/assets/main.js",
     "assets": "assets",
-    "assetsTo": "android/app/src/main/assets/app",
-    "format": "iife",
-    "platform": "neutral",
-    "charset": "utf8",
-    "minify": false
+    "assetsTo": "android/app/src/main/assets/app"
   }
 }

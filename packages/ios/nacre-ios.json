@@ -22,14 +22,9 @@
   },
 
   "js": {
-    "//": "How the JS is bundled and where it goes. format and platform are hard requirements: the runtime compiles classic scripts, so an ESM import throws; platform must not inject process / Buffer polyfills.",
+    "//": "Where the JS goes in the generated project. nacre generate copies the project's JS entry (\"entry\" in nacre.config.json, main.js by default) to outfile, and the project's assets/ to <directory>/assets; the whole directory goes into the app bundle.",
     "directory": "JS",
-    "entry": "src/main.js",
     "outfile": "ios/JS/main.js",
-    "assets": "assets",
-    "format": "iife",
-    "platform": "neutral",
-    "charset": "utf8",
-    "minify": false
+    "assets": "assets"
   }
 }

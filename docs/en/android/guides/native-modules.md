@@ -463,7 +463,7 @@ In `package.json`, use `exports` to point to the entry, and `files` to list the 
 npm install @example/risk
 ```
 
-After installing, regenerate `android/` and rebuild (following [Building an Android app](your-own-app.md), that is `npm run android`, then `./gradlew assembleDebug`). Generation prints one more line:
+After installing, regenerate `android/` and rebuild (following [Building an Android app](your-own-app.md), run `npm start`: it notices the new package and generates again on its own). Generation prints one more line:
 
 ```
 Native modules: @example/risk

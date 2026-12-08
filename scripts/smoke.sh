@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Pre-release dry run: go through it the way a real user would.
 #
-# Packs the packages a project installs into tarballs, creates a new project outside the repository,
-# **installs only these tarballs**, then
-# type check -> generate the project -> bundle the JS -> generate the Xcode project -> build. The
-# acceptance tests always run pointing straight at the directories in the repository; only here
-# can we verify "is it still intact after packing into npm packages and installing them".
+# Packs the packages a project installs into tarballs, creates a new project outside the repository
+# with the packed CLI (nacre create, the way a user starts), **installs only these tarballs**, then
+# type check -> generate the project (and the Xcode project) -> build. The acceptance tests always
+# run pointing straight at the directories in the repository; only here can we verify "is it still
+# intact after packing into npm packages and installing them".
 #
 #   bash scripts/smoke.sh          pack, install, generate, build for the simulator
 #   bash scripts/smoke.sh --run    after building, install on the running simulator, launch it and
 #                                  watch the log printed by the JS
 #
-# The project installs two capability packages: keychain (needs no usage description) and Face ID
-# (needs one). It first generates without that description, to confirm the command stops before
-# touching any file; then adds it and goes all the way through.
+# The project is what nacre create writes (one main.js, no bundler), with two capability packages
+# added: keychain (needs no usage description) and Face ID (needs one). It first generates without
+# that description, to confirm the command stops before touching any file; then adds it and goes all
+# the way through.
 #
 # Requires ios/scripts/build-xcframework.sh to have run (the package must contain the prebuilt
 # framework).
@@ -50,41 +51,17 @@ VERSION="$(node -p "require('$ROOT/packages/types/package.json').version")"
 tarball() { echo "$WORK/npm/nacrejs-$1-$VERSION.tgz"; }
 ls -l "$WORK/npm" | awk 'NR>1 { printf "  %s  %.1f MB\n", $9, $5 / 1048576 }'
 
-step "Create a project outside the repository"
+step "Create a project outside the repository with the packed CLI"
+# The CLI is installed on its own first, the way npx runs it before there is a project
+npm install --prefix "$WORK/cli" --no-audit --no-fund "$(tarball cli)" > "$WORK/npm-install-cli.log" 2>&1 \
+  || { cat "$WORK/npm-install-cli.log"; exit 1; }
+"$WORK/cli/node_modules/.bin/nacre" create "$WORK/app" --platform ios --name Smoke --id com.example.smoke --no-install
 APP="$WORK/app"
-mkdir -p "$APP/src"
 cd "$APP"
-cat > package.json <<'EOF'
-{
-  "name": "smoke",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --platform=neutral --charset=utf8 --outfile=ios/JS/main.js",
-    "check": "tsc --noEmit"
-  }
-}
-EOF
-cat > nacre.config.json <<'EOF'
-{ "platform": "ios", "name": "Smoke", "bundleId": "com.example.smoke" }
-EOF
-cat > tsconfig.json <<'EOF'
-{
-  "compilerOptions": {
-    "target": "ESNext",
-    "lib": ["ESNext"],
-    "module": "Preserve",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "noEmit": true,
-    "allowJs": true,
-    "checkJs": true,
-    "types": []
-  },
-  "include": ["src/**/*.js"]
-}
-EOF
-cat > src/main.js <<'EOF'
+for file in package.json nacre.config.json tsconfig.json main.js icon.png .gitignore; do
+  test -f "$file" || { echo "nacre create did not write $file"; exit 1; }
+done
+cat > main.js <<'EOF'
 /// <reference types="@nacrejs/types" />
 /// <reference types="@nacrejs/keychain" />
 /// <reference types="@nacrejs/local-authentication" />
@@ -108,7 +85,7 @@ step "Install only the tarballs"
 npm install -D --no-audit --no-fund \
   "$(tarball ios)" "$(tarball cli)" "$(tarball types)" \
   "$(tarball keychain)" "$(tarball local-authentication)" \
-  esbuild@0.28.2 typescript@5.9.3 > "$WORK/npm-install.log" 2>&1 \
+  typescript@5.9.3 > "$WORK/npm-install.log" 2>&1 \
   || { cat "$WORK/npm-install.log"; exit 1; }
 for name in $PACKAGES; do
   if [ -L "node_modules/@nacrejs/$name" ]; then
@@ -121,6 +98,7 @@ test -x "$INSTALLED" || { echo "The installed binary lost its execute permission
 test -f node_modules/@nacrejs/ios/LICENSE.md
 test -f node_modules/@nacrejs/ios/THIRD-PARTY-NOTICES.md
 test ! -e node_modules/@nacrejs/cli/test || { echo "Tests were shipped in the package"; exit 1; }
+test -f node_modules/@nacrejs/cli/templates/ios/main.js || { echo "The templates were not shipped"; exit 1; }
 echo "Installed packages are intact: real directories, binary byte-for-byte identical to the one in the repository, license and third-party notices present, tests absent"
 
 step "Type check"
@@ -136,17 +114,14 @@ test ! -e ios || { echo "Failed but had already written ios/"; exit 1; }
 cat "$WORK/generate-missing.log"
 
 step "Add the usage description, generate the project"
-cat > nacre.config.json <<'EOF'
-{
-  "platform": "ios",
-  "name": "Smoke",
-  "bundleId": "com.example.smoke",
-  "infoPlist": { "NSFaceIDUsageDescription": "Unlock your saved login with Face ID." }
-}
-EOF
+node -e '
+const fs = require("fs");
+const config = JSON.parse(fs.readFileSync("nacre.config.json", "utf8"));
+config.infoPlist = { NSFaceIDUsageDescription: "Unlock your saved login with Face ID." };
+fs.writeFileSync("nacre.config.json", JSON.stringify(config, null, 2) + "\n");'
 npx nacre generate .
-npm run build --silent
-(cd ios && xcodegen generate --quiet)
+test -f ios/JS/main.js || { echo "generate did not copy main.js into ios/"; exit 1; }
+test -d ios/Smoke.xcodeproj || { echo "generate did not run XcodeGen"; exit 1; }
 
 step "Build (for the simulator)"
 if ! xcodebuild -project ios/Smoke.xcodeproj -scheme App -sdk iphonesimulator \

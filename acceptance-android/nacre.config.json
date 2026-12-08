@@ -1,6 +1,7 @@
 {
   "platform": "android",
   "name": "Nacre",
+  "entry": "dist/main.js",
   "applicationId": "com.test.test",
   "versionName": "0.0.0",
   "cleartextDomains": ["127.0.0.1", "localhost"],

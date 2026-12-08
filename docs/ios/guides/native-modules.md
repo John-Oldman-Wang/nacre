@@ -360,7 +360,7 @@ export function onLevelChange(listener) {
 npm install @example/risk
 ```
 
-装好之后重新生成 `ios/`（用 `run-sim.sh` 运行时它每次都会重新生成）。然后在 JS 里：
+装好之后重新生成 `ios/`（用 `npm start` 运行时，它发现装了新的包，会自己重新生成）。然后在 JS 里：
 
 ```js
 import { collect, onLevelChange, sdkVersion } from '@example/risk';

@@ -3,12 +3,12 @@
 #
 #   bash scripts/smoke-android.sh
 #
-# Packs @nacrejs/cli and @nacrejs/android into tarballs, creates a new project outside the
-# repository, **installs only these two tarballs** (plus the bundler), generates the project (no
-# --runtime, i.e. framework mode) -> bundles the JS -> builds Debug and Release. The acceptance
-# tests always run in source mode, pointing straight at the directories in the repository; only
-# here can we verify "after packing into npm packages and installing them, are the runtime and the
-# libraries in the package enough".
+# Packs @nacrejs/cli, @nacrejs/android and @nacrejs/types into tarballs, creates a new project
+# outside the repository with the packed CLI (nacre create, the way a user starts), **installs only
+# these tarballs** (plus TypeScript), type checks, generates the project (no --runtime, i.e.
+# framework mode) -> builds Debug and Release. The acceptance tests always run in source mode,
+# pointing straight at the directories in the repository; only here can we verify "after packing
+# into npm packages and installing them, are the runtime and the libraries in the package enough".
 #
 # During the build the app's libraries may only come from the package's maven/: google() and
 # mavenCentral() are not used for the app's Debug and Release compile and runtime dependencies
@@ -17,7 +17,7 @@
 # package, the build fails.
 #
 # scripts/release.mjs pack checks and packs every package, the iOS frameworks included, which are not
-# built where this runs (Linux in CI), so this packs the two packages it needs with npm pack directly.
+# built where this runs (Linux in CI), so this packs the packages it needs with npm pack directly.
 # Requires android/scripts/build-maven.sh to have run, and ANDROID_HOME to be set.
 set -euo pipefail
 
@@ -35,42 +35,30 @@ echo "Smoke test directory: $WORK"
 
 step "Pack the tarballs"
 mkdir -p "$WORK/npm"
-for name in cli android; do
+PACKAGES="cli android types"
+for name in $PACKAGES; do
   (cd "$ROOT/packages/$name" && npm pack --silent --pack-destination "$WORK/npm" >/dev/null)
 done
 VERSION="$(node -p "require('$ROOT/packages/android/package.json').version")"
 tarball() { echo "$WORK/npm/nacrejs-$1-$VERSION.tgz"; }
 ls -l "$WORK/npm" | awk 'NR>1 { printf "  %s  %.1f MB\n", $9, $5 / 1048576 }'
 
-step "Create a project outside the repository"
+step "Create a project outside the repository with the packed CLI"
+# The CLI is installed on its own first, the way npx runs it before there is a project
+npm install --prefix "$WORK/cli" --no-audit --no-fund "$(tarball cli)" > "$WORK/npm-install-cli.log" 2>&1 \
+  || { cat "$WORK/npm-install-cli.log"; exit 1; }
+"$WORK/cli/node_modules/.bin/nacre" create "$WORK/app" --platform android --name Smoke --id com.example.smoke \
+  --no-install
 APP="$WORK/app"
-mkdir -p "$APP/src"
 cd "$APP"
-cat > package.json <<'EOF'
-{
-  "name": "smoke-android",
-  "private": true,
-  "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --platform=neutral --charset=utf8 --outfile=android/app/src/main/assets/main.js"
-  }
-}
-EOF
-cat > nacre.config.json <<'EOF'
-{ "platform": "android", "name": "Smoke", "applicationId": "com.example.smoke" }
-EOF
-cat > src/main.js <<'EOF'
-application.addEventListener('activitycreate', (e) => {
-  const view = new TextView();
-  view.text = 'smoke';
-  e.activity.contentView = view;
-  console.log('smoke: started');
-});
-EOF
+for file in package.json nacre.config.json tsconfig.json main.js icon-foreground.png .gitignore; do
+  test -f "$file" || { echo "nacre create did not write $file"; exit 1; }
+done
 
 step "Install only the tarballs"
-npm install -D --no-audit --no-fund "$(tarball cli)" "$(tarball android)" esbuild@0.28.2 \
+npm install -D --no-audit --no-fund "$(tarball cli)" "$(tarball android)" "$(tarball types)" typescript@5.9.3 \
   > "$WORK/npm-install.log" 2>&1 || { cat "$WORK/npm-install.log"; exit 1; }
-for name in cli android; do
+for name in $PACKAGES; do
   if [ -L "node_modules/@nacrejs/$name" ]; then
     echo "node_modules/@nacrejs/$name is a link, not an installed package"; exit 1
   fi
@@ -81,12 +69,16 @@ diff -r "node_modules/@nacrejs/android/maven" "$ROOT/packages/android/maven" > /
   || { echo "The installed maven/ differs from the one built in the repository"; exit 1; }
 test -f node_modules/@nacrejs/android/LICENSE.md
 test -f node_modules/@nacrejs/android/THIRD-PARTY-NOTICES.md
+test -f node_modules/@nacrejs/cli/templates/android/main.js || { echo "The templates were not shipped"; exit 1; }
 echo "Installed packages are intact: real directories, maven/ identical file by file to the one built in the repository, license and third-party notices present"
 
-step "Generate the project (framework mode), bundle the JS"
+step "Type check"
+npm run check --silent
+
+step "Generate the project (framework mode)"
 npx nacre generate .
 grep -q 'exclusiveContent' android/settings.gradle.kts || { echo "The generated settings are not in framework mode"; exit 1; }
-npm run build --silent
+cmp main.js android/app/src/main/assets/main.js || { echo "generate did not copy main.js into android/"; exit 1; }
 
 step "The app's libraries may only come from the package"
 # Replace google() and mavenCentral() in dependencyResolutionManagement with versions excluded from
@@ -120,7 +112,7 @@ for apk in android/app/build/outputs/apk/debug/app-debug.apk android/app/build/o
   # match, unzip gets SIGPIPE, and pipefail would mark the whole pipeline as failed
   unzip -l "$apk" > "$WORK/apk-files.txt"
   grep -q 'lib/arm64-v8a/libnacre.so' "$WORK/apk-files.txt" || { echo "$apk has no libnacre.so"; exit 1; }
-  grep -q 'assets/main.js' "$WORK/apk-files.txt" || { echo "$apk has no bundled main.js"; exit 1; }
+  grep -q 'assets/main.js' "$WORK/apk-files.txt" || { echo "$apk has no main.js"; exit 1; }
 done
 echo "Built: the Debug and Release packages both contain the runtime and main.js"
 

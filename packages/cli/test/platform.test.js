@@ -36,8 +36,9 @@ function generate(config, installed = { ios: true }, files = {}) {
     fs.writeFileSync(path.join(dir, file), content);
   }
   fs.writeFileSync(path.join(dir, 'package.json'), '{}');
+  if (!files['main.js']) fs.writeFileSync(path.join(dir, 'main.js'), '');
   fs.writeFileSync(path.join(dir, 'nacre.config.json'), JSON.stringify(config));
-  const out = spawnSync('node', [CLI, 'generate', dir, '--runtime=source'], { encoding: 'utf8' });
+  const out = spawnSync('node', [CLI, 'generate', dir, '--runtime=source', '--no-xcodegen'], { encoding: 'utf8' });
   return {
     ok: out.status === 0,
     stdout: out.stdout || '',

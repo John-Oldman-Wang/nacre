@@ -31,6 +31,7 @@ API 分两类：
 | 页面 | 说明 |
 | --- | --- |
 | [运行时怎么工作](how-it-works.md) | Nacre 是 iOS 上的 JavaScript 运行时。 |
+| [CLI 参考](cli.md) | `nacre` 是 `@nacrejs/cli` 提供的命令。 |
 | [核心和能力包](capabilities.md) | Nacre 的 API 分成两部分：**核心**和**能力包**。 |
 | [原生类](native-classes.md) | **原生类**表示 iOS 系统提供的类：视图（`UIView`）、文字标签（`UILabel`）、页面（`UIViewController`）、图层（`CALayer`）等。 |
 | [单位](units.md) | Nacre 的 API 里，数值的单位和 iOS 一致：长度是点（pt），角度是弧度，动画的时间是秒。 |

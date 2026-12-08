@@ -2,7 +2,7 @@
 
 The app's name, package name, version, the languages it supports, which links can open it, and which permissions it needs are all written in `nacre.config.json` in the project root. The icon and the image on the launch screen are a few images with fixed names in the project root. When `nacre generate` generates `android/`, it writes all of this into the Android project, and there are no files in `android/` that you need to edit by hand.
 
-After you change `nacre.config.json` or replace an image, rerun `nacre generate` and then build for the change to take effect.
+After you change `nacre.config.json` or replace an image, generate `android/` again and then build for the change to take effect. When running with `npm start` ([`nacre run`](../api/cli.md#nacre-run)), it notices these changes and generates again on its own.
 
 ## All configuration options
 
@@ -37,6 +37,7 @@ After you change `nacre.config.json` or replace an image, rerun `nacre generate`
 | `versionName` | No | string | The version number shown to users. Default `"0.1.0"` |
 | `versionCode` | No | integer | The internal version number; each release must be larger than the previous one. Default `1` |
 | `minSdk` | No | integer | The lowest Android version supported, written as an API level. Default `30` (Android 11) |
+| `entry` | No | string | The [JS entry](../api/cli.md#js-entry): the JS file copied into the app, relative to the project directory. Default `"main.js"`; with a bundler, the file it writes |
 | `iconBackground` | No | color string | The background color of the [app icon](#app-icon) |
 | `launchScreen` | No | color string, or `{ light, dark }` | The background color of the [launch screen](#launch-screen) |
 | `urlSchemes` | No | array of scheme names | Which custom schemes (`shop://…`) have links that can open this app |
@@ -281,6 +282,11 @@ When the configuration has an error, generation stops before touching any file, 
 | `cleartextDomains` is not an array | `cleartextDomains must be a list of host names (no scheme, port or path), e.g. ["127.0.0.1", "localhost"]` |
 | A host name carries a scheme, port or path | `cleartextDomains: "http://localhost" is not a host name; write only the host, without scheme, port or path, e.g. "localhost"` |
 | A host name is written twice (case-insensitively) | `cleartextDomains: localhost is listed twice` |
+| `entry` is not a non-empty string | `"entry" in nacre.config.json must be a non-empty string, the path of your JS file in the project, such as "dist/main.js"; got 42` |
+| `entry` points outside the project | `"entry" in nacre.config.json must be inside the project, relative to nacre.config.json; got "../main.js"` |
+| `entry` points into `android/` | `"entry" in nacre.config.json points into android/, which nacre generates and may delete; have your bundler write somewhere else in the project, such as dist/main.js; got "android/main.js"` |
+| The file `entry` names doesn't exist | `cannot find JS entry dist/main.js in <project directory>. Run your bundler first, or fix "entry" in nacre.config.json` |
+| No `entry`, and no `main.js` in the project | `cannot find JS entry main.js in <project directory>. Write your app in main.js, or set "entry" in nacre.config.json to the file your bundler writes` |
 
 When a package that brings a native module is installed, that package is checked too; for its errors, see [Write your own native module](native-modules.md#errors-at-generation).
 

@@ -1,6 +1,6 @@
-// Things shared by all platforms: errors, copying directories, finding the platform package the
-// project installed, the other platform's keys and files, and the PNGs and colors icons and splash
-// screens read.
+// Things shared by all platforms and commands: errors, reading nacre.config.json and its JS entry,
+// copying, finding the platform package the project installed, the other platform's keys and files,
+// the PNGs and colors icons and splash screens read, the stamp, and running other tools.
 //
 // A platform package (@nacrejs/ios, @nacrejs/android) contains the runtime, the host shell and a
 // manifest (nacre-<platform>.json). The manifest is the contract between the platform package and
@@ -8,15 +8,25 @@
 // command stops at a version it does not know instead of guessing.
 'use strict';
 
+const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
 // Manifest format versions this command understands
 const MANIFEST_VERSION = 1;
 
+const CLI_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version;
+const PLATFORMS = ['ios', 'android'];
+const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' };
+
+// An error to show the user as is: bin/nacre.js prints "nacre: <message>" and exits with 1. Thrown,
+// not exited on the spot, so nacre doctor can catch what nacre generate would say and report it as
+// one line of its own
+class CliError extends Error {}
+
 function fail(message) {
-  console.error('nacre: ' + message);
-  process.exit(1);
+  throw new CliError(message);
 }
 
 function isPlainObject(value) {
@@ -66,8 +76,6 @@ const OTHER_PLATFORM_KEYS = {
     },
   },
 };
-const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' };
-
 function checkOtherPlatformKeys(config) {
   const { owner, keys } = OTHER_PLATFORM_KEYS[config.platform];
   for (const [key, hint] of Object.entries(keys)) {
@@ -279,7 +287,299 @@ function loadPlatformPackage(projectDir, platform) {
   return { dir, manifest };
 }
 
+// ---- nacre.config.json ----
+
+// Read nacre.config.json and check platform. **Before touching any file**: if the platform is
+// wrong, nothing after matters
+function readConfig(projectDir) {
+  const configPath = path.join(projectDir, 'nacre.config.json');
+  if (!fs.existsSync(configPath)) {
+    fail('cannot find ' + configPath + '. Is ' + projectDir + ' a Nacre project? nacre create <dir> makes one');
+  }
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (err) {
+    fail('nacre.config.json is not valid JSON: ' + err.message);
+  }
+  if (!isPlainObject(config)) fail('nacre.config.json must be an object');
+  // Old form: platform settings wrapped in "ios". Explain how to fix it, naming the keys to move
+  const nested = isPlainObject(config.ios) ? Object.keys(config.ios) : [];
+  const moveKeys = 'move the keys inside "ios"' + (nested.length > 0 ? ' (' + nested.join(', ') + ')' : '') +
+                   ' to the top level';
+  if (config.platform === undefined) {
+    fail('nacre.config.json needs "platform": "ios" or "android"; a project targets one platform' +
+         (config.ios !== undefined ? '. The "ios" section is gone: add "platform": "ios" and ' + moveKeys : ''));
+  }
+  if (!PLATFORMS.includes(config.platform)) {
+    fail('"platform" in nacre.config.json must be "ios" or "android"; got ' + JSON.stringify(config.platform));
+  }
+  if (config.ios !== undefined) {
+    fail('"ios" in nacre.config.json is no longer a section: ' + moveKeys + ', next to "platform"');
+  }
+  checkOtherPlatformKeys(config);
+  checkOtherPlatformFiles(projectDir, config);
+  return config;
+}
+
+// ---- The JS entry ----
+//
+// The project hands the command one JS file, ready to run: main.js in the project root, or the file
+// "entry" in nacre.config.json names (where a bundler writes, such as dist/main.js). It is copied
+// into the generated project as is: the command does not bundle and does not look inside it.
+
+const DEFAULT_ENTRY = 'main.js';
+
+// The entry's path as written and its full path. Checks the path itself; findEntry also checks the
+// file is there
+function readEntry(projectDir, config) {
+  const given = config.entry === undefined ? DEFAULT_ENTRY : config.entry;
+  if (typeof given !== 'string' || given.trim() === '') {
+    fail('"entry" in nacre.config.json must be a non-empty string, the path of your JS file in the project, ' +
+         'such as "dist/main.js"; got ' + JSON.stringify(given));
+  }
+  const normalized = path.posix.normalize(given.replace(/\\/g, '/'));
+  if (path.isAbsolute(given) || path.posix.isAbsolute(normalized) || /^[A-Za-z]:/.test(given) ||
+      normalized === '..' || normalized.startsWith('../') || normalized === '.') {
+    fail('"entry" in nacre.config.json must be inside the project, relative to nacre.config.json; got ' +
+         JSON.stringify(given));
+  }
+  // The generated directory is deleted and generated again at will: a bundle written there would be
+  // lost, and would be copied onto itself. The other platform's directory is just a directory here
+  const generated = config.platform + '/';
+  if ((normalized + '/').toLowerCase().startsWith(generated)) {
+    fail('"entry" in nacre.config.json points into ' + generated + ', which nacre generates and may delete; ' +
+         'have your bundler write somewhere else in the project, such as dist/main.js; got ' + JSON.stringify(given));
+  }
+  return { given, file: path.join(projectDir, ...normalized.split('/')) };
+}
+
+function findEntry(projectDir, config) {
+  const entry = readEntry(projectDir, config);
+  if (!fs.existsSync(entry.file) || !fs.statSync(entry.file).isFile()) {
+    fail('cannot find JS entry ' + entry.given + ' in ' + projectDir +
+         (config.entry === undefined
+           ? '. Write your app in main.js, or set "entry" in nacre.config.json to the file your bundler writes'
+           : '. Run your bundler first, or fix "entry" in nacre.config.json'));
+  }
+  return entry;
+}
+
+// Copy a file unless the target already has the same bytes. Leaving an unchanged file alone keeps
+// its modification time, so Xcode and Gradle see nothing to rebuild. Returns whether it copied
+function copyIfChanged(from, to) {
+  const content = fs.readFileSync(from);
+  if (fs.existsSync(to) && fs.readFileSync(to).equals(content)) return false;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.writeFileSync(to, content);
+  return true;
+}
+
+// ---- The stamp ----
+//
+// <platform>/.nacre-stamp.json records what the generated directory was made from, so nacre run
+// can tell whether to generate again or only copy the JS entry. Written last by generate (after
+// XcodeGen on iOS), and removed before generate starts writing: a generation that fails halfway
+// leaves no stamp, and the next run generates again.
+//
+// What counts is what is installed (the package's own package.json and manifest in node_modules),
+// not what the project's package.json asks for. The icon, launch screen and assets/ files count by
+// size and modification time; the JS entry does not count at all.
+
+const STAMP = '.nacre-stamp.json';
+const sha256 = (data) => crypto.createHash('sha256').update(data).digest('hex');
+
+// The files in the project root that become the icon or the launch screen, on either platform (the
+// other platform's are errors when generating, and generating again is how that error shows)
+const ICON_LAUNCH_FILES = [
+  'icon.png', 'icon.icon', 'launch.png', 'launch.storyboard',
+  'icon-foreground.png', 'icon-background.png', 'icon-monochrome.png',
+];
+
+// Size and modification time of each file under at, keyed by its path relative to the project
+function fileStates(projectDir, at, into) {
+  const full = path.join(projectDir, at);
+  if (!fs.existsSync(full)) return into;
+  const stat = fs.statSync(full);
+  if (stat.isDirectory()) {
+    for (const name of fs.readdirSync(full).sort()) fileStates(projectDir, at + '/' + name, into);
+  } else {
+    into[at] = stat.size + ':' + Math.round(stat.mtimeMs);
+  }
+  return into;
+}
+
+// An installed package as the stamp records it: its version and a hash of its manifest. null when
+// it is listed but not installed
+function packageState(dir, platform) {
+  if (dir === null) return null;
+  const pkgJson = path.join(dir, 'package.json');
+  const manifest = path.join(dir, 'nacre-' + platform + '.json');
+  return {
+    version: fs.existsSync(pkgJson) ? JSON.parse(fs.readFileSync(pkgJson, 'utf8')).version || null : null,
+    manifest: fs.existsSync(manifest) ? sha256(fs.readFileSync(manifest)) : null,
+  };
+}
+
+// What the project looks like now, in the stamp's terms
+function projectState(projectDir, platform, assetsDir) {
+  const packages = {};
+  const own = '@nacrejs/' + platform;
+  packages[own] = packageState(findPackage(projectDir, own), platform);
+  // Capability (native module) packages: the project's direct dependencies whose manifest for this
+  // platform says capability
+  const pkgPath = path.join(projectDir, 'package.json');
+  const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')) : {};
+  for (const name of Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) }).sort()) {
+    if (name === own) continue;
+    const dir = findPackage(projectDir, name);
+    if (dir === null) {
+      packages[name] = null;
+      continue;
+    }
+    const manifestPath = path.join(dir, 'nacre-' + platform + '.json');
+    if (!fs.existsSync(manifestPath)) continue;
+    let manifest = null;
+    try {
+      manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    } catch {
+      // A broken manifest: record it, generating again reports it
+    }
+    if (manifest === null || manifest.capability !== undefined) packages[name] = packageState(dir, platform);
+  }
+  const files = {};
+  for (const name of ICON_LAUNCH_FILES) fileStates(projectDir, name, files);
+  fileStates(projectDir, assetsDir, files);
+  return { config: sha256(fs.readFileSync(path.join(projectDir, 'nacre.config.json'))), packages, files };
+}
+
+function writeStamp(generatedDir, platform, runtime, state) {
+  const stamp = { platform, cli: CLI_VERSION, runtime, ...state };
+  fs.writeFileSync(path.join(generatedDir, STAMP), JSON.stringify(stamp, null, 2) + '\n');
+}
+
+function removeStamp(generatedDir) {
+  fs.rmSync(path.join(generatedDir, STAMP), { force: true });
+}
+
+// The stamp in the generated directory, null if there is none or it cannot be read
+function readStamp(generatedDir) {
+  try {
+    const stamp = JSON.parse(fs.readFileSync(path.join(generatedDir, STAMP), 'utf8'));
+    return isPlainObject(stamp) ? stamp : null;
+  } catch {
+    return null;
+  }
+}
+
+// Why the generated directory has to be generated again: an empty list when it is up to date
+function staleReasons(generatedDir, platform, state) {
+  if (!fs.existsSync(generatedDir)) return ['not generated yet'];
+  const stamp = readStamp(generatedDir);
+  if (stamp === null) {
+    return [fs.existsSync(path.join(generatedDir, STAMP)) ? STAMP + ' cannot be read' : 'no ' + STAMP];
+  }
+  if (stamp.platform !== platform) return ['generated for another platform'];
+  const reasons = [];
+  if (stamp.cli !== CLI_VERSION) reasons.push('generated by @nacrejs/cli ' + stamp.cli);
+  if (stamp.config !== state.config) reasons.push('nacre.config.json changed');
+  const before = isPlainObject(stamp.packages) ? stamp.packages : {};
+  for (const name of new Set([...Object.keys(before), ...Object.keys(state.packages)])) {
+    if (!(name in state.packages)) reasons.push(name + ' removed');
+    else if (!(name in before)) reasons.push(name + ' added');
+    else if (JSON.stringify(before[name]) !== JSON.stringify(state.packages[name])) reasons.push(name + ' changed');
+  }
+  const filesBefore = isPlainObject(stamp.files) ? stamp.files : {};
+  const changed = new Set();
+  for (const file of new Set([...Object.keys(filesBefore), ...Object.keys(state.files)])) {
+    if (filesBefore[file] !== state.files[file]) changed.add(file.split('/')[0]);
+  }
+  for (const top of changed) {
+    reasons.push(ICON_LAUNCH_FILES.includes(top) ? top + ' changed' : top + '/ changed');
+  }
+  return reasons;
+}
+
+// The runtime mode the last generation used, to generate again the same way; framework when unknown
+function stampRuntime(generatedDir) {
+  const stamp = readStamp(generatedDir);
+  const runtime = stamp && isPlainObject(stamp.runtime) ? stamp.runtime : {};
+  return runtime.mode === 'source'
+    ? { runtime: 'source', runtimePath: typeof runtime.path === 'string' ? runtime.path : null }
+    : { runtime: 'framework', runtimePath: null };
+}
+
+// ---- Running other tools ----
+
+// The full path of an executable on PATH, null if there is none
+function findExecutable(name) {
+  const exts = process.platform === 'win32' ? ['.exe', '.cmd', '.bat', ''] : [''];
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    if (!dir) continue;
+    for (const ext of exts) {
+      const file = path.join(dir, name + ext);
+      try {
+        if (fs.statSync(file).isFile()) {
+          fs.accessSync(file, fs.constants.X_OK);
+          return file;
+        }
+      } catch {
+        // Not here
+      }
+    }
+  }
+  return null;
+}
+
+// Run a tool and wait for it. stdio 'inherit' shows its output as it comes; the default captures it.
+// Returns { status, stdout, stderr }, status null when it could not be started
+function run(command, args, options = {}) {
+  const out = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options });
+  return { status: out.error ? null : out.status, stdout: out.stdout || '', stderr: out.stderr || '' };
+}
+
+// Whether the computer is arm64. Node may itself run as x64 under Rosetta on an Apple Silicon Mac,
+// so on a Mac sysctl says what the hardware is
+function isArm64Host() {
+  if (process.arch === 'arm64') return true;
+  if (process.platform !== 'darwin') return false;
+  const sysctl = findExecutable('sysctl') || '/usr/sbin/sysctl';
+  return run(sysctl, ['-n', 'hw.optional.arm64']).stdout.trim() === '1';
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Whether someone is at a terminal to answer a question
+const interactive = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
+
+// Ask to pick one of items (strings) by number; the first is the default. Only when interactive()
+async function choose(question, items) {
+  const readline = require('readline');
+  console.log(question);
+  items.forEach((item, index) => console.log('  ' + (index + 1) + ') ' + item));
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    for (;;) {
+      const answer = (await new Promise((resolve) => rl.question('Pick a number [1]: ', resolve))).trim();
+      if (answer === '') return 0;
+      const n = Number(answer);
+      if (Number.isInteger(n) && n >= 1 && n <= items.length) return n - 1;
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+// A path to show the user: relative to the current directory when that reads better
+function shown(p) {
+  const relative = path.relative(process.cwd(), p);
+  return relative === '' ? '.' : relative.startsWith('..') ? p : relative;
+}
+
 module.exports = {
-  MANIFEST_VERSION, fail, isPlainObject, copyDir, checkOtherPlatformKeys, checkOtherPlatformFiles,
-  loadPlatformPackage, pngSize, parseColor, readLaunchColor, readLanguages, localized, findPackage, relativePath,
+  MANIFEST_VERSION, CLI_VERSION, PLATFORMS, PLATFORM_NAMES, CliError, fail, isPlainObject, copyDir,
+  checkOtherPlatformKeys, checkOtherPlatformFiles, loadPlatformPackage, pngSize, parseColor, readLaunchColor,
+  readLanguages, localized, findPackage, relativePath, readConfig, readEntry, findEntry, copyIfChanged,
+  projectState, writeStamp, removeStamp, readStamp, staleReasons, stampRuntime, findExecutable, run, isArm64Host, sleep,
+  interactive, choose, shown,
 };

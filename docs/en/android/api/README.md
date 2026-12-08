@@ -49,6 +49,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | Page | Description |
 | --- | --- |
 | [How the runtime works](how-it-works.md) | How code is run, how activities come and go, events, errors, argument conversion |
+| [CLI reference](cli.md) | The `nacre` command: creating a project, generating its project, running on a phone or emulator, checking what is missing |
 | [Native classes](native-classes.md) | Class and member names, the four kinds of members, views being free and attached, inheritance |
 | [Units](units.md) | Lengths are in dp, times in milliseconds, angles in degrees |
 | [Enums](enums.md) | Java integer constants are written as strings |

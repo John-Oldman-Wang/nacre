@@ -19,7 +19,7 @@
 //     effects, in the order below
 //   - The ones in the scene callback are functions that take a ctx (scene / assert / vc)
 //
-// Bundle: npm run build  ->  ios/JS/main.js (iife, classic script)
+// Bundle: npm run build  ->  dist/main.js (iife, classic script), the "entry" in nacre.config.json
 // Types: npm run check
 
 // -- Top level: runs in this order --

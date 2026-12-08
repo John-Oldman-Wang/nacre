@@ -42,6 +42,7 @@ function project(ios) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nacre-cli-test-'));
   fs.writeFileSync(path.join(dir, 'nacre.config.json'),
                    JSON.stringify({ platform: 'ios', name: 'Shop', bundleId: 'com.example.shop' }));
+  fs.writeFileSync(path.join(dir, 'main.js'), '');
   const dependencies = {};
   if (ios !== null) {
     dependencies['@nacrejs/ios'] = '1.0.0';
@@ -67,7 +68,7 @@ function project(ios) {
   return dir;
 }
 
-const source = (dir) => run(['generate', dir, '--runtime=source', '--runtime-path=' + RUNTIME_SOURCE]);
+const source = (dir) => run(['generate', dir, '--runtime=source', '--runtime-path=' + RUNTIME_SOURCE, '--no-xcodegen']);
 const generated = (dir) => fs.existsSync(path.join(dir, 'ios'));
 
 // ---------------------------------------------------------------- what each of the two packages
@@ -128,7 +129,7 @@ test('the manifest also comes from the @nacrejs/ios installed in the project', (
 
 test('framework mode: the runtime is copied into ios/ from the @nacrejs/ios installed in the project', () => {
   const dir = project({ files: { 'Nacre.xcframework/Info.plist': '<plist/>\n' } });
-  const out = run(['generate', dir]);
+  const out = run(['generate', dir, '--no-xcodegen']);
   assert.equal(out.status, 0, out.stderr);
   assert.equal(fs.readFileSync(path.join(dir, 'ios', 'Nacre.xcframework', 'Info.plist'), 'utf8'),
                '<plist/>\n');
@@ -136,7 +137,7 @@ test('framework mode: the runtime is copied into ios/ from the @nacrejs/ios inst
 
 test('framework mode, no runtime in the package: error says the package is incomplete, without mentioning repository scripts', () => {
   const dir = project({});
-  const out = run(['generate', dir]);
+  const out = run(['generate', dir, '--no-xcodegen']);
   assert.equal(out.status, 1);
   assert.match(out.stderr, /@nacrejs\/ios/);
   assert.match(out.stderr, /Nacre\.xcframework/);
@@ -168,7 +169,8 @@ test('manifest without a format version: rejected the same way', () => {
 test('no arguments: prints usage, the command is called nacre', () => {
   const out = run([]);
   assert.equal(out.status, 1);
-  assert.match(out.stderr, /Usage: nacre generate <project-dir>/);
+  assert.match(out.stderr, /Usage: nacre <command>/);
+  assert.match(out.stderr, /^\s+generate\b/m);
 });
 
 test('unknown option: error', () => {
