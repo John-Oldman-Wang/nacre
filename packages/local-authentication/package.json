@@ -1,6 +1,6 @@
 {
   "name": "@nacrejs/local-authentication",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Face ID / Touch ID authentication for Nacre: LAContext. Installing it adds the class",
   "license": "FSL-1.1-MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
@@ -16,8 +16,8 @@
     "NacreLocalAuthentication.xcframework"
   ],
   "peerDependencies": {
-    "@nacrejs/ios": "0.0.4",
-    "@nacrejs/types": "0.0.4"
+    "@nacrejs/ios": "0.0.5",
+    "@nacrejs/types": "0.0.5"
   },
   "publishConfig": {
     "access": "public",
