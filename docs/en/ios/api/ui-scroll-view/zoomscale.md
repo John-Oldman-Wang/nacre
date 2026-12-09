@@ -13,9 +13,9 @@ A number; a ratio with no unit.
 
 - Readable and writable.
 - Defaults to `1` (verified by testing). When both minimum and maximum are `1`, it cannot zoom.
-- What is written reads back (verified by testing).
-- Two-finger pinch zooming does not work yet: the system needs to ask on the spot "which subview is being zoomed", and that question is not wired up yet.
-- No change event: only the app's own code changes it.
+- Zooming works only once [`viewForZooming`](viewforzooming.md) is set. Without it, writing has no effect and it always reads `1` (verified by testing).
+- With `viewForZooming` set, what is written reads back (verified by testing). Values outside [`minimumZoomScale`](minimumzoomscale.md) to [`maximumZoomScale`](maximumzoomscale.md) are clamped to the range: with a maximum of `4`, writing `10` reads back `4` (verified by testing).
+- It also changes when the user pinches. When it changes, the [`zoom`](zoom-event.md) event fires.
 
 ## Examples
 
@@ -34,5 +34,7 @@ console.log(scroller.zoomScale);
 
 ## See also
 
+- [`viewForZooming`](viewforzooming.md)
 - [`setZoomScale()`](setzoomscale.md)
 - [`zoomToRect()`](zoomtorect.md)
+- The [`zoom`](zoom-event.md) event

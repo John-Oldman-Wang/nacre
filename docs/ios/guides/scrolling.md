@@ -1,6 +1,6 @@
 # 做一个能滚动的页面
 
-这一篇讲怎么用 [`UIScrollView`](../api/ui-scroll-view.md) 做一个能滚动的页面：搭骨架、查滚不动的原因、读滚动位置、用代码滚动、横向滚动、轮播、停在整行的位置、键盘。每个属性、方法和事件的细节在 [`UIScrollView`](../api/ui-scroll-view.md) 的参考页，内容区、可视区、偏移这三个概念见[三个基本概念](../api/ui-scroll-view.md#三个基本概念)。
+这一篇讲怎么用 [`UIScrollView`](../api/ui-scroll-view.md) 做一个能滚动的页面：搭骨架、查滚不动的原因、读滚动位置、用代码滚动、横向滚动、轮播、停在整行的位置、双指缩放、键盘。每个属性、方法和事件的细节在 [`UIScrollView`](../api/ui-scroll-view.md) 的参考页，内容区、可视区、偏移这三个概念见[三个基本概念](../api/ui-scroll-view.md#三个基本概念)。
 
 ## 推荐的做法
 
@@ -277,6 +277,55 @@ scroller.addEventListener('dragend', () => {
   if (!scroller.isDecelerating) console.log('松手时已经停住了');
 });
 ```
+
+## 双指缩放内容
+
+看图一类的页面要能用两根手指放大、缩小。滚动视图里放一个要缩放的视图，把它设成滚动视图的 [`viewForZooming`](../api/ui-scroll-view/viewforzooming.md)，再给出缩放的范围：
+
+```js
+const photoScroller = new UIScrollView();
+photoScroller.frame = new CGRect(0, 100, 300, 400);
+const photo = new UIView();
+photo.frame = new CGRect(0, 0, 300, 400);
+photo.backgroundColor = 'systemTeal';
+photoScroller.addSubview(photo);
+photoScroller.contentSize = new CGSize(300, 400);
+
+photoScroller.viewForZooming = photo;
+photoScroller.minimumZoomScale = 1;
+photoScroller.maximumZoomScale = 4;
+page.view.addSubview(photoScroller);
+```
+
+**效果**：两根手指在青色区域上张开，它放大，最大到 4 倍；放大之后可以拖着看各个部分；两指捏拢，缩回原来的大小。双指捏合**未在模拟器验证**。
+
+缩放不起作用时，查这两样：
+
+- **`viewForZooming` 没有设。** 默认是 `null`，滚动视图不缩放，捏合没有反应，`setZoomScale()` 也不起作用。
+- **`minimumZoomScale` 和 `maximumZoomScale` 都是默认的 `1`。** 范围是一个点，缩放不了。
+
+缩放时系统直接改 `photo` 的大小，并把 `contentSize` 设成缩放后的大小，不用自己算（实测）。
+
+用代码缩放，比如双击时放大：
+
+```js
+photoScroller.setZoomScale(2, { animated: true });
+```
+
+**效果**：动画放大到两倍（实测）。要放大到某一块，用 [`zoomToRect()`](../api/ui-scroll-view/zoomtorect.md)：传 `photo` 上的一个矩形，缩放到这个矩形占满可视区。
+
+## 知道缩放到了多少
+
+```js
+photoScroller.addEventListener('zoom', () => {
+  console.log(photoScroller.zoomScale);
+});
+photoScroller.addEventListener('zoomend', () => {
+  console.log('停在', photoScroller.zoomScale);
+});
+```
+
+**效果**：缩放期间输出当前的比例；一次捏合或者带动画的缩放结束时输出 `停在` 和最后的比例（带动画的缩放实测，双指捏合**未在模拟器验证**）。不带动画的 `setZoomScale()` 只派发 `zoom`，没有 `zoomend`。
 
 ## 禁止滚动
 

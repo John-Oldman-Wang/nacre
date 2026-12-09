@@ -79,6 +79,7 @@ Zooming:
 
 | Property | Description |
 | --- | --- |
+| [`viewForZooming`](ui-scroll-view/viewforzooming.md) | The subview that grows and shrinks when zooming. Without it, no zooming |
 | [`zoomScale`](ui-scroll-view/zoomscale.md) | The current zoom scale |
 | [`minimumZoomScale`](ui-scroll-view/minimumzoomscale.md) | The minimum zoom scale |
 | [`maximumZoomScale`](ui-scroll-view/maximumzoomscale.md) | The maximum zoom scale |
@@ -127,11 +128,14 @@ Listen with `addEventListener()`.
 | [`scrollanimationend`](ui-scroll-view/scrollanimationend-event.md) | The `setContentOffset()` animation ended |
 | [`scrolltotop`](ui-scroll-view/scrolltotop-event.md) | After the user tapped the status bar and it scrolled back to the top |
 | [`adjustedcontentinsetchange`](ui-scroll-view/adjustedcontentinsetchange-event.md) | `adjustedContentInset` changed |
+| [`zoombegin`](ui-scroll-view/zoombegin-event.md) | A pinch or an animated zoom starts |
+| [`zoom`](ui-scroll-view/zoom-event.md) | The zoom scale changed |
+| [`zoomend`](ui-scroll-view/zoomend-event.md) | A pinch or an animated zoom ends |
 | `traitchange` | The [traits](ui-trait-collection.md) changed; inherited from `UIView` |
 
-Rules shared by the eight scroll events other than `beforedragend`:
+Rules shared by the eleven scroll and zoom events other than `beforedragend`:
 
-- **Events carry no data.** The event object has only `type` and `target`. Read the position from `contentOffset` and the state from `isDragging` and `isDecelerating`. When the callback runs, these read the latest values at that moment.
+- **Events carry no data.** The event object has only `type` and `target`. Read the position from `contentOffset`, the zoom scale from `zoomScale`, and the state from `isDragging` and `isDecelerating`. When the callback runs, these read the latest values at that moment.
 - **None can be canceled.** Scrolling is driven by the system, which does not wait for an answer from JS: while a finger drags, the content moves first, and only afterward does the system notify JS. JS cannot stop or cancel a scroll.
 - **They fire after the fact.** When the callback runs, the scroll view's state is already the new one. For example, reading `isDecelerating` in a `dragend` callback gives the actual result of "whether it is still sliding after release".
 - **They fire after the current JS finishes running.** A callback is never called in the middle of an assignment.
@@ -281,6 +285,7 @@ This code has not been run as a whole in the simulator. The same structure has b
 | `sv.pagingEnabled = YES` | `sv.isPagingEnabled = true` |
 | `sv.contentLayoutGuide` | `sv.contentLayoutGuide` |
 | `[sv setZoomScale:2 animated:YES]` | `sv.setZoomScale(2, { animated: true })` |
+| `- viewForZoomingInScrollView:` | `sv.viewForZooming = view`: set on a property beforehand; no delegate method to implement |
 | `- scrollViewDidScroll:` | The `scroll` event |
 | `- scrollViewWillBeginDragging:` | The `dragbegin` event |
 | `- scrollViewWillEndDragging:withVelocity:targetContentOffset:` | The `beforedragend` event. Write the stopping position to the event object's `targetContentOffset` |
@@ -290,6 +295,9 @@ This code has not been run as a whole in the simulator. The same structure has b
 | `- scrollViewDidEndScrollingAnimation:` | The `scrollanimationend` event |
 | `- scrollViewDidScrollToTop:` | The `scrolltotop` event |
 | `- scrollViewDidChangeAdjustedContentInset:` | The `adjustedcontentinsetchange` event |
+| `- scrollViewWillBeginZooming:withView:` | The `zoombegin` event. Read `viewForZooming` instead of `view` |
+| `- scrollViewDidZoom:` | The `zoom` event |
+| `- scrollViewDidEndZooming:withView:atScale:` | The `zoomend` event. Read `viewForZooming` instead of `view`, and `zoomScale` instead of `scale` |
 | `sv.delegate` | Not needed; listen for the events above |
 
 ### Comparison with the browser

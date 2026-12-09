@@ -79,6 +79,7 @@ status: partial
 
 | 属性 | 说明 |
 | --- | --- |
+| [`viewForZooming`](ui-scroll-view/viewforzooming.md) | 缩放时放大、缩小的子视图。不设就不缩放 |
 | [`zoomScale`](ui-scroll-view/zoomscale.md) | 当前的缩放比例 |
 | [`minimumZoomScale`](ui-scroll-view/minimumzoomscale.md) | 最小的缩放比例 |
 | [`maximumZoomScale`](ui-scroll-view/maximumzoomscale.md) | 最大的缩放比例 |
@@ -127,11 +128,14 @@ status: partial
 | [`scrollanimationend`](ui-scroll-view/scrollanimationend-event.md) | `setContentOffset()` 的动画结束 |
 | [`scrolltotop`](ui-scroll-view/scrolltotop-event.md) | 用户点状态栏，滚回顶部之后 |
 | [`adjustedcontentinsetchange`](ui-scroll-view/adjustedcontentinsetchange-event.md) | `adjustedContentInset` 变了 |
+| [`zoombegin`](ui-scroll-view/zoombegin-event.md) | 双指捏合或者带动画的缩放开始 |
+| [`zoom`](ui-scroll-view/zoom-event.md) | 缩放比例变了 |
+| [`zoomend`](ui-scroll-view/zoomend-event.md) | 双指捏合或者带动画的缩放结束 |
 | `traitchange` | [外观特征](ui-trait-collection.md)变化，继承自 `UIView` |
 
-除 `beforedragend` 以外的八个滚动事件共同的规则：
+除 `beforedragend` 以外的十一个滚动和缩放事件共同的规则：
 
-- **事件不带数据。** 事件对象只有 `type` 和 `target`。位置读 `contentOffset`，状态读 `isDragging`、`isDecelerating`。回调执行时读到的是那一刻最新的值。
+- **事件不带数据。** 事件对象只有 `type` 和 `target`。位置读 `contentOffset`，缩放比例读 `zoomScale`，状态读 `isDragging`、`isDecelerating`。回调执行时读到的是那一刻最新的值。
 - **都不能取消。** 滚动由系统驱动，不等 JS 的回答：手指拖动时内容先移动，之后系统才通知 JS。JS 不能拦住或取消一次滚动。
 - **在事情发生之后派发。** 回调执行时滚动视图的状态已经是新的。比如 `dragend` 的回调里读 `isDecelerating`，得到的是「松手后是否还在滑」的实际结果。
 - **在当前这段 JS 执行完之后才派发。** 回调不会在一次赋值的中途被调用。
@@ -281,6 +285,7 @@ application.addEventListener('sceneconnect', (e) => {
 | `sv.pagingEnabled = YES` | `sv.isPagingEnabled = true` |
 | `sv.contentLayoutGuide` | `sv.contentLayoutGuide` |
 | `[sv setZoomScale:2 animated:YES]` | `sv.setZoomScale(2, { animated: true })` |
+| `- viewForZoomingInScrollView:` | `sv.viewForZooming = view`：预先设在属性上，不用实现委托方法 |
 | `- scrollViewDidScroll:` | `scroll` 事件 |
 | `- scrollViewWillBeginDragging:` | `dragbegin` 事件 |
 | `- scrollViewWillEndDragging:withVelocity:targetContentOffset:` | `beforedragend` 事件。停下的位置写进事件对象的 `targetContentOffset` |
@@ -290,6 +295,9 @@ application.addEventListener('sceneconnect', (e) => {
 | `- scrollViewDidEndScrollingAnimation:` | `scrollanimationend` 事件 |
 | `- scrollViewDidScrollToTop:` | `scrolltotop` 事件 |
 | `- scrollViewDidChangeAdjustedContentInset:` | `adjustedcontentinsetchange` 事件 |
+| `- scrollViewWillBeginZooming:withView:` | `zoombegin` 事件。`view` 改读 `viewForZooming` |
+| `- scrollViewDidZoom:` | `zoom` 事件 |
+| `- scrollViewDidEndZooming:withView:atScale:` | `zoomend` 事件。`view` 改读 `viewForZooming`，`scale` 改读 `zoomScale` |
 | `sv.delegate` | 不用设，监听上面的事件 |
 
 ### 与浏览器的对照

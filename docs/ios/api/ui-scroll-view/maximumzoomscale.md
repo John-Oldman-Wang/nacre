@@ -14,7 +14,8 @@ native: UIScrollView.maximumZoomScale
 - 可读，可写。
 - 默认值是 `1`（实测）。最小和最大都是 `1` 时不能缩放。
 - 写进去读得回来（实测）。
-- 双指捏合缩放还不能用：系统要当场问「缩放的是哪个子视图」，这一问还没接。
+- 要缩放，还要设 [`viewForZooming`](viewforzooming.md)。
+- 比它大的缩放比例被限制成它：最大是 `4` 时写 `zoomScale = 10`，读出 `4`（实测）。
 - 没有变化事件：改它的只有 App 自己的代码。
 
 ## 示例
@@ -33,5 +34,6 @@ console.log(scroller.maximumZoomScale);
 
 ## 参见
 
+- [`viewForZooming`](viewforzooming.md)
 - [`setZoomScale()`](setzoomscale.md)
 - [`zoomToRect()`](zoomtorect.md)

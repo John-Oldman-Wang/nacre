@@ -67,3 +67,4 @@
 /// <reference path="./ios/text-view-should.d.ts" />
 /// <reference path="./ios/barcode-detector.d.ts" />
 /// <reference path="./ios/uname.d.ts" />
+/// <reference path="./ios/scroll-zoom.d.ts" />

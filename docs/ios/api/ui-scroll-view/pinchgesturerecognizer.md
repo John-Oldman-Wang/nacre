@@ -13,16 +13,18 @@ native: UIScrollView.pinchGestureRecognizer
 
 - 只读。给它赋值抛 `TypeError`。
 - 不能缩放时（最小和最大比例都是 `1`）可能是 `null`。验收用例两种都接受。
-- 双指捏合缩放还不能用：系统要当场问「缩放的是哪个子视图」，这一问还没接。
+- [`minimumZoomScale`](minimumzoomscale.md) 小于 [`maximumZoomScale`](maximumzoomscale.md) 时不是 `null`，设没设 [`viewForZooming`](viewforzooming.md) 都一样（实测）。没有 `viewForZooming` 时它在，但捏合不缩放。
 
 ## 示例
 
 ```js
 const scroller = new UIScrollView();
+scroller.minimumZoomScale = 0.5;
+scroller.maximumZoomScale = 4;
 console.log(scroller.pinchGestureRecognizer === null);
 ```
 
-**结果**：新建的滚动视图上输出 `true` 或 `false`。**未在模拟器验证。**
+**结果**：输出 `false`（实测，滚动视图在显示着的页面里）。
 
 ## 对应的 iOS API
 
@@ -31,3 +33,4 @@ console.log(scroller.pinchGestureRecognizer === null);
 ## 参见
 
 - [`zoomScale`](zoomscale.md)
+- [`viewForZooming`](viewforzooming.md)

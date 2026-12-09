@@ -22,7 +22,7 @@ zoomToRect(rect, { animated })
 
 **`options.animated`**
 
-布尔，可以不传。
+布尔，可以不传，不传是 `false`。`true` 时缩放有动画，依次派发 [`zoombegin`](zoombegin-event.md)、[`zoom`](zoom-event.md)、[`zoomend`](zoomend-event.md)；`false` 时立刻缩放，只派发 `zoom`（实测）。
 
 ### 返回值
 
@@ -36,17 +36,24 @@ zoomToRect(rect, { animated })
 
 ## 说明
 
-这个方法是按 iOS 的头文件补上的。在模拟器上调过：传的不是矩形时抛 `TypeError`。缩放的效果**未在模拟器验证**。
+- 缩放的是 [`viewForZooming`](viewforzooming.md)。没有设它时这个方法不起作用。
+- 缩放到让矩形整个露出来的比例，受 [`minimumZoomScale`](minimumzoomscale.md) 和 [`maximumZoomScale`](maximumzoomscale.md) 限制。可视区 300 × 400 pt 时传 120 × 160 pt 的矩形，缩放到 `2.5`（实测）。
 
 ## 示例
 
 ```js
 const scroller = new UIScrollView();
+scroller.frame = new CGRect(0, 100, 300, 400);
+const picture = new UIView();
+picture.frame = new CGRect(0, 0, 300, 400);
+scroller.addSubview(picture);
+scroller.contentSize = new CGSize(300, 400);
+scroller.viewForZooming = picture;
 scroller.maximumZoomScale = 4;
-scroller.zoomToRect(new CGRect(0, 0, 100, 100), { animated: true });
+scroller.zoomToRect(new CGRect(0, 0, 150, 200), { animated: true });
 ```
 
-**效果**：放大到左上角 100 × 100 pt 的范围占满可视区。**未在模拟器验证。**
+**效果**：滚动视图放进页面之后，动画放大到 `2` 倍，`picture` 左上角 150 × 200 pt 的范围占满可视区（实测）。
 
 ## 对应的 iOS API
 
@@ -55,3 +62,4 @@ scroller.zoomToRect(new CGRect(0, 0, 100, 100), { animated: true });
 ## 参见
 
 - [`setZoomScale()`](setzoomscale.md)
+- [`viewForZooming`](viewforzooming.md)
