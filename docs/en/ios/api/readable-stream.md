@@ -5,7 +5,7 @@ web: ReadableStream
 
 # `ReadableStream`
 
-**`ReadableStream`** represents data that can be read out one chunk at a time. It currently has only one source: the [`body`](response/body.md) property of a [`Response`](response.md). Each chunk is a `Uint8Array`.
+**`ReadableStream`** represents data that can be read out one chunk at a time. It has two sources: the [`body`](response/body.md) property of a [`Response`](response.md), and the [`stream()`](blob/stream.md) method of a [`Blob`](blob.md). Each chunk is a `Uint8Array`.
 
 There are two ways to read a stream: `for await (const chunk of stream)`, or getting a [reader](readable-stream-default-reader.md) with [`getReader()`](readable-stream/getreader.md) and calling `read()` repeatedly. Both **lock** the stream while reading: only one party can read at a time, and getting a reader while it is locked throws.
 
@@ -15,7 +15,7 @@ To read a response while it downloads and show download progress, see the guide 
 
 ## Constructor
 
-Can't be created with `new`: `new ReadableStream()` throws `TypeError` with a message starting with `ReadableStream cannot be constructed yet`. Get one from [`res.body`](response/body.md).
+Can't be created with `new`: `new ReadableStream()` throws `TypeError` with a message starting with `ReadableStream cannot be constructed yet`. Get one from [`res.body`](response/body.md) or [`blob.stream()`](blob/stream.md).
 
 ## Instance properties
 
@@ -67,7 +67,7 @@ main();
 
 ## Differences from the web
 
-- Can't be created with `new`; it only comes from `res.body`.
+- Can't be created with `new`; it only comes from `res.body` or `blob.stream()`.
 - No `pipeTo()`, `pipeThrough()`, or `tee()`, and no static method `ReadableStream.from()`.
 - `getReader({ mode: 'byob' })` throws `TypeError`; this kind of reader is not supported.
 

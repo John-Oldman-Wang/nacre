@@ -28,6 +28,7 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 - `Promise` 被拒绝，到运行时检查时还没有挂处理函数（`.catch()`、`.then()` 的第二个参数、`await`），就派发。拒绝的同时就挂上了处理函数的不派发。
 - `async` 函数里抛出、调用的地方没有 `await` 也没有 `.catch()` 的异常走这里。
+- 上报之后又挂上了处理函数，运行时再派发一次 [`rejectionhandled`](rejectionhandled-event.md)。
 - 没有监听器调 `preventDefault()` 时，运行时输出一条错误级别的日志，开头是 `Uncaught (in promise)`，后面是拒绝的原因。
 
 ## 示例
@@ -54,4 +55,5 @@ Promise.reject(new Error('没人接的拒绝'));
 
 - [统一处理错误](../../guides/handle-errors.md)
 - [`PromiseRejectionEvent`](../promise-rejection-event.md)
+- [`rejectionhandled`](rejectionhandled-event.md)：上报之后又被处理了
 - [`error`](error-event.md)：没被捕获的异常

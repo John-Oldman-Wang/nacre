@@ -87,8 +87,34 @@ Promise.reject(new Error('没人接的拒绝'));
 
 `async` 函数里抛出、没人 `await` 的异常也走这里。拒绝之后很快补挂了处理函数的 Promise 不会被上报：运行时把上报排到任务队列的末尾，拒绝之后用 `setTimeout(fn, 0)` 补挂处理函数来得及。
 
+## 上报之后又处理了
+
+一个 Promise 先被当成没处理的拒绝上报了，后来又挂上了处理函数，运行时在 `application` 上再派发一次 [`rejectionhandled`](../api/application/rejectionhandled-event.md)。上报到自己服务器的错误，可以用它撤回。
+
+```js
+const reported = new Map();
+application.addEventListener('unhandledrejection', (e) => {
+  reported.set(e.promise, String(e.reason));
+  e.preventDefault();
+});
+application.addEventListener('rejectionhandled', (e) => {
+  console.log('后来处理了', reported.get(e.promise));
+  reported.delete(e.promise);
+});
+
+const p = Promise.reject(new Error('稍后再处理'));
+setTimeout(() => p.catch(() => {}), 1000);
+```
+
+**效果**
+
+- 先派发 `unhandledrejection`。
+- 1 秒后挂上处理函数，随后控制台输出 `后来处理了 Error: 稍后再处理`。
+
+`rejectionhandled` 不能取消，一个 Promise 只派发一次。
+
 ## 参见
 
 - [`error`](../api/application/error-event.md)、[`ErrorEvent`](../api/error-event.md)
-- [`unhandledrejection`](../api/application/unhandledrejection-event.md)、[`PromiseRejectionEvent`](../api/promise-rejection-event.md)
+- [`unhandledrejection`](../api/application/unhandledrejection-event.md)、[`rejectionhandled`](../api/application/rejectionhandled-event.md)、[`PromiseRejectionEvent`](../api/promise-rejection-event.md)
 - [定时器](../api/timers.md)：`unhandledrejection` 的上报时机和它有关

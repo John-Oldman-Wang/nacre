@@ -99,6 +99,7 @@ Errors:
 | --- | --- |
 | [`error`](application/error-event.md) | An exception wasn't caught |
 | [`unhandledrejection`](application/unhandledrejection-event.md) | A `Promise` was rejected and has no handler attached |
+| [`rejectionhandled`](application/rejectionhandled-event.md) | A `Promise` that got `unhandledrejection` had a handler attached later |
 
 An activity's own events (foreground and background, back, configuration changes, window insets) are dispatched on the activity; see [`Activity`](activity.md#events).
 
@@ -129,6 +130,7 @@ How work is divided between `application` and an activity:
 | `activitycreate`, `activitydestroy` | Immediately: at the moment the system has created the activity or is about to destroy it | `false` |
 | System notifications such as `openurl` and `trimmemory` | A little after the thing happened, once the system has finished handling it | `false` |
 | `error`, `unhandledrejection` | After an exception is thrown, or after a rejection nobody handles | `true`: `preventDefault()` stops the runtime from printing the default error log |
+| `rejectionhandled` | After the code that attached the handler, and the microtasks after it, have run | `false` |
 
 Calling `preventDefault()` on an event that can't be canceled has no effect and doesn't raise an error. For these events dispatched by the runtime, `target` is always `application`.
 

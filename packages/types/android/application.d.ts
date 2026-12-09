@@ -163,6 +163,8 @@ interface ApplicationEventMap {
   'error': ErrorEvent;
   /** An unhandled Promise rejection. `preventDefault()` suppresses the default log. */
   'unhandledrejection': PromiseRejectionEvent;
+  /** A rejection already reported with unhandledrejection got a handler later. */
+  'rejectionhandled': PromiseRejectionEvent;
 }
 
 /**

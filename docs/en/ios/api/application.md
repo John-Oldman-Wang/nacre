@@ -126,6 +126,7 @@ Errors:
 | --- | --- |
 | [`error`](application/error-event.md) | There is an uncaught exception |
 | [`unhandledrejection`](application/unhandledrejection-event.md) | A Promise was rejected without a handler attached |
+| [`rejectionhandled`](application/rejectionhandled-event.md) | A Promise that got `unhandledrejection` had a handler attached later |
 
 `application` can also listen for and dispatch events you define yourself. The event name can be any string, as long as it differs from the ones above.
 
@@ -174,12 +175,13 @@ After the app enters the background, the system suspends it after a short while.
 
 ## System events can't be canceled
 
-Events on `application` fall into two categories, which differ in whether `preventDefault()` works:
+Events on `application` fall into three categories, which differ in whether `preventDefault()` works:
 
 | Category | Includes | `cancelable` | `preventDefault()` |
 | --- | --- | --- | --- |
-| System notifications | `sceneconnect`, `openurl`, the foreground/background events, `memorywarning`, and so on: everything except the two below | `false` | Has no effect and doesn't throw |
+| System notifications | `sceneconnect`, `openurl`, the foreground/background events, `memorywarning`, and so on: everything except the three below | `false` | Has no effect and doesn't throw |
 | Error events | `error`, `unhandledrejection` | `true` | Prevents the runtime from printing the default error log |
+| Rejection handled later | `rejectionhandled` | `false` | Has no effect and doesn't throw |
 
 System notifications can't be canceled because listeners don't run at the moment the system sends the notification. The runtime dispatches them later, when the system has already finished handling them. See [How the runtime works](how-it-works.md#events). The `target` of every system notification is `application`.
 
@@ -277,7 +279,7 @@ This code hasn't been run as a whole in the simulator. Every API it uses has bee
 | `window.addEventListener('unhandledrejection', …)` | `application.addEventListener('unhandledrejection', …)` |
 | `document.visibilityState` and `visibilitychange` | `application.state` and the four foreground/background events |
 | `navigator.wakeLock.request('screen')` | `application.idleTimerDisabled = true` |
-| `rejectionhandled` event | None |
+| `window.addEventListener('rejectionhandled', …)` | `application.addEventListener('rejectionhandled', …)` |
 
 ## See also
 

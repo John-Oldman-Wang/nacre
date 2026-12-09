@@ -80,6 +80,11 @@
       return dispatchEventOn(application,
         new PromiseRejectionEvent(type, Object.assign({ cancelable: true }, payload)));
     }
+    // A rejection already reported got a handler later: fired by the engine in a queued task, not
+    // cancelable, as on the Web
+    if (type === 'rejectionhandled') {
+      return dispatchEventOn(application, new PromiseRejectionEvent(type, payload));
+    }
     return true;
   });
 

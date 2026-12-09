@@ -1,12 +1,11 @@
 ---
 type: reference
 native: PromiseRejectionEvent
-status: partial
 ---
 
 # `PromiseRejectionEvent`
 
-**`PromiseRejectionEvent`** represents a Promise rejection that wasn't handled. It is the event object of the [`unhandledrejection`](application/unhandledrejection-event.md) event on [`application`](application.md), carrying the rejection reason and the rejected Promise.
+**`PromiseRejectionEvent`** represents a notification about a Promise rejection: the rejection wasn't handled, or it was handled after being reported. It is the event object of the [`unhandledrejection`](application/unhandledrejection-event.md) and [`rejectionhandled`](application/rejectionhandled-event.md) events on [`application`](application.md), carrying the rejection reason and the rejected Promise.
 
 **Inheritance**: [`Event`](event.md) → `PromiseRejectionEvent`
 
@@ -14,7 +13,7 @@ status: partial
 
 [`PromiseRejectionEvent()`](promise-rejection-event/constructor.md)
 
-Creates a rejection event object. The runtime creates one itself when it fires `unhandledrejection`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
+Creates a rejection event object. The runtime creates one itself when it fires `unhandledrejection` or `rejectionhandled`; app code can use it to build an event object and fire it with [`dispatchEvent()`](event-target/dispatchevent.md) to try out a listener.
 
 ## Instance properties
 
@@ -31,9 +30,9 @@ These properties live on the prototype, not on the event object itself: `Object.
 
 | Object | Events |
 | --- | --- |
-| [`application`](application.md) | [`unhandledrejection`](application/unhandledrejection-event.md) |
+| [`application`](application.md) | [`unhandledrejection`](application/unhandledrejection-event.md), [`rejectionhandled`](application/rejectionhandled-event.md) |
 
-It can be canceled: `cancelable` is `true`, and calling `preventDefault()` stops the runtime from printing its default error log.
+`unhandledrejection` can be canceled: `cancelable` is `true`, and calling `preventDefault()` stops the runtime from printing its default error log. `rejectionhandled` can't be canceled.
 
 ## Examples
 
@@ -47,13 +46,8 @@ Promise.reject(new Error('Nobody caught this'));
 
 **Result**: Prints `true Error: Nobody caught this`.
 
-## Comparison with the browser
-
-| Browser | Nacre |
-| --- | --- |
-| `rejectionhandled` event | None |
-
 ## See also
 
 - [`unhandledrejection`](application/unhandledrejection-event.md)
+- [`rejectionhandled`](application/rejectionhandled-event.md)
 - [Handling errors in one place](../guides/handle-errors.md)

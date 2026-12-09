@@ -28,7 +28,7 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 - `Promise` 被拒绝，并且没有挂处理函数时派发。`async` 函数里抛出的异常属于这一种。
 - 不是在拒绝发生的那一刻派发的。运行时把上报排到任务队列的末尾，所以拒绝之后用 `setTimeout(fn, 0)` 补挂处理函数来得及，不会被上报。见[定时器](../timers.md)。
-- 上报之后才补挂处理函数，不会得到更正通知：没有 `rejectionhandled` 事件。
+- 上报之后又挂上了处理函数，运行时再派发一次 [`rejectionhandled`](rejectionhandled-event.md)。
 - 没有监听器调 `preventDefault()` 时，运行时输出一条错误级别的日志，开头是 `Uncaught (in promise)`，后面是拒绝的原因。
 
 ## 示例
@@ -54,4 +54,5 @@ Promise.reject(new Error('没人接的拒绝'));
 ## 参见
 
 - [统一处理错误](../../guides/handle-errors.md)
+- [`rejectionhandled`](rejectionhandled-event.md)
 - [`error`](error-event.md)

@@ -93,6 +93,32 @@ Promise.reject(new Error('A rejection nobody catches'));
 
 Exceptions thrown inside an `async` function that nobody `await`s also come here. A rejection whose handler is attached within the same turn isn't reported (verified in the acceptance cases). The runtime schedules the report at the end of the task queue, so attaching a handler afterwards with `setTimeout(fn, 0)` after the rejection is still in time.
 
+## Handled after being reported
+
+When a Promise has been reported as an unhandled rejection and a handler is attached to it later, the runtime dispatches [`rejectionhandled`](../api/application/rejectionhandled-event.md) on `application` as well. Use it to take back an error you already sent to your own server.
+
+```js
+const reported = new Map();
+application.addEventListener('unhandledrejection', (e) => {
+  reported.set(e.promise, String(e.reason));
+  e.preventDefault();
+});
+application.addEventListener('rejectionhandled', (e) => {
+  console.log('handled later', reported.get(e.promise));
+  reported.delete(e.promise);
+});
+
+const p = Promise.reject(new Error('handled later on'));
+setTimeout(() => p.catch(() => {}), 1000);
+```
+
+**Effect**
+
+- `unhandledrejection` is dispatched first.
+- One second later the handler is attached, and then the console prints `handled later Error: handled later on`.
+
+`rejectionhandled` can't be canceled, and it is dispatched only once per Promise.
+
 ## Sending errors to your own server
 
 ```js
@@ -118,7 +144,7 @@ application.addEventListener('unhandledrejection', (e) => send('rejection', e.re
 ## See also
 
 - [`error`](../api/application/error-event.md), [`ErrorEvent`](../api/error-event.md)
-- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`PromiseRejectionEvent`](../api/promise-rejection-event.md)
+- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`rejectionhandled`](../api/application/rejectionhandled-event.md), [`PromiseRejectionEvent`](../api/promise-rejection-event.md)
 - [How the runtime works](../api/how-it-works.md#what-happens-when-you-write-something-wrong): which mistakes throw, and what they throw
 - [`DOMException`](../api/dom-exception.md): the named errors the runtime throws
 - [Timers](../api/timers.md): the timing of the `unhandledrejection` report is related to it

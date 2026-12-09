@@ -87,8 +87,34 @@ Promise.reject(new Error('a rejection nobody handles'));
 
 Exceptions thrown in an `async` function that nobody `await`s also end up here. A Promise that gets a handler attached shortly after being rejected isn't reported: the runtime schedules the report at the end of the task queue, so attaching a handler with `setTimeout(fn, 0)` after the rejection is still in time.
 
+## Handled after being reported
+
+When a Promise has been reported as an unhandled rejection and a handler is attached to it later, the runtime dispatches [`rejectionhandled`](../api/application/rejectionhandled-event.md) on `application` as well. Use it to take back an error you already sent to your own server.
+
+```js
+const reported = new Map();
+application.addEventListener('unhandledrejection', (e) => {
+  reported.set(e.promise, String(e.reason));
+  e.preventDefault();
+});
+application.addEventListener('rejectionhandled', (e) => {
+  console.log('handled later', reported.get(e.promise));
+  reported.delete(e.promise);
+});
+
+const p = Promise.reject(new Error('handled later on'));
+setTimeout(() => p.catch(() => {}), 1000);
+```
+
+**Effect**
+
+- `unhandledrejection` is dispatched first.
+- One second later the handler is attached, and then the console prints `handled later Error: handled later on`.
+
+`rejectionhandled` can't be canceled, and it is dispatched only once per Promise.
+
 ## See also
 
 - [`error`](../api/application/error-event.md), [`ErrorEvent`](../api/error-event.md)
-- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`PromiseRejectionEvent`](../api/promise-rejection-event.md)
+- [`unhandledrejection`](../api/application/unhandledrejection-event.md), [`rejectionhandled`](../api/application/rejectionhandled-event.md), [`PromiseRejectionEvent`](../api/promise-rejection-event.md)
 - [Timers](../api/timers.md): the timing of `unhandledrejection` reports is related to them

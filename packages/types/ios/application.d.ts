@@ -39,7 +39,8 @@ type ApplicationEventType =
   | 'backgroundrefreshstatuschange'
   // Global error outlets
   | 'error'
-  | 'unhandledrejection';
+  | 'unhandledrejection'
+  | 'rejectionhandled';
 
 /** The event object carried by sceneconnect / scenedisconnect. */
 declare class SceneEvent extends Event {
@@ -70,6 +71,7 @@ interface ApplicationEventMap {
   'backgroundrefreshstatuschange': Event;
   'error': ErrorEvent;
   'unhandledrejection': PromiseRejectionEvent;
+  'rejectionhandled': PromiseRejectionEvent;
 }
 
 interface OpenURLEventInit extends EventInit {
