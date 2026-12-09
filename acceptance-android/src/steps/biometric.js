@@ -211,6 +211,9 @@ export async function stepBiometric(ctx) {
   // ===== authenticate: checked on the spot =====
   assert('authenticate 的页面不对抛 TypeError',
          thrown(() => prompt.authenticate(/** @type {any} */ ({}))), 'TypeError');
+  assert('元音开头的类名前面是 an',
+         thrownMessage(() => prompt.authenticate(/** @type {any} */ ({}))),
+         "Failed to execute 'authenticate' on 'BiometricPrompt': expected an Activity, got Object");
   assert('authenticate 不带参数抛 TypeError',
          thrown(() => /** @type {any} */ (prompt).authenticate()), 'TypeError');
   const aborted = new AbortController();

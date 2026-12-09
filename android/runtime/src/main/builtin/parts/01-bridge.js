@@ -102,10 +102,16 @@
     }
     return Math.trunc(n);
   }
+  // "a View", "an Activity": the class name with its article, by the first letter (no bound class
+  // name starts with a "you" sound, like Uri)
+  function aClassName(Cls) {
+    const name = nativeClassNames.get(Cls);
+    return (/^[AEIOU]/.test(name) ? 'an ' : 'a ') + name;
+  }
   // Must be an instance of a given native class (a free public view counts too)
   function requireInstance(v, Cls, where) {
     if (!(v instanceof Cls) || (v[kHandle] === undefined && v[kView] === undefined)) {
-      throw new TypeError(where + ': expected a ' + nativeClassNames.get(Cls) + ', got ' + describeValue(v));
+      throw new TypeError(where + ': expected ' + aClassName(Cls) + ', got ' + describeValue(v));
     }
     return v;
   }
@@ -384,6 +390,7 @@
 
   Object.assign(ctx, {
     IGNORE,
+    aClassName,
     abstractOnly,
     constructNative,
     defineNativeClass,

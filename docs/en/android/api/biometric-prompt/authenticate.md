@@ -69,7 +69,7 @@ These are thrown on the spot, when it is called, and no dialog is shown.
 **`TypeError`**
 
 - No argument: `Failed to execute 'authenticate' on 'BiometricPrompt': 1 argument required, but only 0 present.`
-- `activity` is not an `Activity`, for example a plain object: `Failed to execute 'authenticate' on 'BiometricPrompt': expected a Activity, got Object`
+- `activity` is not an `Activity`, for example a plain object: `Failed to execute 'authenticate' on 'BiometricPrompt': expected an Activity, got Object`
 - The second argument is not an object: `Failed to execute 'authenticate' on 'BiometricPrompt': options must be an object, got 5`
 - `signal` is not an `AbortSignal`: `Failed to execute 'authenticate' on 'BiometricPrompt': options.signal must be an AbortSignal, got Object`
 - `android.permission.USE_BIOMETRIC` isn't declared in `nacre.config.json`: `Failed to execute 'authenticate' on 'BiometricPrompt': "android.permission.USE_BIOMETRIC" is not declared in the App's manifest; add it to "permissions" in nacre.config.json`

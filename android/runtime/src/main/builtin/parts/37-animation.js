@@ -37,6 +37,7 @@
     Event,
     IGNORE,
     addEventListenerOn,
+    aClassName,
     attachedNative,
     constructNative,
     define,
@@ -115,7 +116,7 @@
   // object was actually created
   function requireNativeInstance(v, Cls, what) {
     if (!(v instanceof Cls) || v[kHandle] === undefined) {
-      throw new TypeError(what + ': expected a ' + nativeClassNames.get(Cls) + ', got ' + describeValue(v));
+      throw new TypeError(what + ': expected ' + aClassName(Cls) + ', got ' + describeValue(v));
     }
     return v;
   }

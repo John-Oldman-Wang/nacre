@@ -69,7 +69,7 @@ authenticate(activity, { signal })
 **`TypeError`**
 
 - 没传参数：`Failed to execute 'authenticate' on 'BiometricPrompt': 1 argument required, but only 0 present.`
-- `activity` 不是 `Activity`，比如传了一个普通对象：`Failed to execute 'authenticate' on 'BiometricPrompt': expected a Activity, got Object`
+- `activity` 不是 `Activity`，比如传了一个普通对象：`Failed to execute 'authenticate' on 'BiometricPrompt': expected an Activity, got Object`
 - 第二个参数不是对象：`Failed to execute 'authenticate' on 'BiometricPrompt': options must be an object, got 5`
 - `signal` 不是 `AbortSignal`：`Failed to execute 'authenticate' on 'BiometricPrompt': options.signal must be an AbortSignal, got Object`
 - 没在 `nacre.config.json` 里声明 `android.permission.USE_BIOMETRIC`：`Failed to execute 'authenticate' on 'BiometricPrompt': "android.permission.USE_BIOMETRIC" is not declared in the App's manifest; add it to "permissions" in nacre.config.json`
