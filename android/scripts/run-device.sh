@@ -679,6 +679,11 @@ action_requests() {
       shade)
         if [ "$arg" = "open" ]; then
           SHADE_OPEN=1
+          # Collapse first: after a notification brings the App's activity (already in front) up
+          # again, the system UI stays in the middle of that launch, and a shade opened then does
+          # not get input focus, so uiautomator dumps the App's window behind it
+          "$ADB" shell cmd statusbar collapse >/dev/null
+          sleep 0.5
           "$ADB" shell cmd statusbar expand-notifications >/dev/null
         else
           restore_shade
