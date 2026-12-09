@@ -58,12 +58,16 @@
 //   /getprop                  Android device: reads system properties, returns {"values":{name:
 //       names=a,b               value}}; a property that is not set is an empty string. adb and
 //                               errors are handled as for /heap. GET only
+//   /toasts                   Android device: the text toasts of one package in the system's
+//       package=                queue right now (dumpsys notification), returns {"toasts":[{text,
+//                               duration}, ...]}, the one showing first; duration is Java's constant
+//                               (0 short, 1 long). adb and errors are handled as for /heap. GET only
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { TEST_SERVER_PORT } from '../src/test-server-config.js';
 import { countOnDevice, findAdb } from './lib/android-heap.mjs';
 import { dumpUi } from './lib/android-ui.mjs';
-import { getProps, readPixel } from './lib/android-device.mjs';
+import { getProps, readPixel, readToasts } from './lib/android-device.mjs';
 
 const HOST = '127.0.0.1';
 const SERVER_NAME = 'nacre-acceptance-test-server';
@@ -438,6 +442,24 @@ export function startTestServer(options = {}) {
         }
         try {
           sendJSON(res, 200, { values: await getProps(adb, names) });
+        } catch (err) {
+          sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+      case '/toasts': {
+        if (req.method !== 'GET') {
+          sendJSON(res, 405, { error: '/toasts only takes GET' });
+          return;
+        }
+        const pkg = query.get('package') ?? '';
+        if (!PACKAGE_NAME.test(pkg)) throw new BadRequest('package must be a package name, got ' + JSON.stringify(pkg));
+        if (adb === null) {
+          sendJSON(res, 503, { error: 'adb is unknown: set NACRE_ADB or ANDROID_HOME before starting the server' });
+          return;
+        }
+        try {
+          sendJSON(res, 200, { toasts: await readToasts(adb, pkg) });
         } catch (err) {
           sendJSON(res, 500, { error: err instanceof Error ? err.message : String(err) });
         }

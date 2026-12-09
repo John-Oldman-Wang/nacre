@@ -40,4 +40,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     MediaDomain(host),
     LocationDomain(host),
     NotificationDomain(host),
+    ToastDomain(host),
 )

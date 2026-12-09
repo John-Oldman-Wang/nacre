@@ -888,6 +888,7 @@ function androidSidebar(lang) {
           api('ANotification', 'a-notification'),
           api('NotificationEvent', 'notification-event'),
           api('ChannelBlockChangeEvent', 'channel-block-change-event'),
+          api('Toast', 'toast'),
         ],
       },
       {
