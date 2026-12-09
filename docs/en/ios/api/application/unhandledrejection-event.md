@@ -28,7 +28,7 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 - When a `Promise` is rejected with no handler attached. Exceptions thrown in `async` functions fall into this category.
 - It doesn't fire at the moment of rejection. The runtime queues the report at the end of the task queue, so attaching a handler with `setTimeout(fn, 0)` after the rejection is still in time and the rejection isn't reported. See [Timers](../timers.md).
-- Attaching a handler after the report doesn't produce a correction: there's no `rejectionhandled` event.
+- If a handler is attached after the report, the runtime dispatches [`rejectionhandled`](rejectionhandled-event.md) as well.
 - When no listener calls `preventDefault()`, the runtime prints an error-level log starting with `Uncaught (in promise)`, followed by the rejection reason.
 
 ## Examples
@@ -54,4 +54,5 @@ There's no corresponding system API. Corresponds to the browser's `unhandledreje
 ## See also
 
 - [Handling errors in one place](../../guides/handle-errors.md)
+- [`rejectionhandled`](rejectionhandled-event.md)
 - [`error`](error-event.md)

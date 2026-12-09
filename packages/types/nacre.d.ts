@@ -196,6 +196,19 @@ declare class Blob {
   arrayBuffer(): Promise<ArrayBuffer>;
   /** UTF-8 decoding in the background. */
   text(): Promise<string>;
+  /**
+   * The bytes from `start` up to (not including) `end`, as a new `Blob`. Negative indexes count
+   * from the end; indexes past either end are clamped; a `start` after `end` gives an empty `Blob`.
+   * Indexes are rounded to integers, halves to the even one; `NaN` is 0.
+   *
+   * `contentType` is the new `Blob`'s `type`, lowercased; it becomes `''` when it is not all
+   * printable ASCII. Without it the type is `''`: it is not taken from this `Blob`.
+   *
+   * The result is always a plain `Blob`, even when this one is an instance of a subclass.
+   */
+  slice(start?: number, end?: number, contentType?: string): Blob;
+  /** The content as a stream. Each call gives a new stream. */
+  stream(): ReadableStream<Uint8Array<ArrayBuffer>>;
 }
 
 /**

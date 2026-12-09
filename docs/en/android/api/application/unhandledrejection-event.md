@@ -28,6 +28,7 @@ application.addEventListener('unhandledrejection', (event) => { })
 
 - It is dispatched when a `Promise` is rejected and, by the time the runtime checks, still has no handler attached (`.catch()`, the second argument of `.then()`, `await`). It isn't dispatched if the handler was attached at the same time as the rejection.
 - An exception thrown in an `async` function, where the caller has neither `await` nor `.catch()`, comes here.
+- If a handler is attached after the report, the runtime dispatches [`rejectionhandled`](rejectionhandled-event.md) as well.
 - When no listener calls `preventDefault()`, the runtime prints an error-level log that begins with `Uncaught (in promise)`, followed by the reason for the rejection.
 
 ## Examples
@@ -54,4 +55,5 @@ There is no corresponding system API. It corresponds to the `unhandledrejection`
 
 - [Handle errors in one place](../../guides/handle-errors.md)
 - [`PromiseRejectionEvent`](../promise-rejection-event.md)
+- [`rejectionhandled`](rejectionhandled-event.md): handled after being reported
 - [`error`](error-event.md): exceptions that aren't caught

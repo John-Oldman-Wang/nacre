@@ -62,6 +62,8 @@ import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
 import { stepErrorEvents } from './steps/error-events.js';
+import { stepRejectionHandled } from './steps/rejection-handled.js';
+import { stepBlobSlice } from './steps/blob-slice.js';
 import { stepStorage } from './steps/storage.js';
 import { stepFileSystem } from './steps/filesystem.js';
 import { stepNativeModules, watchNativeModules } from './steps/native-modules.js';
@@ -240,6 +242,7 @@ const sliceDone = (async () => {
 const networkDone = (async () => {
   await runAsync('stepFetch', () => stepFetch(ctx));
   await runAsync('stepFetchStream', () => stepFetchStream(ctx));
+  await runAsync('stepBlobSlice', () => stepBlobSlice(ctx));
 })();
 ctx.networkDone = networkDone;
 
@@ -307,6 +310,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepLimits', () => stepLimits(ctx));
   await runAsync('stepApp', () => stepApp(ctx));
   await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
+  await runAsync('stepRejectionHandled', () => stepRejectionHandled(ctx));
   // Really turns TalkBack on and off twice (this changes the phone's settings, restored when the
   // script exits). Every time TalkBack is turned on it shows a tutorial screen and pushes the App
   // to the background, so this comes after every step that watches the activity lifecycle, at the

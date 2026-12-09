@@ -28,12 +28,14 @@ Concatenates strings and bytes into a `Blob`.
 
 ## Instance methods
 
-Both methods can be called any number of times; there's no "read only once" restriction.
+The three methods that read the contents can be called any number of times; there's no "read only once" restriction.
 
 | Method | Description |
 | --- | --- |
 | [`arrayBuffer()`](blob/arraybuffer.md) | Gets a copy of the contents as an `ArrayBuffer` |
 | [`text()`](blob/text.md) | Decodes the contents as UTF-8 into a string |
+| [`stream()`](blob/stream.md) | Gets a stream that reads the contents one chunk at a time |
+| [`slice()`](blob/slice.md) | Takes a range of bytes as a new `Blob` |
 
 ## Examples
 
@@ -51,7 +53,7 @@ main();
 ## Differences from the web
 
 - Elements of `parts` can't be `Blob`s; `new Blob([blob])` throws `TypeError`.
-- There's no `slice()`, `stream()`, or `bytes()`. There's no `File`.
+- There's no `bytes()`. There's no `File`.
 
 ## See also
 

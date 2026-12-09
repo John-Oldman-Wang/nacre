@@ -314,6 +314,14 @@ struct Engine::Impl {
   std::vector<PendingRejection> pending_rejections;
   // Settling of unhandled rejections is already queued on the host; don't queue it again
   bool rejection_flush_scheduled = false;
+  // Promises already reported with unhandledrejection and still without a handler. HTML's
+  // "outstanding rejected promises weak set": the handles are weak, so a promise nobody can reach
+  // any more is collected and drops out on its own (its slot becomes empty and is pruned).
+  std::vector<v8::Global<v8::Promise>> outstanding_rejections;
+  // Promises from outstanding_rejections that got a handler: rejectionhandled is fired for them in
+  // a queued task, never on the spot. Strong until that task runs.
+  std::vector<v8::Global<v8::Promise>> handled_rejections;
+  bool handled_flush_scheduled = false;
 
   // ---- Timers ----
   // One min-heap + one wakeup source, the structure of Chromium's MessagePump.
@@ -418,15 +426,30 @@ struct Engine::Impl {
   void RemoveTimer(int id);
 
   void ScheduleRejectionFlush() {
-    if (pending_rejections.empty() || rejection_flush_scheduled) return;
     if (!host.post_task) {  // The host provides no queue; fall back to settling on the spot
       FlushRejections();
+      FlushHandledRejections();
       return;
     }
+    ScheduleHandledFlush();
+    if (pending_rejections.empty() || rejection_flush_scheduled) return;
     rejection_flush_scheduled = true;
     host.post_task([this] {
       rejection_flush_scheduled = false;
       FlushRejections();
+    });
+  }
+
+  // Safe to call from inside V8's callbacks: it only posts a task, and runs no JS.
+  void ScheduleHandledFlush() {
+    if (handled_rejections.empty() || handled_flush_scheduled || !host.post_task) return;
+    handled_flush_scheduled = true;
+    host.post_task([this] {
+      handled_flush_scheduled = false;
+      FlushHandledRejections();
+      // A listener may have rejected or handled other promises; this task is a JS entry point like
+      // any other, so settle those too.
+      ScheduleRejectionFlush();
     });
   }
 
@@ -1382,6 +1405,8 @@ struct Engine::Impl {
   // The same skeleton as Node and browsers: register in a pending table on rejection, remove when
   // a handler is attached later, and report what's left only after the microtask queue drains.
   // That avoids false reports for code that catches later in the same turn.
+  // What was reported is then remembered weakly: a handler added to it later fires
+  // rejectionhandled in a queued task, as HTML's HostPromiseRejectionTracker does.
 
   static void PromiseRejectCallback(v8::PromiseRejectMessage message) {
     // This callback is a bare function pointer with no isolate parameter
@@ -1396,7 +1421,7 @@ struct Engine::Impl {
         self->AddRejection(message.GetPromise(), message.GetValue());
         break;
       case v8::kPromiseHandlerAddedAfterReject:
-        self->RemoveRejection(message.GetPromise());
+        self->HandleRejection(message.GetPromise());
         break;
       // Node once used these two events for multipleResolves, deprecated because ordinary code like
       // Promise.race() triggered it falsely. They are ignored here as well.
@@ -1413,13 +1438,37 @@ struct Engine::Impl {
     pending_rejections.push_back(std::move(pending));
   }
 
-  void RemoveRejection(v8::Local<v8::Promise> promise) {
+  // A handler was added to a promise that was rejected without one (V8 reports this once per
+  // promise). HTML's "handle" operation: if it has not been reported yet, it simply drops out of
+  // the pending table; if it was reported with unhandledrejection, rejectionhandled is fired for
+  // it in a queued task.
+  void HandleRejection(v8::Local<v8::Promise> promise) {
     for (auto it = pending_rejections.begin(); it != pending_rejections.end(); ++it) {
       if (promise == it->promise) {
         pending_rejections.erase(it);
         return;
       }
     }
+    for (auto it = outstanding_rejections.begin(); it != outstanding_rejections.end(); ++it) {
+      if (promise == *it) {
+        outstanding_rejections.erase(it);
+        handled_rejections.emplace_back(isolate, promise);
+        ScheduleHandledFlush();
+        return;
+      }
+    }
+  }
+
+  void RememberOutstanding(v8::Local<v8::Promise> promise) {
+    // Drop the slots of promises the GC has already collected
+    outstanding_rejections.erase(
+        std::remove_if(outstanding_rejections.begin(), outstanding_rejections.end(),
+                       [](const v8::Global<v8::Promise>& g) { return g.IsEmpty(); }),
+        outstanding_rejections.end());
+    outstanding_rejections.emplace_back(isolate, promise);
+    // A weak handle with no callback: V8 empties it when the promise is collected, and moving it
+    // inside the vector is allowed
+    outstanding_rejections.back().SetWeak();
   }
 
   // Call only after the microtask queue has drained: whatever is still in the table at that point
@@ -1440,16 +1489,43 @@ struct Engine::Impl {
     v8::Context::Scope context_scope(ctx);
     v8::TryCatch try_catch(isolate);
     for (PendingRejection& item : pending) {
+      v8::Local<v8::Promise> promise = item.promise.Get(isolate);
+      // A listener earlier in this batch may have handled it already: then it is not reported
+      if (promise->HasHandler()) continue;
       v8::Local<v8::Value> reason = item.value.Get(isolate);
       // This is a synchronous dispatch on the JS thread and gets a return value, so this event is
       // cancelable
       v8::Local<v8::Object> payload = v8::Object::New(isolate);
       payload->Set(ctx, V8Str(isolate, "reason"), reason).Check();
-      payload->Set(ctx, V8Str(isolate, "promise"), item.promise.Get(isolate)).Check();
-      if (DispatchToJS(ctx, "unhandledrejection", payload)) continue;  // JS took over
+      payload->Set(ctx, V8Str(isolate, "promise"), promise).Check();
+      const bool taken = DispatchToJS(ctx, "unhandledrejection", payload);
+      // Still without a handler after the listeners ran (whether or not they called
+      // preventDefault): a handler added later fires rejectionhandled
+      if (!promise->HasHandler()) RememberOutstanding(promise);
+      if (taken) continue;  // JS took over
 
       std::string text = "Uncaught (in promise) " + Format(ctx, reason);
       if (host.log) host.log(LogLevel::Error, text);
+    }
+    if (try_catch.HasCaught()) try_catch.Reset();
+  }
+
+  void FlushHandledRejections() {
+    if (handled_rejections.empty()) return;
+    v8::Isolate::Scope isolate_scope(isolate);
+    std::vector<v8::Global<v8::Promise>> handled;
+    handled.swap(handled_rejections);
+
+    v8::HandleScope scope(isolate);
+    v8::Local<v8::Context> ctx = context.Get(isolate);
+    v8::Context::Scope context_scope(ctx);
+    v8::TryCatch try_catch(isolate);
+    for (v8::Global<v8::Promise>& item : handled) {
+      v8::Local<v8::Promise> promise = item.Get(isolate);
+      v8::Local<v8::Object> payload = v8::Object::New(isolate);
+      payload->Set(ctx, V8Str(isolate, "reason"), promise->Result()).Check();
+      payload->Set(ctx, V8Str(isolate, "promise"), promise).Check();
+      DispatchToJS(ctx, "rejectionhandled", payload);  // Not cancelable: nothing to skip
     }
     if (try_catch.HasCaught()) try_catch.Reset();
   }
@@ -1604,6 +1680,8 @@ Engine::~Engine() {
   impl_->ptr_to_handle.clear();
   impl_->pending_calls.clear();
   impl_->pending_rejections.clear();
+  impl_->outstanding_rejections.clear();
+  impl_->handled_rejections.clear();
   impl_->context.Reset();
   impl_->isolate->Dispose();
 }

@@ -1,12 +1,11 @@
 ---
 type: reference
 native: PromiseRejectionEvent
-status: partial
 ---
 
 # `PromiseRejectionEvent`
 
-**`PromiseRejectionEvent`** 表示一次没有被处理的 Promise 拒绝。它是 [`application`](application.md) 上 [`unhandledrejection`](application/unhandledrejection-event.md) 事件的事件对象，带着拒绝的原因和被拒绝的 Promise。
+**`PromiseRejectionEvent`** 表示和一次 Promise 拒绝有关的通知：拒绝没有被处理，或者上报之后又被处理了。它是 [`application`](application.md) 上 [`unhandledrejection`](application/unhandledrejection-event.md) 和 [`rejectionhandled`](application/rejectionhandled-event.md) 两个事件的事件对象，带着拒绝的原因和被拒绝的 Promise。
 
 **继承关系**：[`Event`](event.md) → `PromiseRejectionEvent`
 
@@ -14,7 +13,7 @@ status: partial
 
 [`PromiseRejectionEvent()`](promise-rejection-event/constructor.md)
 
-创建一个拒绝事件对象。运行时派发 `unhandledrejection` 时自己创建；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
+创建一个拒绝事件对象。运行时派发 `unhandledrejection`、`rejectionhandled` 时自己创建；App 的代码可以用它建一个事件对象，用 [`dispatchEvent()`](event-target/dispatchevent.md) 派发出去，试一试监听器。
 
 ## 实例属性
 
@@ -31,9 +30,9 @@ status: partial
 
 | 对象 | 事件 |
 | --- | --- |
-| [`application`](application.md) | [`unhandledrejection`](application/unhandledrejection-event.md) |
+| [`application`](application.md) | [`unhandledrejection`](application/unhandledrejection-event.md)、[`rejectionhandled`](application/rejectionhandled-event.md) |
 
-可以取消：`cancelable` 是 `true`，调 `preventDefault()` 的效果是运行时不再输出默认的错误日志。
+`unhandledrejection` 可以取消：`cancelable` 是 `true`，调 `preventDefault()` 的效果是运行时不再输出默认的错误日志。`rejectionhandled` 不能取消。
 
 ## 示例
 
@@ -47,13 +46,8 @@ Promise.reject(new Error('没人接'));
 
 **结果**：输出 `true Error: 没人接`。
 
-## 与浏览器的对照
-
-| 浏览器 | Nacre |
-| --- | --- |
-| `rejectionhandled` 事件 | 没有 |
-
 ## 参见
 
 - [`unhandledrejection`](application/unhandledrejection-event.md)
+- [`rejectionhandled`](application/rejectionhandled-event.md)
 - [统一处理错误](../guides/handle-errors.md)

@@ -28,12 +28,14 @@ web: Blob
 
 ## 实例方法
 
-两个方法可以调用任意多次，没有「只能读一次」的限制。
+读内容的三个方法可以调用任意多次，没有「只能读一次」的限制。
 
 | 方法 | 说明 |
 | --- | --- |
 | [`arrayBuffer()`](blob/arraybuffer.md) | 得到内容的一份 `ArrayBuffer` 拷贝 |
 | [`text()`](blob/text.md) | 按 UTF-8 解码成字符串 |
+| [`stream()`](blob/stream.md) | 得到一个流，一块一块地读 |
+| [`slice()`](blob/slice.md) | 取其中一段字节，得到一个新的 `Blob` |
 
 ## 示例
 
@@ -51,7 +53,7 @@ main();
 ## 和 Web 的差别
 
 - `parts` 的元素不能是 `Blob`，`new Blob([blob])` 抛 `TypeError`。
-- 没有 `slice()`、`stream()`、`bytes()`。没有 `File`。
+- 没有 `bytes()`。没有 `File`。
 
 ## 参见
 

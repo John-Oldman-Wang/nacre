@@ -99,6 +99,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | --- | --- |
 | [`error`](application/error-event.md) | 有没被捕获的异常 |
 | [`unhandledrejection`](application/unhandledrejection-event.md) | 有被拒绝、却没有挂处理函数的 `Promise` |
+| [`rejectionhandled`](application/rejectionhandled-event.md) | 派发过 `unhandledrejection` 的 `Promise` 后来挂上了处理函数 |
 
 页面自己的事（前后台、返回键、配置变化、窗口边衬）在页面上派发，见 [`Activity`](activity.md#事件)。
 
@@ -129,6 +130,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | `activitycreate`、`activitydestroy` | 当场：系统建好、要销毁页面的那一刻 | `false` |
 | `openurl`、`trimmemory` 等系统通知 | 事情发生之后稍晚一点，系统那边的处理已经结束 | `false` |
 | `error`、`unhandledrejection` | 异常抛出、拒绝没人处理之后 | `true`：`preventDefault()` 阻止运行时输出默认的错误日志 |
+| `rejectionhandled` | 挂上处理函数的那段代码和它后面的微任务执行完之后 | `false` |
 
 不能取消的事件上调 `preventDefault()` 没有效果，也不报错。运行时派发的这些事件，`target` 都是 `application`。
 

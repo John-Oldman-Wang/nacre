@@ -126,6 +126,7 @@ App 的状态：
 | --- | --- |
 | [`error`](application/error-event.md) | 有没被捕获的异常 |
 | [`unhandledrejection`](application/unhandledrejection-event.md) | 有被拒绝、却没有挂处理函数的 Promise |
+| [`rejectionhandled`](application/rejectionhandled-event.md) | 派发过 `unhandledrejection` 的 Promise 后来挂上了处理函数 |
 
 `application` 也可以监听和派发自己定义的事件，事件名可以是任意字符串，只要不和上面的相同。
 
@@ -174,12 +175,13 @@ iOS 的 App 不是一直在运行。用户回到主屏幕或切到别的 App 时
 
 ## 系统事件不能取消
 
-`application` 上的事件分两类，区别在于能不能 `preventDefault()`：
+`application` 上的事件分三类，区别在于能不能 `preventDefault()`：
 
 | 类别 | 包括 | `cancelable` | `preventDefault()` |
 | --- | --- | --- | --- |
-| 系统通知 | `sceneconnect`、`openurl`、前后台事件、`memorywarning` 等，除下面两个以外的全部 | `false` | 没有效果，也不报错 |
+| 系统通知 | `sceneconnect`、`openurl`、前后台事件、`memorywarning` 等，除下面三个以外的全部 | `false` | 没有效果，也不报错 |
 | 错误类事件 | `error`、`unhandledrejection` | `true` | 阻止运行时输出默认的错误日志 |
+| 拒绝后来被处理 | `rejectionhandled` | `false` | 没有效果，也不报错 |
 
 系统通知不能取消，是因为监听器不是在系统发出通知的那一刻执行的。运行时稍后才派发，那时系统的处理已经结束。见[运行时怎么工作](how-it-works.md#事件)。系统通知的 `target` 都是 `application`。
 
@@ -277,7 +279,7 @@ application.addEventListener('sceneconnect', (e) => {
 | `window.addEventListener('unhandledrejection', …)` | `application.addEventListener('unhandledrejection', …)` |
 | `document.visibilityState` 和 `visibilitychange` | `application.state` 和四个前后台事件 |
 | `navigator.wakeLock.request('screen')` | `application.idleTimerDisabled = true` |
-| `rejectionhandled` 事件 | 没有 |
+| `window.addEventListener('rejectionhandled', …)` | `application.addEventListener('rejectionhandled', …)` |
 
 ## 参见
 

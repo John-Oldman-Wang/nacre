@@ -16,6 +16,7 @@
     dispatchEventOn,
     has,
     kHandle,
+    nativeCallObject,
     nativeGet,
     nativeSet,
     requireNative,
@@ -68,7 +69,53 @@
     // Promise
     arrayBuffer() { return native.readObjectAsync(this[kHandle], 'arrayBuffer'); }
     text() { return native.readObjectAsync(this[kHandle], 'text'); }
+    // File API's "slice blob". All the arithmetic is here; native gets a range already inside the
+    // Blob and the final type, and only copies (or shares) those bytes into a new Blob. The size is
+    // the one native knows, not this.size: a subclass may override the getter, and the runtime's
+    // own code does not go through members a subclass can override
+    slice(start, end, contentType) {
+      requireNative(this, 'slice');
+      // Web IDL converts the arguments in order, before the method body runs
+      const from = start === undefined ? undefined : clampInteger(start);
+      const to = end === undefined ? undefined : clampInteger(end);
+      const type = contentType === undefined ? '' : blobType(`${contentType}`);
+      const size = nativeGet(this, 'size');
+      const relativeStart = from === undefined ? 0 : relativeIndex(from, size);
+      const relativeEnd = to === undefined ? size : relativeIndex(to, size);
+      const span = Math.max(relativeEnd - relativeStart, 0);
+      // Always a plain Blob, even on an instance of a subclass (as on the Web)
+      return nativeCallObject(this, 'slice', [relativeStart, relativeStart + span, type]);
+    }
+    // The whole content in one chunk, the same as the body of a Response built from a Blob
+    stream() {
+      requireNative(this, 'stream');
+      const body = makeBody(this, this, 0);
+      const stream = Object.create(ReadableStream.prototype);
+      Object.defineProperty(stream, kStreamBody, { value: body });
+      body.stream = stream;
+      return stream;
+    }
   });
+
+  // Web IDL's [Clamp] long long: ToNumber (a Symbol or a BigInt throws TypeError), NaN is 0, clamp
+  // to ±(2^53 − 1), then round to the nearest integer, halves to the even one, never -0
+  const kMaxSafe = Number.MAX_SAFE_INTEGER;
+  function clampInteger(value) {
+    const x = +value;
+    if (Number.isNaN(x)) return 0;
+    const clamped = Math.min(Math.max(x, -kMaxSafe), kMaxSafe);
+    let rounded = Math.round(clamped);   // halves go up
+    if (rounded - clamped === 0.5 && rounded % 2 !== 0) rounded -= 1;
+    return rounded + 0;
+  }
+  // A negative index counts from the end; past either end it is clamped
+  function relativeIndex(index, size) {
+    return index < 0 ? Math.max(size + index, 0) : Math.min(index, size);
+  }
+  // A Blob's type: '' unless every character is printable ASCII (U+0020 to U+007E), lowercased
+  function blobType(text) {
+    return /^[\x20-\x7E]*$/.test(text) ? text.toLowerCase() : '';
+  }
 
   // ---------- AbortController ----------
   //
@@ -247,13 +294,14 @@
       // waits until there are. From the request's first 'chunk' on, the native layer applies
       // backpressure to this request (see NacreRuntime.mm)
       next = native.fetchReadBody(body.requestId, 'chunk');
-    } else if (body.spent || body.blob.size === 0) {
+    } else if (body.spent || nativeGet(body.blob, 'size') === 0) {
       next = Promise.resolve(null);
     } else {
-      // Local content is given in one chunk. Blobs are immutable, and its arrayBuffer() gives a
-      // copy
+      // Local content is given in one chunk. Blobs are immutable, and reading gives a copy. Read
+      // through the native entry, not the Blob's own methods: for blob.stream() the Blob may be an
+      // instance of a subclass that overrides them
       body.spent = true;
-      next = body.blob.arrayBuffer();
+      next = native.readObjectAsync(body.blob[kHandle], 'arrayBuffer');
     }
     next.then((buffer) => {
       body.pulling = false;

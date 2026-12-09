@@ -5,7 +5,7 @@ web: ReadableStream
 
 # `ReadableStream`
 
-**`ReadableStream`** 表示一份可以一块一块读出来的数据。现在它只有一个来源：[`Response`](response.md) 的 [`body`](response/body.md) 属性。每一块是一个 `Uint8Array`。
+**`ReadableStream`** 表示一份可以一块一块读出来的数据。它有两个来源：[`Response`](response.md) 的 [`body`](response/body.md) 属性，和 [`Blob`](blob.md) 的 [`stream()`](blob/stream.md) 方法。每一块是一个 `Uint8Array`。
 
 读一个流有两种写法：`for await (const chunk of stream)`，或者 [`getReader()`](readable-stream/getreader.md) 拿一个[读取器](readable-stream-default-reader.md)再反复调 `read()`。两种写法在读的时候都会把流**锁住**：同一时刻只有一方能读，锁住期间再拿读取器会抛异常。
 
@@ -15,7 +15,7 @@ web: ReadableStream
 
 ## 构造函数
 
-不能用 `new` 创建：`new ReadableStream()` 抛 `TypeError`，信息以 `ReadableStream cannot be constructed yet` 开头。从 [`res.body`](response/body.md) 得到。
+不能用 `new` 创建：`new ReadableStream()` 抛 `TypeError`，信息以 `ReadableStream cannot be constructed yet` 开头。从 [`res.body`](response/body.md) 或 [`blob.stream()`](blob/stream.md) 得到。
 
 ## 实例属性
 
@@ -67,7 +67,7 @@ main();
 
 ## 和 Web 的差别
 
-- 不能用 `new` 创建，只能从 `res.body` 得到。
+- 不能用 `new` 创建，只能从 `res.body` 或 `blob.stream()` 得到。
 - 没有 `pipeTo()`、`pipeThrough()`、`tee()`，没有静态方法 `ReadableStream.from()`。
 - `getReader({ mode: 'byob' })` 抛 `TypeError`，不支持这种读取器。
 

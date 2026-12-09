@@ -121,6 +121,10 @@
       event = new ErrorEvent(type, Object.assign({ cancelable: true }, payload));
     } else if (type === 'unhandledrejection') {
       event = new PromiseRejectionEvent(type, Object.assign({ cancelable: true }, payload));
+    } else if (type === 'rejectionhandled') {
+      // A rejection already reported got a handler later. The engine fires it in a queued task;
+      // as on the Web it is not cancelable: there is no default action to skip
+      event = new PromiseRejectionEvent(type, payload);
     } else {
       // Events dispatched from native notifications: the runtime deliberately runs them one turn
       // later, by which time the dispatcher has long returned, so they aren't cancelable.

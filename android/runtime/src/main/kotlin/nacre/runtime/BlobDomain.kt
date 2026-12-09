@@ -23,4 +23,27 @@ internal class BlobDomain(host: DomainHost) : Domain(host) {
         target.type = value as? String ?: throw NacreTypeError("Blob type must be a string")
         return true
     }
+
+    // slice(start, end, type). The File API's arithmetic (negative indexes, clamping, rounding, the
+    // type's rules) is all done by the built-in script; what arrives here is a range already inside
+    // the Blob and the final type. This only checks it, and throws TypeError if it is not. The bytes
+    // are copied: everything that takes a Blob reads its whole ByteArray. Out of memory becomes a
+    // RangeError in NativeBridge
+    override fun callObject(target: Any, name: String, args: List<*>, objects: List<Any?>): Any? {
+        if (target !is NacreBlob || name != "slice") return NOT_MINE
+        val start = index(args.getOrNull(0), "start")
+        val end = index(args.getOrNull(1), "end")
+        val type = args.getOrNull(2) as? String ?: throw NacreTypeError("slice: the type must be a string")
+        if (start < 0 || end < start || end > target.data.size) {
+            throw NacreTypeError(
+                "slice: the range $start..$end is not inside a Blob of ${target.data.size} bytes")
+        }
+        return NacreBlob(target.data.copyOfRange(start.toInt(), end.toInt()), type)
+    }
+
+    private fun index(v: Any?, what: String): Long {
+        val number = v as? Double ?: throw NacreTypeError("slice: $what must be a number")
+        if (number != Math.floor(number)) throw NacreTypeError("slice: $what must be an integer")
+        return number.toLong()
+    }
 }
