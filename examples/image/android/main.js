@@ -1,142 +1,120 @@
 /// <reference types="@nacrejs/types/android" />
-//
-// Images on Android: a picture from assets/, a picture from the network, how an ImageView fits an
-// image (scaleType) and clips it, backgrounds (corners, border, gradient, shadow) and an animated GIF.
-
-const PHOTO_URL = 'https://picsum.photos/id/1015/600/400';
-const BROKEN_URL = 'https://photos.invalid/1015.jpg';   // .invalid never resolves: shows the error state
-
-/** @param {string} value @param {number} size @param {string} color @param {number} [weight] */
-function text(value, size, color, weight = 400) {
-  const view = new TextView();
-  view.text = value;
-  view.textSize = size;
-  view.textColor = color;
-  view.typeface = Typeface.create(null, { weight });
-  return view;
-}
-/** A shape filled with one color, with rounded corners. @param {string} color @param {number} radius */
-function rounded(color, radius) {
-  const shape = new GradientDrawable();
-  shape.color = color;
-  shape.cornerRadius = radius;
-  return shape;
-}
-/** A row of buttons: TextViews with a background. @param {Record<string, () => void>} actions */
-function buttons(actions) {
-  const row = new LinearLayout();
-  for (const [label, onTap] of Object.entries(actions)) {
-    const button = text(label, 14, '#1e40af', 500);
-    button.gravity = ['centerHorizontal', 'centerVertical'];
-    button.background = rounded('#dbeafe', 20);
-    button.layout = { width: 0, height: 40, weight: 1, margin: { start: 4, end: 4 } };
-    button.addEventListener('click', onTap);
-    row.addView(button);
-  }
-  return row;
-}
-
-// The page is built once and reused by every activity: a ScrollView holding one vertical column
-const column = new LinearLayout();
-column.orientation = 'vertical';
-column.paddingStart = 20;
-column.paddingEnd = 20;
-column.paddingBottom = 32;
-column.clipToPadding = false;   // let the card's shadow reach into the padding
-const scroller = new ScrollView();
-scroller.contentView = column;
-/** A section: title, note, then views. @param {string} title @param {string} note @param {View[]} views */
-function section(title, note, views) {
-  const heading = text(title, 22, '#111827', 700);
-  for (const view of [heading, text(note, 14, '#6b7280'), ...views]) {
-    view.layout.margin = { top: view === heading ? 28 : 8 };
-    column.addView(view);
-  }
-}
-
-// ---- 1. A picture bundled with the app: decoded in the background, by its path in assets/ ----
-const localView = new ImageView();
-localView.adjustViewBounds = true;   // the height follows the photo's aspect ratio
-section('Local image', "AImageDecoder.decodeDrawable('photo.png') decodes assets/photo.png.", [localView]);
-
-// ---- 2. A picture from the network: fetch → Blob → AImageDecoder ----
-const netView = new ImageView();
-netView.layout.height = 220;
-netView.scaleType = 'centerCrop';
-netView.background = new ColorDrawable('#f3f4f6');   // the placeholder until the image arrives
-const netStatus = text('', 13, '#6b7280');
-/** @param {string} url */
-async function load(url) {
-  netView.drawable = null;
-  netStatus.text = 'Loading ' + url;
-  netStatus.textColor = '#6b7280';
-  try {
-    const res = await fetch(url);
-    const bitmap = await AImageDecoder.decodeBitmap(await res.blob());
-    netView.drawable = new BitmapDrawable(bitmap);
-    netStatus.text = `Loaded: ${bitmap.width} × ${bitmap.height} px`;
-  } catch (err) {
-    netStatus.text = 'Failed: ' + (err instanceof Error ? `${err.name}: ${err.message}` : String(err));
-    netStatus.textColor = '#dc2626';
-  }
-}
-section('Network image', 'fetch() downloads the bytes; AImageDecoder.decodeBitmap() decodes the Blob.',
-  [netView, netStatus, buttons({ Reload: () => load(PHOTO_URL), 'Try a broken URL': () => load(BROKEN_URL) })]);
-load(PHOTO_URL);
-
-// ---- 3. scaleType: how an image is fitted into a view of another shape ----
-const box = new ImageView();
-box.layout.height = 150;
-box.background = rounded('#e5e7eb', 32);
-box.clipToOutline = true;   // clip the image to the outline: the rounded background
-section('Scale modes', 'The photo in a gray box: scaleType fits it in, clipToOutline rounds the corners.', [
-  box,
-  buttons({
-    Fit: () => { box.scaleType = 'fitCenter'; },
-    Crop: () => { box.scaleType = 'centerCrop'; },
-    Stretch: () => { box.scaleType = 'fitXY'; },
-    Center: () => { box.scaleType = 'center'; },
-  }),
-  buttons({ 'Clip on / off': () => { box.clipToOutline = !box.clipToOutline; } }),
-]);
-
-// ---- 4. Backgrounds: a GradientDrawable draws corners, a border and a gradient; elevation a shadow ----
-const cardBackground = new GradientDrawable();
-cardBackground.colors = ['#5856d6', '#ff2d55', '#ff9500'];
-cardBackground.cornerRadius = 24;
-cardBackground.strokeWidth = 3;
-cardBackground.strokeColor = '#ffffff';
-const card = new FrameLayout();
-card.layout.height = 190;
-card.background = cardBackground;
-card.elevation = 12;   // the shadow takes the shape of the outline: the rounded background
-const inner = new ImageView();
-inner.scaleType = 'centerCrop';
-inner.background = rounded('#00000000', 10);   // transparent: only there for its rounded outline
-inner.clipToOutline = true;
-inner.layout.margin = 14;
-card.addView(inner);
-section('Corners, border, gradient, shadow', 'GradientDrawable: cornerRadius, stroke, colors. View: elevation.', [card]);
-
-// One decoded drawable can be shown by several views at once
-AImageDecoder.decodeDrawable('photo.png').then((photo) => {
-  for (const view of [localView, box, inner]) view.drawable = photo;
-}, (err) => console.log('photo.png was not decoded: ' + err));
-
-// ---- 5. An animated GIF: decodeDrawable() gives an AnimatedImageDrawable ----
-const gifView = new ImageView();
-gifView.layout = { width: 96, height: 96 };
-AImageDecoder.decodeDrawable('spinner.gif').then((gif) => {
-  gifView.drawable = gif;
-  if (gif instanceof AnimatedImageDrawable) gif.start();   // an animated image plays only once started
-}, (err) => console.log('spinner.gif was not decoded: ' + err));
-section('Animated image', "decodeDrawable('spinner.gif') gives an AnimatedImageDrawable; start() plays it.", [gifView]);
+// Images on Android: start simple with ImageView, add styling, fetch and GIF, then wrap them as Image().
 
 application.addEventListener('activitycreate', (e) => {
-  e.activity.contentView = scroller;
-  // The page fills the window, under the system bars: pad the scroll view, which clips to its padding
-  e.activity.addEventListener('windowinsetschange', () => {
-    const insets = e.activity.windowInsets;
+  const container = layoutPage(e.activity);
+
+  // 1. Simplest: decode a bundled image from assets/
+  const local = new ImageView();
+  local.adjustViewBounds = true;
+  AImageDecoder.decodeDrawable('photo.png').then((photo) => { local.drawable = photo; });
+  add(container, '1. Local image', local);
+
+  // 2. Crop, rounded corners, border and elevation shadow
+  const outline = new GradientDrawable();
+  outline.color = '#ffffff';
+  outline.cornerRadius = 16;
+  outline.strokeWidth = 3;
+  outline.strokeColor = '#2563eb';
+  const card = new ImageView();
+  card.scaleType = 'centerCrop';
+  card.layout = { width: 'matchParent', height: 140 };
+  card.background = outline;
+  card.clipToOutline = true;
+  card.elevation = 8;
+  AImageDecoder.decodeDrawable('photo.png').then((photo) => { card.drawable = photo; });
+  add(container, '2. Crop, corners, border & shadow', card);
+
+  // 3. Network image: fetch -> Blob -> AImageDecoder.decodeBitmap()
+  const remote = new ImageView();
+  remote.scaleType = 'centerCrop';
+  remote.layout = { width: 'matchParent', height: 160 };
+  remote.background = new ColorDrawable('#f3f4f6');
+  fetch('https://picsum.photos/id/1015/600/400')
+    .then((res) => res.blob())
+    .then((blob) => AImageDecoder.decodeBitmap(blob))
+    .then((bitmap) => { remote.drawable = new BitmapDrawable(bitmap); });
+  add(container, '3. Network image', remote);
+
+  // 4. Animated GIF: AnimatedImageDrawable needs start() to play
+  const gif = new ImageView();
+  gif.layout = { width: 96, height: 96 };
+  AImageDecoder.decodeDrawable('spinner.gif').then((drawable) => {
+    gif.drawable = drawable;
+    if (drawable instanceof AnimatedImageDrawable) drawable.start();
+  });
+  add(container, '4. Animated GIF', gif);
+
+  // 5. Wrap the steps above into one tiny declarative helper
+  add(container, '5. Wrapped as Image({ source })',
+    Image({ source: 'https://picsum.photos/id/1015/600/400', height: 140, radius: 16 }));
+
+  console.log('image example ready');
+});
+
+/** Small wrapper built on the primitives above.
+ * @param {{ source: string, height?: number, scaleType?: ImageView['scaleType'], radius?: number }} options */
+function Image({ source, height = 160, scaleType = 'centerCrop', radius = 0 }) {
+  const view = new ImageView();
+  view.scaleType = scaleType;
+  view.layout = { width: 'matchParent', height };
+  if (radius > 0) {
+    const bg = new GradientDrawable();
+    bg.color = '#f3f4f6';
+    bg.cornerRadius = radius;
+    view.background = bg;
+    view.clipToOutline = true;
+  }
+
+  if (source.startsWith('http://') || source.startsWith('https://')) {
+    if (view.background === null) view.background = new ColorDrawable('#f3f4f6');
+    fetch(source)
+      .then((res) => res.blob())
+      .then((blob) => AImageDecoder.decodeBitmap(blob))
+      .then((bitmap) => { view.drawable = new BitmapDrawable(bitmap); });
+  } else {
+    AImageDecoder.decodeDrawable(source).then((drawable) => {
+      view.drawable = drawable;
+      if (drawable instanceof AnimatedImageDrawable) drawable.start();
+    });
+  }
+  return view;
+}
+
+// ---- Page layout ----
+/** @param {LinearLayout} container @param {string} title @param {View} view */
+function add(container, title, view) {
+  const heading = new TextView();
+  heading.text = title;
+  heading.textSize = 16;
+  heading.typeface = Typeface.create(null, { weight: 600 });
+  heading.textColor = '#111827';
+  heading.layout.margin = { bottom: 8 };
+  const block = new LinearLayout();
+  block.orientation = 'vertical';
+  block.layout = { width: 'matchParent', margin: { bottom: 24 } };
+  block.addView(heading);
+  block.addView(view);
+  container.addView(block);
+}
+
+/** @param {Activity} activity */
+function layoutPage(activity) {
+  const column = new LinearLayout();
+  column.orientation = 'vertical';
+  column.paddingStart = 20;
+  column.paddingEnd = 20;
+  column.paddingTop = 16;
+  column.paddingBottom = 32;
+  column.clipToPadding = false;
+
+  const scroller = new ScrollView();
+  scroller.background = new ColorDrawable('#ffffff');
+  scroller.contentView = column;
+  activity.contentView = scroller;
+
+  activity.addEventListener('windowinsetschange', () => {
+    const insets = activity.windowInsets;
     if (insets === null) return;
     const { systemBars: bars, displayCutout: cutout } = insets;
     const side = Math.max(bars.left, bars.right, cutout.left, cutout.right);
@@ -145,5 +123,5 @@ application.addEventListener('activitycreate', (e) => {
     scroller.paddingStart = side;
     scroller.paddingEnd = side;
   });
-});
-application.addEventListener('activitycreate', () => console.log('image example ready'), { once: true });
+  return column;
+}
