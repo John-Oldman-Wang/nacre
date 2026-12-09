@@ -516,7 +516,7 @@ test('generating again after uninstalling a package with frameworks: its framewo
     { 'fake-risk': dynamicFramework('vendor', 'RiskSDK') });
   assert.equal(first.exists('RiskSDK.xcframework'), true);
   fs.writeFileSync(path.join(first.dir, 'package.json'), JSON.stringify({ dependencies: {} }));
-  execFileSync('node', [CLI, 'generate', first.dir, '--runtime=source'], { stdio: 'ignore' });
+  execFileSync('node', [CLI, 'generate', first.dir, '--runtime=source', '--no-xcodegen'], { stdio: 'ignore' });
   assert.equal(first.exists('RiskSDK.xcframework'), false);
   assert.doesNotMatch(first.read('project.yml'), /RiskSDK/);
 });
