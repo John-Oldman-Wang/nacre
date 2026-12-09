@@ -34,9 +34,10 @@ done
 PACKAGE="com.test.test"
 ACTIVITY="nacre.app.MainActivity"
 TAG="Nacre"
-# Maximum seconds to wait for the end marker. With the two web page steps added the whole suite
-# takes about three minutes; this leaves headroom
-TIMEOUT=300
+# How many rounds of the loop below to wait for the end marker: each round is a second plus the adb
+# calls it makes, so 300 rounds was about 8 minutes. With the biometric, photo, location and
+# notification steps added the suite no longer fit in that; this leaves headroom
+TIMEOUT=450
 
 : "${ANDROID_HOME:?set ANDROID_HOME first (the location of the Android SDK)}"
 ADB="$ANDROID_HOME/platform-tools/adb"
@@ -167,6 +168,20 @@ read_log() {
 
 # JS logs "[acceptance] tap <text on the button>" to request a tap: uiautomator finds the view
 # showing that text and taps its center. Each request is tapped only once
+# The texts in the last UI dump, for the message when a view is not found
+screen_texts() {
+  "$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    print("(no UI dump)")
+    sys.exit(0)
+texts = [n.get("text") for n in root.iter("node") if n.get("text")]
+print(" / ".join(texts[:40]) or "(no text)")
+' || true
+}
+
 TAPPED=0
 tap_requests() {
   local requests count text
@@ -200,6 +215,7 @@ for node in root.iter("node"):
     done
     if [ -z "$point" ]; then
       echo "  (no view showing \"${text}\" found on screen, not tapped)"
+      echo "    on screen: $(screen_texts)"
       continue
     fi
     echo "  tap \"${text}\": $point"
@@ -245,6 +261,7 @@ for node in root.iter("node"):
     done
     if [ -z "$point" ]; then
       echo "  (no view showing \"${text}\" found on screen, not swiped)"
+      echo "    on screen: $(screen_texts)"
       continue
     fi
     local x y
@@ -314,6 +331,7 @@ press_requests() {
     point="$(find_view "$text")"
     if [ -z "$point" ]; then
       echo "  (no view showing \"${text}\" found on screen, ${verb} not done)"
+      echo "    on screen: $(screen_texts)"
       continue
     fi
     x="${point% *}"
@@ -683,7 +701,134 @@ action_requests() {
     echo "  $(date +%T) did \"${line}\""
   done
 }
-trap 'stop_log; restore_screenshots; restore_split; restore_shade; restore_a11y_settings; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
+# The photo picker and location requests, each done only once:
+#   [acceptance] photopicker pick          tap the first photo in the system's photo picker (the
+#                                          newest one; videos are skipped)
+#   [acceptance] location set <lat> <lng>  replace gps with a test provider (the first time) and
+#                                          give it this position, accuracy 5 m
+#   [acceptance] location enabled on|off   switch the system's location setting
+#   [acceptance] location reset            remove the test provider and restore the location
+#                                          setting (also done when the script exits)
+# A test provider needs the mock location app op for the shell, granted only while it is there
+SYSTEMED=0
+MOCK_LOCATION=""
+LOCATION_ENABLED_BEFORE=""
+restore_location() {
+  if [ -n "$MOCK_LOCATION" ]; then
+    "$ADB" shell cmd location providers remove-test-provider gps >/dev/null 2>&1 || true
+    "$ADB" shell appops set com.android.shell android:mock_location "$MOCK_LOCATION" >/dev/null 2>&1 || true
+    MOCK_LOCATION=""
+  fi
+  if [ -n "$LOCATION_ENABLED_BEFORE" ]; then
+    "$ADB" shell cmd location set-location-enabled "$LOCATION_ENABLED_BEFORE" >/dev/null 2>&1 || true
+    LOCATION_ENABLED_BEFORE=""
+  fi
+}
+photopicker_pick() {
+  local point="" attempt
+  for attempt in 1 2 3 4 5; do
+    "$ADB" shell rm -f /sdcard/nacre-ui.xml
+    "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+    # The picker's grid cells are described as "Photo taken on ..." ("照片拍摄于 ..." in Chinese);
+    # the first one by position is the newest. The "Photos" tab above the grid is described as
+    # "Photos" ("照片"), so the whole prefix is matched
+    point="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+cells = []
+for node in root.iter("node"):
+    desc = node.get("content-desc") or ""
+    if "photopicker" in (node.get("package") or "") and re.match(r"(Photo taken|照片拍摄于)", desc):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        cells.append((y1, x1, (x1 + x2) // 2, (y1 + y2) // 2))
+if cells:
+    cells.sort()
+    print(cells[0][2], cells[0][3])
+')"
+    [ -n "$point" ] && break
+    sleep 1
+  done
+  if [ -z "$point" ]; then
+    echo "  (no photo found in the photo picker, not tapped)"
+    return 1
+  fi
+  echo "  tap the photo picker's newest photo: $point"
+  # shellcheck disable=SC2086
+  "$ADB" shell input tap $point
+  # Google's photo picker (Android 17) selects the photo and waits for its "Done" button even when
+  # only one may be picked; older pickers return on the tap, and then there is no such button
+  local done_at=""
+  for attempt in 1 2 3; do
+    sleep 1
+    "$ADB" shell rm -f /sdcard/nacre-ui.xml
+    "$ADB" shell uiautomator dump /sdcard/nacre-ui.xml >/dev/null 2>&1 || true
+    done_at="$("$ADB" exec-out cat /sdcard/nacre-ui.xml 2>/dev/null | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+for node in root.iter("node"):
+    if "photopicker" in (node.get("package") or "") and node.get("text") in ("Done", "完成"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+')"
+    [ -n "$done_at" ] && break
+  done
+  if [ -n "$done_at" ]; then
+    echo "  tap the photo picker's \"Done\": $done_at"
+    # shellcheck disable=SC2086
+    "$ADB" shell input tap $done_at
+  fi
+}
+location_command() {
+  local verb="${1:-}" a="${2:-}" b="${3:-}"
+  case "$verb" in
+    set)
+      if ! printf '%s %s\n' "$a" "$b" | grep -Eq '^-?[0-9.]+ -?[0-9.]+$'; then
+        echo "  (location set needs two numbers, not done)"
+        return 1
+      fi
+      if [ -z "$MOCK_LOCATION" ]; then
+        MOCK_LOCATION="$("$ADB" shell appops get com.android.shell android:mock_location | tr -d '\r' |
+                         sed -nE 's/^MOCK_LOCATION: ([a-z]+).*/\1/p')"
+        [ -z "$MOCK_LOCATION" ] && MOCK_LOCATION="default"
+        "$ADB" shell appops set com.android.shell android:mock_location allow &&
+          "$ADB" shell cmd location providers add-test-provider gps &&
+          "$ADB" shell cmd location providers set-test-provider-enabled gps true || return 1
+      fi
+      "$ADB" shell cmd location providers set-test-provider-location gps --location "$a,$b" --accuracy 5 ;;
+    enabled)
+      if [ -z "$LOCATION_ENABLED_BEFORE" ]; then
+        LOCATION_ENABLED_BEFORE="$("$ADB" shell cmd location is-location-enabled | tr -d '\r')"
+      fi
+      "$ADB" shell cmd location set-location-enabled "$([ "$a" = "on" ] && echo true || echo false)" ;;
+    reset) restore_location ;;
+    *) echo "  (unknown location command \"$verb\", not done)"; return 1 ;;
+  esac
+}
+system_requests() {
+  local requests count line verb rest
+  requests="$(grep -E '^\[acceptance\] (photopicker|location) ' "$LOG_FILE" | sed 's/^\[acceptance\] //' || true)"
+  count="$(printf '%s' "$requests" | grep -c . || true)"
+  while [ "$SYSTEMED" -lt "$count" ]; do
+    SYSTEMED=$((SYSTEMED + 1))
+    line="$(printf '%s\n' "$requests" | sed -n "${SYSTEMED}p")"
+    verb="${line%% *}"
+    rest="${line#* }"
+    case "$verb" in
+      photopicker) [ "$rest" = "pick" ] && photopicker_pick ;;
+      # shellcheck disable=SC2086
+      location) location_command $rest ;;
+    esac || echo "  (\"${line}\" failed on the phone)"
+    echo "  $(date +%T) did \"${line}\""
+  done
+}
+trap 'stop_log; restore_screenshots; restore_location; restore_split; restore_shade; restore_a11y_settings; restore_talkback; restore_night; restore_density; restore_fontscale; restore_animscale; cleanup_server; release_lock' EXIT
 
 STATUS="timeout"
 for _ in $(seq 1 "$TIMEOUT"); do
@@ -692,6 +837,7 @@ for _ in $(seq 1 "$TIMEOUT"); do
   swipe_requests
   press_requests
   action_requests
+  system_requests
   if grep -q '^\[acceptance\] done ' "$LOG_FILE"; then STATUS="done"; break; fi
   if [ -z "$("$ADB" shell pidof "$PACKAGE" | tr -d '\r')" ]; then
     sleep 1; read_log

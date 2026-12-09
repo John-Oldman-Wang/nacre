@@ -57,7 +57,10 @@ Entry points to capabilities. What you read is always the same object:
 | [`fileSystem`](application/filesystem.md) <small>read-only</small> | Reading and writing files |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>read-only</small> | Whether accessibility services such as screen readers are on |
 | [`clipboardManager`](application/clipboardmanager.md) <small>read-only</small> | The system clipboard |
-| [`contentResolver`](application/contentresolver.md) <small>read-only</small> | Reads content by an address such as `content://…`, for example an image sent by the keyboard |
+| [`contentResolver`](application/contentresolver.md) <small>read-only</small> | Reads and writes content by an address such as `content://…`: an image sent by the keyboard, a picked photo, an image saved to the gallery |
+| [`biometricManager`](application/biometricmanager.md) <small>read-only</small> | Biometrics: whether the fingerprint, the face or the screen lock can be used to authenticate |
+| [`locationManager`](application/locationmanager.md) <small>read-only</small> | Location |
+| [`notificationManager`](application/notificationmanager.md) <small>read-only</small> | Local notifications |
 | [`nativeModules`](application/nativemodules.md) <small>read-only</small> | The app's own native modules and third-party ones |
 
 ## Instance methods
@@ -87,6 +90,8 @@ System notifications:
 | [`openurl`](application/openurl-event.md) | A link opened this app |
 | [`trimmemory`](application/trimmemory-event.md) | The system asks the app to free memory |
 | [`animatordurationscalechange`](application/animatordurationscalechange-event.md) | The user changed the system's animation duration scale |
+| [`notificationclick`](application/notificationclick-event.md) | The user tapped one of the app's notifications, or a button on it, and it opened the app |
+| [`notificationclose`](application/notificationclose-event.md) | The user swiped one of the app's notifications away |
 
 Errors:
 
@@ -197,6 +202,11 @@ This code hasn't been run as a whole on a device. Every API used in it has been 
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
 | `context.getContentResolver()` | `application.contentResolver` |
+| `context.getSystemService(BiometricManager.class)` | `application.biometricManager` |
+| `context.getSystemService(LocationManager.class)` | `application.locationManager` |
+| `context.getSystemService(NotificationManager.class)` | `application.notificationManager` |
+| A `PendingIntent` from `Notification.Builder.setContentIntent` opening the activity | `application.addEventListener('notificationclick', …)` |
+| `Notification.Builder.setDeleteIntent` | `application.addEventListener('notificationclose', …)` |
 | `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## See also

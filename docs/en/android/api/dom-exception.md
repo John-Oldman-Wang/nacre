@@ -56,21 +56,22 @@ The `DOMException`s the runtime gives use only these names:
 
 | `name` | `code` | When it occurs |
 | --- | --- | --- |
-| `'AbortError'` | 20 | A request canceled by an [`AbortController`](abort-controller.md); the default abort reason of an [`AbortSignal`](abort-signal.md); a [`webContents`](web-contents.md) load stopped |
-| `'TimeoutError'` | 23 | The abort reason when [`AbortSignal.timeout()`](abort-signal/timeout.md) expires |
+| `'AbortError'` | 20 | A request canceled by an [`AbortController`](abort-controller.md); the default abort reason of an [`AbortSignal`](abort-signal.md), such as when the `signal` of [`getCurrentLocation()`](location-manager/getcurrentlocation.md) is aborted; a [`webContents`](web-contents.md) load stopped; the activity that opened the photo picker destroyed before the user finished picking ([`pickVisualMedia()`](activity/pickvisualmedia.md)); the system canceling a [biometric authentication](biometric-prompt/authenticate.md): the App left the foreground, or the activity was destroyed |
+| `'TimeoutError'` | 23 | The abort reason when [`AbortSignal.timeout()`](abort-signal/timeout.md) expires; a [biometric authentication](biometric-prompt/authenticate.md) that waited too long without a result |
 | `'HierarchyRequestError'` | 3 | The view tree would form a cycle: the child being added is the view itself or one of its ancestors |
-| `'NotFoundError'` | 8 | [`application.fileSystem`](file-system.md) can't find a file or directory; [`removeView()`](view-group/removeview.md) given a view that isn't a child |
-| `'NotAllowedError'` | 0 | No permission for file access |
-| `'NotSupportedError'` | 9 | [`ping()`](websocket/ping.md) on a [`WebSocket`](websocket.md); the [web view](web-view.md) group using something this phone can't do, such as a storage partition that exists only in memory |
-| `'InvalidStateError'` | 11 | Can't be done in the current state: calling a method that needs an activity while the view isn't in one; sending on a `WebSocket` that isn't connected; a [`webContents`](web-contents.md) that's been destroyed; using a [`Bitmap`](bitmap.md) that's been recycled |
+| `'NotFoundError'` | 8 | [`application.fileSystem`](file-system.md) can't find a file or directory; [`removeView()`](view-group/removeview.md) given a view that isn't a child; nothing at a [`ContentResolver`](content-resolver.md) address; [`notify()`](notification-manager/notify.md) given a notification whose channel hasn't been created |
+| `'NotAllowedError'` | 0 | No permission for file access; [`ContentResolver`](content-resolver.md) not letting this App do it, such as changing a row that's already been deleted; the user canceling a [biometric authentication](biometric-prompt/authenticate.md), tapping the button that closes it, or being locked out after too many failed tries; getting a position from [`LocationManager`](location-manager.md) without the location permission |
+| `'NotSupportedError'` | 9 | [`ping()`](websocket/ping.md) on a [`WebSocket`](websocket.md); the [web view](web-view.md) group using something this phone can't do, such as a storage partition that exists only in memory; no App on the phone that can pick photos ([`pickVisualMedia()`](activity/pickvisualmedia.md)); a [biometric authentication](biometric-prompt/authenticate.md) this phone can't do, such as with no fingerprint enrolled or without the sensor it needs; passing [`LocationManager`](location-manager.md) an option that only exists from Android 12 on Android 11 |
+| `'InvalidStateError'` | 11 | Can't be done in the current state: calling a method that needs an activity while the view isn't in one; sending on a `WebSocket` that isn't connected; a [`webContents`](web-contents.md) that's been destroyed; using a [`Bitmap`](bitmap.md) that's been recycled; opening the photo picker or the biometric dialog on an activity that's been destroyed; opening the photo picker on an activity, or the dialog of a [`BiometricPrompt`](biometric-prompt.md), again while it's still open |
 | `'NetworkError'` | 19 | A web page failing to load; a `WebSocket` message that can't go into the send queue (the connection is closing, or the queue is full) |
 | `'InvalidModificationError'` | 13 | File access: something already exists at the destination |
-| `'QuotaExceededError'` | 22 | Device storage is full; [`crypto.getRandomValues()`](crypto/getrandomvalues.md) asked for more than 65536 bytes at once |
+| `'QuotaExceededError'` | 22 | Device storage is full, such as during file access or when [`ContentResolver`](content-resolver.md) writes content; [`crypto.getRandomValues()`](crypto/getrandomvalues.md) asked for more than 65536 bytes at once |
 | `'NoModificationAllowedError'` | 7 | File access: the storage is read-only, such as `assets` |
 | `'TypeMismatchError'` | 17 | File access: the wrong kind of path, such as listing a file as a directory, or an invalid file name; `crypto.getRandomValues()` given a float array or a `DataView` |
-| `'OperationError'` | 0 | File access failures with no more specific name; the system random source failing |
+| `'OperationError'` | 0 | File access failures with no more specific name; [`ContentResolver`](content-resolver.md) insert, update, delete and write failures with no more specific name; the system random source failing |
+| `'UnknownError'` | 0 | A [biometric authentication](biometric-prompt/authenticate.md) failing for another reason: the sensor couldn't process what it read, the system ran out of space, an error the phone's maker defined, or an error the runtime doesn't recognize |
 | `'InvalidCharacterError'` | 5 | [`atob()` and `btoa()`](web-globals.md) meeting a character they can't handle |
-| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) meeting a value it can't copy; the places that hand data to the system meeting a value that can't be handed over: `set()` of [`application.storage`](shared-preferences.md), [`webContents.send()`](web-contents/send.md), and `call()` and `callAsync()` of a [native module](native-module.md) |
+| `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) meeting a value it can't copy; the places that hand data to the system meeting a value that can't be handed over: `set()` of [`application.storage`](shared-preferences.md), [`webContents.send()`](web-contents/send.md), `call()` and `callAsync()` of a [native module](native-module.md), and [`data`](a-notification/data.md) of an [`ANotification`](a-notification.md) |
 
 Exactly when each name occurs, and the text of each `message`, is on each API's page.
 
@@ -80,6 +81,8 @@ When the error comes from the system, the `DOMException`'s `cause` is an `Error`
 
 - Errors from [`application.fileSystem`](file-system.md): the `cause`'s `name` is the name of the file operation's exception, such as `'NoSuchFileException'` for a missing file and `'FileAlreadyExistsException'` when the destination already exists.
 - A failed load in `loadURL()` of [`webContents`](web-contents.md): the `cause`'s `name` is `'WebResourceError'`, and it has an extra `code`, the error code the system gave.
+- Errors from [`ContentResolver`](content-resolver.md): the `cause`'s `name` is the exception name the system gave, such as `'SecurityException'` when this App isn't allowed and `'FileNotFoundException'` when there's nothing at the address.
+- A rejected [biometric authentication](biometric-prompt/authenticate.md): the `cause`'s `name` is `'BiometricPromptError'`, and it has an extra `code`, the reason it failed, such as `'userCanceled'`.
 
 `name` tells you what category of error occurred, and in most cases it's all you need. To tell apart different causes under the same name, or to log the system's error code, read `cause`.
 

@@ -89,6 +89,12 @@ Requesting runtime permissions:
 | [`requestPermissions()`](activity/requestpermissions.md) | Asks the user for permissions with the system dialog |
 | [`shouldShowRequestPermissionRationale()`](activity/shouldshowrequestpermissionrationale.md) | Whether the system suggests explaining to the user first why the permission is needed |
 
+Picking photos and videos:
+
+| Method | Description |
+| --- | --- |
+| [`pickVisualMedia()`](activity/pickvisualmedia.md) | Opens the system's photo picker so the user can pick photos or videos, with no permission needed |
+
 Inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
 ## Events
@@ -170,6 +176,7 @@ After the activity is destroyed (once `activitydestroy` has been dispatched), JS
 | `autofillManager` | Still the same object. Its `isEnabled`, `hasEnabledAutofillServices`, and `isAutofillSupported` read the values at the moment of destruction; `commit()`, `cancel()`, and `requestAutofill()` throw `InvalidStateError` |
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack()`, `reportFullyDrawn()` | Throw `InvalidStateError` |
 | `requestPermissions()`, `shouldShowRequestPermissionRationale()` | Throw `InvalidStateError`. A request still waiting for the user's answer when the activity is destroyed rejects its `Promise` with `AbortError` |
+| `pickVisualMedia()` | Throws `InvalidStateError`. A photo picker still open when the activity is destroyed rejects its `Promise` with `AbortError` |
 | Events | Subscribing again raises no error, and the runtime never dispatches them again. Events you `dispatchEvent()` yourself work as usual |
 
 ## Examples
@@ -233,6 +240,7 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack(nonRoot)` | `activity.finish()`, `activity.finishAndRemoveTask()`, `activity.moveTaskToBack({ nonRoot })` |
 | `requestPermissions(permissions, requestCode)` and `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
+| `registerForActivityResult(new PickVisualMedia(), callback)`, then `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`, `unregisterScreenCaptureCallback(callback)` | `screenshot` event |
 | `onCreate()`, `onDestroy()` | `activitycreate`, `activitydestroy` events on `application` |
@@ -243,6 +251,7 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 - [Handle the back key and back gesture](../guides/back.md)
 - [Avoid the system bars and display cutout](../guides/window-insets.md)
 - [Request runtime permissions](../guides/permissions.md)
+- [Letting the user pick photos, saving images to the gallery](../guides/photos.md)
 - [`Application`](application.md)
 - [`WindowInsetsController`](window-insets-controller.md): hiding and showing the system bars
 - [`AutofillManager`](autofill-manager.md): autofill

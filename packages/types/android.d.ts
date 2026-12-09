@@ -42,3 +42,7 @@
 /// <reference path="./android/autofill.d.ts" />
 /// <reference path="./android/screenshot.d.ts" />
 /// <reference path="./android/receive-content.d.ts" />
+/// <reference path="./android/biometric.d.ts" />
+/// <reference path="./android/media.d.ts" />
+/// <reference path="./android/location.d.ts" />
+/// <reference path="./android/notifications.d.ts" />

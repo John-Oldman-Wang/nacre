@@ -5,7 +5,11 @@ native: "android.content.Context#getContentResolver"
 
 # `Application`: `contentResolver` property
 
-The read-only **`contentResolver`** property is the app's [`ContentResolver`](../content-resolver.md): reading content by an address such as `content://…`, for example an image sent by the keyboard.
+The read-only **`contentResolver`** property is the app's [`ContentResolver`](../content-resolver.md): reading and writing content by an address such as `content://…`.
+
+- Reading: [`read()`](../content-resolver/read.md) reads an image sent by the keyboard or a photo returned by the photo picker, and [`getType()`](../content-resolver/gettype.md) asks for the content's type.
+- Writing: [`insert()`](../content-resolver/insert.md), [`update()`](../content-resolver/update.md) and [`delete()`](../content-resolver/delete.md) add, change and delete rows, and [`write()`](../content-resolver/write.md) writes content, for example to save an image to the gallery.
+- Keeping a read or write grant: [`takePersistableUriPermission()`](../content-resolver/takepersistableuripermission.md), so the App can still read a photo the user picked the next time it opens.
 
 ## Value
 
@@ -31,3 +35,4 @@ console.log(resolver instanceof ContentResolver, resolver === application.conten
 ## See also
 
 - [`ContentResolver`](../content-resolver.md)
+- [Letting the user pick photos, saving images to the gallery](../../guides/photos.md)

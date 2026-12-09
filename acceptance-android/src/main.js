@@ -84,6 +84,10 @@ import { stepAutofill, stepAutofillAfterClose } from './steps/autofill.js';
 import { stepScreenshot } from './steps/screenshot.js';
 import { stepReceiveContent } from './steps/receive-content.js';
 import { stepWebViewMore } from './steps/webview-more.js';
+import { stepBiometric } from './steps/biometric.js';
+import { stepMedia } from './steps/media.js';
+import { stepLocation } from './steps/location.js';
+import { stepNotifications } from './steps/notifications.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -276,6 +280,15 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // The user's accessibility settings: switches high contrast text and audio description for real
   // (restored when the script exits)
   await runAsync('stepAccessibilitySettings', () => stepAccessibilitySettings(ctx));
+  // Biometrics, picking and saving photos, location, notifications: system dialogs, the photo
+  // picker, a test location provider and the notification shade, driven by the runner. Tapping a
+  // notification brings the App back to the front. The picker and the tap pause and resume the
+  // activity, so they run before the permissions step replaces it: the App layer checks that the
+  // activity it opens has only been started and resumed
+  await runAsync('stepBiometric', () => stepBiometric(ctx));
+  await runAsync('stepMedia', () => stepMedia(ctx));
+  await runAsync('stepLocation', () => stepLocation(ctx));
+  await runAsync('stepNotifications', () => stepNotifications(ctx));
   // Runtime permissions: the runner taps the system's dialog; closes the activity once and opens it
   // again, after that ctx.activity is the new activity
   // Autofill: the first part keeps the activity's AutofillManager, the second checks it after the

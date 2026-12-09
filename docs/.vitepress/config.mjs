@@ -690,6 +690,15 @@ function androidSidebar(lang) {
         ],
       },
       {
+        text: group('系统能力'),
+        items: [
+          guide('用指纹、人脸或锁屏密码验证用户', 'biometrics'),
+          guide('让用户选照片，把图片存进相册', 'photos'),
+          guide('获取位置', 'location'),
+          guide('发通知', 'notifications'),
+        ],
+      },
+      {
         text: group('无障碍'),
         items: [
           guide('让读屏念对你的界面', 'accessibility'),
@@ -857,6 +866,7 @@ function androidSidebar(lang) {
           api('SharedPreferencesChangeEvent', 'shared-preferences-change-event'),
           api('FileSystem', 'file-system'),
           api('ContentResolver', 'content-resolver'),
+          api('MediaStore', 'media-store'),
         ],
       },
       {
@@ -867,6 +877,17 @@ function androidSidebar(lang) {
           api('ClipDescription', 'clip-description'),
           api('Build', 'build'),
           api('AutofillManager', 'autofill-manager'),
+          api('BiometricManager', 'biometric-manager'),
+          api('BiometricPrompt', 'biometric-prompt'),
+          api('BiometricHelpEvent', 'biometric-help-event'),
+          api('LocationManager', 'location-manager'),
+          api('ALocation', 'a-location'),
+          api('LocationChangeEvent', 'location-change-event'),
+          api('NotificationManager', 'notification-manager'),
+          api('NotificationChannel', 'notification-channel'),
+          api('ANotification', 'a-notification'),
+          api('NotificationEvent', 'notification-event'),
+          api('ChannelBlockChangeEvent', 'channel-block-change-event'),
         ],
       },
       {

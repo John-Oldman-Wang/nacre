@@ -36,4 +36,8 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     AutofillDomain(host),
     ScreenCaptureDomain(host),
     ReceiveContentDomain(host),
+    BiometricDomain(host),
+    MediaDomain(host),
+    LocationDomain(host),
+    NotificationDomain(host),
 )
