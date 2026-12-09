@@ -1,6 +1,6 @@
 # Building a scrolling view
 
-This guide covers how to use [`UIScrollView`](../api/ui-scroll-view.md) to build a view that scrolls: setting up the structure, finding out why it won't scroll, reading the scroll position, scrolling from code, horizontal scrolling, carousels, stopping on whole rows, and the keyboard. Details of each property, method, and event are on the [`UIScrollView`](../api/ui-scroll-view.md) reference page; for the three concepts of content area, visible area, and offset, see [Three basic concepts](../api/ui-scroll-view.md#three-basic-concepts).
+This guide covers how to use [`UIScrollView`](../api/ui-scroll-view.md) to build a view that scrolls: setting up the structure, finding out why it won't scroll, reading the scroll position, scrolling from code, horizontal scrolling, carousels, stopping on whole rows, zooming with two fingers, and the keyboard. Details of each property, method, and event are on the [`UIScrollView`](../api/ui-scroll-view.md) reference page; for the three concepts of content area, visible area, and offset, see [Three basic concepts](../api/ui-scroll-view.md#three-basic-concepts).
 
 ## Recommended approach
 
@@ -277,6 +277,55 @@ scroller.addEventListener('dragend', () => {
   if (!scroller.isDecelerating) console.log('Already stopped on release');
 });
 ```
+
+## Zoom content with two fingers
+
+A page for viewing pictures needs to zoom in and out with two fingers. Put the view to zoom inside the scroll view, set it as the scroll view's [`viewForZooming`](../api/ui-scroll-view/viewforzooming.md), and give a zoom range:
+
+```js
+const photoScroller = new UIScrollView();
+photoScroller.frame = new CGRect(0, 100, 300, 400);
+const photo = new UIView();
+photo.frame = new CGRect(0, 0, 300, 400);
+photo.backgroundColor = 'systemTeal';
+photoScroller.addSubview(photo);
+photoScroller.contentSize = new CGSize(300, 400);
+
+photoScroller.viewForZooming = photo;
+photoScroller.minimumZoomScale = 1;
+photoScroller.maximumZoomScale = 4;
+page.view.addSubview(photoScroller);
+```
+
+**Effect**: spreading two fingers on the teal area zooms it in, up to 4 times; when zoomed in you can drag to see each part; pinching back shrinks it to its original size. Pinching is **not verified in the simulator**.
+
+When zooming doesn't work, check these two:
+
+- **`viewForZooming` isn't set.** It defaults to `null`: the scroll view doesn't zoom, a pinch does nothing, and `setZoomScale()` has no effect either.
+- **`minimumZoomScale` and `maximumZoomScale` are both the default `1`.** The range is a single point, so nothing can zoom.
+
+While zooming, the system resizes `photo` directly and sets `contentSize` to the zoomed size; there is nothing to compute yourself (verified by testing).
+
+To zoom from code, for example on a double tap:
+
+```js
+photoScroller.setZoomScale(2, { animated: true });
+```
+
+**Effect**: animates to twice the size (verified by testing). To zoom in on one part, use [`zoomToRect()`](../api/ui-scroll-view/zoomtorect.md): pass a rectangle on `photo`, and it zooms until that rectangle fills the visible area.
+
+## Knowing how far it is zoomed
+
+```js
+photoScroller.addEventListener('zoom', () => {
+  console.log(photoScroller.zoomScale);
+});
+photoScroller.addEventListener('zoomend', () => {
+  console.log('Stopped at', photoScroller.zoomScale);
+});
+```
+
+**Effect**: logs the current scale while zooming; when a pinch or an animated zoom ends, logs `Stopped at` and the final scale (animated zooms verified by testing; pinching **not verified in the simulator**). A non-animated `setZoomScale()` fires only `zoom`, with no `zoomend`.
 
 ## Disabling scrolling
 

@@ -126,6 +126,7 @@ import { stepOpenURL } from './steps/openurl.js';
 import { stepFetchStream } from './steps/fetch-stream.js';
 import { stepNativeModules } from './steps/native-modules.js';
 import { stepUname } from './steps/uname.js';
+import { stepScrollZoom } from './steps/scroll-zoom.js';
 import { stepRuntimeDispatch } from './steps/runtime-dispatch.js';
 
 /**
@@ -347,6 +348,7 @@ application.addEventListener('sceneconnect', (e) => {
     // to finish
     ['stepTextViewShould', () => Promise.resolve(ctx.webViewDone).then(() => stepTextViewShould(ctx))],
     ['stepUname', () => stepUname(ctx)],
+    ['stepScrollZoom', () => Promise.resolve(ctx.webViewDone).then(() => stepScrollZoom(ctx))],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
