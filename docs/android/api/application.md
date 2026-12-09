@@ -57,7 +57,10 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | [`fileSystem`](application/filesystem.md) <small>只读</small> | 读写文件 |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>只读</small> | 读屏等无障碍服务开没开 |
 | [`clipboardManager`](application/clipboardmanager.md) <small>只读</small> | 系统剪贴板 |
-| [`contentResolver`](application/contentresolver.md) <small>只读</small> | 按 `content://` 这类地址读内容，比如键盘发来的图片 |
+| [`contentResolver`](application/contentresolver.md) <small>只读</small> | 按 `content://` 这类地址读写内容：键盘发来的图片、选回来的照片、存进相册的图 |
+| [`biometricManager`](application/biometricmanager.md) <small>只读</small> | 生物识别：能不能用指纹、人脸、锁屏密码验证 |
+| [`locationManager`](application/locationmanager.md) <small>只读</small> | 定位 |
+| [`notificationManager`](application/notificationmanager.md) <small>只读</small> | 本地通知 |
 | [`nativeModules`](application/nativemodules.md) <small>只读</small> | App 自己的和第三方的原生模块 |
 
 ## 实例方法
@@ -87,6 +90,8 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | [`openurl`](application/openurl-event.md) | 一条链接打开了本 App |
 | [`trimmemory`](application/trimmemory-event.md) | 系统要 App 释放内存 |
 | [`animatordurationscalechange`](application/animatordurationscalechange-event.md) | 用户改了系统的动画时长缩放 |
+| [`notificationclick`](application/notificationclick-event.md) | 用户点了本 App 的一条通知或者通知上的按钮，打开了 App |
+| [`notificationclose`](application/notificationclose-event.md) | 用户划掉了本 App 的一条通知 |
 
 错误：
 
@@ -197,6 +202,11 @@ application.addEventListener('activitycreate', (e) => {
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
 | `context.getContentResolver()` | `application.contentResolver` |
+| `context.getSystemService(BiometricManager.class)` | `application.biometricManager` |
+| `context.getSystemService(LocationManager.class)` | `application.locationManager` |
+| `context.getSystemService(NotificationManager.class)` | `application.notificationManager` |
+| `Notification.Builder.setContentIntent` 的 `PendingIntent` 打开页面 | `application.addEventListener('notificationclick', …)` |
+| `Notification.Builder.setDeleteIntent` | `application.addEventListener('notificationclose', …)` |
 | `context.checkSelfPermission(permission)` | `application.checkSelfPermission(permission)` |
 
 ## 参见

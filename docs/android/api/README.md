@@ -181,7 +181,8 @@ API 分两类：
 | [`SharedPreferences`](shared-preferences.md) | 本地存储：`application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | 本地存储里的值变了的事件对象 |
 | [`FileSystem`](file-system.md) | 读写文件：`application.fileSystem` |
-| [`ContentResolver`](content-resolver.md) | 按 `content://` 这类地址读内容：`application.contentResolver` |
+| [`ContentResolver`](content-resolver.md) | 按 `content://` 这类地址读写内容：`application.contentResolver` |
+| [`MediaStore`](media-store.md) | 相册、视频、音乐、下载这几个公共媒体库的地址和列名 |
 
 ### 系统能力
 
@@ -192,6 +193,17 @@ API 分两类：
 | [`ClipDescription`](clip-description.md) | 剪贴板内容的标签、MIME 类型、放上去的时间 |
 | [`Build`](build.md) | 手机的型号、厂商和系统版本 |
 | [`AutofillManager`](autofill-manager.md) | 页面的自动填充：`activity.autofillManager` |
+| [`BiometricManager`](biometric-manager.md) | 能不能用指纹、人脸、锁屏密码验证：`application.biometricManager` |
+| [`BiometricPrompt`](biometric-prompt.md) | 系统的验证对话框 |
+| [`BiometricHelpEvent`](biometric-help-event.md) | 验证时系统给的提示的事件对象 |
+| [`LocationManager`](location-manager.md) | 定位：`application.locationManager` |
+| [`ALocation`](a-location.md) | 一个位置：经纬度、精度、时刻 |
+| [`LocationChangeEvent`](location-change-event.md) | 收到新位置的事件对象 |
+| [`NotificationManager`](notification-manager.md) | 本地通知：`application.notificationManager` |
+| [`NotificationChannel`](notification-channel.md) | 通知渠道：用户在设置里按它开关通知 |
+| [`ANotification`](a-notification.md) | 一条通知 |
+| [`NotificationEvent`](notification-event.md) | 点了、划掉了通知的事件对象 |
+| [`ChannelBlockChangeEvent`](channel-block-change-event.md) | 用户关了、开了一个通知渠道的事件对象 |
 
 ### 无障碍
 

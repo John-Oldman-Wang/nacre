@@ -89,6 +89,12 @@ status: partial
 | [`requestPermissions()`](activity/requestpermissions.md) | 用系统的对话框向用户申请权限 |
 | [`shouldShowRequestPermissionRationale()`](activity/shouldshowrequestpermissionrationale.md) | 系统是否建议先向用户解释为什么要这个权限 |
 
+选照片和视频：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`pickVisualMedia()`](activity/pickvisualmedia.md) | 打开系统的照片选择器，让用户选照片或视频，不用申请权限 |
+
 继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 ## 事件
@@ -170,6 +176,7 @@ status: partial
 | `autofillManager` | 还是同一个对象。它的 `isEnabled`、`hasEnabledAutofillServices`、`isAutofillSupported` 读出销毁那一刻的值；`commit()`、`cancel()`、`requestAutofill()` 抛 `InvalidStateError` |
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
 | `requestPermissions()`、`shouldShowRequestPermissionRationale()` | 抛 `InvalidStateError`。销毁时还在等用户回答的申请，`Promise` 拒绝，错误是 `AbortError` |
+| `pickVisualMedia()` | 抛 `InvalidStateError`。销毁时还开着的照片选择器，`Promise` 拒绝，错误是 `AbortError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
 
 ## 示例
@@ -233,6 +240,7 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack(nonRoot)` | `activity.finish()`、`activity.finishAndRemoveTask()`、`activity.moveTaskToBack({ nonRoot })` |
 | `requestPermissions(permissions, requestCode)` 和 `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
+| `registerForActivityResult(new PickVisualMedia(), callback)`，再 `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`、`unregisterScreenCaptureCallback(callback)` | `screenshot` 事件 |
 | `onCreate()`、`onDestroy()` | `application` 上的 `activitycreate`、`activitydestroy` 事件 |
@@ -243,6 +251,7 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 - [处理返回键和返回手势](../guides/back.md)
 - [避开系统栏和刘海](../guides/window-insets.md)
 - [申请运行时权限](../guides/permissions.md)
+- [让用户选照片，把图片存进相册](../guides/photos.md)
 - [`Application`](application.md)
 - [`WindowInsetsController`](window-insets-controller.md)：藏起、显示系统栏
 - [`AutofillManager`](autofill-manager.md)：自动填充

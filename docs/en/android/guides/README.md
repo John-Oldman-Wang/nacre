@@ -68,6 +68,15 @@ Each guide walks through getting one thing done on Android, step by step. For th
 | [Saving user settings](save-settings.md) | Store small pieces of data with `application.storage` |
 | [Reading and writing files](files.md) | Read and write files with `application.fileSystem` |
 
+## System features
+
+| Page | Description |
+| --- | --- |
+| [Authenticating the user with a fingerprint, the face or the screen lock](biometrics.md) | Check whether it can be used, show the system's dialog, handle failures by their reason |
+| [Letting the user pick photos, saving images to the gallery](photos.md) | The system's photo picker, writing an image into the gallery, keeping access to picked images |
+| [Getting the location](location.md) | Ask for the location permission, get one position, follow positions while the activity is in front |
+| [Posting notifications](notifications.md) | Create a channel, ask for permission, post, handle taps and swipes |
+
 ## Accessibility
 
 | Page | Description |

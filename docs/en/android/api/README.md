@@ -181,7 +181,8 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`SharedPreferences`](shared-preferences.md) | Local storage: `application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | The event object for a value in local storage changing |
 | [`FileSystem`](file-system.md) | Reading and writing files: `application.fileSystem` |
-| [`ContentResolver`](content-resolver.md) | Reading content by an address such as `content://`: `application.contentResolver` |
+| [`ContentResolver`](content-resolver.md) | Reading and writing content by an address such as `content://`: `application.contentResolver` |
+| [`MediaStore`](media-store.md) | The addresses and column names of the shared media collections: photos, videos, music, downloads |
 
 ### System features
 
@@ -192,6 +193,17 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`ClipDescription`](clip-description.md) | A clip's label, MIME types and when it was put on the clipboard |
 | [`Build`](build.md) | The phone's model, maker and system version |
 | [`AutofillManager`](autofill-manager.md) | An activity's autofill: `activity.autofillManager` |
+| [`BiometricManager`](biometric-manager.md) | Whether the fingerprint, the face or the screen lock can be used to authenticate: `application.biometricManager` |
+| [`BiometricPrompt`](biometric-prompt.md) | The system's authentication dialog |
+| [`BiometricHelpEvent`](biometric-help-event.md) | The event object for a hint the system gives during authentication |
+| [`LocationManager`](location-manager.md) | Location: `application.locationManager` |
+| [`ALocation`](a-location.md) | A position: latitude and longitude, accuracy, time |
+| [`LocationChangeEvent`](location-change-event.md) | The event object for new positions |
+| [`NotificationManager`](notification-manager.md) | Local notifications: `application.notificationManager` |
+| [`NotificationChannel`](notification-channel.md) | A notification channel: what the user turns notifications on and off by in Settings |
+| [`ANotification`](a-notification.md) | A notification |
+| [`NotificationEvent`](notification-event.md) | The event object for a notification tapped or swiped away |
+| [`ChannelBlockChangeEvent`](channel-block-change-event.md) | The event object for the user turning a notification channel off or on |
 
 ### Accessibility
 
