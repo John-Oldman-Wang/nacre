@@ -122,6 +122,7 @@ API 分两类：
 | [`CATransform3D`](ca-transform-3d.md) | **`CATransform3D`** 表示一个三维变换：沿 x、y、z 三个方向的缩放、旋转、平移，透视，以及它们的组合。 |
 | [`CAFrameRateRange`](ca-frame-rate-range.md) | **`CAFrameRateRange`** 表示一个帧率区间：`minimum`（最低）、`maximum`（最高）、`preferred`（最希望的），单位都是帧每秒。 |
 | [`NSRange`](ns-range.md) | **`NSRange`** 表示一段文字的范围：从 `location` 开始的 `length` 个 UTF-16 码元。 |
+| [`CGVector`](cg-vector.md) | **`CGVector`** 表示平面上的一个向量：横向分量 `dx` 和纵向分量 `dy`。 |
 
 ### 列表
 
@@ -217,6 +218,10 @@ API 分两类：
 | [`CADisplayLink`](ca-display-link.md) | **`CADisplayLink`** 表示一个和屏幕刷新同步的定时器。 |
 | [`CADisplayLinkEvent`](ca-display-link-event.md) | **`CADisplayLinkEvent`** 表示屏幕刷新的一帧。 |
 | [`NSRunLoop`](ns-run-loop.md) | **`NSRunLoop`** 表示一个线程的事件循环。 |
+| [`UIViewPropertyAnimator`](ui-view-property-animator.md) | **`UIViewPropertyAnimator`** 表示一段视图属性的动画，并且在动画进行中可以控制它：暂停、拖到任意进度、反向、换一条速度曲线接着走。 |
+| [`UIViewAnimatingEvent`](ui-view-animating-event.md) | **`UIViewAnimatingEvent`** 表示一次动画结束了，`position` 说明它停在哪里：终点、起点，还是中途。 |
+| [`UICubicTimingParameters`](ui-cubic-timing-parameters.md) | **`UICubicTimingParameters`** 表示一条速度曲线：系统自带的四条之一，或者用两个控制点定义的三次贝塞尔曲线。 |
+| [`UISpringTimingParameters`](ui-spring-timing-parameters.md) | **`UISpringTimingParameters`** 表示一条弹簧速度曲线：视图像挂在弹簧上一样到达终点，可以越过终点再回弹。 |
 
 ### 网络
 

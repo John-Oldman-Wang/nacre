@@ -219,6 +219,7 @@ function iosSidebar(lang) {
             guide('用图层画圆角、阴影、渐变和形状', 'layers'),
             guide('画一条路径', 'drawing-paths'),
             guide('让视图动起来', 'view-animations'),
+            guide('做一个能打断的动画', 'interruptible-animations'),
             guide('做动画', 'animation'),
             guide('每一帧执行一次代码', 'frame-callback'),
           ],
@@ -371,6 +372,7 @@ function iosSidebar(lang) {
             api('CATransform3D', 'ca-transform-3d'),
             api('CAFrameRateRange', 'ca-frame-rate-range'),
             api('NSRange', 'ns-range'),
+            api('CGVector', 'cg-vector'),
           ],
         },
         {
@@ -466,6 +468,10 @@ function iosSidebar(lang) {
             api('CADisplayLink', 'ca-display-link'),
             api('CADisplayLinkEvent', 'ca-display-link-event'),
             api('NSRunLoop', 'ns-run-loop'),
+            api('UIViewPropertyAnimator', 'ui-view-property-animator'),
+            api('UIViewAnimatingEvent', 'ui-view-animating-event'),
+            api('UICubicTimingParameters', 'ui-cubic-timing-parameters'),
+            api('UISpringTimingParameters', 'ui-spring-timing-parameters'),
           ],
         },
         {
