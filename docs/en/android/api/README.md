@@ -204,6 +204,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`ANotification`](a-notification.md) | A notification |
 | [`NotificationEvent`](notification-event.md) | The event object for a notification tapped or swiped away |
 | [`ChannelBlockChangeEvent`](channel-block-change-event.md) | The event object for the user turning a notification channel off or on |
+| [`Toast`](toast.md) | A line of text the system shows for a few seconds and then takes away |
 
 ### Accessibility
 

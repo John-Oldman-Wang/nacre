@@ -46,3 +46,4 @@
 /// <reference path="./android/media.d.ts" />
 /// <reference path="./android/location.d.ts" />
 /// <reference path="./android/notifications.d.ts" />
+/// <reference path="./android/toast.d.ts" />

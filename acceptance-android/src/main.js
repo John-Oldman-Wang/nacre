@@ -88,6 +88,7 @@ import { stepBiometric } from './steps/biometric.js';
 import { stepMedia } from './steps/media.js';
 import { stepLocation } from './steps/location.js';
 import { stepNotifications } from './steps/notifications.js';
+import { stepToast } from './steps/toast.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -277,6 +278,9 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepReceiveContent', () => stepReceiveContent(ctx));
   // Screenshot detection: the runner takes two system screenshots (deleted when the script exits)
   await runAsync('stepScreenshot', () => stepScreenshot(ctx));
+  // Toast: shows a dozen toasts (the App must be in the foreground) and reads the system's toast
+  // queue through the test server
+  await runAsync('stepToast', () => stepToast(ctx));
   // The user's accessibility settings: switches high contrast text and audio description for real
   // (restored when the script exits)
   await runAsync('stepAccessibilitySettings', () => stepAccessibilitySettings(ctx));

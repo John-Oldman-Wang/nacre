@@ -350,3 +350,19 @@ test('/ui: 503 when the adb location is unknown, 405 for anything but GET, compr
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('/toasts: 503 when the adb location is unknown, 405 for anything but GET, 400 without a package name', async () => {
+  const server = await startTestServer({ port: 0, quiet: true, adb: null });
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const res = await fetch(origin + '/toasts?package=com.test.test');
+    assert.equal(res.status, 503);
+    assert.match((await res.json()).error, /adb is unknown/);
+    assert.equal((await fetch(origin + '/toasts?package=com.test.test', { method: 'POST' })).status, 405);
+    assert.equal((await fetch(origin + '/toasts')).status, 400);
+    assert.equal((await fetch(origin + '/toasts?package=no%20such')).status, 400);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
