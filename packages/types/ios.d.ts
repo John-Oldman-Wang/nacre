@@ -30,6 +30,7 @@
 /// <reference path="./ios/layer.d.ts" />
 /// <reference path="./ios/path.d.ts" />
 /// <reference path="./ios/animation.d.ts" />
+/// <reference path="./ios/property-animator.d.ts" />
 /// <reference path="./ios/control.d.ts" />
 /// <reference path="./ios/gesture.d.ts" />
 /// <reference path="./ios/trait.d.ts" />

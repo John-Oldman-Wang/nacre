@@ -122,6 +122,7 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`CATransform3D`](ca-transform-3d.md) | **`CATransform3D`** represents a three-dimensional transform: scaling, rotation, and translation along the x, y, and z directions, perspective, and combinations of them. |
 | [`CAFrameRateRange`](ca-frame-rate-range.md) | **`CAFrameRateRange`** represents a frame rate range: `minimum`, `maximum`, and `preferred` (the rate you'd most like), all in frames per second. |
 | [`NSRange`](ns-range.md) | **`NSRange`** represents a range of text: `length` UTF-16 code units starting at `location`. |
+| [`CGVector`](cg-vector.md) | **`CGVector`** represents a vector in the plane: a horizontal component `dx` and a vertical component `dy`. |
 
 ### Lists
 
@@ -217,6 +218,10 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`CADisplayLink`](ca-display-link.md) | **`CADisplayLink`** represents a timer synchronized with screen refreshes. |
 | [`CADisplayLinkEvent`](ca-display-link-event.md) | **`CADisplayLinkEvent`** represents one frame of screen refresh. |
 | [`NSRunLoop`](ns-run-loop.md) | **`NSRunLoop`** represents a thread's event loop. |
+| [`UIViewPropertyAnimator`](ui-view-property-animator.md) | **`UIViewPropertyAnimator`** represents an animation of view properties that can be controlled while it runs: paused, scrubbed to any point, reversed, or continued with a new timing curve. |
+| [`UIViewAnimatingEvent`](ui-view-animating-event.md) | **`UIViewAnimatingEvent`** represents the end of an animation; `position` says where it stopped: at the end, at the start, or partway. |
+| [`UICubicTimingParameters`](ui-cubic-timing-parameters.md) | **`UICubicTimingParameters`** represents a timing curve: one of the four built-in curves, or a cubic Bézier curve defined by two control points. |
+| [`UISpringTimingParameters`](ui-spring-timing-parameters.md) | **`UISpringTimingParameters`** represents a spring timing curve: views reach the end as if attached to a spring, and can overshoot and bounce back. |
 
 ### Networking
 

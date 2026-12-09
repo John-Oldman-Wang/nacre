@@ -128,6 +128,7 @@ import { stepNativeModules } from './steps/native-modules.js';
 import { stepUname } from './steps/uname.js';
 import { stepScrollZoom } from './steps/scroll-zoom.js';
 import { stepRuntimeDispatch } from './steps/runtime-dispatch.js';
+import { stepPropertyAnimator } from './steps/property-animator.js';
 
 /**
  * The context shared by the steps. Only these few things are shared across sections; everything
@@ -350,6 +351,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepUname', () => stepUname(ctx)],
     ['stepScrollZoom', () => Promise.resolve(ctx.webViewDone).then(() => stepScrollZoom(ctx))],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
+    ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main
