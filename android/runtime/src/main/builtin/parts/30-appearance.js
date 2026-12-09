@@ -31,6 +31,7 @@
   const {
     EventTarget,
     IGNORE,
+    aClassName,
     attachedNative,
     defineNativeClass,
     defineViewState,
@@ -43,7 +44,6 @@
     native,
     nativeCall,
     nativeClassCallValue,
-    nativeClassNames,
     nativeGet,
     nativeSet,
     nearestNative,
@@ -392,7 +392,7 @@
   // Must be a JS object of a given kind (Drawable, RenderEffect) that can create a native object
   function requireModel(v, Cls, where) {
     if (!(v instanceof Cls) || v[kModel] === undefined || specOf(Object.getPrototypeOf(v)) === undefined) {
-      throw new TypeError(where + ': expected a ' + nativeClassNames.get(Cls) + ', got ' + describeValue(v));
+      throw new TypeError(where + ': expected ' + aClassName(Cls) + ', got ' + describeValue(v));
     }
     return v;
   }
