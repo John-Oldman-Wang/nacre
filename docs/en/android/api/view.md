@@ -105,6 +105,7 @@ Touch:
 | [`isClickable`](view/isclickable.md) | Whether it can be tapped |
 | [`isLongClickable`](view/islongclickable.md) | Whether it can be long-pressed |
 | [`isPressed`](view/ispressed.md) | Whether it is in the pressed state |
+| [`isSelected`](view/isselected.md) | Whether it is the selected one (the tab of the current page). Writing it on a parent changes the children too |
 | [`disallowsParentIntercept`](view/disallowsparentintercept.md) | Stops a parent view (a scroll view, for example) from taking the gesture away |
 | [`filterTouchesWhenObscured`](view/filtertoucheswhenobscured.md) | Drops touches while another window covers it |
 | [`systemGestureExclusionRects`](view/systemgestureexclusionrects.md) | Where a swipe in from the screen edge goes to the view instead of being the back gesture |
@@ -178,7 +179,12 @@ Accessibility (what a screen reader says and how):
 | [`accessibilityTraversalBefore`](view/accessibilitytraversalbefore.md) | The screen reader reads it first, then that view |
 | [`accessibilityTraversalAfter`](view/accessibilitytraversalafter.md) | The screen reader reads that view first, then it |
 | [`accessibilityRole`](view/accessibilityrole.md) | What the screen reader treats it as: a button, a switch, a checkbox… |
+| [`accessibilityRoleDescription`](view/accessibilityroledescription.md) | The word the screen reader uses for what it is: tab, link… |
 | [`accessibilityChecked`](view/accessibilitychecked.md) | The checked state the screen reader says |
+| [`accessibilityExpanded`](view/accessibilityexpanded.md) | The expanded state the screen reader says. Android 16 and later only |
+| [`accessibilityRangeInfo`](view/accessibilityrangeinfo.md) | The value and limits of a slider or progress bar |
+| [`accessibilityCollectionInfo`](view/accessibilitycollectioninfo.md) | How many rows and columns the list or table of views inside it has |
+| [`accessibilityCollectionItemInfo`](view/accessibilitycollectioniteminfo.md) | Which row and column of a list or table it is in |
 | [`accessibilityActions`](view/accessibilityactions.md) | Which actions the screen reader offers on it |
 | [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>read-only</small> | Whether the screen reader's focus is on it now; `null` while free |
 

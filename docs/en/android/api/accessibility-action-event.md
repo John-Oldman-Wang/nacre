@@ -25,8 +25,9 @@ Creates an `AccessibilityActionEvent`. The runtime creates it itself when it fir
 | --- | --- |
 | [`action`](accessibility-action-event/action.md) <small>read-only</small> | The name of the standard action; `null` for a custom action |
 | [`custom`](accessibility-action-event/custom.md) <small>read-only</small> | The name of the custom action; `null` for a standard action |
+| [`arguments`](accessibility-action-event/arguments.md) <small>read-only</small> | The arguments of an action that takes them (which value to set, what text to change to); `null` for other actions |
 
-These two properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return them, so read them directly. See [Events with fields](event.md#events-with-fields).
+These three properties are on the prototype, not on the event object itself: `Object.keys(event)` and `{ ...event }` do not return them, so read them directly. See [Events with fields](event.md#events-with-fields).
 
 ## Which events use this class
 
@@ -52,7 +53,7 @@ row.dispatchEvent(new AccessibilityActionEvent('accessibilityaction', { custom: 
 
 ## Corresponding Android API
 
-`performAccessibilityAction(host, action, args)` of `View.AccessibilityDelegate`. `action` is an integer id: the id of a standard action is a name here (`action`), and the id of a custom action is the name the app made up here (`custom`). Returning `true` from the callback corresponds to calling `preventDefault()`.
+`performAccessibilityAction(host, action, args)` of `View.AccessibilityDelegate`. `action` is an integer id: the id of a standard action is a name here (`action`), and the id of a custom action is the name the app made up here (`custom`); the `args` `Bundle` is `arguments` here. Returning `true` from the callback corresponds to calling `preventDefault()`.
 
 ## See also
 

@@ -2,7 +2,8 @@
 // into a list of nodes.
 // Used by the test server's /ui (scripts/test-server.mjs): the accessibility step uses it to look
 // at the native screen reader tree: the names the screen reader reads, the subtrees it skips, the
-// class name it takes the role from, and whether the node can be checked and is.
+// class name it takes the role from, whether the node can be checked and is, whether it is selected,
+// and whether it can be clicked, long-clicked and scrolled.
 // --compressed keeps only the nodes the screen reader can see (unimportant ones and those hidden by
 // noHideDescendants are left out).
 import { execFile } from 'node:child_process';
@@ -27,7 +28,7 @@ function decode(s) {
  * children)
  * @param {string} xml
  * @returns {{ text: string, contentDesc: string, className: string, checkable: boolean, checked: boolean,
- *   bounds: number[] }[]}
+ *   clickable: boolean, longClickable: boolean, scrollable: boolean, selected: boolean, bounds: number[] }[]}
  */
 export function parseUiDump(xml) {
   if (!/<hierarchy[\s>]/.test(xml)) {
@@ -44,6 +45,10 @@ export function parseUiDump(xml) {
       className: attrs.class ?? '',
       checkable: attrs.checkable === 'true',
       checked: attrs.checked === 'true',
+      clickable: attrs.clickable === 'true',
+      longClickable: attrs['long-clickable'] === 'true',
+      scrollable: attrs.scrollable === 'true',
+      selected: attrs.selected === 'true',
       bounds: (attrs.bounds ?? '').match(/-?\d+/g)?.map(Number) ?? [],
     });
   }

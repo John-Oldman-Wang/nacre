@@ -162,17 +162,21 @@ const roleClasses = {
 };
 const roleNames = Object.keys(roleClasses);
 
-// The standard actions without arguments, in the order of the table; the last four came later
+// The standard actions, in the order of the table (those that take arguments included, see
+// accessibility-node.js); the last five came later
 const actionNames = [
   'accessibilityFocus', 'clearAccessibilityFocus', 'clearFocus', 'clearSelection', 'click', 'collapse',
   'contextClick', 'copy', 'cut', 'dismiss', 'expand', 'focus', 'hideTooltip', 'imeEnter', 'longClick',
-  'pageDown', 'pageLeft', 'pageRight', 'pageUp', 'paste', 'pressAndHold', 'scrollBackward', 'scrollDown',
-  'scrollForward', 'scrollLeft', 'scrollRight', 'scrollUp', 'select', 'showOnScreen', 'showTooltip',
+  'moveWindow', 'nextAtMovementGranularity', 'nextHtmlElement', 'pageDown', 'pageLeft', 'pageRight', 'pageUp',
+  'paste', 'pressAndHold', 'previousAtMovementGranularity', 'previousHtmlElement', 'scrollBackward', 'scrollDown',
+  'scrollForward', 'scrollLeft', 'scrollRight', 'scrollToPosition', 'scrollUp', 'select', 'setProgress',
+  'setSelection', 'setText', 'showOnScreen', 'showTooltip',
 ];
 /** @param {number} sdk */
 function actionNamesOn(sdk) {
   return actionNames.concat(sdk >= 32 ? ['dragStart', 'dragDrop', 'dragCancel'] : [],
-                            sdk >= 33 ? ['showTextSuggestions'] : []);
+                            sdk >= 33 ? ['showTextSuggestions'] : [],
+                            sdk >= 34 ? ['scrollInDirection'] : []);
 }
 
 /** @param {import("../main.js").StepContext} ctx */
@@ -279,7 +283,7 @@ export async function stepAccessibilityDelegate(ctx) {
   a.accessibilityActions = before;
   assert('写回原来的列表', a.accessibilityActions.length, 3);
   assert('写回的是一份新的副本', a.accessibilityActions === before, false);
-  assert('34 个里这一版有的标准名都收',
+  assert('44 个里这一版有的标准名都收',
          warnings(() => { a.accessibilityActions = actionNamesOn(sdk).map((name) => ({ action: /** @type {AccessibilityAction} */ (name) })); }), '');
   assert('全部标准名读回', a.accessibilityActions.map((x) => 'action' in x ? x.action : '').join(','), actionNamesOn(sdk).join(','));
   a.accessibilityActions = before;
@@ -289,10 +293,8 @@ export async function stepAccessibilityDelegate(ctx) {
          '[Nacre] accessibilityActions[0].action has no value "clik"; expected one of: ' +
          actionNamesOn(sdk).join(' / ') + ', ignored');
   assert('标准名拼错整次不生效', a.accessibilityActions, kept);
-  assert('要带参数的 setText 不在表里',
-         warnings(() => { a.accessibilityActions = /** @type {any} */ ([{ action: 'setText' }]); }) !== '', true);
-  assert('要带参数的 setProgress 不在表里',
-         warnings(() => { a.accessibilityActions = /** @type {any} */ ([{ action: 'setProgress' }]); }) !== '', true);
+  assert('参数是别的节点上的位置的 setExtendedSelection 不在表里',
+         warnings(() => { a.accessibilityActions = /** @type {any} */ ([{ action: 'setExtendedSelection' }]); }) !== '', true);
   assert('不在表里的名字整次不生效', a.accessibilityActions, kept);
   assert('action 和 custom 都写抛 TypeError',
          thrownMessage(() => { a.accessibilityActions = /** @type {any} */ ([{ action: 'click', custom: 'x', label: 'x' }]); }),

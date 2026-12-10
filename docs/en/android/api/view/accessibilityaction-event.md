@@ -17,7 +17,7 @@ view.addEventListener('accessibilityaction', (event) => { })
 
 [`AccessibilityActionEvent`](../accessibility-action-event.md). `type` is `'accessibilityaction'` and `target` is this view.
 
-- A standard action: [`action`](../accessibility-action-event/action.md) is the name of the action, and [`custom`](../accessibility-action-event/custom.md) is `null`. It can be canceled.
+- A standard action: [`action`](../accessibility-action-event/action.md) is the name of the action, and [`custom`](../accessibility-action-event/custom.md) is `null`. It can be canceled. For actions that take arguments (`'setProgress'`, `'setText'` and the like), the arguments are in [`arguments`](../accessibility-action-event/arguments.md).
 - A custom action (a `{ custom, label }` written in [`accessibilityActions`](accessibilityactions.md)): `custom` is the name the app made up, and `action` is `null`. It cannot be canceled.
 
 ## When it fires
@@ -25,7 +25,7 @@ view.addEventListener('accessibilityaction', (event) => { })
 - It fires on the spot, when the system is about to perform the action: after all listeners have run, the system decides whether to do it.
 - A standard action: if a listener calls `preventDefault()`, the system doesn't do the default step of the action, and treats it as done. If not, the system carries on as usual (for `'click'`, it dispatches [`click`](click-event.md)). For an action the view doesn't do by itself (`'expand'` on an ordinary view), the listener does it and then calls `preventDefault()`.
 - A custom action: the system has nothing to do; dispatching this event is performing it.
-- It fires for every standard action on the view that takes no arguments, including those the system provides itself (`'click'` on a tappable view, `'accessibilityFocus'` when the screen reader's focus moves here). Actions that take arguments (changing text, selecting a range of text, and the like) don't fire it; they go straight to the system.
+- It fires for every standard action on the view, including those the system provides itself (`'click'` on a tappable view, `'accessibilityFocus'` when the screen reader's focus moves here, `'setText'` on an input field) and those that take arguments. Only `'setExtendedSelection'` doesn't fire it; it goes straight to the system.
 - Listeners can be added while the view is free, and start receiving the event once it is in an activity.
 - Whether it fires when a screen reader user double-taps or long-presses is **not verified on a device**.
 
@@ -55,7 +55,7 @@ section.addEventListener('accessibilityaction', (e) => {
 
 ## Corresponding Android API
 
-`View.AccessibilityDelegate.performAccessibilityAction(host, action, args)`: in Java you install a delegate, override this method, and tell actions apart by integer id; returning `true` corresponds to calling `preventDefault()` here.
+`View.AccessibilityDelegate.performAccessibilityAction(host, action, args)`: in Java you install a delegate, override this method, tell actions apart by integer id, and take the arguments out of the `args` `Bundle`; returning `true` corresponds to calling `preventDefault()` here.
 
 ## See also
 

@@ -105,6 +105,7 @@ status: partial
 | [`isClickable`](view/isclickable.md) | 是否能被点 |
 | [`isLongClickable`](view/islongclickable.md) | 是否能被长按 |
 | [`isPressed`](view/ispressed.md) | 是否处在按下的状态 |
+| [`isSelected`](view/isselected.md) | 是否是选中的那一个（现在这一页的标签）。写父视图时子视图跟着变 |
 | [`disallowsParentIntercept`](view/disallowsparentintercept.md) | 不让父视图（比如滚动视图）把手势抢走 |
 | [`filterTouchesWhenObscured`](view/filtertoucheswhenobscured.md) | 被别的窗口挡着时丢掉触摸 |
 | [`systemGestureExclusionRects`](view/systemgestureexclusionrects.md) | 从屏幕边缘往里滑时，哪些地方交给视图、不当成返回手势 |
@@ -178,7 +179,12 @@ status: partial
 | [`accessibilityTraversalBefore`](view/accessibilitytraversalbefore.md) | 读屏先念它，再念那个视图 |
 | [`accessibilityTraversalAfter`](view/accessibilitytraversalafter.md) | 读屏先念那个视图，再念它 |
 | [`accessibilityRole`](view/accessibilityrole.md) | 读屏当它是什么：按钮、开关、复选框…… |
+| [`accessibilityRoleDescription`](view/accessibilityroledescription.md) | 读屏念它是什么时用的词：标签页、链接…… |
 | [`accessibilityChecked`](view/accessibilitychecked.md) | 读屏念的勾选状态 |
+| [`accessibilityExpanded`](view/accessibilityexpanded.md) | 读屏念的展开状态。Android 16 起才有 |
+| [`accessibilityRangeInfo`](view/accessibilityrangeinfo.md) | 滑块、进度条的值和上下限 |
+| [`accessibilityCollectionInfo`](view/accessibilitycollectioninfo.md) | 容器里的视图排成的列表、表格有几行几列 |
+| [`accessibilityCollectionItemInfo`](view/accessibilitycollectioniteminfo.md) | 它在列表、表格的第几行第几列 |
 | [`accessibilityActions`](view/accessibilityactions.md) | 读屏在它上面提供哪些操作 |
 | [`isAccessibilityFocused`](view/isaccessibilityfocused.md) <small>只读</small> | 读屏的焦点现在在不在它上面，自由时是 `null` |
 

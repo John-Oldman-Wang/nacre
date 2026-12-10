@@ -17,7 +17,7 @@ view.addEventListener('accessibilityaction', (event) => { })
 
 [`AccessibilityActionEvent`](../accessibility-action-event.md)。`type` 是 `'accessibilityaction'`，`target` 是这个视图。
 
-- 标准操作：[`action`](../accessibility-action-event/action.md) 是操作的名字，[`custom`](../accessibility-action-event/custom.md) 是 `null`。可以取消。
+- 标准操作：[`action`](../accessibility-action-event/action.md) 是操作的名字，[`custom`](../accessibility-action-event/custom.md) 是 `null`。可以取消。带参数的操作（`'setProgress'`、`'setText'` 这些），参数在 [`arguments`](../accessibility-action-event/arguments.md) 里。
 - 自定义操作（[`accessibilityActions`](accessibilityactions.md) 里写的 `{ custom, label }`）：`custom` 是 App 起的名字，`action` 是 `null`。不能取消。
 
 ## 什么时候派发
@@ -25,7 +25,7 @@ view.addEventListener('accessibilityaction', (event) => { })
 - 在系统要做这个操作的当场派发：监听器全部执行完，系统再决定做不做。
 - 标准操作：监听器调了 `preventDefault()`，系统不做这个操作默认的那一步，并且当成已经做掉了。没调，系统照常做（比如 `'click'` 是派发 [`click`](click-event.md)）。视图本来不会做的操作（普通视图上的 `'expand'`），由监听器自己做，再调 `preventDefault()`。
 - 自定义操作：系统没有要做的事，派发这个事件就是做掉了。
-- 视图上所有不带参数的标准操作都派发，包括系统自己提供的（能点的视图上的 `'click'`、读屏的焦点移过来的 `'accessibilityFocus'`）。要带参数的操作（改文字、选一段文字这类）不派发，直接交给系统。
+- 视图上所有的标准操作都派发，包括系统自己提供的（能点的视图上的 `'click'`、读屏的焦点移过来的 `'accessibilityFocus'`、输入框上的 `'setText'`）和带参数的。只有 `'setExtendedSelection'` 不派发，直接交给系统。
 - 视图自由时就能加监听器，放进页面后开始收到。
 - 读屏的用户双击、长按时派发不派发，**未在真机验证**。
 
@@ -55,7 +55,7 @@ section.addEventListener('accessibilityaction', (e) => {
 
 ## 对应的 Android API
 
-`View.AccessibilityDelegate.performAccessibilityAction(host, action, args)`：Java 要装一个委托、覆写这个方法、按整数 id 分辨操作；返回 `true` 对应这里调 `preventDefault()`。
+`View.AccessibilityDelegate.performAccessibilityAction(host, action, args)`：Java 要装一个委托、覆写这个方法、按整数 id 分辨操作，从 `args` 这个 `Bundle` 里取参数；返回 `true` 对应这里调 `preventDefault()`。
 
 ## 参见
 

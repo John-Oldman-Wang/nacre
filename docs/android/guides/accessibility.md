@@ -1,6 +1,6 @@
 # 让读屏念对你的界面
 
-这一篇讲怎么让用读屏的用户也能用你的 App：给视图设读屏念的名字、类型和状态，标出标题，给读屏加操作，把几个视图并成一处，跳过装饰，处理浮层，让变化被念出来，调整阅读顺序，以及知道读屏开没开。
+这一篇讲怎么让用读屏的用户也能用你的 App：给视图设读屏念的名字、类型和状态，念出选中的标签、展开的内容、滑块的值和列表里的位置，标出标题，给读屏加操作，把几个视图并成一处，跳过装饰，处理浮层，让变化被念出来，调整阅读顺序，以及知道读屏开没开。
 
 **读屏**（TalkBack）是 Android 自带的屏幕阅读器，给看不清屏幕的用户用。它开着时，用户的手指摸到屏幕上的哪个视图，读屏就停在那里，把它念出来；点两下才是点击。读屏停下来的地方叫**停留点**。
 
@@ -11,6 +11,7 @@
 - **只有图标、没有文字的按钮，一定写 `contentDescription`。** 否则读屏没有字可念。名字说它是什么（「刷新余额」），不写「按钮」这类类型。
 - **用视图拼的按钮、开关、复选框，写 `accessibilityRole`；能勾选的再写 `accessibilityChecked`，变了自己更新。** 读屏才知道它是什么、勾没勾上。
 - **别的会变的状态写 `stateDescription`，变了自己更新。** 它不会跟着界面变。
+- **选中的标签写 `isSelected`，折叠的内容写 `accessibilityExpanded`，用视图拼的滑块写 `accessibilityRangeInfo`。** 读屏有现成的念法，不用自己拼成 `stateDescription`。
 - **只有滑动、拖动才做得到的事（滑开删除、拖动排序），在 `accessibilityActions` 里给一个操作。** 读屏的用户做不了这些手势。
 - **由几段文字拼成的一行，在外层写 `isScreenReaderFocusable = true`。** 读屏停一次就念完一行。
 - **浮层出现时，后面的内容写 `importantForAccessibility = 'noHideDescendants'`，浮层写 `accessibilityPaneTitle`。** 关掉时改回来。
@@ -120,6 +121,7 @@ toggle.addEventListener('click', () => {
 **效果**：读屏停在 `toggle` 上时念「关闭」「消息通知」「开关」；点两下之后念「开启」。
 
 - 类型的名字照网页 WAI-ARIA 的 `role`：`'button'`、`'checkbox'`、`'radio'`、`'switch'`、`'img'` 等，全部见 `accessibilityRole`。
+- 表里没有的类型（标签页、链接、卡片），用 [`accessibilityRoleDescription`](../api/view/accessibilityroledescription.md) 写读屏念的词：`tab.accessibilityRoleDescription = '标签页'`，读屏念「标签页」，不念类型自己的说法。
 - 它们只改读屏怎么念，不改样子和行为：开关的样子、点了之后做什么，还是 App 自己做。
 - 每种类型交给系统的类名、勾选状态在 Pixel 6（Android 17）的读屏结构里验过。
 - 列表的格子上，在 [`bindview`](../api/recycler-view/bindview-event.md) 里写。读屏开着时，已经显示的格子在 `bindview` 和 `createview` 以外第一次写，要等这个格子滚出去、再被拿来填别的项时才生效。这一条**未在真机验证**。
@@ -139,7 +141,111 @@ download.addEventListener('click', () => {
 
 **效果**：读屏停在 `download` 上时先念「未下载」，再念「离线地图」；点一下之后念的状态变成「下载中」，这一点**未在真机验证**。
 
-状态变了要自己写新的值。「第 1 项，共 3 项」这类位置信息也写在这里。
+状态变了要自己写新的值。列表里「第 1 项，共 3 项」这类位置，用下面[列表和表格](#列表和表格)那一节的写法，读屏自己念。
+
+## 选中的那一项
+
+一排标签、一组分段按钮里现在选的那一个，写 [`isSelected`](../api/view/isselected.md)：
+
+```js
+const tabs = new LinearLayout();
+tabs.orientation = 'horizontal';
+tabs.accessibilityRole = 'tablist';
+/** @type {TextView[]} */
+const items = [];
+for (const name of ['账单', '统计']) {
+  const tab = new TextView();
+  tab.text = name;
+  tab.accessibilityRoleDescription = '标签页';
+  tab.isSelected = name === '账单';
+  tab.addEventListener('click', () => {
+    for (const other of items) other.isSelected = other === tab;
+  });
+  items.push(tab);
+  tabs.addView(tab);
+}
+```
+
+**效果**：读屏停在「账单」上时念它是选中的标签页；点「统计」之后，选中的换成「统计」。读屏念出来的样子**未在真机验证**。
+
+- 写父视图时，里面的视图跟着变，和 Android 一样：标签由图标和文字两个视图拼成时，写外层就行。
+- 只改状态，不改样子：选中的标签画成什么样由 App 自己画。
+
+## 展开和收起
+
+折叠的说明、下拉的菜单，写 [`accessibilityExpanded`](../api/view/accessibilityexpanded.md) 说现在是展开还是收起，再在 [`accessibilityActions`](../api/view/accessibilityactions.md) 里给 `'expand'` 或 `'collapse'`：
+
+```js
+const more = new LinearLayout();
+const detail = new TextView();
+detail.text = '手续费按金额的 0.1% 收取。';
+detail.visibility = 'gone';
+more.addView(detail);
+if ('accessibilityExpanded' in more) more.accessibilityExpanded = false;
+more.accessibilityActions = [{ action: 'expand' }];
+more.addEventListener('accessibilityaction', (e) => {
+  if (e.action !== 'expand' && e.action !== 'collapse') return;
+  const open = e.action === 'expand';
+  detail.visibility = open ? 'visible' : 'gone';
+  if ('accessibilityExpanded' in more) more.accessibilityExpanded = open;
+  more.accessibilityActions = [{ action: open ? 'collapse' : 'expand' }];
+  e.preventDefault();
+});
+```
+
+**效果**：读屏念这一块「已收起」；用户选「展开」，说明出现，读屏念「已展开」。**未在真机验证。**
+
+`accessibilityExpanded` 是 Android 16 起才有的，所以先判断 `'accessibilityExpanded' in more`；更老的系统上读屏不念展开状态，操作照样能用。
+
+## 滑块和进度条
+
+用视图拼的滑块、进度条，写 [`accessibilityRangeInfo`](../api/view/accessibilityrangeinfo.md) 告诉读屏值和上下限，读屏的用户调值时在 `accessibilityaction` 里改它：
+
+```js
+const brightness = new View();
+brightness.contentDescription = '亮度';
+brightness.accessibilityRole = 'slider';
+brightness.accessibilityRangeInfo = { type: 'percent', min: 0, max: 100, current: 40 };
+brightness.accessibilityActions = [{ action: 'setProgress' }];
+brightness.addEventListener('accessibilityaction', (e) => {
+  const range = brightness.accessibilityRangeInfo;
+  if (range === null || range.type === 'indeterminate') return;
+  let next = range.current;
+  if (e.action === 'scrollForward') next += 10;
+  else if (e.action === 'scrollBackward') next -= 10;
+  else if (e.action === 'setProgress' && e.arguments !== null && typeof e.arguments.value === 'number') {
+    next = e.arguments.value;
+  } else return;
+  brightness.accessibilityRangeInfo = { ...range, current: Math.min(100, Math.max(0, next)) };
+  e.preventDefault();
+});
+```
+
+**效果**：读屏念「亮度」「滑块」和现在的百分比；用户上下滑，值加减 10；直接给一个值时调到那个值。读屏念出来的样子**未在真机验证**。
+
+- 直接给一个值的操作是 `'setProgress'`，值在事件的 [`arguments`](../api/accessibility-action-event/arguments.md) 里。要写进 `accessibilityActions`，读屏才知道能这样调。
+- 在页面上改了值，运行时等 200 毫秒告诉读屏一次，和系统的进度条一样。
+- 不知道进度、一直在转的进度条，写 `{ type: 'indeterminate' }`（Android 16 起）。
+
+## 列表和表格
+
+不是 [`RecyclerView`](../api/recycler-view.md) 的列表，读屏不知道它是列表。在容器上写 [`accessibilityCollectionInfo`](../api/view/accessibilitycollectioninfo.md)，每一项写 [`accessibilityCollectionItemInfo`](../api/view/accessibilitycollectioniteminfo.md)：
+
+```js
+const steps = new LinearLayout();
+steps.orientation = 'vertical';
+steps.accessibilityCollectionInfo = { rowCount: 3, columnCount: 1 };
+['填写信息', '核对', '完成'].forEach((name, i) => {
+  const step = new TextView();
+  step.text = name;
+  step.accessibilityCollectionItemInfo = { rowIndex: i };
+  steps.addView(step);
+});
+```
+
+**效果**：读屏进入这一块时念它是一个 3 项的列表，停在「核对」上时念第 2 项。**未在真机验证。**
+
+`RecyclerView` 自己会告诉读屏行数和每个格子的位置，不用写；要改的话（比如不把标题行算进去），在列表上写 `accessibilityCollectionInfo`、在 [`bindview`](../api/recycler-view/bindview-event.md) 里写格子的 `accessibilityCollectionItemInfo`。
 
 ## 标出标题
 
@@ -190,7 +296,8 @@ trade.addEventListener('accessibilityaction', (e) => {
 
 - `custom` 是 App 自己起的名字，事件里靠它认出是哪一项；`label` 是读屏念的词。
 - 读屏自带的操作（点击、长按、展开、收起……）用 `{ action, label }`：写上 `label` 换掉读屏念的词。视图本来不会做的，比如普通视图上的 `'expand'`，在 [`accessibilityaction`](../api/view/accessibilityaction-event.md) 里自己做，再调 `preventDefault()`。
-- 代码也能做一个操作：[`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) 和读屏的用户点两下一样，先派发 `accessibilityaction`。
+- 代码也能做一个操作：[`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) 和读屏的用户点两下一样，先派发 `accessibilityaction`。带参数的操作把参数写在第二个参数里：`performAccessibilityAction('setProgress', { value: 6 })`。
+- 系统自己加的操作，读屏的用户用了反而不对的（一行能点、但点了没有意义），写 `{ action: 'click', remove: true }` 拿掉。只是读屏不再提供，手指照样能点。
 
 ## 跳过纯装饰的视图
 
