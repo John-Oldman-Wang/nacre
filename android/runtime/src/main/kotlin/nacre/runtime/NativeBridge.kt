@@ -343,8 +343,14 @@ internal class NativeBridge(
     fun fetchCancel(requestId: Int) = fetch.cancel(requestId)
     fun fetchRelease(requestId: Int) = fetch.release(requestId)
 
+    // crypto.subtle: one operation in the background, settled on the main thread
+    private val subtleCrypto = SubtleCryptoOps(settle)
+    fun cryptoOp(op: String, hash: String, iterations: Int, length: Int, inputs: Array<ByteArray>,
+                 callId: Int) = subtleCrypto.run(op, hash, iterations, length, inputs, callId)
+
     fun close() {
         fetch.close()
+        subtleCrypto.close()
         readWork.shutdownNow()
         for (d in domains) d.close()
     }

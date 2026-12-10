@@ -191,7 +191,8 @@
   // wrappers of native objects, structs, events, URL and so on are all plain JS objects to V8, and
   // without intercepting them they would be cloned into an empty shell that has lost its prototype
   // and internal state, with no error. So for every plain object whose prototype is not
-  // Object.prototype, V8 asks the function below; the ones it says "yes" to throw a DataCloneError.
+  // Object.prototype, V8 asks the function below; the ones it says "yes" to throw a DataCloneError
+  // (except the few the Web lets you clone, registered in ctx.serializable further down).
   // This matches web pages: these classes' counterparts on the web (DOM nodes, URL, Headers, Event)
   // cannot be cloned either.
   //
@@ -209,7 +210,7 @@
   const PLATFORM_CLASSES = [
     'EventTarget', 'Event',
     'URL', 'URLSearchParams', 'Headers', 'Request', 'Response', 'AbortController',
-    'TextEncoder', 'TextDecoder', 'Crypto', 'Performance',
+    'TextEncoder', 'TextDecoder', 'Crypto', 'SubtleCrypto', 'CryptoKey', 'Performance',
     'ReadableStream', 'ReadableStreamDefaultReader',
   ];
   // Looked up by name only on first use: a few classes in the list are defined by later parts and
@@ -239,6 +240,26 @@
     return false;
   }
 
+  // The platform objects that can be cloned (the Web's [Serializable] classes, such as CryptoKey).
+  // The part that defines such a class registers it here: its prototype, and a function that
+  // returns a copy of an instance, or undefined for an object that only looks like one
+  const serializable = new Map();
+  ctx.serializable = serializable;
+  function clonePlatformObject(object, seen) {
+    const existing = seen.get(object);
+    if (existing !== undefined) return existing;
+    for (let p = Object.getPrototypeOf(object); p !== null; p = Object.getPrototypeOf(p)) {
+      const copy = serializable.get(p);
+      if (copy !== undefined) {
+        const result = copy(object);
+        // Preserve object identity when the same platform object appears more than once in one clone
+        if (result !== undefined) seen.set(object, result);
+        return result;
+      }
+    }
+    return undefined;
+  }
+
   define(globalThis, 'structuredClone', function structuredClone(value, options = undefined) {
     if (arguments.length < 1) {
       throw new TypeError('structuredClone: 1 argument required, but only 0 present');
@@ -257,7 +278,9 @@
           'leave it out and the ArrayBuffer is copied instead');
       }
     }
+    const seen = new Map();
     return native.structuredClone(value, isPlatformObject,
-                                  (message) => namedError('DataCloneError', message));
+                                  (message) => namedError('DataCloneError', message),
+                                  (object) => clonePlatformObject(object, seen));
   });
 })

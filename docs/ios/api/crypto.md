@@ -5,7 +5,7 @@ status: partial
 
 # `Crypto`
 
-**`Crypto`** 表示系统的随机数来源。它唯一的实例是全局对象 `crypto`。它生成别人无法预测的随机数，用来做令牌、密钥、不能被猜到的编号。
+**`Crypto`** 表示系统的随机数来源和加密运算的入口。它唯一的实例是全局对象 `crypto`。它生成别人无法预测的随机数，用来做令牌、密钥、不能被猜到的编号；它的 [`subtle`](crypto/subtle.md) 属性用来算摘要、加密和解密、签名、推导密钥，见 [`SubtleCrypto`](subtle-crypto.md)。
 
 `crypto` 在 App 启动时就存在，任何时候都能用，包括脚本顶层。
 
@@ -16,6 +16,12 @@ status: partial
 ## 构造函数
 
 不能用 `new` 创建：`new Crypto()` 抛 `TypeError: Illegal constructor`。`Crypto` 这个类存在是为了让 `crypto instanceof Crypto` 成立。唯一的实例是全局的 `crypto`。
+
+## 实例属性
+
+| 属性 | 说明 |
+| --- | --- |
+| [`subtle`](crypto/subtle.md) <small>只读</small> | 加密运算的入口，一个 [`SubtleCrypto`](subtle-crypto.md) |
 
 ## 实例方法
 
@@ -57,14 +63,15 @@ console.log(token);
 
 ## 和 Web 的差别
 
-`crypto.getRandomValues()` 和 `crypto.randomUUID()` 的名字、参数、65536 字节的上限与浏览器里的相同。下面列出不同的地方。
+`crypto.getRandomValues()` 和 `crypto.randomUUID()` 的名字、参数、65536 字节的上限与浏览器里的相同，`crypto.subtle` 的方法也相同。下面列出不同的地方。
 
 | 情况 | 浏览器 | 这里 |
 | --- | --- | --- |
-| `crypto.subtle` | 有 | 没有 |
+| `crypto.subtle` 支持的算法 | 全部 | 一部分，见 [`SubtleCrypto`](subtle-crypto.md#和-web-的差别) |
 
 ## 参见
 
+- [`SubtleCrypto`](subtle-crypto.md)：摘要、加密、签名、推导密钥
 - [生成随机数和唯一编号](../guides/random.md)：令牌、UUID、随机整数、大量随机字节
 - [Keychain](keychain.md)：生成的令牌和密钥要保存时放这里。要先装 `@nacrejs/keychain`
 - [运行时怎么工作](how-it-works.md)：有哪些全局对象

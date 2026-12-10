@@ -67,7 +67,11 @@ The `DOMException`s the runtime gives use only these names:
 | `'NoModificationAllowedError'` | 7 | File access: the storage is read-only |
 | `'TypeMismatchError'` | 17 | File access: an invalid file name; `crypto.getRandomValues()` given a float array or a `DataView` |
 | `'SecurityError'` | 18 | Keychain: the app lacks the entitlement needed to access the keychain |
-| `'OperationError'` | 0 | File access and keychain failures with no more specific name; the system random source failing |
+| `'OperationError'` | 0 | File access and keychain failures with no more specific name; the system random source failing; a failed [`crypto.subtle`](subtle-crypto.md) operation, such as decrypting changed ciphertext or with the wrong key |
+| `'NotSupportedError'` | 9 | An algorithm, key format or parameter combination [`crypto.subtle`](subtle-crypto.md) doesn't support, such as RSA, the `'spki'` format, or an AES-GCM initialization vector shorter than 12 bytes |
+| `'SyntaxError'` | 12 | [`crypto.subtle`](subtle-crypto.md): a usage this kind of key can't have, or empty usages |
+| `'InvalidAccessError'` | 15 | [`crypto.subtle`](subtle-crypto.md): the key's algorithm doesn't match the operation, its usages don't include the operation, or exporting a non-extractable key |
+| `'DataError'` | 0 | [`crypto.subtle`](subtle-crypto.md): wrong key bytes or JWK on import, such as an AES key that isn't 16, 24 or 32 bytes |
 | `'InvalidCharacterError'` | 5 | [`atob()` and `btoa()`](web-globals.md) meeting a character they can't handle |
 | `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) meeting a value it can't copy; the places that hand data to the system meeting a value that can't be handed over: `set()` of [`application.storage`](storage.md), [`webContents.send()`](web-contents/send.md), `call()` and `callAsync()` of a [native module](native-module.md), and `userInfo` of [`UISceneSession`](ui-scene-session.md) and of [notification content](un-mutable-notification-content.md) |
 

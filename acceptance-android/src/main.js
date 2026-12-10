@@ -32,6 +32,8 @@ import './steps/console-basics.js';
 import { assert, assertStats } from './support.js';
 import { stepUrl } from './steps/url.js';
 import { stepCrypto } from './steps/crypto.js';
+import { stepCryptoSubtle } from './steps/crypto-subtle.js';
+import { stepCryptoSubtleDocs } from './steps/crypto-subtle-docs.js';
 import { stepEvents } from './steps/events.js';
 import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
@@ -266,6 +268,10 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
+  // crypto.subtle: no UI. One part checks that a long derivation leaves the main thread free, so it
+  // runs here, where no other step is busy on the main thread
+  await runAsync('stepCryptoSubtle', () => stepCryptoSubtle(ctx));
+  await runAsync('stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx));
   // Bitmap: encoding, reading and writing pixels. At the end it shows a bitmap and reads screen pixels
   // through the test server
   await runAsync('stepBitmapPixels', () => stepBitmapPixels(ctx));

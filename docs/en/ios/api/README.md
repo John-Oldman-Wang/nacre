@@ -273,7 +273,9 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`Intl.NumberFormat`](intl.md) | **`Intl.NumberFormat`** represents a formatting object that writes numbers as text according to the conventions of a region. |
 | [`Intl.DateTimeFormat`](intl-date.md) | **`Intl.DateTimeFormat`** represents a formatter that writes a moment in time as text, following the conventions of a given locale. |
 | [`NSLocale`](ns-locale.md) | **`NSLocale`** represents a locale: a language, plus a country or region, and the formats that go with them — currency, decimal and grouping separators, calendar, quotation marks, and metric or imperial units. |
-| [`crypto`](crypto.md) | **`Crypto`** represents the system's source of random numbers. |
+| [`crypto`](crypto.md) | **`Crypto`** represents the system's source of random numbers and the entry point for cryptographic operations. |
+| [`SubtleCrypto`](subtle-crypto.md) | **`SubtleCrypto`** represents the entry point for cryptographic operations. |
+| [`CryptoKey`](crypto-key.md) | **`CryptoKey`** represents a key used by `crypto.subtle`. |
 | [TextEncoder](text-encoder.md) | **`TextEncoder`** represents an encoder that encodes strings into UTF-8 bytes. |
 | [TextDecoder](text-decoder.md) | **`TextDecoder`** represents a decoder that turns UTF-8 bytes into a string. |
 | [Text, bytes, and deep copies](web-globals.md) | **Text, bytes, and deep copies**: this group of global APIs converts between strings and bytes, and deep-copies values. |

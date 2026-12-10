@@ -472,6 +472,9 @@ id ReadDeviceProperty(id object, NSString* key);
 
 // ---- Cryptography ----
 bool FillRandom(void* bytes, size_t length);
+// Runs one crypto.subtle operation (NacreCrypto.mm). Returns false when the system crypto fails;
+// called off the main thread
+bool CryptoOperation(const nacre::CryptoRequest& request, std::vector<uint8_t>* out);
 
 // ---- Trait collection ----
 // One domain per file (NacreTrait.mm). Its enums are used only in that file, so they are not

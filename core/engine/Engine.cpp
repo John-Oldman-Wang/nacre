@@ -1087,6 +1087,53 @@ struct Engine::Impl {
     info.GetReturnValue().Set(self->host.fill_random(bytes, length));
   }
 
+  // crypto.subtle: cryptoOp(op, hash, iterations, length, inputs) -> Promise<ArrayBuffer>.
+  // inputs is an array of Uint8Arrays; their bytes are copied into the request, so the JS side may
+  // change them afterwards. The arguments were checked by 29-subtle-crypto.js; a malformed call
+  // here is a bug in it and throws a TypeError
+  static void NativeCryptoOp(const v8::FunctionCallbackInfo<v8::Value>& info) {
+    v8::Isolate* isolate = info.GetIsolate();
+    Impl* self = From(isolate);
+    v8::Local<v8::Context> ctx = isolate->GetCurrentContext();
+    if (info.Length() < 5 || !info[0]->IsString() || !info[1]->IsString() ||
+        !info[2]->IsNumber() || !info[3]->IsNumber() || !info[4]->IsArray()) {
+      isolate->ThrowException(v8::Exception::TypeError(
+          V8Str(isolate, "cryptoOp(op, hash, iterations, length, inputs)")));
+      return;
+    }
+    CryptoRequest request;
+    request.op = SafeToString(isolate, info[0]);
+    request.hash = SafeToString(isolate, info[1]);
+    request.iterations = info[2]->Uint32Value(ctx).FromMaybe(0);
+    request.length = info[3]->Uint32Value(ctx).FromMaybe(0);
+    v8::Local<v8::Array> inputs = info[4].As<v8::Array>();
+    for (uint32_t i = 0; i < inputs->Length(); ++i) {
+      v8::Local<v8::Value> item;
+      if (!inputs->Get(ctx, i).ToLocal(&item) || !item->IsUint8Array()) {
+        isolate->ThrowException(v8::Exception::TypeError(
+            V8Str(isolate, "cryptoOp: every input must be a Uint8Array")));
+        return;
+      }
+      v8::Local<v8::Uint8Array> view = item.As<v8::Uint8Array>();
+      std::vector<uint8_t> bytes(view->ByteLength());
+      if (!bytes.empty()) view->CopyContents(bytes.data(), bytes.size());
+      request.inputs.push_back(std::move(bytes));
+    }
+
+    if (!self->host.crypto_op) {
+      isolate->ThrowException(v8::Exception::Error(
+          V8Str(isolate, "crypto.subtle is not available on this platform")));
+      return;
+    }
+
+    v8::Local<v8::Promise::Resolver> resolver;
+    if (!v8::Promise::Resolver::New(ctx).ToLocal(&resolver)) return;
+    const int call_id = self->next_call_id++;
+    self->pending_calls[call_id].Reset(isolate, resolver);
+    info.GetReturnValue().Set(resolver->GetPromise());
+    self->host.crypto_op(std::move(request), call_id);
+  }
+
   // URL parsing. A string goes in, JSON of the parts comes out; returns null when it cannot parse.
   static void NativeParseURL(const v8::FunctionCallbackInfo<v8::Value>& info) {
     v8::Isolate* isolate = info.GetIsolate();
@@ -1363,6 +1410,7 @@ struct Engine::Impl {
         {"removeTimer", NativeRemoveTimer},
         {"now", NativeNow},
         {"randomFill", NativeRandomFill},
+        {"cryptoOp", NativeCryptoOp},
         {"timeOrigin", NativeTimeOrigin},
         {"call", NativeCall},
         {"callObj", NativeCallObject},

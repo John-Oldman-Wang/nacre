@@ -67,7 +67,11 @@ web: DOMException
 | `'NoModificationAllowedError'` | 7 | 文件读写：所在的存储只读 |
 | `'TypeMismatchError'` | 17 | 文件读写：文件名不合法；`crypto.getRandomValues()` 传了浮点数组或 `DataView` |
 | `'SecurityError'` | 18 | 钥匙串：App 缺少访问钥匙串所需的权限声明 |
-| `'OperationError'` | 0 | 文件读写、钥匙串里没有更具体的名字可给的失败；系统的随机数来源失败 |
+| `'OperationError'` | 0 | 文件读写、钥匙串里没有更具体的名字可给的失败；系统的随机数来源失败；[`crypto.subtle`](subtle-crypto.md) 的运算失败，比如解密时密文被改过、密钥不对 |
+| `'NotSupportedError'` | 9 | [`crypto.subtle`](subtle-crypto.md) 不支持的算法、密钥格式或参数组合，比如 RSA、`'spki'` 格式、少于 12 字节的 AES-GCM 初始向量 |
+| `'SyntaxError'` | 12 | [`crypto.subtle`](subtle-crypto.md)：密钥的用途不是这种密钥能有的，或者用途是空的 |
+| `'InvalidAccessError'` | 15 | [`crypto.subtle`](subtle-crypto.md)：密钥的算法和要做的运算对不上、用途里没有这个运算，或者导出不可导出的密钥 |
+| `'DataError'` | 0 | [`crypto.subtle`](subtle-crypto.md)：导入的密钥字节或 JWK 不对，比如 AES 密钥长度不是 16、24、32 字节 |
 | `'InvalidCharacterError'` | 5 | [`atob()`、`btoa()`](web-globals.md) 遇到不能处理的字符 |
 | `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) 遇到不能复制的值；把数据交给系统的几处遇到交不过去的值：[`application.storage`](storage.md) 的 `set()`、[`webContents.send()`](web-contents/send.md)、[原生模块](native-module.md)的 `call()` 和 `callAsync()`、[`UISceneSession`](ui-scene-session.md) 和[通知内容](un-mutable-notification-content.md)的 `userInfo` |
 

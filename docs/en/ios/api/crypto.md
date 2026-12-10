@@ -5,7 +5,7 @@ status: partial
 
 # `Crypto`
 
-**`Crypto`** represents the system's source of random numbers. Its only instance is the global object `crypto`. It generates random numbers no one can predict, for tokens, keys, and IDs that can't be guessed.
+**`Crypto`** represents the system's source of random numbers and the entry point for cryptographic operations. Its only instance is the global object `crypto`. It generates random numbers no one can predict, for tokens, keys, and IDs that can't be guessed; its [`subtle`](crypto/subtle.md) property computes digests, encrypts and decrypts, signs, and derives keys (see [`SubtleCrypto`](subtle-crypto.md)).
 
 `crypto` exists as soon as the app starts and can be used at any time, including at the top level of a script.
 
@@ -16,6 +16,12 @@ For how to generate tokens, random integers, and large amounts of random bytes, 
 ## Constructor
 
 It can't be created with `new`: `new Crypto()` throws `TypeError: Illegal constructor`. The `Crypto` class exists so that `crypto instanceof Crypto` holds. The only instance is the global `crypto`.
+
+## Instance properties
+
+| Property | Description |
+| --- | --- |
+| [`subtle`](crypto/subtle.md) <small>Read-only</small> | The entry point for cryptographic operations, a [`SubtleCrypto`](subtle-crypto.md) |
 
 ## Instance methods
 
@@ -57,14 +63,15 @@ console.log(token);
 
 ## Differences from the web
 
-The names, parameters, and 65536-byte limit of `crypto.getRandomValues()` and `crypto.randomUUID()` are the same as in browsers. The differences are listed below.
+The names, parameters, and 65536-byte limit of `crypto.getRandomValues()` and `crypto.randomUUID()` are the same as in browsers, and so are the methods of `crypto.subtle`. The differences are listed below.
 
 | Case | Browsers | Here |
 | --- | --- | --- |
-| `crypto.subtle` | Available | Not available |
+| Algorithms supported by `crypto.subtle` | All | Some; see [`SubtleCrypto`](subtle-crypto.md#differences-from-the-web) |
 
 ## See also
 
+- [`SubtleCrypto`](subtle-crypto.md): digests, encryption, signing, key derivation
 - [Generating random numbers and unique IDs](../guides/random.md): tokens, UUIDs, random integers, large amounts of random bytes
 - [Keychain](keychain.md): where to store generated tokens and keys. Install `@nacrejs/keychain` first
 - [How the runtime works](how-it-works.md): which global objects exist

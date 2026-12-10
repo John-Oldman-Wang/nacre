@@ -50,6 +50,8 @@ import { comparisonsDone } from './steps/intl-compare.js';
 import { stepIntlDate } from './steps/intl-date.js';
 import { stepNormalize } from './steps/normalize.js';
 import { stepCrypto } from './steps/crypto.js';
+import { stepCryptoSubtle } from './steps/crypto-subtle.js';
+import { stepCryptoSubtleDocs } from './steps/crypto-subtle-docs.js';
 import { stepDevice } from './steps/device.js';
 import { stepConversion } from './steps/conversion.js';
 import { stepPasteboard } from './steps/pasteboard.js';
@@ -352,6 +354,8 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepTextViewShould', () => Promise.resolve(ctx.webViewDone).then(() => stepTextViewShould(ctx))],
     ['stepUname', () => stepUname(ctx)],
     ['stepScrollZoom', () => Promise.resolve(ctx.webViewDone).then(() => stepScrollZoom(ctx))],
+    ['stepCryptoSubtle', () => stepCryptoSubtle(ctx)],
+    ['stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx)],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
     ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],
     ['stepBlobSlice', () => stepBlobSlice(ctx)],

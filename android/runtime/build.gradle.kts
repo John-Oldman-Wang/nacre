@@ -87,6 +87,7 @@ val corePartsInUse = listOf(
     "26-intl.js",
     "27-intl-date.js",
     "28-web-globals.js",
+    "29-subtle-crypto.js",
 )
 
 // Use Sync, not Copy: Copy does not delete old files in the target directory, so scripts removed

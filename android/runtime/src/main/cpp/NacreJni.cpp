@@ -103,6 +103,7 @@ struct Runtime {
   jmethodID fetch_read_body = nullptr;
   jmethodID fetch_cancel = nullptr;
   jmethodID fetch_release = nullptr;
+  jmethodID crypto_op = nullptr;
   // Tasks handed over by post_task are kept here; Kotlin queues them on the main thread, and when
   // their turn comes they are fetched by number and run
   std::unordered_map<int64_t, std::function<void()>> tasks;
@@ -270,6 +271,8 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
   runtime->fetch_read_body = env->GetMethodID(bridge_class, "fetchReadBody", "(ILjava/lang/String;I)V");
   runtime->fetch_cancel = env->GetMethodID(bridge_class, "fetchCancel", "(I)V");
   runtime->fetch_release = env->GetMethodID(bridge_class, "fetchRelease", "(I)V");
+  runtime->crypto_op = env->GetMethodID(bridge_class, "cryptoOp",
+                                       "(Ljava/lang/String;Ljava/lang/String;II[[BI)V");
   env->DeleteLocalRef(bridge_class);
 
   nacre::EngineHost host;
@@ -507,6 +510,50 @@ Java_nacre_runtime_NacreRuntime_nativeCreate(JNIEnv* env, jclass, jobject self, 
     jlong id = env->CallLongMethod(runtime->bridge, runtime->create_blob, java_parts, type_bytes);
     if (TakeError(env, runtime, error)) return nacre::NativeObjectRef{};
     return RefOf(env, runtime, id);
+  };
+  // crypto.subtle: the bytes are copied into Java arrays; Kotlin runs the operation on the system's
+  // JCA in the background and settles back on the main thread
+  host.crypto_op = [runtime](nacre::CryptoRequest request, int call_id) {
+    JNIEnv* env = CurrentEnv();
+    Frame frame(env);
+    size_t total = 0;
+    for (const auto& input : request.inputs) total += input.size();
+    jclass byte_array_class = env->FindClass("[B");
+    jobjectArray inputs = env->NewObjectArray(static_cast<jsize>(request.inputs.size()),
+                                              byte_array_class, nullptr);
+    if (inputs == nullptr) {
+      ClearPending(env);
+      PostReject(env, runtime, call_id, total);
+      return;
+    }
+    for (size_t i = 0; i < request.inputs.size(); i++) {
+      const auto& input = request.inputs[i];
+      jbyteArray bytes = input.size() > static_cast<size_t>(INT32_MAX)
+                             ? nullptr
+                             : env->NewByteArray(static_cast<jsize>(input.size()));
+      if (bytes == nullptr) {
+        ClearPending(env);
+        PostReject(env, runtime, call_id, total);
+        return;
+      }
+      if (!input.empty()) {
+        env->SetByteArrayRegion(bytes, 0, static_cast<jsize>(input.size()),
+                                reinterpret_cast<const jbyte*>(input.data()));
+      }
+      env->SetObjectArrayElement(inputs, static_cast<jsize>(i), bytes);
+      env->DeleteLocalRef(bytes);
+    }
+    jstring op = env->NewStringUTF(request.op.c_str());
+    jstring hash = env->NewStringUTF(request.hash.c_str());
+    if (op == nullptr || hash == nullptr) {
+      ClearPending(env);
+      PostReject(env, runtime, call_id, total);
+      return;
+    }
+    env->CallVoidMethod(runtime->bridge, runtime->crypto_op, op, hash,
+                        static_cast<jint>(request.iterations), static_cast<jint>(request.length),
+                        inputs, static_cast<jint>(call_id));
+    TakeError(env, runtime, nullptr);
   };
   host.read_object_async = [runtime](void* ptr, const std::string& kind, int call_id) {
     JNIEnv* env = CurrentEnv();

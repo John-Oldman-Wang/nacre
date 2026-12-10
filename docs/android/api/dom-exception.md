@@ -61,14 +61,17 @@ web: DOMException
 | `'HierarchyRequestError'` | 3 | 视图的树会成环：加进来的子视图是这个视图自己或它的祖先 |
 | `'NotFoundError'` | 8 | [`application.fileSystem`](file-system.md) 找不到文件或目录；[`removeView()`](view-group/removeview.md) 移除的不是子视图；[`ContentResolver`](content-resolver.md) 的地址上什么都没有；[`notify()`](notification-manager/notify.md) 的通知指的渠道还没建 |
 | `'NotAllowedError'` | 0 | 文件读写没有权限；[`ContentResolver`](content-resolver.md) 不让这个 App 做，比如改一条已经删了的记录；用户取消了[生物识别的验证](biometric-prompt/authenticate.md)、点了关掉按钮，或者失败的次数太多被锁住了；没有定位权限时用 [`LocationManager`](location-manager.md) 取位置 |
-| `'NotSupportedError'` | 9 | [`WebSocket`](websocket.md) 的 [`ping()`](websocket/ping.md)；[网页](web-view.md)那一组用到这台手机做不到的事，比如只存在内存里的存储分区；手机上没有能选照片的 App（[`pickVisualMedia()`](activity/pickvisualmedia.md)）；[生物识别的验证](biometric-prompt/authenticate.md)在这台手机上做不了，比如没有录入指纹、没有要的传感器；Android 11 上给 [`LocationManager`](location-manager.md) 传 Android 12 起才有的选项 |
+| `'NotSupportedError'` | 9 | [`WebSocket`](websocket.md) 的 [`ping()`](websocket/ping.md)；[网页](web-view.md)那一组用到这台手机做不到的事，比如只存在内存里的存储分区；手机上没有能选照片的 App（[`pickVisualMedia()`](activity/pickvisualmedia.md)）；[生物识别的验证](biometric-prompt/authenticate.md)在这台手机上做不了，比如没有录入指纹、没有要的传感器；Android 11 上给 [`LocationManager`](location-manager.md) 传 Android 12 起才有的选项；[`crypto.subtle`](subtle-crypto.md) 不支持的算法、密钥格式或参数组合，比如 RSA、`'spki'` 格式、少于 12 字节的 AES-GCM 初始向量 |
 | `'InvalidStateError'` | 11 | 现在这个状态做不了：视图没放进页面时调用要靠页面才能做的方法；`WebSocket` 没连上就发消息；[`webContents`](web-contents.md) 已经销毁；用一个已经回收的 [`Bitmap`](bitmap.md)；在已经销毁的页面上打开照片选择器或者生物识别的对话框；同一个页面上的照片选择器、同一个 [`BiometricPrompt`](biometric-prompt.md) 的对话框还开着又打开一次 |
 | `'NetworkError'` | 19 | 网页加载失败；`WebSocket` 的消息放不进发送队列（连接正在关闭，或者队列已满） |
 | `'InvalidModificationError'` | 13 | 文件读写：目标位置已经有东西 |
 | `'QuotaExceededError'` | 22 | 设备存储空间已满，比如文件读写、[`ContentResolver`](content-resolver.md) 写内容的时候；[`crypto.getRandomValues()`](crypto/getrandomvalues.md) 一次要的超过 65536 字节 |
 | `'NoModificationAllowedError'` | 7 | 文件读写：所在的存储只读，比如 `assets` |
 | `'TypeMismatchError'` | 17 | 文件读写：路径的种类不对，比如把文件当目录列，或者文件名不合法；`crypto.getRandomValues()` 传了浮点数组或 `DataView` |
-| `'OperationError'` | 0 | 文件读写里没有更具体的名字可给的失败；[`ContentResolver`](content-resolver.md) 的增、改、删、写里没有更具体的名字可给的失败；系统的随机数来源失败 |
+| `'OperationError'` | 0 | 文件读写里没有更具体的名字可给的失败；[`ContentResolver`](content-resolver.md) 的增、改、删、写里没有更具体的名字可给的失败；系统的随机数来源失败；[`crypto.subtle`](subtle-crypto.md) 的运算失败，比如解密时密文被改过、密钥不对 |
+| `'SyntaxError'` | 12 | [`crypto.subtle`](subtle-crypto.md)：密钥的用途不是这种密钥能有的，或者用途是空的 |
+| `'InvalidAccessError'` | 15 | [`crypto.subtle`](subtle-crypto.md)：密钥的算法和要做的运算对不上、用途里没有这个运算，或者导出不可导出的密钥 |
+| `'DataError'` | 0 | [`crypto.subtle`](subtle-crypto.md)：导入的密钥字节或 JWK 不对，比如 AES 密钥长度不是 16、24、32 字节 |
 | `'UnknownError'` | 0 | [生物识别的验证](biometric-prompt/authenticate.md)因为别的原因失败：传感器处理不了读到的东西、系统没有空间、手机厂商自己定义的错误，或者运行时不认识的错误 |
 | `'InvalidCharacterError'` | 5 | [`atob()`、`btoa()`](web-globals.md) 遇到不能处理的字符 |
 | `'DataCloneError'` | 25 | [`structuredClone()`](web-globals/structuredclone.md) 遇到不能复制的值；把数据交给系统的几处遇到交不过去的值：[`application.storage`](shared-preferences.md) 的 `set()`、[`webContents.send()`](web-contents/send.md)、[原生模块](native-module.md)的 `call()` 和 `callAsync()`、[`ANotification`](a-notification.md) 的 [`data`](a-notification/data.md) |

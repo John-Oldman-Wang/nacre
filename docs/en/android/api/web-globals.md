@@ -76,7 +76,7 @@ console.log(binary.length, again[2]);
 - Functions and `Symbol`s.
 - Native objects: `View`, `TextView`, `GradientDrawable`, `Bitmap`, `Typeface`, and instances of every other native class.
 - Events and event targets: `Event`, `EventTarget`, `application`, `Activity`.
-- Instances of the runtime's own classes such as `Blob`, `URL`, `Headers`, `Request`, `Response`, `ReadableStream` (`response.body`), and `ReadableStreamDefaultReader`.
+- Instances of the runtime's own classes such as `Blob`, `URL`, `Headers`, `Request`, `Response`, `ReadableStream` (`response.body`), `ReadableStreamDefaultReader`, `crypto`, and `crypto.subtle`.
 - `WeakMap`, `WeakSet`, `WeakRef`, `Promise`.
 
 If the object being copied contains any one of these anywhere, the whole call throws; it never returns a half-copied result.
@@ -84,6 +84,8 @@ If the object being copied contains any one of these anywhere, the whole call th
 The native-object, `application`, and `Activity` items above are **not verified on a device**.
 
 Instances of your own classes can be copied, but you get plain objects: the fields are there, but the methods and prototype are gone.
+
+Among the runtime's classes, [`CryptoKey`](crypto-key.md) can be copied: you get a new `CryptoKey` with the same properties and key bytes.
 
 ## Examples
 
