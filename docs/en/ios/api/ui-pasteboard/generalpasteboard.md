@@ -13,7 +13,7 @@ A `UIPasteboard`.
 
 - Read-only.
 - Every read gives the same object.
-- `UIPasteboard` cannot be created with `new`; this is the only way to get an instance. `new UIPasteboard()` throws `TypeError: Illegal constructor: UIPasteboard is created by the runtime, not by new`.
+- `UIPasteboard` cannot be created with `new`. Get the system clipboard here; get the app's own clipboards with [`pasteboardWithName()`](pasteboardwithname.md) and [`pasteboardWithUniqueName()`](pasteboardwithuniquename.md). `new UIPasteboard()` throws `TypeError: Illegal constructor: UIPasteboard is created by the runtime, not by new`.
 
 ## Examples
 

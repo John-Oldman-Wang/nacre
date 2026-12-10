@@ -14,7 +14,7 @@ A boolean.
 - Read-only; assigning to it throws `TypeError`.
 - `true`: there is text on the clipboard.
 - `false`: there is none.
-- When this app itself changes it by writing [`string`](string.md), the [`change`](change-event.md) event fires. There is no event when another app changes it; read it again after returning to the foreground.
+- When this app itself changes the content, the [`change`](change-event.md) event fires. There is no event when another app changes it; read it again after returning to the foreground.
 
 After reading `true`, still check whether `string` is `null` when you read it: the content may have changed between the two reads.
 

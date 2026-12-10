@@ -75,6 +75,7 @@ The subclasses and the events that use them:
 | [`UIWindowSceneGeometryChangeEvent`](ui-window-scene-geometry-change-event.md) | `geometrychange` of `UIWindowScene` |
 | [`UITraitChangeEvent`](ui-trait-change-event.md) | `traitchange` of `UIView`, `UIViewController`, and `UIWindowScene` |
 | [`UIScreenKeyboardEvent`](ui-screen-keyboard-event.md) | The three keyboard events of `UIScreen` |
+| [`UIPasteboardChangeEvent`](ui-pasteboard-change-event.md) | `change` of `UIPasteboard` |
 | **Controls, gestures, scrolling, and text** | |
 | [`UIControlTouchEvent`](ui-control-touch-event.md) | The nine `touch` events of `UIControl` |
 | [`UIGestureRecognizerEvent`](ui-gesture-recognizer-event.md) | `beforebegin` of gesture recognizers, and the four phase events of tap, long press, and swipe |

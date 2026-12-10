@@ -297,7 +297,17 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`UIScreen`](ui-screen.md) | **`UIScreen`** represents a screen: its size, pixel density, brightness, refresh rate, and whether it is being recorded right now. |
 | [`UIScreenKeyboardEvent`](ui-screen-keyboard-event.md) | **`UIScreenKeyboardEvent`** represents the on-screen keyboard appearing, hiding, or changing its position or size. |
 | [`UIScreenMode`](ui-screen-mode.md) | **`UIScreenMode`** represents one display mode of a screen: a resolution and a pixel shape. |
-| [`UIPasteboard`](ui-pasteboard.md) | **`UIPasteboard`** represents the system clipboard. |
+| [`UIPasteboard`](ui-pasteboard.md) | **`UIPasteboard`** represents a clipboard. |
+| [`UIPasteboardChangeEvent`](ui-pasteboard-change-event.md) | **`UIPasteboardChangeEvent`** represents a change to a clipboard's content: which types this change added and which it removed. |
+| [`DDMatch`](dd-match.md) | **`DDMatch`** represents one thing the system recognized in a piece of text: a link, a phone number, an address, a date, and so on. |
+| [`DDMatchLink`](dd-match-link.md) | **`DDMatchLink`** represents a link recognized in text. |
+| [`DDMatchPhoneNumber`](dd-match-phone-number.md) | **`DDMatchPhoneNumber`** represents a phone number recognized in text. |
+| [`DDMatchEmailAddress`](dd-match-email-address.md) | **`DDMatchEmailAddress`** represents an email address recognized in text. |
+| [`DDMatchPostalAddress`](dd-match-postal-address.md) | **`DDMatchPostalAddress`** represents a postal address recognized in text. |
+| [`DDMatchCalendarEvent`](dd-match-calendar-event.md) | **`DDMatchCalendarEvent`** represents a date, a time, or a period of time recognized in text. |
+| [`DDMatchShipmentTrackingNumber`](dd-match-shipment-tracking-number.md) | **`DDMatchShipmentTrackingNumber`** represents a shipment tracking number recognized in text. |
+| [`DDMatchFlightNumber`](dd-match-flight-number.md) | **`DDMatchFlightNumber`** represents a flight number recognized in text. |
+| [`DDMatchMoneyAmount`](dd-match-money-amount.md) | **`DDMatchMoneyAmount`** represents an amount of money recognized in text. |
 | [`UIFeedbackGenerator`](ui-feedback-generator.md) | **`UIFeedbackGenerator`** represents a haptic feedback generator. |
 | [`UIImpactFeedbackGenerator`](ui-impact-feedback-generator.md) | **`UIImpactFeedbackGenerator`** represents an impact feedback generator: the tap of vibration when two things collide, such as a button being pressed, a card snapping into place, or a dragged item hitting a boundary. |
 | [`UISelectionFeedbackGenerator`](ui-selection-feedback-generator.md) | **`UISelectionFeedbackGenerator`** represents a selection feedback generator: a very light tap of vibration when the selection moves from one item to another, such as a picker wheel turning one notch, a slider passing a tick mark, or the selected row of a list changing. |

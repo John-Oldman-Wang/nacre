@@ -106,7 +106,7 @@ Each guide walks through one task step by step. For the details of a specific pr
 | Page | Description |
 | --- | --- |
 | [Reading device and system information](device-info.md) | This guide shows how to use `UIDevice` to check the system version and to give this device an identifier. |
-| [Copying and pasting text](clipboard.md) | This guide shows how to implement copy and paste with `UIPasteboard`: put text on the system clipboard, read text the user copied, and read it without alarming the user. |
+| [Copying and pasting](clipboard.md) | This guide shows how to implement "Copy" and "Paste" with `UIPasteboard`: put text and images on the system clipboard, read content the user copied, put one thing in several representations at once, put content that expires, pass content only within the app, and read without disturbing the user. |
 | [Making the phone vibrate](haptics.md) | This guide covers how to use haptic feedback to give a short vibration that accompanies a change in the interface: a button pressed, the selection changed, an operation succeeded or failed. |
 | [Confirming identity with Face ID](face-id.md) | This guide covers how to use `LAContext` to have the system confirm that the person holding the phone is its owner: confirming before a payment, unlocking when the app opens, and confirming before showing sensitive information. |
 | [Getting the user's location](get-location.md) | This guide shows how to get the user's location with `CLLocationManager`: request authorization, get the location once, keep receiving it as the user moves, pick out usable locations, and handle errors. |

@@ -129,6 +129,7 @@ import { stepFetchStream } from './steps/fetch-stream.js';
 import { stepNativeModules } from './steps/native-modules.js';
 import { stepUname } from './steps/uname.js';
 import { stepScrollZoom } from './steps/scroll-zoom.js';
+import { stepPasteboardItems } from './steps/pasteboard-items.js';
 import { stepRuntimeDispatch } from './steps/runtime-dispatch.js';
 import { stepPropertyAnimator } from './steps/property-animator.js';
 import { stepBlobSlice } from './steps/blob-slice.js';
@@ -356,6 +357,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepScrollZoom', () => Promise.resolve(ctx.webViewDone).then(() => stepScrollZoom(ctx))],
     ['stepCryptoSubtle', () => stepCryptoSubtle(ctx)],
     ['stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx)],
+    ['stepPasteboardItems', () => stepPasteboardItems(ctx)],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
     ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],
     ['stepBlobSlice', () => stepBlobSlice(ctx)],

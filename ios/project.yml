@@ -97,6 +97,8 @@ targets:
       - sdk: Network.framework
       # Recognizing barcodes in images (BarcodeDetector): VNDetectBarcodesRequest
       - sdk: Vision.framework
+      # Pattern detection on the pasteboard: the DDMatch classes detectValuesForPatterns returns
+      - sdk: DataDetection.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: nacre.runtime

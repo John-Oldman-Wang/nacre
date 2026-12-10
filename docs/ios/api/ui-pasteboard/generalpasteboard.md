@@ -13,7 +13,7 @@ native: UIPasteboard.generalPasteboard
 
 - 只读。
 - 每次读得到同一个对象。
-- `UIPasteboard` 不能用 `new` 创建，这是拿到实例的唯一途径。`new UIPasteboard()` 抛 `TypeError: Illegal constructor: UIPasteboard is created by the runtime, not by new`。
+- `UIPasteboard` 不能用 `new` 创建。系统剪贴板从这里取，App 自己的剪贴板用 [`pasteboardWithName()`](pasteboardwithname.md)、[`pasteboardWithUniqueName()`](pasteboardwithuniquename.md) 取。`new UIPasteboard()` 抛 `TypeError: Illegal constructor: UIPasteboard is created by the runtime, not by new`。
 
 ## 示例
 
