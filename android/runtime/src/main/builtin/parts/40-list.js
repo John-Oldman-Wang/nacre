@@ -837,7 +837,8 @@
     convert: (v) => {
       if (v == null) return null;
       if (!animatorConfigs.has(v)) {
-        throw new TypeError("Failed to set the 'itemAnimator' property on 'RecyclerView': the value is not a DefaultItemAnimator.");
+        throw new TypeError("Failed to set the 'itemAnimator' property on 'RecyclerView': " +
+                            'the value is not a DefaultItemAnimator or RecyclerViewItemAnimator.');
       }
       return v;
     },
@@ -986,4 +987,11 @@
       configurable: true,
     });
   }
+
+  Object.assign(ctx, {
+    listAnimatorConfigs: animatorConfigs,
+    listAnimatorUsers: animatorUsers,
+    listIdOf: idOf,
+    listRecordOf: recordOf,
+  });
 })

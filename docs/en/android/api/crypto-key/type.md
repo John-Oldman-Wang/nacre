@@ -12,8 +12,8 @@ The **`type`** property is the kind of key.
 A string. Readable: yes; writable: no, assigning to it throws `TypeError`.
 
 - `'secret'`: a symmetric key (AES, HMAC, PBKDF2, HKDF), where the same key is used to encrypt and decrypt or sign and verify.
-- `'public'`: the public key of an asymmetric pair (RSA, EC), used to encrypt, verify signatures, wrap keys or act as the peer key in `ECDH`.
-- `'private'`: the private key of an asymmetric pair (RSA, EC), used to decrypt, sign, unwrap keys or derive bits.
+- `'public'`: the public key of an asymmetric pair (RSA, EC, Ed25519, X25519), used to encrypt, verify signatures, wrap keys or act as the peer key in `ECDH` / `X25519`.
+- `'private'`: the private key of an asymmetric pair (RSA, EC, Ed25519, X25519), used to decrypt, sign, unwrap keys or derive bits.
 
 ## Examples
 

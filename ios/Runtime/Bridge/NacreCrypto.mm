@@ -31,6 +31,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSData*)ecSign:(NSString*)spec priv:(NSData*)priv data:(NSData*)data;
 + (nullable NSData*)ecVerify:(NSString*)spec pub:(NSData*)pub sig:(NSData*)sig data:(NSData*)data;
 + (nullable NSData*)ecEcdh:(NSString*)curve priv:(NSData*)priv peerPub:(NSData*)peerPub;
++ (nullable NSData*)okpEd25519Generate;
++ (nullable NSData*)okpEd25519Sign:(NSData*)seed data:(NSData*)data;
++ (nullable NSData*)okpEd25519Verify:(NSData*)pub sig:(NSData*)sig data:(NSData*)data;
++ (nullable NSData*)okpX25519Generate;
++ (nullable NSData*)okpX25519Derive:(NSData*)priv peerPub:(NSData*)peerPub;
 @end
 NS_ASSUME_NONNULL_END
 
@@ -412,6 +417,23 @@ bool CryptoOperation(const nacre::CryptoRequest& request, std::vector<uint8_t>* 
       return FromData([NacreCryptoKit ecEcdh:@(request.hash.c_str()) priv:AsData(in[0])
                                       peerPub:AsData(in[1])],
                       out);
+    }
+    if (op == "okp-ed25519-generate" && has(0)) {
+      return FromData([NacreCryptoKit okpEd25519Generate], out);
+    }
+    if (op == "okp-ed25519-sign" && has(2)) {
+      return FromData([NacreCryptoKit okpEd25519Sign:AsData(in[0]) data:AsData(in[1])], out);
+    }
+    if (op == "okp-ed25519-verify" && has(3)) {
+      return FromData([NacreCryptoKit okpEd25519Verify:AsData(in[0]) sig:AsData(in[1])
+                                                  data:AsData(in[2])],
+                      out);
+    }
+    if (op == "okp-x25519-generate" && has(0)) {
+      return FromData([NacreCryptoKit okpX25519Generate], out);
+    }
+    if (op == "okp-x25519-derive" && has(2)) {
+      return FromData([NacreCryptoKit okpX25519Derive:AsData(in[0]) peerPub:AsData(in[1])], out);
     }
     return false;
   }

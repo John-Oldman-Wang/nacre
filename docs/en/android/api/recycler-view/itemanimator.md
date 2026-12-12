@@ -9,7 +9,7 @@ The **`itemAnimator`** property is the animation the list uses when items are ad
 
 ## Value
 
-A [`DefaultItemAnimator`](../default-item-animator.md), or `null`.
+A [`DefaultItemAnimator`](../default-item-animator.md), a [`RecyclerViewItemAnimator`](../recycler-view-item-animator.md), or `null`.
 
 - Readable: yes.
 - Writable: yes. It can be written while the view is free. `undefined` is the same as `null`.
@@ -20,7 +20,7 @@ A [`DefaultItemAnimator`](../default-item-animator.md), or `null`.
 
 ### Invalid values
 
-Not a `DefaultItemAnimator` (for example a plain object): throws `TypeError`, `Failed to set the 'itemAnimator' property on 'RecyclerView': the value is not a DefaultItemAnimator.`. The value doesn't change.
+Not a `DefaultItemAnimator` or `RecyclerViewItemAnimator` (for example a plain object): throws `TypeError`, `Failed to set the 'itemAnimator' property on 'RecyclerView': the value is not a DefaultItemAnimator or RecyclerViewItemAnimator.`. The value doesn't change.
 
 ## Examples
 
@@ -50,4 +50,5 @@ console.log(list.itemAnimator);
 ## See also
 
 - [`DefaultItemAnimator`](../default-item-animator.md): the durations and the animation when content changes
+- [`RecyclerViewItemAnimator`](../recycler-view-item-animator.md): custom JS-driven item animations
 - [`items`](items.md): adding, removing, and moving items

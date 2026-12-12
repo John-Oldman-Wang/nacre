@@ -120,7 +120,7 @@ export async function stepList(ctx) {
                       'setLayoutManager', 'getLayoutManager', 'setItemAnimator', 'addOnScrollListener',
                       'clearOnScrollListeners', 'setHasFixedSize', 'setItemViewCacheSize', 'setRecycledViewPool',
                       'getRecycledViewPool', 'findViewHolderForAdapterPosition', 'getChildAdapterPosition',
-                      'addItemDecoration', 'getItemDecorationAt', 'onFlingListener', 'setOnFlingListener']) {
+                      'getItemDecorationAt', 'onFlingListener', 'setOnFlingListener']) {
     assert('RecyclerView 没有 ' + name, name in list, false);
   }
   class MyList extends g.RecyclerView {}

@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -62,13 +61,22 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         "end" to ItemTouchHelper.END,
     )
 
+    private val dividerOrientations = EnumTable(
+        "vertical" to ListDecorHelper.DIVIDER_VERTICAL,
+        "horizontal" to ListDecorHelper.DIVIDER_HORIZONTAL,
+        "both" to ListDecorHelper.DIVIDER_BOTH,
+    )
+
     override val enums: Map<String, EnumTable<*>> = mapOf(
         "gapStrategy" to gapStrategies,
         "snap" to snaps,
         "itemTouchDirection" to touchDirections,
+        "dividerOrientation" to dividerOrientations,
     )
 
     private val main = Handler(Looper.getMainLooper())
+    private val decorHelper = ListDecorHelper(this)
+    private val animatorHelper = ListAnimatorHelper(this, host)
 
     // Cell ids: one per system ViewHolder; JS uses them to match cell views
     private var nextHolder = 1
@@ -144,7 +152,13 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             "@cellLayout" -> cellLayout(rv, objects.getOrNull(0) as? View
                 ?: throw NacreTypeError("@cellLayout: argument 1 must be a View"), args.getOrNull(1) as? Map<*, *>)
             "@layoutManager" -> setLayoutManager(rv, args.getOrNull(0) as? Map<*, *>)
-            "@itemAnimator" -> setItemAnimator(rv, args.getOrNull(0) as? Map<*, *>)
+            "@itemAnimator" -> animatorHelper.setItemAnimator(rv, args.getOrNull(0) as? Map<*, *>)
+            "@animatorEnd" -> animatorHelper.endAnimation(rv, objects.getOrNull(0) as? View)
+            "@animatorEndAll" -> animatorHelper.endAnimations(rv)
+            "@animatorIsRunning" -> return animatorHelper.isRunning(rv).toString()
+            "@animatorFinish" -> animatorHelper.finish(rv, int(args.getOrNull(0), "animId"))
+            "@decorations" -> decorHelper.setDecorations(rv, args.getOrNull(0) as? List<*>)
+            "invalidateItemDecorations" -> rv.invalidateItemDecorations()
             "@lm" -> return layoutManagerValue(rv, args.getOrNull(0) as? String ?: "")
             "@rebind" -> adapterOf(rv).rebind(strings(args.getOrNull(0), "rebindItems"))
             "@itemTouch" -> adapterOf(rv).configureTouch(args.getOrNull(0) as? Map<*, *>
@@ -226,9 +240,11 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
 
     // ---- Adapter: snapshot, creating cells, filling cells ----
 
-    private class Holder(view: View, val id: Int, val empty: Boolean) : RecyclerView.ViewHolder(view) {
+    internal class Holder(view: View, val id: Int, val empty: Boolean) : RecyclerView.ViewHolder(view) {
         // The list that created it (positionOf only recognizes its own cells)
         var owner: RecyclerView? = null
+        var boundKey: String? = null
+        var boundViewType: String = "default"
     }
 
     // The marker rebindItems hands to the system: changes carrying it are refilled in the existing
@@ -527,8 +543,12 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
             // enough; JS does not need to refill
             if (payloads.isNotEmpty() && payloads.all { it === FullSpanRefresh }) return
             if (h.empty) return
+            val key = keys[position]
+            val viewType = typeNames[types[position]]
+            h.boundKey = key
+            h.boundViewType = viewType
             host.emitter.jsonNow(rv, BIND, "{\"detail\":{\"holder\":${h.id},\"position\":$position," +
-                "\"key\":${quote(keys[position])},\"viewType\":${quote(typeNames[types[position]])}}}", "CustomEvent", false)
+                "\"key\":${quote(key)},\"viewType\":${quote(viewType)}}}", "CustomEvent", false)
         }
 
         // The cell has transient state such as an animation; the system cannot put it back in the
@@ -741,20 +761,28 @@ internal class ListDomain(host: DomainHost) : Domain(host) {
         }
     }
 
-    // ---- Add/remove/move animations ----
+    // ---- Helpers for ListDecorHelper and ListAnimatorHelper ----
 
-    private fun setItemAnimator(rv: RecyclerView, spec: Map<*, *>?) {
-        if (spec == null) {
-            rv.itemAnimator = null
-            return
-        }
-        val animator = rv.itemAnimator as? DefaultItemAnimator ?: DefaultItemAnimator().also { rv.itemAnimator = it }
-        animator.addDuration = long(spec["addDuration"], "addDuration")
-        animator.removeDuration = long(spec["removeDuration"], "removeDuration")
-        animator.moveDuration = long(spec["moveDuration"], "moveDuration")
-        animator.changeDuration = long(spec["changeDuration"], "changeDuration")
-        animator.supportsChangeAnimations = spec["supportsChangeAnimations"] == true
+    internal fun viewTypeAt(rv: RecyclerView, position: Int): String = adapterOf(rv).typeNameAt(position)
+
+    internal fun holderOf(rv: RecyclerView, view: View): RecyclerView.ViewHolder? =
+        adapterOf(rv).holders[view]?.get()?.takeIf { it.owner === rv }
+
+    internal fun asHolder(holder: RecyclerView.ViewHolder): Holder? = holder as? Holder
+
+    internal fun intArg(v: Any?, what: String): Int = int(v, what)
+
+    internal fun longArg(v: Any?, what: String): Long = long(v, what)
+
+    internal fun colorArg(v: Any?, what: String): Int {
+        val d = v as? Double ?: throw NacreTypeError("$what must be a color")
+        if (d < 0 || d > 0xFFFFFFFFL.toDouble() || d != Math.floor(d)) throw NacreTypeError("$what must be a color")
+        return d.toLong().toInt()
     }
+
+    internal fun dividerOrientationArg(v: Any?): Int = dividerOrientations.forArgument("orientation", v)
+
+    internal fun quoteString(s: String): String = quote(s)
 
     // ---- Value conversion (JS has already converted types per Web IDL; this side only validates)
     // ----

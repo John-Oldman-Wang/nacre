@@ -32,10 +32,11 @@ native: android.view.WindowInsetsController
 | --- | --- |
 | [`hide()`](window-insets-controller/hide.md) | 把这几种栏藏起来 |
 | [`show()`](window-insets-controller/show.md) | 把这几种栏显示出来 |
+| [`controlWindowInsetsAnimation()`](window-insets-controller/controlwindowinsetsanimation.md) | 请求逐帧控制键盘或系统栏的动画 |
 
 ## 页面销毁之后
 
-页面销毁之后，它的 `WindowInsetsController` 还在：`systemBarsBehavior`、`systemBarsAppearance` 照样能读能写，读回销毁那一刻的值或者之后写进去的值，不再起作用；`hide()`、`show()` 抛 `InvalidStateError`。
+页面销毁之后，它的 `WindowInsetsController` 还在：`systemBarsBehavior`、`systemBarsAppearance` 照样能读能写，读回销毁那一刻的值或者之后写进去的值，不再起作用；`hide()`、`show()` 抛 `InvalidStateError`，`controlWindowInsetsAnimation()` 拒绝为 `InvalidStateError`。
 
 ## 示例
 
@@ -95,3 +96,4 @@ Java 的栏类型和外观都是整数位掩码，这里是名字的数组。
 - [避开系统栏和刘海](../guides/window-insets.md)
 - [`Activity`](activity.md)：`windowInsetsController` 挂在它上面
 - [`WindowInsets`](window-insets.md)：栏占了窗口的多少，用 `isVisible()` 看显没显示
+- [`WindowInsetsAnimationController`](window-insets-animation-controller.md)：交互式控制边衬动画

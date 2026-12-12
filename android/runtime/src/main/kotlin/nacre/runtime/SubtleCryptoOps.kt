@@ -12,11 +12,13 @@
 //   HKDF (RFC 5869) from HMAC: Android has no HKDF
 package nacre.runtime
 
+import android.os.Build
 import java.math.BigInteger
 import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
+import java.security.NoSuchAlgorithmException
 import java.security.Signature
 import java.security.interfaces.ECPrivateKey
 import java.security.interfaces.ECPublicKey
@@ -44,11 +46,16 @@ internal class SubtleCryptoOps(private val settle: Settle) {
         Thread(r, "nacre.crypto").apply { isDaemon = true }
     }
 
+    private class UnsupportedAlgorithmException : Exception()
+
     fun run(op: String, hash: String, iterations: Int, length: Int, inputs: Array<ByteArray>,
             callId: Int) {
         work.execute {
             val result = try {
                 operation(op, hash, iterations, length, inputs)
+            } catch (_: UnsupportedAlgorithmException) {
+                settle.reject(callId, "NotSupportedError", "algorithm is not supported")
+                return@execute
             } catch (e: OutOfMemoryError) {
                 settle.reject(callId, "RangeError", outOfMemoryText(e))
                 return@execute
@@ -94,6 +101,11 @@ internal class SubtleCryptoOps(private val settle: Settle) {
             op == "ec-sign" && has(2) -> ecSign(hash, inputs[0], inputs[1])
             op == "ec-verify" && has(3) -> ecVerify(hash, inputs[0], inputs[1], inputs[2])
             op == "ec-ecdh" && has(2) -> ecEcdh(hash, inputs[0], inputs[1])
+            op == "okp-ed25519-generate" && has(0) -> okpGenerate("Ed25519")
+            op == "okp-ed25519-sign" && has(2) -> okpEd25519Sign(inputs[0], inputs[1])
+            op == "okp-ed25519-verify" && has(3) -> okpEd25519Verify(inputs[0], inputs[1], inputs[2])
+            op == "okp-x25519-generate" && has(0) -> okpGenerate("X25519")
+            op == "okp-x25519-derive" && has(2) -> okpX25519Derive(inputs[0], inputs[1])
             else -> null
         }
     }
@@ -399,5 +411,129 @@ internal class SubtleCryptoOps(private val settle: Settle) {
         ka.doPhase(peer, true)
         val secret = ka.generateSecret()
         return if (secret.size == coordBytes) secret else fixedUnsigned(BigInteger(1, secret), coordBytes)
+    }
+
+    private val ed25519SpkiPrefix = byteArrayOf(
+        0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+    )
+    private val ed25519Pkcs8Prefix = byteArrayOf(
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20,
+    )
+    private val x25519SpkiPrefix = byteArrayOf(
+        0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x03, 0x21, 0x00,
+    )
+    private val x25519Pkcs8Prefix = byteArrayOf(
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x04, 0x22, 0x04, 0x20,
+    )
+
+    private fun requireOkpJca() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            throw UnsupportedAlgorithmException()
+        }
+    }
+
+    private fun extractOkpPub(spki: ByteArray): ByteArray? {
+        val pos = intArrayOf(0)
+        if (spki.isEmpty() || spki[pos[0]++] != 0x30.toByte()) return null
+        val seqLen = readDerLen(spki, pos) ?: return null
+        if (pos[0] + seqLen != spki.size) return null
+        if (pos[0] >= spki.size || spki[pos[0]++] != 0x30.toByte()) return null
+        val algLen = readDerLen(spki, pos) ?: return null
+        pos[0] += algLen
+        if (pos[0] >= spki.size || spki[pos[0]++] != 0x03.toByte()) return null
+        val bitsLen = readDerLen(spki, pos) ?: return null
+        if (bitsLen != 33 || pos[0] + bitsLen > spki.size || spki[pos[0]] != 0.toByte()) return null
+        return spki.copyOfRange(pos[0] + 1, pos[0] + 33)
+    }
+
+    private fun extractOkpPriv(pkcs8: ByteArray): ByteArray? {
+        val pos = intArrayOf(0)
+        if (pkcs8.isEmpty() || pkcs8[pos[0]++] != 0x30.toByte()) return null
+        val seqLen = readDerLen(pkcs8, pos) ?: return null
+        if (pos[0] + seqLen != pkcs8.size) return null
+        if (pos[0] >= pkcs8.size || pkcs8[pos[0]++] != 0x02.toByte()) return null
+        val verLen = readDerLen(pkcs8, pos) ?: return null
+        pos[0] += verLen
+        if (pos[0] >= pkcs8.size || pkcs8[pos[0]++] != 0x30.toByte()) return null
+        val algLen = readDerLen(pkcs8, pos) ?: return null
+        pos[0] += algLen
+        if (pos[0] >= pkcs8.size || pkcs8[pos[0]++] != 0x04.toByte()) return null
+        val outerLen = readDerLen(pkcs8, pos) ?: return null
+        if (pos[0] + outerLen > pkcs8.size) return null
+        if (pos[0] >= pkcs8.size || pkcs8[pos[0]++] != 0x04.toByte()) return null
+        val innerLen = readDerLen(pkcs8, pos) ?: return null
+        if (innerLen != 32 || pos[0] + 32 > pkcs8.size) return null
+        return pkcs8.copyOfRange(pos[0], pos[0] + 32)
+    }
+
+    private fun okpGenerate(alg: String): ByteArray? {
+        requireOkpJca()
+        val kp = try {
+            KeyPairGenerator.getInstance(alg).generateKeyPair()
+        } catch (_: NoSuchAlgorithmException) {
+            throw UnsupportedAlgorithmException()
+        }
+        val pub = extractOkpPub(kp.public.encoded) ?: return null
+        val priv = extractOkpPriv(kp.private.encoded) ?: return null
+        return packPair(pub, priv)
+    }
+
+    private fun okpEd25519Sign(seed: ByteArray, data: ByteArray): ByteArray? {
+        requireOkpJca()
+        if (seed.size != 32) return null
+        val kf: KeyFactory
+        val sig: Signature
+        try {
+            kf = KeyFactory.getInstance("Ed25519")
+            sig = Signature.getInstance("Ed25519")
+        } catch (_: NoSuchAlgorithmException) {
+            throw UnsupportedAlgorithmException()
+        }
+        val priv = kf.generatePrivate(PKCS8EncodedKeySpec(ed25519Pkcs8Prefix + seed))
+        sig.initSign(priv)
+        sig.update(data)
+        return sig.sign()
+    }
+
+    private fun okpEd25519Verify(pubBytes: ByteArray, sigBytes: ByteArray, data: ByteArray): ByteArray? {
+        requireOkpJca()
+        if (pubBytes.size != 32) return null
+        if (sigBytes.size != 64) return byteArrayOf(0)
+        val kf: KeyFactory
+        val sig: Signature
+        try {
+            kf = KeyFactory.getInstance("Ed25519")
+            sig = Signature.getInstance("Ed25519")
+        } catch (_: NoSuchAlgorithmException) {
+            throw UnsupportedAlgorithmException()
+        }
+        return try {
+            val pub = kf.generatePublic(X509EncodedKeySpec(ed25519SpkiPrefix + pubBytes))
+            sig.initVerify(pub)
+            sig.update(data)
+            byteArrayOf(if (sig.verify(sigBytes)) 1 else 0)
+        } catch (_: Exception) {
+            byteArrayOf(0)
+        }
+    }
+
+    private fun okpX25519Derive(privBytes: ByteArray, peerBytes: ByteArray): ByteArray? {
+        requireOkpJca()
+        if (privBytes.size != 32 || peerBytes.size != 32) return null
+        val kf: KeyFactory
+        val ka: KeyAgreement
+        try {
+            kf = KeyFactory.getInstance("X25519")
+            ka = KeyAgreement.getInstance("X25519")
+        } catch (_: NoSuchAlgorithmException) {
+            throw UnsupportedAlgorithmException()
+        }
+        val priv = kf.generatePrivate(PKCS8EncodedKeySpec(x25519Pkcs8Prefix + privBytes))
+        val peer = kf.generatePublic(X509EncodedKeySpec(x25519SpkiPrefix + peerBytes))
+        ka.init(priv)
+        ka.doPhase(peer, true)
+        val secret = ka.generateSecret()
+        if (secret.size != 32 || secret.all { it == 0.toByte() }) return null
+        return secret
     }
 }

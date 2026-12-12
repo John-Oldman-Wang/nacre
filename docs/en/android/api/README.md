@@ -67,7 +67,8 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`BackEvent`](back-event.md) | The event object of the back gesture |
 | [`Configuration`](configuration.md) | An activity's configuration: orientation, size, density, font size, dark mode, language |
 | [`WindowInsets`](window-insets.md) | Which edges of the window the status bar, navigation bar, display cutout, and keyboard occupy |
-| [`WindowInsetsController`](window-insets-controller.md) | Hides and shows the status bar and navigation bar, and sets whether their icons are dark |
+| [`WindowInsetsController`](window-insets-controller.md) | Hides and shows the status bar and navigation bar, sets whether their icons are dark, or controls animations frame by frame |
+| [`WindowInsetsAnimationController`](window-insets-animation-controller.md) | Interactive frame-by-frame control over keyboard or system bar animations |
 | [`Insets`](insets.md) | How much each of the four edges occupies |
 | [`WindowInsetsAnimation`](window-insets-animation.md) | One keyboard show or hide animation |
 | [`WindowInsetsAnimationEvent`](window-insets-animation-event.md) | The event object for a keyboard animation starting or ending |
@@ -100,7 +101,9 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | [`LinearLayoutManager`](linear-layout-manager.md) | Arranges the list in a row or a column |
 | [`GridLayoutManager`](grid-layout-manager.md) | Arranges the list as a grid |
 | [`StaggeredGridLayoutManager`](staggered-grid-layout-manager.md) | Arranges the list as a staggered grid |
-| [`DefaultItemAnimator`](default-item-animator.md) | The animation when list items are added, removed, or moved |
+| [`RecyclerViewItemDecoration`](recycler-view-item-decoration.md) | Item offsets and solid-color dividers for list rows |
+| [`DefaultItemAnimator`](default-item-animator.md) | The default animation when list items are added, removed, or moved |
+| [`RecyclerViewItemAnimator`](recycler-view-item-animator.md) | Custom JS-driven animation when list items change |
 
 ### Text, images, appearance
 

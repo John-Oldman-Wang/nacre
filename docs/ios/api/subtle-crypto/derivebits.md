@@ -5,7 +5,7 @@ web: SubtleCrypto.deriveBits()
 
 # `SubtleCrypto`：`deriveBits()` 方法
 
-**`deriveBits()`** 方法用 PBKDF2、HKDF 或 ECDH，从一个密钥推出一串字节。同样的输入总是推出同样的字节。
+**`deriveBits()`** 方法用 PBKDF2、HKDF、ECDH 或 X25519，从一个密钥推出一串字节。同样的输入总是推出同样的字节。
 
 要直接得到一个能用来加密或签名的密钥，用 [`deriveKey()`](derivekey.md)。
 
@@ -24,6 +24,7 @@ deriveBits(algorithm, baseKey, length)
 - **PBKDF2**：`{ name: 'PBKDF2', hash, salt, iterations }`
 - **HKDF**：`{ name: 'HKDF', hash, salt, info }`
 - **ECDH**：`{ name: 'ECDH', public }`
+- **X25519**：`{ name: 'X25519', public }`
 
 **`algorithm.hash`**（PBKDF2、HKDF）
 
@@ -41,17 +42,17 @@ deriveBits(algorithm, baseKey, length)
 
 用途说明，字节，可以是空的。同一个密钥、不同的 `info`，推出互不相关的密钥：比如 `'encryption'` 和 `'signing'` 各推一个。
 
-**`algorithm.public`**（ECDH）
+**`algorithm.public`**（ECDH、X25519）
 
-对方的公钥，一个与 `baseKey` 相同曲线（`P-256`、`P-384` 或 `P-521`）的 `ECDH` 公钥 [`CryptoKey`](../crypto-key.md)。
+对方的公钥：一个与 `baseKey` 相同曲线（`P-256`、`P-384` 或 `P-521`）的 `ECDH` 公钥 [`CryptoKey`](../crypto-key.md)，或者一个 `X25519` 公钥。
 
 **`baseKey`**
 
-推导的起点：PBKDF2 或 HKDF 密钥，或 `ECDH` 私钥，算法要和 `algorithm.name` 相同，用途里要有 `'deriveBits'`。
+推导的起点：PBKDF2 或 HKDF 密钥，或者 `ECDH` / `X25519` 私钥，算法要和 `algorithm.name` 相同，用途里要有 `'deriveBits'`。
 
 **`length`**
 
-要推出多少位：对 PBKDF2、HKDF 必填且是 8 的倍数（0 得到空的结果；HKDF 最多是摘要长度的 255 倍，SHA-256 是 65280 位）；对 ECDH 可以省略或传 `null`（返回完整共享秘密，P-256 是 256 位、P-384 是 384 位、P-521 是 528 位），也可指定不超过完整共享秘密长度的位数。
+要推出多少位：对 PBKDF2、HKDF 必填且是 8 的倍数（0 得到空的结果；HKDF 最多是摘要长度的 255 倍，SHA-256 是 65280 位）；对 ECDH 和 X25519 可以省略或传 `null`（返回完整共享秘密，P-256 和 X25519 是 256 位、P-384 是 384 位、P-521 是 528 位），也可指定不超过完整共享秘密长度的位数。
 
 ### 返回值
 
@@ -67,17 +68,18 @@ deriveBits(algorithm, baseKey, length)
 - `length` 是 `null` 或者没给（PBKDF2、HKDF）：`the length must be a multiple of 8 bits, and it cannot be null`
 - PBKDF2 的 `iterations` 是 0：`PBKDF2 needs at least 1 iteration`
 - HKDF 的 `length` 超过上限：`HKDF with SHA-256 derives at most 65280 bits`
-- ECDH 的 `length` 超过共享秘密的长度：`ECDH shared secret is shorter than 512 bits`
+- ECDH 或 X25519 的 `length` 超过共享秘密的长度：`ECDH shared secret is shorter than 512 bits`、`X25519 shared secret is shorter than 512 bits`
+- X25519 密钥协商得出全零共享秘密（低阶对方公钥）：`the operation failed`
 
 **`InvalidAccessError`**
 
 - 密钥的算法和 `algorithm.name` 不同：`the key is a PBKDF2 key and cannot be used with HKDF`
 - 密钥的用途里没有 `'deriveBits'`：`the key's usages do not include "deriveBits"`
-- ECDH 的 `baseKey` 不是私钥，或者 `public` 不是同曲线的 `ECDH` 公钥：`ECDH requires a private baseKey`、`ECDH public must be a public ECDH key on the same curve`
+- ECDH 或 X25519 的 `baseKey` 不是私钥，或者 `public` 不是匹配的公钥：`ECDH requires a private baseKey`、`ECDH public must be a public ECDH key on the same curve`、`X25519 requires a private baseKey`、`X25519 public must be a public X25519 key`
 
 **`NotSupportedError`**
 
-- 算法不是 PBKDF2、HKDF、ECDH，例如 `'X25519'`：`the algorithm "X25519" is not supported for deriveBits`
+- 算法不是 PBKDF2、HKDF、ECDH、X25519，例如 `'X448'`：`the algorithm "X448" is not supported for deriveBits`
 - `hash` 不是那四种：`the algorithm "SHA-224" is not supported for digest`
 
 **`TypeError`**
@@ -102,9 +104,7 @@ main();
 
 ## 和 Web 的差别
 
-| 情况 | 浏览器 | 这里 |
-| --- | --- | --- |
-| 算法 `X25519` | 有 | `NotSupportedError` |
+和 Web 相同。
 
 ## 参见
 

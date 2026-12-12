@@ -21,16 +21,16 @@ exportKey(format, key)
 
 **`key`**
 
-The key to export (AES, HMAC, RSA or EC), whose `extractable` is `true`.
+The key to export (AES, HMAC, RSA, EC, Ed25519 or X25519), whose `extractable` is `true`.
 
 ### Return value
 
 A `Promise` that resolves with:
 
-- `'raw'`: the key bytes, a new `ArrayBuffer` (secret keys and EC public keys)
-- `'spki'`: DER-encoded `SubjectPublicKeyInfo` public key as an `ArrayBuffer` (RSA and EC public keys)
-- `'pkcs8'`: DER-encoded `PrivateKeyInfo` private key as an `ArrayBuffer` (RSA and EC private keys)
-- `'jwk'`: a plain object containing `ext`, `key_ops`, `kty` and the algorithm's key fields: `alg` and `k` for secret keys; `alg`, `n`, `e` (plus `d`, `p`, `q`, `dp`, `dq`, `qi` for private keys) for RSA; `crv`, `x`, `y` (plus `d` for private keys) for EC
+- `'raw'`: the key bytes, a new `ArrayBuffer` (secret keys, EC public keys, and Ed25519 / X25519 public keys)
+- `'spki'`: DER-encoded `SubjectPublicKeyInfo` public key as an `ArrayBuffer` (RSA, EC, Ed25519 and X25519 public keys)
+- `'pkcs8'`: DER-encoded `PrivateKeyInfo` private key as an `ArrayBuffer` (RSA, EC, Ed25519 and X25519 private keys)
+- `'jwk'`: a plain object containing `ext`, `key_ops`, `kty` and the algorithm's key fields: `alg` and `k` for secret keys; `alg`, `n`, `e` (plus `d`, `p`, `q`, `dp`, `dq`, `qi` for private keys) for RSA; `crv`, `x`, `y` (plus `d` for private keys) for EC; `crv`, `x` (plus `d` for private keys) for OKP (`Ed25519`, `X25519`)
 
 Importing the exported JWK again with [`importKey()`](importkey.md) gives the same key.
 

@@ -95,6 +95,13 @@ Picking photos and videos:
 | --- | --- |
 | [`pickVisualMedia()`](activity/pickvisualmedia.md) | Opens the system's photo picker so the user can pick photos or videos, with no permission needed |
 
+Sharing:
+
+| Method | Description |
+| --- | --- |
+| [`canShare()`](activity/canshare.md) | Checks whether text, a URL, or sandbox files can be shared without opening the chooser |
+| [`share()`](activity/share.md) | Opens the system share sheet for text, a URL, or local sandbox files |
+
 Inherits [`addEventListener()`](event-target/addeventlistener.md), [`removeEventListener()`](event-target/removeeventlistener.md), and [`dispatchEvent()`](event-target/dispatchevent.md) from [`EventTarget`](event-target.md).
 
 ## Events
@@ -177,6 +184,7 @@ After the activity is destroyed (once `activitydestroy` has been dispatched), JS
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack()`, `reportFullyDrawn()` | Throw `InvalidStateError` |
 | `requestPermissions()`, `shouldShowRequestPermissionRationale()` | Throw `InvalidStateError`. A request still waiting for the user's answer when the activity is destroyed rejects its `Promise` with `AbortError` |
 | `pickVisualMedia()` | Throws `InvalidStateError`. A photo picker still open when the activity is destroyed rejects its `Promise` with `AbortError` |
+| `canShare()`, `share()` | `canShare()` returns `false`; `share()` rejects with `InvalidStateError`; a share sheet still open when the activity is destroyed rejects its `Promise` with `AbortError` |
 | Events | Subscribing again raises no error, and the runtime never dispatches them again. Events you `dispatchEvent()` yourself work as usual |
 
 ## Examples
@@ -241,6 +249,7 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 | `requestPermissions(permissions, requestCode)` and `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `registerForActivityResult(new PickVisualMedia(), callback)`, then `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
+| `Intent.createChooser(sendIntent, title, intentSender)` and `FileProvider` | `activity.canShare(options)`, `await activity.share(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`, `unregisterScreenCaptureCallback(callback)` | `screenshot` event |
 | `onCreate()`, `onDestroy()` | `activitycreate`, `activitydestroy` events on `application` |

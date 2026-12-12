@@ -53,6 +53,7 @@ import { stepCrypto } from './steps/crypto.js';
 import { stepCryptoSubtle } from './steps/crypto-subtle.js';
 import { stepCryptoSubtleDocs } from './steps/crypto-subtle-docs.js';
 import { stepCryptoSubtleAsymmetric } from './steps/crypto-subtle-asymmetric.js';
+import { stepCryptoSubtleOkp } from './steps/crypto-subtle-okp.js';
 import { stepDevice } from './steps/device.js';
 import { stepConversion } from './steps/conversion.js';
 import { stepPasteboard } from './steps/pasteboard.js';
@@ -359,6 +360,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepCryptoSubtle', () => stepCryptoSubtle(ctx)],
     ['stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx)],
     ['stepCryptoSubtleAsymmetric', () => stepCryptoSubtleAsymmetric(ctx)],
+    ['stepCryptoSubtleOkp', () => stepCryptoSubtleOkp(ctx)],
     ['stepPasteboardItems', () => stepPasteboardItems(ctx)],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
     ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],
