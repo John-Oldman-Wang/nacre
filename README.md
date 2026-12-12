@@ -74,10 +74,6 @@ Anything that decides what the app does (creating UI, navigating between pages, 
 
 ## License
 
-The source is available under [FSL-1.1-MIT](LICENSE.md) (Functional Source License):
-
-- You can use Nacre for anything, including commercial apps on the App Store.
-- You can't turn Nacre itself into a competing commercial product or service.
-- Each release becomes MIT two years after it is published.
+Nacre is open source under the [MIT License](LICENSE.md).
 
 The runtime includes V8 and the libraries it depends on, each under its own license; see the [third-party notices](packages/ios/THIRD-PARTY-NOTICES.md). Apps built with Nacre distribute that code too, so they must include those notices.

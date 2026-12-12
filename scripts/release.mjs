@@ -35,7 +35,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LICENSE_ID = 'FSL-1.1-MIT';
+const LICENSE_ID = 'MIT';
 // Publishing and lookups both name the official registry explicitly. Many people's npm points at a
 // mirror (registry.npmmirror.com); mirrors do not accept publishes, and npm login would also be sent
 // to the mirror's login page

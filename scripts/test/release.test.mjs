@@ -42,7 +42,7 @@ function repo(packages) {
 /** A complete package */
 const good = (name, dir, extra = {}) => ({
   pkg: {
-    name, version: '0.0.1', license: 'FSL-1.1-MIT',
+    name, version: '0.0.1', license: 'MIT',
     repository: { type: 'git', url: 'git+https://example.com/x.git', directory: 'packages/' + dir },
     files: ['index.d.ts'],
     publishConfig: { access: 'public', registry: 'https://registry.npmjs.org/' }, ...extra,
@@ -93,7 +93,7 @@ test('complete package: no problems', () => {
 for (const [what, change, expected] of [
   ['marked private', (p) => { p.pkg.private = true; }, /private/],
   ['version differs from the other packages', (p) => { p.pkg.version = '0.0.2'; }, /version is 0\.0\.2/],
-  ['license is not FSL-1.1-MIT', (p) => { p.pkg.license = 'MIT'; }, /license/],
+  ['license is not MIT', (p) => { p.pkg.license = 'Apache-2.0'; }, /license/],
   ['public access not set', (p) => { delete p.pkg.publishConfig.access; }, /publishConfig\.access/],
   ['official registry not set', (p) => { delete p.pkg.publishConfig.registry; }, /publishConfig\.registry/],
   ['registry is a mirror', (p) => { p.pkg.publishConfig.registry = 'https://registry.npmmirror.com/'; },

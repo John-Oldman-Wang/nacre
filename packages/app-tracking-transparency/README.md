@@ -41,4 +41,4 @@ For how to use it, see [Tracking authorization and advertising identifier](https
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`.
+MIT, see `LICENSE.md`.
