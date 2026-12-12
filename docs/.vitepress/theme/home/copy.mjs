@@ -64,12 +64,12 @@ export default {
       steps: {
         ios: [
           ['Create', 'Scaffolds the project, writes main.js, and installs the dependencies.'],
-          ['Run', 'Generates the native project, builds the app, and launches it in the simulator.'],
+          ['Run', 'Runs nacre run (calls nacre generate automatically when needed), builds, and launches in the simulator.'],
           ['Check', 'Runs TypeScript over your JavaScript before you build.'],
         ],
         android: [
           ['Create', 'Scaffolds the project, writes main.js, and installs the dependencies.'],
-          ['Run', 'Generates the native project, builds the app, and installs it on your phone or emulator.'],
+          ['Run', 'Runs nacre run (calls nacre generate automatically when needed), builds, and installs on your phone or emulator.'],
           ['Check', 'Runs TypeScript over your JavaScript before you build.'],
         ],
       },
@@ -169,12 +169,12 @@ export default {
       steps: {
         ios: [
           ['创建', '建出项目目录、写入 main.js 并装好依赖。'],
-          ['运行', '生成原生工程，编译并启动到模拟器上。'],
+          ['运行', '执行 nacre run（按需自动调用 nacre generate 生成原生工程），编译并启动到模拟器上。'],
           ['检查类型', '在运行前用 TypeScript 查一遍你的 JavaScript。'],
         ],
         android: [
           ['创建', '建出项目目录、写入 main.js 并装好依赖。'],
-          ['运行', '生成原生工程，编译并装到手机或模拟器上。'],
+          ['运行', '执行 nacre run（按需自动调用 nacre generate 生成原生工程），编译并装到手机或模拟器上。'],
           ['检查类型', '在运行前用 TypeScript 查一遍你的 JavaScript。'],
         ],
       },

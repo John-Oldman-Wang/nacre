@@ -6,6 +6,8 @@ type: concept
 
 `nacre` 是 `@nacrejs/cli` 提供的命令。它建新项目、从 `nacre.config.json` 生成 Android 工程、编译 App 并在手机或模拟器上运行、检查这台电脑缺什么。它装在项目的 `devDependencies` 里，在项目里用 `npx nacre` 调，或者写进 npm 的脚本（`nacre create` 建的项目里，`npm start` 就是 `nacre run`）。
 
+日常顺序只有两步：`nacre create` 建好项目后，直接跑 `npm start`（即 `nacre run`）；`android/` 不存在或配置、图标、原生模块有变动时，`nacre run` 会自动调用 `nacre generate`，否则只更新 JS 入口后直接编译安装。只有当你不经过 `nacre run`、要把工程交给 Android Studio 或自己跑 Gradle 编 Release 包时，才需要手动跑一次 `npx nacre generate`。
+
 | 命令 | 做什么 |
 | --- | --- |
 | [`nacre create <目录>`](#nacre-create) | 建一个新项目，装好依赖 |

@@ -6,6 +6,8 @@ type: concept
 
 `nacre` is the command that `@nacrejs/cli` provides. It creates new projects, generates the Android project from `nacre.config.json`, builds the app and runs it on a phone or an emulator, and checks what this computer is missing. It is installed in the project's `devDependencies` and is called in the project with `npx nacre`, or from npm scripts (in a project made by `nacre create`, `npm start` is `nacre run`).
 
+Day-to-day usage is two steps: create the project once with `nacre create`, then run `npm start` (`nacre run`). When `android/` is missing or `nacre.config.json`, icons, assets, or native modules changed, `nacre run` invokes `nacre generate` automatically; otherwise it copies only the JS entry before building and installing. Call `npx nacre generate` directly only when you want the generated `android/` directory without running Debug (for example, before opening Android Studio or building a Release APK with Gradle).
+
 | Command | What it does |
 | --- | --- |
 | [`nacre create <dir>`](#nacre-create) | Creates a new project and installs its dependencies |

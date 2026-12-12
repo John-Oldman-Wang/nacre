@@ -1,0 +1,19 @@
+{
+  "name": "nacre-example-typescript-ios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TypeScript with strict native types on iOS",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=iife --platform=neutral --charset=utf8 --outfile=dist/main.js",
+    "check": "tsc --noEmit",
+    "start": "npm run build && nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/ios": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

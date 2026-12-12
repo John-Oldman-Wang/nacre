@@ -6,6 +6,8 @@ type: concept
 
 `nacre` is the command that `@nacrejs/cli` provides. It creates new projects, generates the iOS project from `nacre.config.json`, builds and runs the app in the iOS simulator, and checks what this computer is missing. It is installed in the project's `devDependencies` and is called in the project with `npx nacre`, or from npm scripts (in a project made by `nacre create`, `npm start` is `nacre run`).
 
+Day-to-day usage is two steps: create the project once with `nacre create`, then run `npm start` (`nacre run`). When `ios/` is missing or `nacre.config.json`, icons, assets, or capability packages changed, `nacre run` invokes `nacre generate` automatically; otherwise it copies only the JS entry before building and launching. Call `npx nacre generate` directly only when you want the generated Xcode project without running in the simulator (for example, before running on a real device in Xcode).
+
 | Command | What it does |
 | --- | --- |
 | [`nacre create <dir>`](#nacre-create) | Creates a new project and installs its dependencies |

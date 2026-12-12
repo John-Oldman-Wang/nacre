@@ -1,0 +1,10 @@
+{
+  "platform": "ios",
+  "name": "NacreTypeScript",
+  "bundleId": "com.example.typescript",
+  "entry": "dist/main.js",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

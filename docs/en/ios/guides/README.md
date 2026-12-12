@@ -6,7 +6,7 @@ Each guide walks through one task step by step. For the details of a specific pr
 
 | Page | Description |
 | --- | --- |
-| [Building your own app](your-own-app.md) | Build an iOS App that uses Nacre from scratch: four files, a few packages, two commands, and it shows up in the simulator. |
+| [Building your own app](your-own-app.md) | Build an iOS app with Nacre from scratch: one command creates the project, and one command runs it in the simulator. |
 | [Configuring the app: name, languages, usage descriptions](project-config.md) | The app's name, bundle ID, supported languages, the sentence shown when asking the user for a permission, and which links can open it are all written in `nacre.config.json` at the project root. |
 
 ## App and view controllers

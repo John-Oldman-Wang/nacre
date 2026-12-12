@@ -6,7 +6,7 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| [建一个自己的 App](your-own-app.md) | 从零建一个用 Nacre 的 iOS App：四个文件，装几个包，跑两条命令，模拟器上就能看到。 |
+| [建一个自己的 App](your-own-app.md) | 从零建一个用 Nacre 的 iOS App：一条命令建项目，一条命令在模拟器上跑起来。 |
 | [配置 App：名字、语言、权限文案](project-config.md) | App 的名字、包名、支持哪些语言、向用户申请权限时显示的那句话、哪些链接能打开它，都写在项目根目录的 `nacre.config.json` 里。 |
 
 ## App 和页面

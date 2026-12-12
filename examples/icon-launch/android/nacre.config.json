@@ -1,0 +1,10 @@
+{
+  "platform": "android",
+  "name": "NacreIconLaunch",
+  "applicationId": "com.example.iconlaunch",
+  "iconBackground": "#1d4ed8",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

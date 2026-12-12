@@ -6,6 +6,8 @@ type: concept
 
 `nacre` 是 `@nacrejs/cli` 提供的命令。它建新项目、从 `nacre.config.json` 生成 iOS 工程、在 iOS 模拟器上编译并运行 App、检查这台电脑缺什么。它装在项目的 `devDependencies` 里，在项目里用 `npx nacre` 调，或者写进 npm 的脚本（`nacre create` 建的项目里，`npm start` 就是 `nacre run`）。
 
+日常顺序只有两步：`nacre create` 建好项目后，直接跑 `npm start`（即 `nacre run`）；`ios/` 不存在或配置、图标、能力包有变动时，`nacre run` 会自动调用 `nacre generate`，否则只更新 JS 入口后直接编译启动。只有当你不经过 `nacre run`、要把工程交给 Xcode 运行或打真机包时，才需要手动跑一次 `npx nacre generate`。
+
 | 命令 | 做什么 |
 | --- | --- |
 | [`nacre create <目录>`](#nacre-create) | 建一个新项目，装好依赖 |
