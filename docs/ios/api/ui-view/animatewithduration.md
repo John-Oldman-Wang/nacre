@@ -75,10 +75,15 @@ UIView.animateWithDuration(duration, { animations[, delay][, options][, usingSpr
 | --- | --- |
 | 没给 `options`，或者 `animations` 不是函数 | `UIView.animateWithDuration: animations must be a function` |
 | `duration` 转不出有限的数 | `duration must be a finite number, got "abc"` |
-| `duration` 是负数 | `duration must be a non-negative number` |
 | `options.options` 不是数组 | `options must be an array of option names` |
 | `options.options` 里有不认识的名字 | `options has no value "bounce"; expected one of: …` |
 | 弹簧的两个参数只给了一个 | `usingSpringWithDamping and initialSpringVelocity must be given together` |
+
+**`RangeError`**
+
+| 情况 | 报错 |
+| --- | --- |
+| `duration` 是负数 | `duration must be a non-negative number` |
 
 出错时 `animations` 不执行，动画不开始。
 

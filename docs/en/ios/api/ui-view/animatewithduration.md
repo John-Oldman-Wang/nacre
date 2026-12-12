@@ -75,10 +75,15 @@ A `Promise<boolean>` that fulfills when the animation ends:
 | --- | --- |
 | `options` not given, or `animations` isn't a function | `UIView.animateWithDuration: animations must be a function` |
 | `duration` doesn't convert to a finite number | `duration must be a finite number, got "abc"` |
-| `duration` is negative | `duration must be a non-negative number` |
 | `options.options` isn't an array | `options must be an array of option names` |
 | `options.options` contains an unrecognized name | `options has no value "bounce"; expected one of: …` |
 | Only one of the two spring parameters is given | `usingSpringWithDamping and initialSpringVelocity must be given together` |
+
+**`RangeError`**
+
+| Situation | Error |
+| --- | --- |
+| `duration` is negative | `duration must be a non-negative number` |
 
 On error, `animations` isn't run and the animation doesn't start.
 
