@@ -1,6 +1,6 @@
 # Make the screen reader read your interface correctly
 
-This guide covers how to make your app usable for people who use a screen reader: give views names, types and states for the screen reader to read out, mark headings, add actions for the screen reader, combine several views into one, skip decoration, handle overlays, make changes get read out, adjust the reading order, and find out whether the screen reader is on.
+This guide covers how to make your app usable for people who use a screen reader: give views names, types and states for the screen reader to read out, read out the selected tab, expanded content, the value of a slider and the position in a list, mark headings, add actions for the screen reader, combine several views into one, skip decoration, handle overlays, make changes get read out, adjust the reading order, and find out whether the screen reader is on.
 
 The **screen reader** (TalkBack) is the screen reader built into Android, for users who can't see the screen well. While it is on, whichever view on the screen the user's finger touches, the screen reader stops there and reads it out; a double tap is what counts as a click. The place where the screen reader stops is called the **focus point**.
 
@@ -11,6 +11,7 @@ The properties in this guide have all been run in acceptance cases. For what Tal
 - **A button that has only an icon and no text must have `contentDescription`.** Otherwise the screen reader has nothing to read. The name says what it is ("Refresh balance"), not a type such as "button".
 - **For buttons, switches and checkboxes made of views, write `accessibilityRole`; for ones that can be checked, also write `accessibilityChecked`, and update it yourself when it changes.** Only then does the screen reader know what it is and whether it is checked.
 - **Write `stateDescription` for other states that change, and update it yourself when it changes.** It doesn't follow the interface.
+- **Write `isSelected` on the selected tab, `accessibilityExpanded` on folded content, and `accessibilityRangeInfo` on a slider made of views.** The screen reader has ready-made ways of reading them, so there is no need to put them together in `stateDescription`.
 - **For things only a swipe or a drag can do (swipe to delete, drag to reorder), give an action in `accessibilityActions`.** Screen reader users can't make these gestures.
 - **For a row made of several pieces of text, write `isScreenReaderFocusable = true` on the outer view.** The screen reader stops once and reads the whole row.
 - **When an overlay appears, write `importantForAccessibility = 'noHideDescendants'` on the content behind it, and `accessibilityPaneTitle` on the overlay.** Change it back when it closes.
@@ -120,6 +121,7 @@ toggle.addEventListener('click', () => {
 **Effect**: When the screen reader stops on `toggle`, it says "off", "Notifications" and "switch"; after a double tap it says "on".
 
 - The type names follow the web's WAI-ARIA `role`: `'button'`, `'checkbox'`, `'radio'`, `'switch'`, `'img'` and so on; for all of them, see `accessibilityRole`.
+- For types the table doesn't have (a tab, a link, a card), write the word the screen reader says in [`accessibilityRoleDescription`](../api/view/accessibilityroledescription.md): with `tab.accessibilityRoleDescription = 'Tab'`, the screen reader says "Tab" instead of the type's own word.
 - They only change how the screen reader reads the view, not how it looks or behaves: how the switch looks, and what happens after a tap, are still up to the app.
 - The class name handed to the system for each type, and the checked state, were verified in the screen reader's structure on a Pixel 6 (Android 17).
 - On the cells of a list, write them in [`bindview`](../api/recycler-view/bindview-event.md). While the screen reader is on, writing them for the first time on a cell already showing, outside `bindview` and `createview`, only takes effect after the cell scrolls out and is used to fill another item. This is **not verified on a device**.
@@ -139,7 +141,111 @@ download.addEventListener('click', () => {
 
 **Effect**: When the screen reader stops on `download`, it says "Not downloaded" first, then "Offline map"; after a tap, the state it says becomes "Downloading", which is **not verified on a device**.
 
-When the state changes, write the new value yourself. Position information such as "Item 1 of 3" is also written here.
+When the state changes, write the new value yourself. For a position in a list such as "Item 1 of 3", use what [Lists and tables](#lists-and-tables) below describes, and the screen reader says it by itself.
+
+## The selected item
+
+For the one currently chosen in a row of tabs or a group of segmented buttons, write [`isSelected`](../api/view/isselected.md):
+
+```js
+const tabs = new LinearLayout();
+tabs.orientation = 'horizontal';
+tabs.accessibilityRole = 'tablist';
+/** @type {TextView[]} */
+const items = [];
+for (const name of ['Bills', 'Stats']) {
+  const tab = new TextView();
+  tab.text = name;
+  tab.accessibilityRoleDescription = 'Tab';
+  tab.isSelected = name === 'Bills';
+  tab.addEventListener('click', () => {
+    for (const other of items) other.isSelected = other === tab;
+  });
+  items.push(tab);
+  tabs.addView(tab);
+}
+```
+
+**Effect**: When the screen reader stops on "Bills" it says it is the selected tab; after tapping "Stats", the selected one becomes "Stats". What the screen reader says is **not verified on a device**.
+
+- Writing it on a parent changes the views inside it too, as on Android: when a tab is made of an icon and a text view, write it on the outer one.
+- It only changes the state, not the look: what the selected tab looks like is drawn by the app itself.
+
+## Expanded and collapsed
+
+For a folded explanation or a drop-down menu, say whether it is expanded or collapsed with [`accessibilityExpanded`](../api/view/accessibilityexpanded.md), and offer `'expand'` or `'collapse'` in [`accessibilityActions`](../api/view/accessibilityactions.md):
+
+```js
+const more = new LinearLayout();
+const detail = new TextView();
+detail.text = 'The fee is 0.1% of the amount.';
+detail.visibility = 'gone';
+more.addView(detail);
+if ('accessibilityExpanded' in more) more.accessibilityExpanded = false;
+more.accessibilityActions = [{ action: 'expand' }];
+more.addEventListener('accessibilityaction', (e) => {
+  if (e.action !== 'expand' && e.action !== 'collapse') return;
+  const open = e.action === 'expand';
+  detail.visibility = open ? 'visible' : 'gone';
+  if ('accessibilityExpanded' in more) more.accessibilityExpanded = open;
+  more.accessibilityActions = [{ action: open ? 'collapse' : 'expand' }];
+  e.preventDefault();
+});
+```
+
+**Effect**: The screen reader says this block is "collapsed"; when the user chooses "expand", the explanation appears and the screen reader says "expanded". **Not verified on a device.**
+
+`accessibilityExpanded` only exists from Android 16, so check `'accessibilityExpanded' in more` first; on older systems the screen reader doesn't say the expanded state, and the actions still work.
+
+## Sliders and progress bars
+
+For a slider or progress bar made of views, tell the screen reader the value and limits with [`accessibilityRangeInfo`](../api/view/accessibilityrangeinfo.md), and change it in `accessibilityaction` when a screen reader user adjusts the value:
+
+```js
+const brightness = new View();
+brightness.contentDescription = 'Brightness';
+brightness.accessibilityRole = 'slider';
+brightness.accessibilityRangeInfo = { type: 'percent', min: 0, max: 100, current: 40 };
+brightness.accessibilityActions = [{ action: 'setProgress' }];
+brightness.addEventListener('accessibilityaction', (e) => {
+  const range = brightness.accessibilityRangeInfo;
+  if (range === null || range.type === 'indeterminate') return;
+  let next = range.current;
+  if (e.action === 'scrollForward') next += 10;
+  else if (e.action === 'scrollBackward') next -= 10;
+  else if (e.action === 'setProgress' && e.arguments !== null && typeof e.arguments.value === 'number') {
+    next = e.arguments.value;
+  } else return;
+  brightness.accessibilityRangeInfo = { ...range, current: Math.min(100, Math.max(0, next)) };
+  e.preventDefault();
+});
+```
+
+**Effect**: The screen reader says "Brightness", "slider" and the current percentage; swiping up or down changes the value by 10; giving a value directly sets it to that value. What the screen reader says is **not verified on a device**.
+
+- Giving a value directly is the `'setProgress'` action, with the value in the event's [`arguments`](../api/accessibility-action-event/arguments.md). Put it in `accessibilityActions` so that the screen reader knows the value can be set this way.
+- When the value changes while the view is in an activity, the runtime tells the screen reader once after 200 milliseconds, as the system's progress bars do.
+- For a progress bar that doesn't know its progress and keeps spinning, write `{ type: 'indeterminate' }` (Android 16 and later).
+
+## Lists and tables
+
+The screen reader doesn't know that a list which isn't a [`RecyclerView`](../api/recycler-view.md) is a list. Write [`accessibilityCollectionInfo`](../api/view/accessibilitycollectioninfo.md) on the container and [`accessibilityCollectionItemInfo`](../api/view/accessibilitycollectioniteminfo.md) on each item:
+
+```js
+const steps = new LinearLayout();
+steps.orientation = 'vertical';
+steps.accessibilityCollectionInfo = { rowCount: 3, columnCount: 1 };
+['Fill in', 'Check', 'Done'].forEach((name, i) => {
+  const step = new TextView();
+  step.text = name;
+  step.accessibilityCollectionItemInfo = { rowIndex: i };
+  steps.addView(step);
+});
+```
+
+**Effect**: When the screen reader enters this block it says it is a list of 3 items, and on "Check" it says item 2. **Not verified on a device.**
+
+`RecyclerView` tells the screen reader its number of rows and the position of each cell by itself, so there is no need to write them; to change them (not counting a heading row, say), write `accessibilityCollectionInfo` on the list and the cells' `accessibilityCollectionItemInfo` in [`bindview`](../api/recycler-view/bindview-event.md).
 
 ## Mark headings
 
@@ -190,7 +296,8 @@ trade.addEventListener('accessibilityaction', (e) => {
 
 - `custom` is a name the app makes up, and the event uses it to tell which item was chosen; `label` is the word the screen reader reads.
 - For the screen reader's built-in actions (tap, long press, expand, collapse…), use `{ action, label }`: writing `label` replaces the word the screen reader reads. For one the view doesn't do by itself, such as `'expand'` on an ordinary view, do it yourself in [`accessibilityaction`](../api/view/accessibilityaction-event.md) and then call `preventDefault()`.
-- Code can perform an action too: [`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) is the same as a screen reader user's double tap, and dispatches `accessibilityaction` first.
+- Code can perform an action too: [`performAccessibilityAction('click')`](../api/view/performaccessibilityaction.md) is the same as a screen reader user's double tap, and dispatches `accessibilityaction` first. For an action that takes arguments, pass them as the second argument: `performAccessibilityAction('setProgress', { value: 6 })`.
+- An action the system adds by itself that would be wrong for a screen reader user (a row that can be tapped, but where a tap means nothing), take away with `{ action: 'click', remove: true }`. Only the screen reader stops offering it; a finger can still tap.
 
 ## Skip purely decorative views
 

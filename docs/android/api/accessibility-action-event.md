@@ -25,8 +25,9 @@ native: android.view.View.AccessibilityDelegate
 | --- | --- |
 | [`action`](accessibility-action-event/action.md) <small>只读</small> | 标准操作的名字；是自定义操作时是 `null` |
 | [`custom`](accessibility-action-event/custom.md) <small>只读</small> | 自定义操作的名字；是标准操作时是 `null` |
+| [`arguments`](accessibility-action-event/arguments.md) <small>只读</small> | 带参数的操作的参数（调到哪个值、改成什么文字）；别的操作是 `null` |
 
-这两个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要直接读。见[带字段的事件](event.md#带字段的事件)。
+这三个属性在原型上，不在事件对象自己身上：`Object.keys(event)` 和 `{ ...event }` 拿不到它们，要直接读。见[带字段的事件](event.md#带字段的事件)。
 
 ## 哪些事件是这个类
 
@@ -52,7 +53,7 @@ row.dispatchEvent(new AccessibilityActionEvent('accessibilityaction', { custom: 
 
 ## 对应的 Android API
 
-`View.AccessibilityDelegate` 的 `performAccessibilityAction(host, action, args)`。`action` 是整数 id：标准操作的 id 在这里是名字（`action`），自定义操作的 id 在这里是 App 起的名字（`custom`）；回调返回 `true` 对应调 `preventDefault()`。
+`View.AccessibilityDelegate` 的 `performAccessibilityAction(host, action, args)`。`action` 是整数 id：标准操作的 id 在这里是名字（`action`），自定义操作的 id 在这里是 App 起的名字（`custom`）；`args` 这个 `Bundle` 在这里是 `arguments`；回调返回 `true` 对应调 `preventDefault()`。
 
 ## 参见
 

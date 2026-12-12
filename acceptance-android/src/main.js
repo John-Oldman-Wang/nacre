@@ -82,6 +82,7 @@ import { stepTextLayout } from './steps/text-layout.js';
 import { stepViewExtras } from './steps/view-extras.js';
 import { stepAccessibilitySettings } from './steps/accessibility-settings.js';
 import { stepAccessibilityDelegate, stepAccessibilityDelegateTalkBack } from './steps/accessibility-delegate.js';
+import { stepAccessibilityNode } from './steps/accessibility-node.js';
 import { stepPermissions } from './steps/permissions.js';
 import { stepBitmapPixels } from './steps/bitmap-pixels.js';
 import { stepAutofill, stepAutofillAfterClose } from './steps/autofill.js';
@@ -228,6 +229,9 @@ const sliceDone = (async () => {
   // Accessibility, second part: role, checked, actions and the action event; dumps the screen
   // reader tree through the test server
   await runAsync('stepAccessibilityDelegate', () => stepAccessibilityDelegate(ctx));
+  // Accessibility, third part: roleDescription, rangeInfo, isSelected, expanded, collection info,
+  // removing built-in actions and argument actions
+  await runAsync('stepAccessibilityNode', () => stepAccessibilityNode(ctx));
   // The window: turns the screen to landscape and back, goes into split screen and out (the runner
   // leaves split screen when the script exits), moves the App to the back, and closes the activity
   // twice, opening it again each time: after that ctx.activity is the new activity
