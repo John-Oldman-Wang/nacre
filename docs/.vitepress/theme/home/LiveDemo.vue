@@ -240,7 +240,7 @@ onBeforeUnmount(() => { runId++; io && io.disconnect(); });
       <div class="editor">
         <div class="bar"><i style="background:#ff5f57" /><i style="background:#febc2e" /><i style="background:#28c840" /><em>Nacre</em></div>
         <div v-for="(lines, k) in panes" :key="k" class="file" :class="k === 0 ? 'f-ios' : 'f-android'">
-          <div class="tab"><b>{{ k === 0 ? 'iOS' : 'Android' }}</b><span>src/main.js</span></div>
+          <div class="tab"><b>{{ k === 0 ? 'iOS' : 'Android' }}</b><span>main.js</span></div>
           <pre><span v-for="(l, i) in lines" :key="i" class="ln" :class="{ ran: l && l.ran }"><template v-if="l"><span v-for="(p, j) in l.parts" :key="j" :class="p[1]">{{ p[0] }}</span><span v-if="l.caret" class="caret" /></template>{{ '\n' }}</span></pre>
         </div>
       </div>

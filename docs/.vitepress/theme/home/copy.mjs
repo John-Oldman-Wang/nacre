@@ -60,17 +60,17 @@ export default {
     start: {
       eyebrow: 'Get started',
       title: 'Three commands to a running app',
-      sub: 'A plain npm project with a src/main.js.',
+      sub: 'A plain npm project with a main.js.',
       steps: {
         ios: [
-          ['Install', 'The runtime, the CLI, the types, and a bundler.'],
-          ['Generate', 'Creates the native project from your package. Delete it any time and generate it again.'],
-          ['Run', 'Bundles your JavaScript and launches the app.'],
+          ['Create', 'Scaffolds the project, writes main.js, and installs the dependencies.'],
+          ['Run', 'Generates the native project, builds the app, and launches it in the simulator.'],
+          ['Check', 'Runs TypeScript over your JavaScript before you build.'],
         ],
         android: [
-          ['Install', 'The runtime, the CLI, the types, and a bundler.'],
-          ['Generate', 'Creates the native project from your package. Delete it any time and generate it again.'],
-          ['Run', 'Bundles your JavaScript, builds the app, and installs it on the phone connected over USB.'],
+          ['Create', 'Scaffolds the project, writes main.js, and installs the dependencies.'],
+          ['Run', 'Generates the native project, builds the app, and installs it on your phone or emulator.'],
+          ['Check', 'Runs TypeScript over your JavaScript before you build.'],
         ],
       },
       copy: 'Copy',
@@ -165,17 +165,17 @@ export default {
     start: {
       eyebrow: '开始',
       title: '三条命令，跑起一个 App',
-      sub: '一个普通的 npm 项目，加一个 src/main.js。',
+      sub: '一个普通的 npm 项目，加一个 main.js。',
       steps: {
         ios: [
-          ['安装', '运行时、命令行工具、类型和打包工具。'],
-          ['生成', '从你的项目生成原生工程。随时可以删掉重新生成。'],
-          ['运行', '打包你的 JavaScript，启动 App。'],
+          ['创建', '建出项目目录、写入 main.js 并装好依赖。'],
+          ['运行', '生成原生工程，编译并启动到模拟器上。'],
+          ['检查类型', '在运行前用 TypeScript 查一遍你的 JavaScript。'],
         ],
         android: [
-          ['安装', '运行时、命令行工具、类型和打包工具。'],
-          ['生成', '从你的项目生成原生工程。随时可以删掉重新生成。'],
-          ['运行', '打包你的 JavaScript，编译 App，装到用线连着的手机上。'],
+          ['创建', '建出项目目录、写入 main.js 并装好依赖。'],
+          ['运行', '生成原生工程，编译并装到手机或模拟器上。'],
+          ['检查类型', '在运行前用 TypeScript 查一遍你的 JavaScript。'],
         ],
       },
       copy: '复制',
@@ -264,13 +264,13 @@ export const caps = {
 
 export const commands = {
   ios: [
-    'npm install -D @nacrejs/ios @nacrejs/cli @nacrejs/types esbuild typescript',
-    'npx nacre generate .',
-    'npm run ios',
+    'npx @nacrejs/cli create my-app --platform ios',
+    'cd my-app && npm start',
+    'npm run check',
   ],
   android: [
-    'npm install -D @nacrejs/android @nacrejs/cli @nacrejs/types esbuild typescript',
-    'npx nacre generate .',
-    'npm run android && cd android && ./gradlew installDebug',
+    'npx @nacrejs/cli create my-app --platform android',
+    'cd my-app && npm start',
+    'npm run check',
   ],
 };
