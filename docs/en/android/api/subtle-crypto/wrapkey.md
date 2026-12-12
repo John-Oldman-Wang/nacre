@@ -17,7 +17,7 @@ wrapKey(format, key, wrappingKey, wrapAlgorithm)
 
 **`format`**
 
-The format `key` is exported in first: `'raw'` or `'jwk'`, as for [`exportKey()`](exportkey.md).
+The format `key` is exported in first: `'raw'`, `'spki'`, `'pkcs8'` or `'jwk'`, as for [`exportKey()`](exportkey.md).
 
 **`key`**
 
@@ -25,7 +25,7 @@ The key to wrap; its `extractable` must be `true`.
 
 **`wrappingKey`**
 
-The key to encrypt with; its usages must include `'wrapKey'` and its algorithm must be the same as `wrapAlgorithm`.
+The key to encrypt with; its usages must include `'wrapKey'` and its algorithm must be the same as `wrapAlgorithm` (RSA-OAEP requires a public key).
 
 **`wrapAlgorithm`**
 
@@ -33,6 +33,7 @@ The encryption algorithm:
 
 - **AES-KW**: `'AES-KW'`. Made for encrypting keys; the result is 8 bytes longer than the original. It only wraps keys in the `'raw'` format that are at least 16 bytes long and a multiple of 8 bytes (all AES keys are)
 - **AES-GCM**, **AES-CBC**, **AES-CTR**: the same parameters as for [`encrypt()`](encrypt.md#parameters). Any format works; with `'jwk'`, the JWK's JSON text (UTF-8) is what gets encrypted
+- **RSA-OAEP**: `{ name: 'RSA-OAEP', label }` or `'RSA-OAEP'`. The exported bytes must fit within the RSA-OAEP plaintext limit (the same as for [`encrypt()`](encrypt.md#parameters))
 
 ### Return value
 
@@ -73,9 +74,7 @@ main();
 
 ## Differences from the web
 
-| Case | Browser | Here |
-| --- | --- | --- |
-| Formats `'spki'`, `'pkcs8'`; the RSA-OAEP algorithm | Available | `NotSupportedError` |
+Same as the web.
 
 ## See also
 

@@ -5,7 +5,7 @@ web: SubtleCrypto.deriveKey()
 
 # `SubtleCrypto`: `deriveKey()` method
 
-The **`deriveKey()`** method derives a new AES or HMAC key from a key with PBKDF2 or HKDF. The most common use is deriving a key to encrypt data from the user's password.
+The **`deriveKey()`** method derives a new AES or HMAC key from a key with PBKDF2, HKDF or ECDH. The most common use is deriving a key to encrypt data from a user's password or a shared secret.
 
 ## Syntax
 
@@ -21,12 +21,13 @@ The derivation algorithm and its parameters, an object:
 
 - **PBKDF2**: `{ name: 'PBKDF2', hash, salt, iterations }`
 - **HKDF**: `{ name: 'HKDF', hash, salt, info }`
+- **ECDH**: `{ name: 'ECDH', public }`
 
-**`algorithm.hash`**
+**`algorithm.hash`** (PBKDF2, HKDF)
 
 The digest algorithm: `'SHA-1'`, `'SHA-256'`, `'SHA-384'`, `'SHA-512'`.
 
-**`algorithm.salt`**
+**`algorithm.salt`** (PBKDF2, HKDF)
 
 The salt, as bytes; can be empty. Use a random salt with PBKDF2 (16 bytes or more, from `crypto.getRandomValues()`) and store it with the result: the same password with a different salt derives something different.
 
@@ -38,9 +39,13 @@ How many times the computation repeats, at least 1. More iterations make derivat
 
 A description of the purpose, as bytes; can be empty. The same key with a different `info` derives unrelated keys: for example one for `'encryption'` and one for `'signing'`.
 
+**`algorithm.public`** (ECDH)
+
+The peer's `ECDH` public [`CryptoKey`](../crypto-key.md) on the same curve.
+
 **`baseKey`**
 
-The starting point: a PBKDF2 or HKDF key whose algorithm is the same as `algorithm.name` and whose usages include `'deriveKey'`.
+The starting point: a PBKDF2 or HKDF key, or an `ECDH` private key, whose algorithm is the same as `algorithm.name` and whose usages include `'deriveKey'`.
 
 **`derivedKeyAlgorithm`**
 
@@ -106,7 +111,7 @@ main();
 
 | Case | Browser | Here |
 | --- | --- | --- |
-| The ECDH and X25519 algorithms | Available | `NotSupportedError` |
+| The `X25519` algorithm | Available | `NotSupportedError` |
 
 ## See also
 

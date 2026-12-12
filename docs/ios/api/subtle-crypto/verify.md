@@ -5,7 +5,7 @@ web: SubtleCrypto.verify()
 
 # `SubtleCrypto`：`verify()` 方法
 
-**`verify()`** 方法核对一个 HMAC 签名和一段数据是否对得上。
+**`verify()`** 方法核对一个签名（HMAC、RSASSA-PKCS1-v1_5、RSA-PSS 或 ECDSA）和一段数据是否对得上。
 
 ## 语法
 
@@ -17,11 +17,11 @@ verify(algorithm, key, signature, data)
 
 **`algorithm`**
 
-`'HMAC'`，或者 `{ name: 'HMAC' }`。
+签名算法和它的参数，写法与 [`sign()`](sign.md#参数) 相同：`'HMAC'`、`'RSASSA-PKCS1-v1_5'`、`{ name: 'RSA-PSS', saltLength }` 或 `{ name: 'ECDSA', hash }`。
 
 **`key`**
 
-算签名时用的 HMAC 密钥，或者字节相同的另一个 [`CryptoKey`](../crypto-key.md)，用途里要有 `'verify'`。
+对应的验证密钥：算签名时用的 HMAC 密钥（或字节相同的另一个），或者 RSA / ECDSA 公钥，用途里要有 `'verify'`。
 
 **`signature`**
 
@@ -43,12 +43,12 @@ verify(algorithm, key, signature, data)
 
 **`InvalidAccessError`**
 
-- 密钥不是 HMAC 的：`the key is an AES-GCM key and cannot be used with HMAC`
+- 密钥算法不对，或者用了非对称私钥而不是公钥：`the key is an AES-GCM key and cannot be used with HMAC`、`a public key is required to verify`、`ECDSA verify requires a public key`
 - 密钥的用途里没有 `'verify'`：`the key's usages do not include "verify"`
 
 **`NotSupportedError`**
 
-算法不是 HMAC：`the algorithm "ECDSA" is not supported for verify`。
+算法不支持，例如 `'Ed25519'`：`the algorithm "Ed25519" is not supported for verify`。
 
 **`TypeError`**
 

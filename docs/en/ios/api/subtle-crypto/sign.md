@@ -5,7 +5,7 @@ web: SubtleCrypto.sign()
 
 # `SubtleCrypto`: `sign()` method
 
-The **`sign()`** method computes a signature of some data with an HMAC key. Anyone holding the same key can use [`verify()`](verify.md) to check that the data wasn't changed and really comes from someone with the key; without the key, no one can produce a matching signature.
+The **`sign()`** method computes a signature of some data with an HMAC, RSA (`RSASSA-PKCS1-v1_5`, `RSA-PSS`) or ECDSA key. Anyone holding the matching verification key can use [`verify()`](verify.md) to check that the data wasn't changed and comes from someone with the signing key; without that key, no one can produce a matching signature.
 
 ## Syntax
 
@@ -17,11 +17,16 @@ sign(algorithm, key, data)
 
 **`algorithm`**
 
-`'HMAC'`, or `{ name: 'HMAC' }`. The key decides which digest algorithm is used.
+The signing algorithm and its parameters:
+
+- **HMAC**: `'HMAC'`, or `{ name: 'HMAC' }`. The key decides which digest algorithm is used
+- **RSASSA-PKCS1-v1_5**: `'RSASSA-PKCS1-v1_5'`, or `{ name: 'RSASSA-PKCS1-v1_5' }`. The key decides which digest algorithm is used
+- **RSA-PSS**: `{ name: 'RSA-PSS', saltLength }`, where `saltLength` is the random salt size in bytes (a non-negative integer, often the digest size such as 32). The key decides the digest algorithm
+- **ECDSA**: `{ name: 'ECDSA', hash }`, where `hash` is `'SHA-1'`, `'SHA-256'`, `'SHA-384'` or `'SHA-512'` (independent of the curve)
 
 **`key`**
 
-An HMAC [`CryptoKey`](../crypto-key.md) whose usages include `'sign'`.
+The [`CryptoKey`](../crypto-key.md) to sign with (an HMAC key, or an RSA or ECDSA private key), whose algorithm matches and whose usages include `'sign'`.
 
 **`data`**
 
@@ -29,7 +34,11 @@ The data to sign: an `ArrayBuffer`, a typed array or a `DataView`; it can be emp
 
 ### Return value
 
-A `Promise` that resolves with the signature, an `ArrayBuffer`. Its length is that of the key's digest algorithm: 20 bytes for SHA-1, 32 for SHA-256, 48 for SHA-384 and 64 for SHA-512. The same key and the same data always give the same signature.
+A `Promise` that resolves with the signature, an `ArrayBuffer`:
+
+- **HMAC**: the digest length (20 bytes for SHA-1, 32 for SHA-256, 48 for SHA-384, 64 for SHA-512). The same key and data always give the same signature
+- **RSASSA-PKCS1-v1_5, RSA-PSS**: the RSA modulus size in bytes (256 bytes for a 2048-bit key). RSA-PSS signatures vary each time due to the random salt
+- **ECDSA**: IEEE P1363 raw `r || s` format (not ASN.1 DER), twice the curve coordinate size (64 bytes for P-256, 96 for P-384, 132 for P-521); signatures are randomized
 
 ### Exceptions
 
@@ -37,12 +46,16 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 
 **`InvalidAccessError`**
 
-- The key isn't an HMAC key: `the key is an AES-GCM key and cannot be used with HMAC`
+- Wrong key algorithm, or a public key passed instead of a private key: `the key is an AES-GCM key and cannot be used with HMAC`, `a private key is required to sign`, `ECDSA sign requires a private key`
 - The key's usages don't include `'sign'`: `the key's usages do not include "sign"`
+
+**`OperationError`**
+
+- RSA modulus is too small for the digest or `saltLength`: `the RSA modulus is too small for this hash`, `saltLength is too large for this key`
 
 **`NotSupportedError`**
 
-The algorithm isn't HMAC, for example `'ECDSA'`: `the algorithm "ECDSA" is not supported for sign`.
+An unsupported algorithm, such as `'Ed25519'`: `the algorithm "Ed25519" is not supported for sign`.
 
 **`TypeError`**
 
@@ -67,7 +80,7 @@ main();
 
 | Case | Browser | Here |
 | --- | --- | --- |
-| The RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA and Ed25519 algorithms | Available | `NotSupportedError` |
+| The `Ed25519` algorithm | Available | `NotSupportedError` |
 
 ## See also
 

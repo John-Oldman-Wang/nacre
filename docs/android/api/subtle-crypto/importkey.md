@@ -17,21 +17,22 @@ importKey(format, keyData, algorithm, extractable, keyUsages)
 
 **`format`**
 
-`'raw'` 或 `'jwk'`：
+`'raw'`、`'spki'`、`'pkcs8'` 或 `'jwk'`：
 
-- `'raw'`：`keyData` 是密钥的字节，`ArrayBuffer`、类型数组或 `DataView`
+- `'raw'`、`spki`、`pkcs8`：`keyData` 是密钥或 DER 编码的字节，`ArrayBuffer`、类型数组或 `DataView`
 - `'jwk'`：`keyData` 是一个 JWK 对象
 
 **`keyData`**
 
-密钥。按 `algorithm` 分：
+密钥内容。按 `algorithm` 和 `format` 分：
 
-- AES：16、24 或 32 字节（128、192、256 位）
-- HMAC：任意长度，不能是空的
-- PBKDF2：密码的字节，可以是空的。文字先用 `TextEncoder` 转成字节。只能用 `'raw'`
-- HKDF：输入的密钥材料，可以是空的。只能用 `'raw'`
+- AES：`'raw'` 为 16、24 或 32 字节（128、192、256 位）；`'jwk'` 的 `kty` 是 `'oct'`
+- HMAC：`'raw'` 为任意非空字节；`'jwk'` 的 `kty` 是 `'oct'`
+- PBKDF2 / HKDF：只能用 `'raw'`，密码或输入密钥材料可以是空的
+- RSA（`'RSASSA-PKCS1-v1_5'`、`'RSA-PSS'`、`'RSA-OAEP'`）：`'spki'`（DER 公钥，支持包括 `3` 在内的任意合法指数）、`'pkcs8'`（DER 私钥）或 `'jwk'`（`kty: 'RSA'`，公钥带 `n`、`e`，私钥另带 `d`、`p`、`q`、`dp`、`dq`、`qi`）
+- EC（`'ECDSA'`、`'ECDH'`）：`'raw'`（未压缩公钥 `0x04 || x || y`，分别为 65、97、133 字节）、`'spki'`（DER 公钥）、`'pkcs8'`（DER 私钥）或 `'jwk'`（`kty: 'EC'`，带 `crv`、`x`、`y`，私钥另带 `d`）
 
-JWK 对象要满足：`kty` 是 `'oct'`；`k` 是 base64url 写的密钥字节（不带 `=`，不用 `+` 和 `/`）；有 `alg` 时要和算法、长度对得上（AES-GCM 128 位是 `'A128GCM'`，CBC、CTR、KW 是 `'A128CBC'`、`'A128CTR'`、`'A128KW'`，HMAC 是 `'HS1'`、`'HS256'`、`'HS384'`、`'HS512'`）；有 `use` 时 AES 要是 `'enc'`、HMAC 要是 `'sig'`；有 `key_ops` 时要包含 `keyUsages` 里的每一项，且不能重复；`ext` 是 `false` 时 `extractable` 不能是 `true`。
+JWK 对象还要满足：`alg`（若存在）与算法、长度/摘要/曲线对得上（对称密钥如 `'A128GCM'`、`'HS256'`；RSA 如 `'RS256'`、`'PS256'`、`'RSA-OAEP-256'`；ECDSA 为 `'ES256'`、`'ES384'`、`'ES512'`）；`use`（若存在）在用途非空时 AES 和 RSA-OAEP、ECDH 需为 `'enc'`，HMAC、RSASSA-PKCS1-v1_5、RSA-PSS、ECDSA 需为 `'sig'`；`key_ops`（若存在）需包含 `keyUsages` 每一项且无重复；`ext` 为 `false` 时 `extractable` 不能为 `true`。
 
 **`algorithm`**
 
@@ -39,6 +40,8 @@ JWK 对象要满足：`kty` 是 `'oct'`；`k` 是 base64url 写的密钥字节�
 
 - AES：`'AES-GCM'`、`'AES-CBC'`、`'AES-CTR'`、`'AES-KW'`，或者写成 `{ name }`
 - HMAC：`{ name: 'HMAC', hash, length }`。`hash` 必填。`length` 可选，位：只用密钥的前 `length` 位，要是 8 的倍数，比密钥短的部分不能超过一个字节
+- RSA：`{ name: 'RSASSA-PKCS1-v1_5' | 'RSA-PSS' | 'RSA-OAEP', hash }`，`hash` 必填
+- EC：`{ name: 'ECDSA' | 'ECDH', namedCurve }`，`namedCurve` 为 `'P-256'`、`'P-384'` 或 `'P-521'`
 - PBKDF2、HKDF：`'PBKDF2'`、`'HKDF'`
 
 **`extractable`**
@@ -47,7 +50,7 @@ JWK 对象要满足：`kty` 是 `'oct'`；`k` 是 base64url 写的密钥字节�
 
 **`keyUsages`**
 
-密钥的用途，不能是空的。每种密钥能有的用途和 [`generateKey()`](generatekey.md#参数) 相同，PBKDF2 和 HKDF 能有 `'deriveBits'`、`'deriveKey'`。
+密钥的用途。对称密钥和私钥不能为空；公钥可以是空数组 `[]`。每种密钥能有的用途和 [`generateKey()`](generatekey.md#参数) 相同，PBKDF2 和 HKDF 能有 `'deriveBits'`、`'deriveKey'`。
 
 ### 返回值
 
@@ -62,22 +65,20 @@ JWK 对象要满足：`kty` 是 `'oct'`；`k` 是 base64url 写的密钥字节�
 - AES 密钥不是 16、24、32 字节：`an AES key is 128, 192 or 256 bits long, not 160`
 - HMAC 密钥是空的：`the HMAC key is empty`
 - HMAC 的 `length` 是 0、比密钥长，或者比密钥短了一个字节以上：`the length 168 is longer than the key (160 bits)`
-- JWK 的 `kty` 不是 `'oct'`：`the JWK's kty must be "oct" for a secret key`
-- JWK 没有 `k`：`the JWK has no k`；`k` 不是 base64url：`the JWK's k is not base64url`
-- JWK 的 `alg`、`use`、`key_ops`、`ext` 和参数对不上，例如：`the JWK's alg is "A256GCM", expected "A128GCM"`
+- DER 或点格式不合法、曲线不匹配、点不在曲线上、RSA 模长小于 256：`not an RSA SPKI`、`EC JWK point is not on P-256`
+- JWK 的 `kty`、`k`、`crv`、`alg`、`use`、`key_ops`、`ext` 或参数对不上，例如：`the JWK's alg is "A256GCM", expected "A128GCM"`
 
 **`SyntaxError`**
 
 - 用途不是这种密钥能有的：`an AES-GCM key cannot be used for "sign"; allowed: encrypt, decrypt, wrapKey, unwrapKey`
-- `keyUsages` 是空数组：`keyUsages cannot be empty for a secret key`
+- 对称密钥或私钥的 `keyUsages` 是空数组：`keyUsages cannot be empty for a private key`
 - PBKDF2、HKDF 的 `extractable` 是 `true`：`a PBKDF2 key cannot be extractable`
 
 **`NotSupportedError`**
 
-- 格式是 `'spki'` 或 `'pkcs8'`：`an AES-GCM key can only be imported as raw or jwk`
-- PBKDF2、HKDF 用 `'jwk'`：`a PBKDF2 key can only be imported as raw`
+- 算法与格式不匹配（例如对称密钥用 `'spki'`、RSA 用 `'raw'`、PBKDF2 用 `'jwk'`）：`an AES-GCM key cannot be imported as "spki"`
 - HMAC 的 `length` 不是 8 的倍数：`an HMAC key length must be a multiple of 8 bits, not 156`
-- 算法不认识：`the algorithm "RSA-OAEP" is not supported for importKey`
+- 曲线或算法不认识：`the namedCurve "secp256k1" is not supported`、`the algorithm "Ed25519" is not supported for importKey`
 
 **`TypeError`**
 
@@ -131,9 +132,8 @@ main();
 
 | 情况 | 浏览器 | 这里 |
 | --- | --- | --- |
-| 格式 `'spki'`、`'pkcs8'` | 有 | `NotSupportedError` |
 | HMAC 的 `length` 不是 8 的倍数 | 可以 | `NotSupportedError` |
-| 算法 RSA、EC、Ed25519、X25519 | 有 | `NotSupportedError` |
+| 算法 `Ed25519`、`X25519` | 有 | `NotSupportedError` |
 
 ## 参见
 

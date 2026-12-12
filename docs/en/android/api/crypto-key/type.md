@@ -11,7 +11,9 @@ The **`type`** property is the kind of key.
 
 A string. Readable: yes; writable: no, assigning to it throws `TypeError`.
 
-The algorithms `crypto.subtle` has (AES, HMAC, PBKDF2, HKDF) all use a single key, the same one for encrypting and decrypting or for signing and verifying, so it is always `'secret'`.
+- `'secret'`: a symmetric key (AES, HMAC, PBKDF2, HKDF), where the same key is used to encrypt and decrypt or sign and verify.
+- `'public'`: the public key of an asymmetric pair (RSA, EC), used to encrypt, verify signatures, wrap keys or act as the peer key in `ECDH`.
+- `'private'`: the private key of an asymmetric pair (RSA, EC), used to decrypt, sign, unwrap keys or derive bits.
 
 ## Examples
 

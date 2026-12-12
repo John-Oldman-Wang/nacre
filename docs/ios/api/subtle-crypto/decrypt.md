@@ -17,11 +17,12 @@ decrypt(algorithm, key, data)
 
 **`algorithm`**
 
-算法和它的参数，一个对象。三种算法：
+算法和它的参数，一个对象。四种算法：
 
 - **AES-GCM**：`{ name: 'AES-GCM', iv, additionalData, tagLength }`
 - **AES-CBC**：`{ name: 'AES-CBC', iv }`
 - **AES-CTR**：`{ name: 'AES-CTR', counter, length }`
+- **RSA-OAEP**：`{ name: 'RSA-OAEP', label }`（也可只传 `{ name: 'RSA-OAEP' }` 或 `'RSA-OAEP'`）
 
 **`algorithm.iv`**（AES-GCM、AES-CBC）
 
@@ -43,11 +44,15 @@ decrypt(algorithm, key, data)
 
 计数器块里有多少位用来计数（低位那一端），1 到 128。其余的位固定不变。数据的块数（每块 16 字节）超过 2 的 `length` 次方时，计数器会重复，被拒绝。
 
-解密时 `algorithm` 的每一项都要和加密时相同：同一个 IV 或计数器，同一份附加数据。
+**`algorithm.label`**（RSA-OAEP，可选）
+
+标签字节。解密时必须和加密时相同；不给等于空。
+
+解密时 `algorithm` 的每一项都要和加密时相同：同一个 IV 或计数器，同一份附加数据或标签。
 
 **`key`**
 
-加密时用的那个密钥，或者字节相同的另一个 [`CryptoKey`](../crypto-key.md)：算法要和 `algorithm.name` 相同，用途里要有 `'decrypt'`。
+加密时用的那个密钥（或者字节相同的另一个 [`CryptoKey`](../crypto-key.md)），RSA-OAEP 则用对应私钥：算法要和 `algorithm.name` 相同，用途里要有 `'decrypt'`。
 
 **`data`**
 
@@ -64,6 +69,7 @@ decrypt(algorithm, key, data)
 **`OperationError`**
 
 - AES-GCM：密文、IV、附加数据有任何一处和加密时不同，或者密钥不对：`the operation failed`。不会得到一段错误的原文
+- RSA-OAEP：密文、`label` 或私钥不对，或者密文长度不等于模长：`the operation failed`
 - AES-GCM：密文短于 16 字节：`the AES-GCM ciphertext is shorter than its tag`
 - AES-CBC：密文的长度是 0 或不是 16 的整数倍：`AES-CBC ciphertext is a whole number of 16-byte blocks`
 - AES-CBC：解出来的补齐字节不对，通常是密钥或 IV 不对：`the AES-CBC padding is not valid`
@@ -73,7 +79,7 @@ AES-CBC 和 AES-CTR 不校验数据有没有被改过：密钥或密文不对时
 
 **`TypeError`**、**`InvalidAccessError`**、**`NotSupportedError`**
 
-和 [`encrypt()`](encrypt.md#异常) 相同，用途要的是 `'decrypt'`：`the key's usages do not include "decrypt"`。
+和 [`encrypt()`](encrypt.md#异常) 相同，用途要的是 `'decrypt'`：`the key's usages do not include "decrypt"`；RSA-OAEP 用了公钥时也是 `InvalidAccessError`：`RSA-OAEP decrypt requires a private key`。
 
 ## 示例
 

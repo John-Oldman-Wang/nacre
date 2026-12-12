@@ -17,18 +17,20 @@ exportKey(format, key)
 
 **`format`**
 
-`'raw'` or `'jwk'`.
+`'raw'`, `'spki'`, `'pkcs8'` or `'jwk'`.
 
 **`key`**
 
-The AES or HMAC key to export, whose `extractable` is `true`.
+The key to export (AES, HMAC, RSA or EC), whose `extractable` is `true`.
 
 ### Return value
 
 A `Promise` that resolves with:
 
-- `'raw'`: the key bytes, a new `ArrayBuffer`
-- `'jwk'`: a plain object with its keys in alphabetical order: `alg`, `ext` (which is `key.extractable`), `k` (the key bytes in base64url), `key_ops` (which is `key.usages`), `kty` (always `'oct'`). `alg` is "A + bits + mode", such as `'A128GCM'`, `'A256CBC'` or `'A192KW'`, and `'HS1'`, `'HS256'`, `'HS384'` or `'HS512'` for HMAC
+- `'raw'`: the key bytes, a new `ArrayBuffer` (secret keys and EC public keys)
+- `'spki'`: DER-encoded `SubjectPublicKeyInfo` public key as an `ArrayBuffer` (RSA and EC public keys)
+- `'pkcs8'`: DER-encoded `PrivateKeyInfo` private key as an `ArrayBuffer` (RSA and EC private keys)
+- `'jwk'`: a plain object containing `ext`, `key_ops`, `kty` and the algorithm's key fields: `alg` and `k` for secret keys; `alg`, `n`, `e` (plus `d`, `p`, `q`, `dp`, `dq`, `qi` for private keys) for RSA; `crv`, `x`, `y` (plus `d` for private keys) for EC
 
 Importing the exported JWK again with [`importKey()`](importkey.md) gives the same key.
 
@@ -38,12 +40,13 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 
 **`InvalidAccessError`**
 
-The key isn't extractable: `the key is not extractable`.
+- The key isn't extractable: `the key is not extractable`
+- Key type and format mismatch (such as `'spki'` or `'raw'` on a private key, or `'pkcs8'` on a public key): `only a public key can be exported as spki`, `only a private key can be exported as pkcs8`
 
 **`NotSupportedError`**
 
 - A PBKDF2 or HKDF key: `a PBKDF2 key cannot be exported`
-- The format is `'spki'` or `'pkcs8'`: `an AES-GCM key can only be exported as raw or jwk`
+- The format isn't supported by that algorithm (such as `'spki'` for AES or `'raw'` for RSA): `an AES-GCM key cannot be exported as "spki"`
 
 **`TypeError`**
 
@@ -66,9 +69,7 @@ main();
 
 ## Differences from the web
 
-| Case | Browser | Here |
-| --- | --- | --- |
-| Formats `'spki'`, `'pkcs8'` | Available | `NotSupportedError` |
+Same as the web.
 
 ## See also
 

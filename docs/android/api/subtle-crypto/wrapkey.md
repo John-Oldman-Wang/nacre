@@ -17,7 +17,7 @@ wrapKey(format, key, wrappingKey, wrapAlgorithm)
 
 **`format`**
 
-先把 `key` 导出成什么格式：`'raw'` 或 `'jwk'`，和 [`exportKey()`](exportkey.md) 相同。
+先把 `key` 导出成什么格式：`'raw'`、`'spki'`、`'pkcs8'` 或 `'jwk'`，和 [`exportKey()`](exportkey.md) 相同。
 
 **`key`**
 
@@ -25,7 +25,7 @@ wrapKey(format, key, wrappingKey, wrapAlgorithm)
 
 **`wrappingKey`**
 
-用来加密的密钥，用途里要有 `'wrapKey'`，算法和 `wrapAlgorithm` 相同。
+用来加密的密钥，用途里要有 `'wrapKey'`，算法和 `wrapAlgorithm` 相同（RSA-OAEP 需要公钥）。
 
 **`wrapAlgorithm`**
 
@@ -33,6 +33,7 @@ wrapKey(format, key, wrappingKey, wrapAlgorithm)
 
 - **AES-KW**：`'AES-KW'`。专门用来加密密钥，结果比原来多 8 字节。只能包 `'raw'` 格式、至少 16 字节、长度是 8 的倍数的密钥（AES 密钥都满足）
 - **AES-GCM**、**AES-CBC**、**AES-CTR**：参数和 [`encrypt()`](encrypt.md#参数) 相同。任何格式都可以，`'jwk'` 格式包的是 JWK 的 JSON 文字（UTF-8）
+- **RSA-OAEP**：`{ name: 'RSA-OAEP', label }` 或 `'RSA-OAEP'`。导出后的字节长度不能超过密钥能加密的上限（与 [`encrypt()`](encrypt.md#参数) 相同）
 
 ### 返回值
 
@@ -73,9 +74,7 @@ main();
 
 ## 和 Web 的差别
 
-| 情况 | 浏览器 | 这里 |
-| --- | --- | --- |
-| 格式 `'spki'`、`'pkcs8'`，算法 RSA-OAEP | 有 | `NotSupportedError` |
+和 Web 相同。
 
 ## 参见
 

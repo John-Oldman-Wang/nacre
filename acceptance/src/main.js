@@ -52,6 +52,7 @@ import { stepNormalize } from './steps/normalize.js';
 import { stepCrypto } from './steps/crypto.js';
 import { stepCryptoSubtle } from './steps/crypto-subtle.js';
 import { stepCryptoSubtleDocs } from './steps/crypto-subtle-docs.js';
+import { stepCryptoSubtleAsymmetric } from './steps/crypto-subtle-asymmetric.js';
 import { stepDevice } from './steps/device.js';
 import { stepConversion } from './steps/conversion.js';
 import { stepPasteboard } from './steps/pasteboard.js';
@@ -357,6 +358,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepScrollZoom', () => Promise.resolve(ctx.webViewDone).then(() => stepScrollZoom(ctx))],
     ['stepCryptoSubtle', () => stepCryptoSubtle(ctx)],
     ['stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx)],
+    ['stepCryptoSubtleAsymmetric', () => stepCryptoSubtleAsymmetric(ctx)],
     ['stepPasteboardItems', () => stepPasteboardItems(ctx)],
     ['stepRuntimeDispatch', () => stepRuntimeDispatch()],
     ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],

@@ -17,7 +17,7 @@ unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, unwrappedKeyAlgori
 
 **`format`**
 
-The format used when wrapping: `'raw'` or `'jwk'`.
+The format used when wrapping: `'raw'`, `'spki'`, `'pkcs8'` or `'jwk'`.
 
 **`wrappedKey`**
 
@@ -25,7 +25,7 @@ The result of `wrapKey()`: an `ArrayBuffer`, a typed array or a `DataView`.
 
 **`unwrappingKey`**
 
-The key to decrypt with; its usages must include `'unwrapKey'` and its algorithm must be the same as `unwrapAlgorithm`.
+The key to decrypt with; its usages must include `'unwrapKey'` and its algorithm must be the same as `unwrapAlgorithm` (RSA-OAEP requires a private key).
 
 **`unwrapAlgorithm`**
 
@@ -33,6 +33,7 @@ The algorithm and parameters used when wrapping, the same as the `wrapAlgorithm`
 
 - **AES-KW**: `'AES-KW'`. Made for encrypting keys; the result is 8 bytes longer than the original. It only wraps keys in the `'raw'` format that are at least 16 bytes long and a multiple of 8 bytes (all AES keys are)
 - **AES-GCM**, **AES-CBC**, **AES-CTR**: the same parameters as for [`encrypt()`](encrypt.md#parameters). Any format works; with `'jwk'`, the JWK's JSON text (UTF-8) is what gets encrypted
+- **RSA-OAEP**: `{ name: 'RSA-OAEP', label }` or `'RSA-OAEP'`. `label` must match what was used when wrapping
 
 **`unwrappedKeyAlgorithm`**, **`extractable`**, **`keyUsages`**
 
