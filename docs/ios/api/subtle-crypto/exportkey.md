@@ -21,16 +21,16 @@ exportKey(format, key)
 
 **`key`**
 
-要导出的密钥（AES、HMAC、RSA 或 EC），`extractable` 是 `true`。
+要导出的密钥（AES、HMAC、RSA、EC、Ed25519 或 X25519），`extractable` 是 `true`。
 
 ### 返回值
 
 `Promise`，完成时得到：
 
-- `'raw'`：密钥的字节，一个新的 `ArrayBuffer`（支持对称密钥和 EC 公钥）
-- `'spki'`：DER 编码的 `SubjectPublicKeyInfo` 公钥，一个 `ArrayBuffer`（支持 RSA 和 EC 公钥）
-- `'pkcs8'`：DER 编码的 `PrivateKeyInfo` 私钥，一个 `ArrayBuffer`（支持 RSA 和 EC 私钥）
-- `'jwk'`：一个普通对象，包含 `ext`、`key_ops`、`kty` 以及对应算法的字段：对称密钥含 `alg`、`k`；RSA 含 `alg`、`n`、`e`（私钥另含 `d`、`p`、`q`、`dp`、`dq`、`qi`）；EC 含 `crv`、`x`、`y`（私钥另含 `d`）
+- `'raw'`：密钥的字节，一个新的 `ArrayBuffer`（支持对称密钥、EC 公钥，以及 Ed25519 / X25519 公钥）
+- `'spki'`：DER 编码的 `SubjectPublicKeyInfo` 公钥，一个 `ArrayBuffer`（支持 RSA、EC、Ed25519 和 X25519 公钥）
+- `'pkcs8'`：DER 编码的 `PrivateKeyInfo` 私钥，一个 `ArrayBuffer`（支持 RSA、EC、Ed25519 和 X25519 私钥）
+- `'jwk'`：一个普通对象，包含 `ext`、`key_ops`、`kty` 以及对应算法的字段：对称密钥含 `alg`、`k`；RSA 含 `alg`、`n`、`e`（私钥另含 `d`、`p`、`q`、`dp`、`dq`、`qi`）；EC 含 `crv`、`x`、`y`（私钥另含 `d`）；OKP（`Ed25519`、`X25519`）含 `crv`、`x`（私钥另含 `d`）
 
 导出的 JWK 再用 [`importKey()`](importkey.md) 导入，得到一样的密钥。
 

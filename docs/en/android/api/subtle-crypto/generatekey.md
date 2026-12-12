@@ -5,7 +5,7 @@ web: SubtleCrypto.generateKey()
 
 # `SubtleCrypto`: `generateKey()` method
 
-The **`generateKey()`** method generates a random key (AES, HMAC) or asymmetric key pair (RSA, EC). The key bytes come from the system's random source, the same one as [`crypto.getRandomValues()`](../crypto/getrandomvalues.md).
+The **`generateKey()`** method generates a random key (AES, HMAC) or asymmetric key pair (RSA, EC, Ed25519, X25519). The key bytes come from the system's random source, the same one as [`crypto.getRandomValues()`](../crypto/getrandomvalues.md).
 
 ## Syntax
 
@@ -23,6 +23,7 @@ The key to generate, an object:
 - HMAC: `{ name: 'HMAC', hash, length }`. `hash` is the digest algorithm, one of `'SHA-1'`, `'SHA-256'`, `'SHA-384'`, `'SHA-512'`. `length` is optional, in bits, and must be a multiple of 8; when left out it is the digest algorithm's block size: 512 for SHA-1 and SHA-256, 1024 for SHA-384 and SHA-512
 - RSA: `{ name, modulusLength, publicExponent, hash }`, where `name` is `'RSASSA-PKCS1-v1_5'`, `'RSA-PSS'` or `'RSA-OAEP'`. `modulusLength` is the modulus size in bits (at least 512, commonly 2048); `publicExponent` is a `Uint8Array`, only `new Uint8Array([1, 0, 1])` (65537) is supported; `hash` is one of the four digest algorithms
 - EC: `{ name, namedCurve }`, where `name` is `'ECDSA'` or `'ECDH'`, and `namedCurve` is `'P-256'`, `'P-384'` or `'P-521'`
+- Ed25519, X25519: `'Ed25519'` / `'X25519'`, or `{ name: 'Ed25519' }` / `{ name: 'X25519' }`
 
 **`extractable`**
 
@@ -41,13 +42,15 @@ What the key can be used for, an array of strings. It cannot be empty for symmet
 | RSA-OAEP | Private: `'decrypt'`, `'unwrapKey'`; public: `'encrypt'`, `'wrapKey'` |
 | ECDSA | Private: `'sign'`; public: `'verify'` |
 | ECDH | Private: `'deriveBits'`, `'deriveKey'`; public: none (always `[]`) |
+| Ed25519 | Private: `'sign'`; public: `'verify'` |
+| X25519 | Private: `'deriveBits'`, `'deriveKey'`; public: none (always `[]`) |
 | PBKDF2, HKDF | `'deriveBits'`, `'deriveKey'` |
 
 When generating a key pair, `keyUsages` is split between the public key and the private key according to what each side allows; for example `['sign', 'verify']` gives `['sign']` on `privateKey` and `['verify']` on `publicKey`. A usage listed twice counts once.
 
 ### Return value
 
-A `Promise` that resolves with a new [`CryptoKey`](../crypto-key.md) for symmetric keys, or `{ publicKey, privateKey }` for RSA and EC key pairs.
+A `Promise` that resolves with a new [`CryptoKey`](../crypto-key.md) for symmetric keys, or `{ publicKey, privateKey }` for RSA, EC, Ed25519 and X25519 key pairs.
 
 ### Exceptions
 
@@ -118,7 +121,6 @@ main();
 | An HMAC `length` that isn't a multiple of 8 | Allowed | `NotSupportedError` |
 | An RSA `publicExponent` other than `[1, 0, 1]` (65537) | Allowed | `NotSupportedError` |
 | An RSA `modulusLength` under 512 | Allowed | `NotSupportedError` for 256 to 511; `OperationError` under 256 |
-| The `Ed25519` and `X25519` algorithms | Available | `NotSupportedError` |
 
 ## See also
 

@@ -5,7 +5,7 @@ web: SubtleCrypto.verify()
 
 # `SubtleCrypto`: `verify()` method
 
-The **`verify()`** method checks whether a signature (HMAC, RSASSA-PKCS1-v1_5, RSA-PSS or ECDSA) matches some data.
+The **`verify()`** method checks whether a signature (HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA or Ed25519) matches some data.
 
 ## Syntax
 
@@ -17,11 +17,11 @@ verify(algorithm, key, signature, data)
 
 **`algorithm`**
 
-The signing algorithm and its parameters, the same as for [`sign()`](sign.md#parameters): `'HMAC'`, `'RSASSA-PKCS1-v1_5'`, `{ name: 'RSA-PSS', saltLength }` or `{ name: 'ECDSA', hash }`.
+The signing algorithm and its parameters, the same as for [`sign()`](sign.md#parameters): `'HMAC'`, `'RSASSA-PKCS1-v1_5'`, `{ name: 'RSA-PSS', saltLength }`, `{ name: 'ECDSA', hash }` or `'Ed25519'`.
 
 **`key`**
 
-The verification [`CryptoKey`](../crypto-key.md): the HMAC key (or another with the same bytes), or the RSA / ECDSA public key, whose usages include `'verify'`.
+The verification [`CryptoKey`](../crypto-key.md): the HMAC key (or another with the same bytes), or the RSA / ECDSA / Ed25519 public key, whose usages include `'verify'`.
 
 **`signature`**
 
@@ -43,12 +43,12 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 
 **`InvalidAccessError`**
 
-- Wrong key algorithm, or a private key passed instead of a public key: `the key is an AES-GCM key and cannot be used with HMAC`, `a public key is required to verify`, `ECDSA verify requires a public key`
+- Wrong key algorithm, or a private key passed instead of a public key: `the key is an AES-GCM key and cannot be used with HMAC`, `a public key is required to verify`, `ECDSA verify requires a public key`, `Ed25519 verify requires a public key`
 - The key's usages don't include `'verify'`: `the key's usages do not include "verify"`
 
 **`NotSupportedError`**
 
-An unsupported algorithm, such as `'Ed25519'`: `the algorithm "Ed25519" is not supported for verify`.
+An unsupported algorithm, such as `'Ed448'`: `the algorithm "Ed448" is not supported for verify`.
 
 **`TypeError`**
 

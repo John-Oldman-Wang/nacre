@@ -31,8 +31,9 @@ The key material, depending on `algorithm` and `format`:
 - PBKDF2 / HKDF: `'raw'` only; the password or input key material may be empty
 - RSA (`'RSASSA-PKCS1-v1_5'`, `'RSA-PSS'`, `'RSA-OAEP'`): `'spki'` (DER public key; any valid public exponent such as `3` is supported), `'pkcs8'` (DER private key) or `'jwk'` (`kty: 'RSA'` with `n` and `e`, plus `d`, `p`, `q`, `dp`, `dq`, `qi` for a private key)
 - EC (`'ECDSA'`, `'ECDH'`): `'raw'` (uncompressed public key `0x04 || x || y`, 65, 97 or 133 bytes), `'spki'` (DER public key), `'pkcs8'` (DER private key) or `'jwk'` (`kty: 'EC'` with `crv`, `x`, `y`, plus `d` for a private key)
+- Ed25519, X25519: `'raw'` (32-byte public key), `'spki'` (DER public key, OID `1.3.101.112` / `1.3.101.110`), `'pkcs8'` (DER private key) or `'jwk'` (`kty: 'OKP'`, `crv: 'Ed25519' | 'X25519'`, `x`, plus `d` for a private key)
 
-A JWK object must also satisfy: `alg`, if present, matches the algorithm and length/hash/curve (such as `'A128GCM'`, `'HS256'`, `'RS256'`, `'PS256'`, `'RSA-OAEP-256'`, or `'ES256'`, `'ES384'`, `'ES512'` for ECDSA); `use`, if present and usages are non-empty, is `'enc'` for AES, RSA-OAEP and ECDH, or `'sig'` for HMAC, RSASSA-PKCS1-v1_5, RSA-PSS and ECDSA; `key_ops`, if present, contains every item of `keyUsages` with no duplicates; when `ext` is `false`, `extractable` cannot be `true`.
+A JWK object must also satisfy: `alg`, if present, matches the algorithm and length/hash/curve (such as `'A128GCM'`, `'HS256'`, `'RS256'`, `'PS256'`, `'RSA-OAEP-256'`, or `'ES256'`, `'ES384'`, `'ES512'` for ECDSA); `use`, if present and usages are non-empty, is `'enc'` for AES, RSA-OAEP, ECDH and X25519, or `'sig'` for HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA and Ed25519; `key_ops`, if present, contains every item of `keyUsages` with no duplicates; when `ext` is `false`, `extractable` cannot be `true`.
 
 **`algorithm`**
 
@@ -42,6 +43,7 @@ The key's algorithm:
 - HMAC: `{ name: 'HMAC', hash, length }`. `hash` is required. `length` is optional, in bits: only the first `length` bits of the key are used; it must be a multiple of 8 and can't be shorter than the key by more than one byte
 - RSA: `{ name: 'RSASSA-PKCS1-v1_5' | 'RSA-PSS' | 'RSA-OAEP', hash }`. `hash` is required
 - EC: `{ name: 'ECDSA' | 'ECDH', namedCurve }`, where `namedCurve` is `'P-256'`, `'P-384'` or `'P-521'`
+- Ed25519, X25519: `'Ed25519'`, `'X25519'`, or `{ name }`
 - PBKDF2, HKDF: `'PBKDF2'`, `'HKDF'`
 
 **`extractable`**
@@ -78,7 +80,7 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 
 - A format not valid for that algorithm (such as `'spki'` for AES, `'raw'` for RSA or `'jwk'` for PBKDF2): `an AES-GCM key cannot be imported as "spki"`
 - An HMAC `length` that isn't a multiple of 8: `an HMAC key length must be a multiple of 8 bits, not 156`
-- An unknown curve or algorithm: `the namedCurve "secp256k1" is not supported`, `the algorithm "Ed25519" is not supported for importKey`
+- An unknown curve or algorithm: `the namedCurve "secp256k1" is not supported`, `the algorithm "Ed448" is not supported for importKey`
 
 **`TypeError`**
 
@@ -133,7 +135,6 @@ main();
 | Case | Browser | Here |
 | --- | --- | --- |
 | An HMAC `length` that isn't a multiple of 8 | Allowed | `NotSupportedError` |
-| The `Ed25519` and `X25519` algorithms | Available | `NotSupportedError` |
 
 ## See also
 

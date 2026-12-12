@@ -5,7 +5,7 @@ web: SubtleCrypto.deriveKey()
 
 # `SubtleCrypto`: `deriveKey()` method
 
-The **`deriveKey()`** method derives a new AES or HMAC key from a key with PBKDF2, HKDF or ECDH. The most common use is deriving a key to encrypt data from a user's password or a shared secret.
+The **`deriveKey()`** method derives a new AES or HMAC key from a key with PBKDF2, HKDF, ECDH or X25519. The most common use is deriving a key to encrypt data from a user's password or a shared secret.
 
 ## Syntax
 
@@ -22,6 +22,7 @@ The derivation algorithm and its parameters, an object:
 - **PBKDF2**: `{ name: 'PBKDF2', hash, salt, iterations }`
 - **HKDF**: `{ name: 'HKDF', hash, salt, info }`
 - **ECDH**: `{ name: 'ECDH', public }`
+- **X25519**: `{ name: 'X25519', public }`
 
 **`algorithm.hash`** (PBKDF2, HKDF)
 
@@ -39,13 +40,13 @@ How many times the computation repeats, at least 1. More iterations make derivat
 
 A description of the purpose, as bytes; can be empty. The same key with a different `info` derives unrelated keys: for example one for `'encryption'` and one for `'signing'`.
 
-**`algorithm.public`** (ECDH)
+**`algorithm.public`** (ECDH, X25519)
 
-The peer's `ECDH` public [`CryptoKey`](../crypto-key.md) on the same curve.
+The peer's `ECDH` public [`CryptoKey`](../crypto-key.md) on the same curve, or `X25519` public `CryptoKey`.
 
 **`baseKey`**
 
-The starting point: a PBKDF2 or HKDF key, or an `ECDH` private key, whose algorithm is the same as `algorithm.name` and whose usages include `'deriveKey'`.
+The starting point: a PBKDF2 or HKDF key, or an `ECDH` or `X25519` private key, whose algorithm is the same as `algorithm.name` and whose usages include `'deriveKey'`.
 
 **`derivedKeyAlgorithm`**
 
@@ -109,9 +110,7 @@ main();
 
 ## Differences from the web
 
-| Case | Browser | Here |
-| --- | --- | --- |
-| The `X25519` algorithm | Available | `NotSupportedError` |
+Same as the web.
 
 ## See also
 

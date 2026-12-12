@@ -158,4 +158,59 @@ final class NacreCryptoKit: NSObject {
       return nil
     }
   }
+
+  /// Generates an Ed25519 key pair: 4-byte BE pubLen || rawPublic (32B) || rawSeed (32B)
+  @objc static func okpEd25519Generate() -> Data? {
+    let k = Curve25519.Signing.PrivateKey()
+    let pub = k.publicKey.rawRepresentation
+    let priv = k.rawRepresentation
+    var len = UInt32(pub.count).bigEndian
+    var out = Data(bytes: &len, count: 4)
+    out.append(pub)
+    out.append(priv)
+    return out
+  }
+
+  /// Ed25519 signature (64 bytes)
+  @objc static func okpEd25519Sign(_ seed: Data, data: Data) -> Data? {
+    do {
+      let k = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+      return try k.signature(for: data)
+    } catch {
+      return nil
+    }
+  }
+
+  /// Ed25519 verification. Returns [1] or [0]
+  @objc static func okpEd25519Verify(_ pub: Data, sig: Data, data: Data) -> Data? {
+    guard let k = try? Curve25519.Signing.PublicKey(rawRepresentation: pub) else {
+      return Data([0])
+    }
+    return Data([k.isValidSignature(sig, for: data) ? 1 : 0])
+  }
+
+  /// Generates an X25519 key pair: 4-byte BE pubLen || rawPublic (32B) || rawPrivate (32B)
+  @objc static func okpX25519Generate() -> Data? {
+    let k = Curve25519.KeyAgreement.PrivateKey()
+    let pub = k.publicKey.rawRepresentation
+    let priv = k.rawRepresentation
+    var len = UInt32(pub.count).bigEndian
+    var out = Data(bytes: &len, count: 4)
+    out.append(pub)
+    out.append(priv)
+    return out
+  }
+
+  /// X25519 key agreement returning the 32-byte shared secret, or nil on all-zero / error
+  @objc static func okpX25519Derive(_ priv: Data, peerPub: Data) -> Data? {
+    do {
+      let a = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: priv)
+      let b = try Curve25519.KeyAgreement.PublicKey(rawRepresentation: peerPub)
+      let secret = try a.sharedSecretFromKeyAgreement(with: b).withUnsafeBytes { Data($0) }
+      if secret.allSatisfy({ $0 == 0 }) { return nil }
+      return secret
+    } catch {
+      return nil
+    }
+  }
 }

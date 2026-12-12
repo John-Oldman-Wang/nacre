@@ -9,7 +9,7 @@ native: "androidx.recyclerview.widget.RecyclerView#setItemAnimator"
 
 ## 值
 
-一个 [`DefaultItemAnimator`](../default-item-animator.md)，或者 `null`。
+一个 [`DefaultItemAnimator`](../default-item-animator.md)、[`RecyclerViewItemAnimator`](../recycler-view-item-animator.md)，或者 `null`。
 
 - 可读：是。
 - 可写：是。视图自由时也能写。`undefined` 和 `null` 一样。
@@ -20,7 +20,7 @@ native: "androidx.recyclerview.widget.RecyclerView#setItemAnimator"
 
 ### 写错时
 
-不是 `DefaultItemAnimator`（比如一个普通对象）：抛 `TypeError`，`Failed to set the 'itemAnimator' property on 'RecyclerView': the value is not a DefaultItemAnimator.`。值不变。
+不是 `DefaultItemAnimator` 或 `RecyclerViewItemAnimator`（比如一个普通对象）：抛 `TypeError`，`Failed to set the 'itemAnimator' property on 'RecyclerView': the value is not a DefaultItemAnimator or RecyclerViewItemAnimator.`。值不变。
 
 ## 示例
 
@@ -50,4 +50,5 @@ console.log(list.itemAnimator);
 ## 参见
 
 - [`DefaultItemAnimator`](../default-item-animator.md)：时长和换内容时的动画
+- [`RecyclerViewItemAnimator`](../recycler-view-item-animator.md)：JS 自定义项动画
 - [`items`](items.md)：增删、挪动项

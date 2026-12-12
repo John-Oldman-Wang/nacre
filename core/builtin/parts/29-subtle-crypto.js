@@ -1,9 +1,8 @@
 // crypto.subtle: the Web Cryptography API (W3C).
 //
 // Upper-layer API, as on the Web. The algorithms: SHA-1, SHA-256, SHA-384 and SHA-512 digests,
-// HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW, PBKDF2 and HKDF; key formats 'raw' and 'jwk'. RSA,
-// ECDSA, ECDH, Ed25519, X25519 and the 'spki' / 'pkcs8' formats are not here: as in a browser that
-// lacks them, they reject with NotSupportedError.
+// HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW, PBKDF2, HKDF, RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP,
+// ECDSA, ECDH, Ed25519 and X25519; key formats 'raw', 'spki', 'pkcs8' and 'jwk'.
 //
 // Everything the standard specifies is in this file: Web IDL argument conversion, normalizing
 // algorithms, checking usages and parameters, JWK, the CryptoKey and SubtleCrypto classes, and
@@ -23,8 +22,20 @@
 //   aes-gcm-decrypt   [key, iv, aad, ciphertext + tag]
 //   aes-kw-wrap       [kek, data]                  RFC 3394
 //   aes-kw-unwrap     [kek, data]
-//   pbkdf2            [password, salt]             hash, iterations, length (bytes)
-//   hkdf              [ikm, salt, info]            hash, length (bytes)
+//   pbkdf2                [password, salt]             hash, iterations, length (bytes)
+//   hkdf                  [ikm, salt, info]            hash, length (bytes)
+//   rsa-generate          []                           modulusLength in iterations
+//   rsa-public            [spki, block]
+//   rsa-private           [pkcs8, block]
+//   ec-generate           []                           namedCurve in hash
+//   ec-sign               [rawD, data]                 "<curve>|<hash>" in hash
+//   ec-verify             [x963Pub, sig, data]         "<curve>|<hash>" in hash
+//   ec-ecdh               [rawD, peerX963]             namedCurve in hash
+//   okp-ed25519-generate  []                           returns pubLen(4B) || pub32 || seed32
+//   okp-ed25519-sign      [seed32, data]               returns 64-byte signature
+//   okp-ed25519-verify    [pub32, sig, data]           returns [1] or [0]
+//   okp-x25519-generate   []                           returns pubLen(4B) || pub32 || priv32
+//   okp-x25519-derive     [priv32, peerPub32]          returns 32-byte shared secret
 //
 // Parameter combinations one platform's system crypto cannot do reject with NotSupportedError on
 // both platforms: an AES-GCM IV shorter than 12 bytes, an AES-GCM tag that is not 128 bits, and an
@@ -35,7 +46,7 @@
 (function (ctx) {
   'use strict';
 
-  const { define, native, subtleAsymmetric } = ctx;
+  const { define, native, subtleAsymmetric, subtleOkp } = ctx;
 
   // Taken now, before any user code runs: what this file relies on must not change under it
   const stringify = JSON.stringify;
@@ -272,6 +283,14 @@
     bigOf: (b) => bigOf(b), HASH_LENGTH, typedArraySlice, typedArraySet, typedArraySubarray,
   });
 
+  const okp = subtleOkp({
+    namedError, withArticle, op, randomBytes, DOMException: ctx.DOMException,
+    asBytes: (b) => asBytes(b), bufferOf: (b) => bufferOf(b), concat,
+    makeKey: (...args) => makeKey(...args), base64urlEncode, base64urlDecode,
+    checkUsagesAllowed: (u, a, n) => checkUsagesAllowed(u, a, n),
+    typedArraySlice, typedArraySubarray, asym,
+  });
+
   // ---------- Algorithm dictionaries ----------
   //
   // For each dictionary: its members (in the alphabetical order Web IDL reads them), their types
@@ -291,6 +310,7 @@
     HkdfParams: [['hash', 'hash', true], ['info', 'BufferSource', true],
                  ['salt', 'BufferSource', true]],
     ...asym.DICTIONARIES,
+    ...okp.DICTIONARIES,
   };
   const MAX = { 'octet': OCTET, 'unsigned short': UNSIGNED_SHORT, 'unsigned long': UNSIGNED_LONG };
 
@@ -302,21 +322,22 @@
                ...asym.REGISTRY.encrypt },
     decrypt: { 'AES-CTR': 'AesCtrParams', 'AES-CBC': 'AesCbcParams', 'AES-GCM': 'AesGcmParams',
                ...asym.REGISTRY.decrypt },
-    sign: { 'HMAC': 'Algorithm', ...asym.REGISTRY.sign },
-    verify: { 'HMAC': 'Algorithm', ...asym.REGISTRY.verify },
+    sign: { 'HMAC': 'Algorithm', ...asym.REGISTRY.sign, ...okp.REGISTRY.sign },
+    verify: { 'HMAC': 'Algorithm', ...asym.REGISTRY.verify, ...okp.REGISTRY.verify },
     digest: Object.fromEntries(SHA.map((name) => [name, 'Algorithm'])),
     generateKey: { ...Object.fromEntries(AES.map((name) => [name, 'AesKeyGenParams'])),
-                   'HMAC': 'HmacKeyGenParams', ...asym.REGISTRY.generateKey },
+                   'HMAC': 'HmacKeyGenParams', ...asym.REGISTRY.generateKey, ...okp.REGISTRY.generateKey },
     importKey: { ...Object.fromEntries(AES.map((name) => [name, 'Algorithm'])),
                  'HMAC': 'HmacImportParams', 'PBKDF2': 'Algorithm', 'HKDF': 'Algorithm',
-                 ...asym.REGISTRY.importKey },
-    deriveBits: { 'PBKDF2': 'Pbkdf2Params', 'HKDF': 'HkdfParams', ...asym.REGISTRY.deriveBits },
+                 ...asym.REGISTRY.importKey, ...okp.REGISTRY.importKey },
+    deriveBits: { 'PBKDF2': 'Pbkdf2Params', 'HKDF': 'HkdfParams', ...asym.REGISTRY.deriveBits,
+                  ...okp.REGISTRY.deriveBits },
     getKeyLength: { ...Object.fromEntries(AES.map((name) => [name, 'AesDerivedKeyParams'])),
                     'HMAC': 'HmacImportParams', 'PBKDF2': 'Algorithm', 'HKDF': 'Algorithm' },
     wrapKey: { 'AES-KW': 'Algorithm' },
     unwrapKey: { 'AES-KW': 'Algorithm' },
   };
-  const EXPORTABLE = [...AES, 'HMAC', ...asym.ASYM_ALGS];
+  const EXPORTABLE = [...AES, 'HMAC', ...asym.ASYM_ALGS, ...okp.OKP_ALGS];
 
   // "Normalize an algorithm": a string is { name }; the name is matched without regard to case
   // and replaced by the standard's spelling; the members are converted and BufferSources copied
@@ -909,16 +930,19 @@
     'AES-CTR': aes, 'AES-CBC': aes, 'AES-GCM': aes, 'AES-KW': aes,
     'HMAC': hmac, 'PBKDF2': pbkdf2, 'HKDF': hkdf,
     ...asym.ALGORITHMS,
+    ...okp.ALGORITHMS,
   };
 
   const SIGNERS = {
     'HMAC': (_alg, key, data) => hmac.sign(key, data),
     ...asym.SIGNERS,
+    ...okp.SIGNERS,
   };
 
   const VERIFIERS = {
     'HMAC': (_alg, key, signature, data) => hmac.verify(key, signature, data),
     ...asym.VERIFIERS,
+    ...okp.VERIFIERS,
   };
 
   // ---------- The steps shared by several methods ----------

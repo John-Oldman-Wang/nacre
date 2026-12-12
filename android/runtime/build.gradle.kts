@@ -88,6 +88,7 @@ val corePartsInUse = listOf(
     "27-intl-date.js",
     "28-web-globals.js",
     "29-subtle-asymmetric.js",
+    "29-subtle-b-okp.js",
     "29-subtle-crypto.js",
 )
 

@@ -306,4 +306,6 @@
     convert: (v) => Boolean(v),
     apply: (standIn, value) => nativeSet(standIn, 'keepScreenOn', value),
   });
+
+  ctx.windowInsetsControllerActivity = (c) => activityOf.get(c);
 })

@@ -770,6 +770,7 @@ function androidSidebar(lang) {
           api('Configuration', 'configuration'),
           api('WindowInsets', 'window-insets'),
           api('WindowInsetsController', 'window-insets-controller'),
+          api('WindowInsetsAnimationController', 'window-insets-animation-controller'),
           api('Insets', 'insets'),
           api('WindowInsetsAnimation', 'window-insets-animation'),
           api('WindowInsetsAnimationEvent', 'window-insets-animation-event'),

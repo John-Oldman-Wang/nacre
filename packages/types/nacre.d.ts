@@ -512,15 +512,15 @@ type KeyUsage =
   | 'encrypt' | 'decrypt' | 'sign' | 'verify'
   | 'deriveKey' | 'deriveBits' | 'wrapKey' | 'unwrapKey';
 /**
- * How key material is written. `'raw'` is the bytes (secret keys and EC public keys), `'spki'` is
- * SubjectPublicKeyInfo (DER public keys), `'pkcs8'` is PrivateKeyInfo (DER private keys), and
- * `'jwk'` is a JSON Web Key.
+ * How key material is written. `'raw'` is the bytes (secret keys, EC public keys and Ed25519 /
+ * X25519 public keys), `'spki'` is SubjectPublicKeyInfo (DER public keys), `'pkcs8'` is
+ * PrivateKeyInfo (DER private keys), and `'jwk'` is a JSON Web Key.
  */
 type KeyFormat = 'raw' | 'spki' | 'pkcs8' | 'jwk';
 /** The kind of key: `'secret'` for symmetric keys, `'public'` or `'private'` for asymmetric key pairs. */
 type KeyType = 'secret' | 'public' | 'private';
 
-/** A pair of asymmetric keys returned by `generateKey()` for RSA and EC algorithms. */
+/** A pair of asymmetric keys returned by `generateKey()` for RSA, EC, Ed25519 and X25519 algorithms. */
 interface CryptoKeyPair {
   publicKey: CryptoKey;
   privateKey: CryptoKey;
@@ -644,9 +644,9 @@ interface EcdsaParams extends Algorithm {
   hash: HashAlgorithmIdentifier;
 }
 
-/** `deriveBits()` / `deriveKey()` with `ECDH`. */
+/** `deriveBits()` / `deriveKey()` with `ECDH` or `X25519`. */
 interface EcdhKeyDeriveParams extends Algorithm {
-  /** The peer's public `ECDH` key. */
+  /** The peer's public `ECDH` or `X25519` key. */
   public: CryptoKey;
 }
 
@@ -731,8 +731,8 @@ declare class CryptoKey {
  * The Web Cryptography API: `crypto.subtle`. Cannot be created with `new`.
  *
  * Algorithms: SHA-1, SHA-256, SHA-384 and SHA-512 digests, HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW,
- * PBKDF2, HKDF, RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP, ECDSA (`P-256`, `P-384`, `P-521`) and ECDH
- * (`P-256`, `P-384`, `P-521`). Ed25519 and X25519 reject with `NotSupportedError`.
+ * PBKDF2, HKDF, RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP, ECDSA (`P-256`, `P-384`, `P-521`), ECDH
+ * (`P-256`, `P-384`, `P-521`), Ed25519 and X25519.
  *
  * Every method returns a promise, and every error comes back as a rejection: a wrong argument type
  * as `TypeError`, the rest as a `DOMException` (`NotSupportedError`, `SyntaxError`,
@@ -763,7 +763,7 @@ declare class SubtleCrypto {
   ): Promise<boolean>;
   digest(algorithm: AlgorithmIdentifier, data: BufferSource): Promise<ArrayBuffer>;
   generateKey(
-    algorithm: RsaHashedKeyGenParams | EcKeyGenParams,
+    algorithm: 'Ed25519' | 'X25519' | { name: 'Ed25519' | 'X25519' } | RsaHashedKeyGenParams | EcKeyGenParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKeyPair>;
@@ -784,7 +784,7 @@ declare class SubtleCrypto {
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;
-  /** `length` is in bits, a multiple of 8 (or up to the field size in bits for `ECDH`). */
+  /** `length` is in bits, a multiple of 8 (or up to the field size in bits for `ECDH` and `X25519`). */
   deriveBits(
     algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams | EcdhKeyDeriveParams,
     baseKey: CryptoKey,

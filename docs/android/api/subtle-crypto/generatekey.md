@@ -5,7 +5,7 @@ web: SubtleCrypto.generateKey()
 
 # `SubtleCrypto`：`generateKey()` 方法
 
-**`generateKey()`** 方法生成一个随机密钥（AES、HMAC）或非对称密钥对（RSA、EC）。密钥的字节来自系统的随机数来源，和 [`crypto.getRandomValues()`](../crypto/getrandomvalues.md) 是同一个。
+**`generateKey()`** 方法生成一个随机密钥（AES、HMAC）或非对称密钥对（RSA、EC、Ed25519、X25519）。密钥的字节来自系统的随机数来源，和 [`crypto.getRandomValues()`](../crypto/getrandomvalues.md) 是同一个。
 
 ## 语法
 
@@ -23,6 +23,7 @@ generateKey(algorithm, extractable, keyUsages)
 - HMAC：`{ name: 'HMAC', hash, length }`。`hash` 是摘要算法，`'SHA-1'`、`'SHA-256'`、`'SHA-384'`、`'SHA-512'` 之一。`length` 可选，位，要是 8 的倍数；不给时是摘要算法的块长：SHA-1 和 SHA-256 是 512，SHA-384 和 SHA-512 是 1024
 - RSA：`{ name, modulusLength, publicExponent, hash }`，`name` 是 `'RSASSA-PKCS1-v1_5'`、`'RSA-PSS'` 或 `'RSA-OAEP'`。`modulusLength` 是模长（位，至少 512，常用 2048）；`publicExponent` 是 `Uint8Array`，只支持 `new Uint8Array([1, 0, 1])`（65537）；`hash` 是上述四种摘要算法之一
 - EC：`{ name, namedCurve }`，`name` 是 `'ECDSA'` 或 `'ECDH'`。`namedCurve` 是 `'P-256'`、`'P-384'` 或 `'P-521'`
+- Ed25519、X25519：`'Ed25519'` / `'X25519'`，或者 `{ name: 'Ed25519' }` / `{ name: 'X25519' }`
 
 **`extractable`**
 
@@ -41,13 +42,15 @@ generateKey(algorithm, extractable, keyUsages)
 | RSA-OAEP | 私钥：`'decrypt'`、`'unwrapKey'`；公钥：`'encrypt'`、`'wrapKey'` |
 | ECDSA | 私钥：`'sign'`；公钥：`'verify'` |
 | ECDH | 私钥：`'deriveBits'`、`'deriveKey'`；公钥：无（总是 `[]`） |
+| Ed25519 | 私钥：`'sign'`；公钥：`'verify'` |
+| X25519 | 私钥：`'deriveBits'`、`'deriveKey'`；公钥：无（总是 `[]`） |
 | PBKDF2、HKDF | `'deriveBits'`、`'deriveKey'` |
 
 生成密钥对时，传入的 `keyUsages` 会按公钥和私钥各自允许的集合拆分开；例如传入 `['sign', 'verify']`，生成出的私钥得到 `['sign']`，公钥得到 `['verify']`。重复的用途只算一次。
 
 ### 返回值
 
-`Promise`，生成对称密钥时完成得到一个 [`CryptoKey`](../crypto-key.md)；生成 RSA 或 EC 密钥对时得到 `{ publicKey, privateKey }`。
+`Promise`，生成对称密钥时完成得到一个 [`CryptoKey`](../crypto-key.md)；生成 RSA、EC、Ed25519 或 X25519 密钥对时得到 `{ publicKey, privateKey }`。
 
 ### 异常
 
@@ -118,7 +121,6 @@ main();
 | HMAC 的 `length` 不是 8 的倍数 | 可以 | `NotSupportedError` |
 | RSA 的 `publicExponent` 不是 `[1, 0, 1]`（65537） | 可以 | `NotSupportedError` |
 | RSA 的 `modulusLength` 小于 512 | 可以 | 256 至 511 报 `NotSupportedError`，小于 256 报 `OperationError` |
-| 算法 `Ed25519`、`X25519` | 有 | `NotSupportedError` |
 
 ## 参见
 

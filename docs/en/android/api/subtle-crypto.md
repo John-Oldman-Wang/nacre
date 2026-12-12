@@ -36,18 +36,18 @@ Signing and verifying:
 
 | Method | Description |
 | --- | --- |
-| [`sign()`](subtle-crypto/sign.md) | Computes an HMAC, RSASSA-PKCS1-v1_5, RSA-PSS or ECDSA signature of some data |
+| [`sign()`](subtle-crypto/sign.md) | Computes an HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA or Ed25519 signature of some data |
 | [`verify()`](subtle-crypto/verify.md) | Checks whether a signature matches the data |
 
 Keys:
 
 | Method | Description |
 | --- | --- |
-| [`generateKey()`](subtle-crypto/generatekey.md) | Generates a random key (AES, HMAC) or key pair (RSA, EC) |
+| [`generateKey()`](subtle-crypto/generatekey.md) | Generates a random key (AES, HMAC) or key pair (RSA, EC, Ed25519, X25519) |
 | [`importKey()`](subtle-crypto/importkey.md) | Turns bytes or a JWK object into a `CryptoKey` |
 | [`exportKey()`](subtle-crypto/exportkey.md) | Exports a `CryptoKey` as bytes or a JWK object |
-| [`deriveBits()`](subtle-crypto/derivebits.md) | Derives bytes from a key with PBKDF2, HKDF or ECDH |
-| [`deriveKey()`](subtle-crypto/derivekey.md) | Derives a new AES or HMAC key from a key with PBKDF2, HKDF or ECDH |
+| [`deriveBits()`](subtle-crypto/derivebits.md) | Derives bytes from a key with PBKDF2, HKDF, ECDH or X25519 |
+| [`deriveKey()`](subtle-crypto/derivekey.md) | Derives a new AES or HMAC key from a key with PBKDF2, HKDF, ECDH or X25519 |
 | [`wrapKey()`](subtle-crypto/wrapkey.md) | Exports a key, then encrypts it with another key |
 | [`unwrapKey()`](subtle-crypto/unwrapkey.md) | Decrypts the result of `wrapKey()`, then imports it as a `CryptoKey` |
 
@@ -68,6 +68,8 @@ An algorithm is written as a string (`'SHA-256'`), or as an object with a `name`
 | `RSA-OAEP` | RSA-OAEP asymmetric encryption and key wrapping | `generateKey()`, `importKey()`, `exportKey()`, `encrypt()`, `decrypt()`, `wrapKey()`, `unwrapKey()` |
 | `ECDSA` | Elliptic curve asymmetric signing (P-256, P-384, P-521) | `generateKey()`, `importKey()`, `exportKey()`, `wrapKey()`, `unwrapKey()`, `sign()`, `verify()` |
 | `ECDH` | Elliptic curve key agreement (P-256, P-384, P-521) | `generateKey()`, `importKey()`, `exportKey()`, `wrapKey()`, `unwrapKey()`, `deriveBits()`, `deriveKey()` |
+| `Ed25519` | Edwards-curve asymmetric signing | `generateKey()`, `importKey()`, `exportKey()`, `wrapKey()`, `unwrapKey()`, `sign()`, `verify()` |
+| `X25519` | Curve25519 key agreement | `generateKey()`, `importKey()`, `exportKey()`, `wrapKey()`, `unwrapKey()`, `deriveBits()`, `deriveKey()` |
 | `PBKDF2` | Derives keys from a password; deliberately slow, for storing passwords and making keys from them | `deriveBits()`, `deriveKey()` |
 | `HKDF` | Derives several keys for different purposes from one random key | `deriveBits()`, `deriveKey()` |
 
@@ -79,10 +81,10 @@ The first argument of `importKey()`, `exportKey()`, `wrapKey()` and `unwrapKey()
 
 | Format | What it is |
 | --- | --- |
-| `'raw'` | The key's own bytes (secret keys, and uncompressed EC public keys) |
-| `'spki'` | DER-encoded `SubjectPublicKeyInfo` public key (RSA, EC) |
-| `'pkcs8'` | DER-encoded `PrivateKeyInfo` private key (RSA, EC) |
-| `'jwk'` | A JSON Web Key (JWK): a plain object supporting secret (`kty: 'oct'`), RSA (`'RSA'`) and EC (`'EC'`) keys, such as `{ kty: 'oct', k: '…', alg: 'A256GCM', ext: true, key_ops: ['encrypt', 'decrypt'] }` |
+| `'raw'` | The key's own bytes (secret keys, uncompressed EC public keys, and Ed25519 / X25519 public keys) |
+| `'spki'` | DER-encoded `SubjectPublicKeyInfo` public key (RSA, EC, Ed25519, X25519) |
+| `'pkcs8'` | DER-encoded `PrivateKeyInfo` private key (RSA, EC, Ed25519, X25519) |
+| `'jwk'` | A JSON Web Key (JWK): a plain object supporting secret (`kty: 'oct'`), RSA (`'RSA'`), EC (`'EC'`) and OKP (`'OKP'`) keys, such as `{ kty: 'oct', k: '…', alg: 'A256GCM', ext: true, key_ops: ['encrypt', 'decrypt'] }` |
 
 ## What you get on error
 
@@ -131,7 +133,6 @@ The methods, parameters, result formats and error names are the same as in brows
 
 | Case | Browser | Here |
 | --- | --- | --- |
-| `Ed25519`, `X25519` | Available | `NotSupportedError` |
 | `generateKey()` with RSA `publicExponent` other than `[1, 0, 1]` (65537) | Allowed | `NotSupportedError` (keys with other exponents can still be imported) |
 | `generateKey()` with RSA `modulusLength` under 512 | Allowed | `NotSupportedError` for 256 to 511; `OperationError` under 256 |
 | An AES-GCM `iv` shorter than 12 bytes | Allowed | `NotSupportedError` |

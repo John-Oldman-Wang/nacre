@@ -35,6 +35,7 @@ Content and arrangement:
 | [`items`](recycler-view/items.md) | The content of the list: a series of ids, or `{ id, viewType }` with a `viewType` |
 | [`layoutManager`](recycler-view/layoutmanager.md) | How the items are arranged: one column, a grid, or a staggered grid |
 | [`itemAnimator`](recycler-view/itemanimator.md) | The animation when items are added, removed, or moved |
+| [`itemDecorations`](recycler-view/itemdecorations.md) <small>read-only</small> | Item decorations (offsets and dividers) added to this list |
 | [`hasFixedSize`](recycler-view/hasfixedsize.md) | The list's own size doesn't change with its content |
 | [`itemViewCacheSize`](recycler-view/itemviewcachesize.md) | How many rows that just scrolled off screen are kept, so they don't have to be refilled when scrolled back |
 | [`snap`](recycler-view/snap.md) | Where the list stops after release: anywhere, at the center line, or one item at a time |
@@ -88,6 +89,14 @@ Rows:
 | [`viewAt()`](recycler-view/viewat.md) | Which row an item is currently shown in |
 | [`positionOf()`](recycler-view/positionof.md) | Which item a row is currently showing |
 | [`rebindItems()`](recycler-view/rebinditems.md) | The content of these items changed; refill them in their existing rows |
+
+Decorations:
+
+| Method | Description |
+| --- | --- |
+| [`addItemDecoration()`](recycler-view/additemdecoration.md) | Adds an item decoration to the list |
+| [`removeItemDecoration()`](recycler-view/removeitemdecoration.md) | Removes an item decoration from the list |
+| [`invalidateItemDecorations()`](recycler-view/invalidateitemdecorations.md) | Recalculates item offsets and redraws decorations |
 
 Drag to reorder and swipe to dismiss:
 

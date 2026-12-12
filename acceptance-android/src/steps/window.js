@@ -326,6 +326,7 @@ export async function stepWindow(ctx) {
   activity.finish();
   const gone = await destroyed;
   assert('finish 之后来了 activitydestroy', gone?.activity === activity, true);
+  ctx.destroyedActivity = activity;
   // Destroyed: the window settings can still be read and written, without effect; actions throw
   assert('销毁之后 requestedOrientation 还读得到', activity.requestedOrientation, 'portrait');
   activity.requestedOrientation = 'landscape';

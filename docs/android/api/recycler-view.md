@@ -35,6 +35,7 @@ status: partial
 | [`items`](recycler-view/items.md) | 列表的内容：一串 id，或者带 `viewType` 的 `{ id, viewType }` |
 | [`layoutManager`](recycler-view/layoutmanager.md) | 项怎么排：一列、网格或瀑布流 |
 | [`itemAnimator`](recycler-view/itemanimator.md) | 增删、挪动项时的动画 |
+| [`itemDecorations`](recycler-view/itemdecorations.md) <small>只读</small> | 加到列表上的项装饰（间距和分割线） |
 | [`hasFixedSize`](recycler-view/hasfixedsize.md) | 列表自己的大小不随内容变 |
 | [`itemViewCacheSize`](recycler-view/itemviewcachesize.md) | 刚滚出屏幕的格子留几个，滚回来不用重新填 |
 | [`snap`](recycler-view/snap.md) | 松手后停在哪：随意、对着中线、一次一项 |
@@ -88,6 +89,14 @@ status: partial
 | [`viewAt()`](recycler-view/viewat.md) | 第几项现在显示在哪个格子里 |
 | [`positionOf()`](recycler-view/positionof.md) | 一个格子现在显示的是第几项 |
 | [`rebindItems()`](recycler-view/rebinditems.md) | 这几项的内容变了，在原来的格子上重新填 |
+
+装饰：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`addItemDecoration()`](recycler-view/additemdecoration.md) | 给列表加一个项装饰 |
+| [`removeItemDecoration()`](recycler-view/removeitemdecoration.md) | 从列表拿掉一个项装饰 |
+| [`invalidateItemDecorations()`](recycler-view/invalidateitemdecorations.md) | 重新计算并重绘项装饰 |
 
 拖动排序和滑动删除：
 

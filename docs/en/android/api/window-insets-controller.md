@@ -32,10 +32,11 @@ Can't be created with `new`. `new WindowInsetsController()` throws `TypeError: I
 | --- | --- |
 | [`hide()`](window-insets-controller/hide.md) | Hides these bars |
 | [`show()`](window-insets-controller/show.md) | Shows these bars |
+| [`controlWindowInsetsAnimation()`](window-insets-controller/controlwindowinsetsanimation.md) | Requests frame-by-frame control over an insets animation |
 
 ## After the activity is destroyed
 
-After the activity is destroyed, its `WindowInsetsController` is still there: `systemBarsBehavior` and `systemBarsAppearance` can still be read and written, reading back the value at the moment of destruction or the value written afterwards, with no effect; `hide()` and `show()` throw `InvalidStateError`.
+After the activity is destroyed, its `WindowInsetsController` is still there: `systemBarsBehavior` and `systemBarsAppearance` can still be read and written, reading back the value at the moment of destruction or the value written afterwards, with no effect; `hide()` and `show()` throw `InvalidStateError`, and `controlWindowInsetsAnimation()` rejects with `InvalidStateError`.
 
 ## Examples
 
@@ -95,3 +96,4 @@ In Java the bar types and the appearance are integer bitmasks; here they are arr
 - [Avoiding the system bars and the display cutout](../guides/window-insets.md)
 - [`Activity`](activity.md): `windowInsetsController` hangs off it
 - [`WindowInsets`](window-insets.md): how much of the window the bars take up; `isVisible()` tells whether they are showing
+- [`WindowInsetsAnimationController`](window-insets-animation-controller.md): interactive control of insets animations

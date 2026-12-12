@@ -17,6 +17,7 @@ A plain object. Readable: yes; writable: no, assigning to it throws `TypeError`.
 | HMAC | `{ name: 'HMAC', hash: { name }, length }`: `hash.name` is the digest algorithm, and `length` is the key length (bits) |
 | RSA | `{ name, modulusLength, publicExponent, hash: { name } }`: `name` is `'RSASSA-PKCS1-v1_5'`, `'RSA-PSS'` or `'RSA-OAEP'`, and `publicExponent` is a `Uint8Array` (such as `Uint8Array([1, 0, 1])` for 65537) |
 | EC | `{ name, namedCurve }`: `name` is `'ECDSA'` or `'ECDH'`, and `namedCurve` is `'P-256'`, `'P-384'` or `'P-521'` |
+| Ed25519, X25519 | `{ name: 'Ed25519' }`, `{ name: 'X25519' }` |
 | PBKDF2, HKDF | `{ name: 'PBKDF2' }`, `{ name: 'HKDF' }` |
 
 `name` is always the standard spelling: a key created with `'aes-gcm'` reads as `'AES-GCM'` here.

@@ -5,7 +5,7 @@ web: SubtleCrypto.deriveBits()
 
 # `SubtleCrypto`: `deriveBits()` method
 
-The **`deriveBits()`** method derives bytes from a key with PBKDF2, HKDF or ECDH. The same inputs always derive the same bytes.
+The **`deriveBits()`** method derives bytes from a key with PBKDF2, HKDF, ECDH or X25519. The same inputs always derive the same bytes.
 
 To get a key you can encrypt or sign with directly, use [`deriveKey()`](derivekey.md).
 
@@ -24,6 +24,7 @@ The derivation algorithm and its parameters, an object:
 - **PBKDF2**: `{ name: 'PBKDF2', hash, salt, iterations }`
 - **HKDF**: `{ name: 'HKDF', hash, salt, info }`
 - **ECDH**: `{ name: 'ECDH', public }`
+- **X25519**: `{ name: 'X25519', public }`
 
 **`algorithm.hash`** (PBKDF2, HKDF)
 
@@ -41,17 +42,17 @@ How many times the computation repeats, at least 1. More iterations make derivat
 
 A description of the purpose, as bytes; can be empty. The same key with a different `info` derives unrelated keys: for example one for `'encryption'` and one for `'signing'`.
 
-**`algorithm.public`** (ECDH)
+**`algorithm.public`** (ECDH, X25519)
 
-The peer's public key: an `ECDH` public [`CryptoKey`](../crypto-key.md) on the same curve (`P-256`, `P-384` or `P-521`) as `baseKey`.
+The peer's public key: an `ECDH` public [`CryptoKey`](../crypto-key.md) on the same curve (`P-256`, `P-384` or `P-521`) as `baseKey`, or an `X25519` public `CryptoKey`.
 
 **`baseKey`**
 
-The starting point: a PBKDF2 or HKDF key, or an `ECDH` private key, whose algorithm matches `algorithm.name` and whose usages include `'deriveBits'`.
+The starting point: a PBKDF2 or HKDF key, or an `ECDH` or `X25519` private key, whose algorithm matches `algorithm.name` and whose usages include `'deriveBits'`.
 
 **`length`**
 
-How many bits to derive. For PBKDF2 and HKDF, required and must be a multiple of 8 (0 gives an empty result; HKDF derives at most 255 times the digest length, 65280 bits for SHA-256). For ECDH, may be omitted or `null` to return the full shared secret (256 bits for P-256, 384 for P-384, 528 for P-521), or any length up to that limit.
+How many bits to derive. For PBKDF2 and HKDF, required and must be a multiple of 8 (0 gives an empty result; HKDF derives at most 255 times the digest length, 65280 bits for SHA-256). For ECDH and X25519, may be omitted or `null` to return the full shared secret (256 bits for P-256 and X25519, 384 for P-384, 528 for P-521), or any length up to that limit.
 
 ### Return value
 
@@ -67,17 +68,18 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 - `length` is `null` or missing (PBKDF2, HKDF): `the length must be a multiple of 8 bits, and it cannot be null`
 - A PBKDF2 `iterations` of 0: `PBKDF2 needs at least 1 iteration`
 - An HKDF `length` over the limit: `HKDF with SHA-256 derives at most 65280 bits`
-- An ECDH `length` longer than the shared secret: `ECDH shared secret is shorter than 512 bits`
+- An ECDH or X25519 `length` longer than the shared secret: `ECDH shared secret is shorter than 512 bits`, `X25519 shared secret is shorter than 512 bits`
+- An X25519 key agreement producing an all-zero shared secret (low-order peer public key): `the operation failed`
 
 **`InvalidAccessError`**
 
 - The key's algorithm differs from `algorithm.name`: `the key is a PBKDF2 key and cannot be used with HKDF`
 - The key's usages don't include `'deriveBits'`: `the key's usages do not include "deriveBits"`
-- For ECDH, `baseKey` isn't a private key or `public` isn't a public ECDH key on the same curve: `ECDH requires a private baseKey`, `ECDH public must be a public ECDH key on the same curve`
+- For ECDH or X25519, `baseKey` isn't a private key or `public` isn't a matching public key: `ECDH requires a private baseKey`, `ECDH public must be a public ECDH key on the same curve`, `X25519 requires a private baseKey`, `X25519 public must be a public X25519 key`
 
 **`NotSupportedError`**
 
-- An algorithm other than PBKDF2, HKDF and ECDH, such as `'X25519'`: `the algorithm "X25519" is not supported for deriveBits`
+- An algorithm other than PBKDF2, HKDF, ECDH and X25519, such as `'X448'`: `the algorithm "X448" is not supported for deriveBits`
 - A `hash` that isn't one of the four: `the algorithm "SHA-224" is not supported for digest`
 
 **`TypeError`**
@@ -102,9 +104,7 @@ main();
 
 ## Differences from the web
 
-| Case | Browser | Here |
-| --- | --- | --- |
-| The `X25519` algorithm | Available | `NotSupportedError` |
+Same as the web.
 
 ## See also
 

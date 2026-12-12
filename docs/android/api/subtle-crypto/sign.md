@@ -5,7 +5,7 @@ web: SubtleCrypto.sign()
 
 # `SubtleCrypto`：`sign()` 方法
 
-**`sign()`** 方法用 HMAC、RSA（RSASSA-PKCS1-v1_5、RSA-PSS）或 ECDSA 密钥给一段数据算签名。拿着对应验证密钥的人能用 [`verify()`](verify.md) 核对数据没有被改过、确实来自有这个密钥的人；没有签名密钥的人造不出对得上的签名。
+**`sign()`** 方法用 HMAC、RSA（RSASSA-PKCS1-v1_5、RSA-PSS）、ECDSA 或 Ed25519 密钥给一段数据算签名。拿着对应验证密钥的人能用 [`verify()`](verify.md) 核对数据没有被改过、确实来自有这个密钥的人；没有签名密钥的人造不出对得上的签名。
 
 ## 语法
 
@@ -23,10 +23,11 @@ sign(algorithm, key, data)
 - **RSASSA-PKCS1-v1_5**：`'RSASSA-PKCS1-v1_5'`，或者 `{ name: 'RSASSA-PKCS1-v1_5' }`。摘要算法由密钥决定
 - **RSA-PSS**：`{ name: 'RSA-PSS', saltLength }`，`saltLength` 是随机盐的字节数（非负整数，常用与摘要相同长度如 32）。摘要算法由密钥决定
 - **ECDSA**：`{ name: 'ECDSA', hash }`，`hash` 是摘要算法（`'SHA-1'`、`'SHA-256'`、`'SHA-384'`、`'SHA-512'` 之一，可与曲线独立）
+- **Ed25519**：`'Ed25519'`，或者 `{ name: 'Ed25519' }`
 
 **`key`**
 
-用来签名的 [`CryptoKey`](../crypto-key.md)（HMAC 密钥，或 RSA / ECDSA 私钥），用途里要有 `'sign'`，算法要和 `algorithm` 相同。
+用来签名的 [`CryptoKey`](../crypto-key.md)（HMAC 密钥，或 RSA / ECDSA / Ed25519 私钥），用途里要有 `'sign'`，算法要和 `algorithm` 相同。
 
 **`data`**
 
@@ -39,6 +40,7 @@ sign(algorithm, key, data)
 - **HMAC**：长度是密钥的摘要算法的长度（SHA-1 是 20 字节，SHA-256 是 32 字节，SHA-384 是 48 字节，SHA-512 是 64 字节）。同一个密钥、同一段数据，签名每次都一样
 - **RSASSA-PKCS1-v1_5、RSA-PSS**：长度等于 RSA 模长的字节数（2048 位密钥是 256 字节）。RSA-PSS 因为含随机盐，每次签名不同
 - **ECDSA**：IEEE P1363 裸格式 `r || s`（不是 ASN.1 DER），长度是两倍坐标字节数（P-256 是 64 字节，P-384 是 96 字节，P-521 是 132 字节），每次签名随机
+- **Ed25519**：64 字节
 
 ### 异常
 
@@ -46,7 +48,7 @@ sign(algorithm, key, data)
 
 **`InvalidAccessError`**
 
-- 密钥算法不对，或者用了非对称公钥而不是私钥：`the key is an AES-GCM key and cannot be used with HMAC`、`a private key is required to sign`、`ECDSA sign requires a private key`
+- 密钥算法不对，或者用了非对称公钥而不是私钥：`the key is an AES-GCM key and cannot be used with HMAC`、`a private key is required to sign`、`ECDSA sign requires a private key`、`Ed25519 sign requires a private key`
 - 密钥的用途里没有 `'sign'`：`the key's usages do not include "sign"`
 
 **`OperationError`**
@@ -55,7 +57,7 @@ sign(algorithm, key, data)
 
 **`NotSupportedError`**
 
-算法不支持，例如 `'Ed25519'`：`the algorithm "Ed25519" is not supported for sign`。
+算法不支持，例如 `'Ed448'`：`the algorithm "Ed448" is not supported for sign`。
 
 **`TypeError`**
 
@@ -78,9 +80,7 @@ main();
 
 ## 和 Web 的差别
 
-| 情况 | 浏览器 | 这里 |
-| --- | --- | --- |
-| 算法 `Ed25519` | 有 | `NotSupportedError` |
+和 Web 相同。
 
 ## 参见
 

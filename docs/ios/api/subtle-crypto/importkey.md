@@ -31,8 +31,9 @@ importKey(format, keyData, algorithm, extractable, keyUsages)
 - PBKDF2 / HKDF：只能用 `'raw'`，密码或输入密钥材料可以是空的
 - RSA（`'RSASSA-PKCS1-v1_5'`、`'RSA-PSS'`、`'RSA-OAEP'`）：`'spki'`（DER 公钥，支持包括 `3` 在内的任意合法指数）、`'pkcs8'`（DER 私钥）或 `'jwk'`（`kty: 'RSA'`，公钥带 `n`、`e`，私钥另带 `d`、`p`、`q`、`dp`、`dq`、`qi`）
 - EC（`'ECDSA'`、`'ECDH'`）：`'raw'`（未压缩公钥 `0x04 || x || y`，分别为 65、97、133 字节）、`'spki'`（DER 公钥）、`'pkcs8'`（DER 私钥）或 `'jwk'`（`kty: 'EC'`，带 `crv`、`x`、`y`，私钥另带 `d`）
+- Ed25519、X25519：`'raw'`（32 字节公钥）、`'spki'`（DER 公钥，OID `1.3.101.112` / `1.3.101.110`）、`'pkcs8'`（DER 私钥）或 `'jwk'`（`kty: 'OKP'`，`crv: 'Ed25519' | 'X25519'`，带 `x`，私钥另带 `d`）
 
-JWK 对象还要满足：`alg`（若存在）与算法、长度/摘要/曲线对得上（对称密钥如 `'A128GCM'`、`'HS256'`；RSA 如 `'RS256'`、`'PS256'`、`'RSA-OAEP-256'`；ECDSA 为 `'ES256'`、`'ES384'`、`'ES512'`）；`use`（若存在）在用途非空时 AES 和 RSA-OAEP、ECDH 需为 `'enc'`，HMAC、RSASSA-PKCS1-v1_5、RSA-PSS、ECDSA 需为 `'sig'`；`key_ops`（若存在）需包含 `keyUsages` 每一项且无重复；`ext` 为 `false` 时 `extractable` 不能为 `true`。
+JWK 对象还要满足：`alg`（若存在）与算法、长度/摘要/曲线对得上（对称密钥如 `'A128GCM'`、`'HS256'`；RSA 如 `'RS256'`、`'PS256'`、`'RSA-OAEP-256'`；ECDSA 为 `'ES256'`、`'ES384'`、`'ES512'`）；`use`（若存在）在用途非空时 AES、RSA-OAEP、ECDH 和 X25519 需为 `'enc'`，HMAC、RSASSA-PKCS1-v1_5、RSA-PSS、ECDSA 和 Ed25519 需为 `'sig'`；`key_ops`（若存在）需包含 `keyUsages` 每一项且无重复；`ext` 为 `false` 时 `extractable` 不能为 `true`。
 
 **`algorithm`**
 
@@ -42,6 +43,7 @@ JWK 对象还要满足：`alg`（若存在）与算法、长度/摘要/曲线对
 - HMAC：`{ name: 'HMAC', hash, length }`。`hash` 必填。`length` 可选，位：只用密钥的前 `length` 位，要是 8 的倍数，比密钥短的部分不能超过一个字节
 - RSA：`{ name: 'RSASSA-PKCS1-v1_5' | 'RSA-PSS' | 'RSA-OAEP', hash }`，`hash` 必填
 - EC：`{ name: 'ECDSA' | 'ECDH', namedCurve }`，`namedCurve` 为 `'P-256'`、`'P-384'` 或 `'P-521'`
+- Ed25519、X25519：`'Ed25519'`、`'X25519'`，或者写成 `{ name }`
 - PBKDF2、HKDF：`'PBKDF2'`、`'HKDF'`
 
 **`extractable`**
@@ -78,7 +80,7 @@ JWK 对象还要满足：`alg`（若存在）与算法、长度/摘要/曲线对
 
 - 算法与格式不匹配（例如对称密钥用 `'spki'`、RSA 用 `'raw'`、PBKDF2 用 `'jwk'`）：`an AES-GCM key cannot be imported as "spki"`
 - HMAC 的 `length` 不是 8 的倍数：`an HMAC key length must be a multiple of 8 bits, not 156`
-- 曲线或算法不认识：`the namedCurve "secp256k1" is not supported`、`the algorithm "Ed25519" is not supported for importKey`
+- 曲线或算法不认识：`the namedCurve "secp256k1" is not supported`、`the algorithm "Ed448" is not supported for importKey`
 
 **`TypeError`**
 
@@ -133,7 +135,6 @@ main();
 | 情况 | 浏览器 | 这里 |
 | --- | --- | --- |
 | HMAC 的 `length` 不是 8 的倍数 | 可以 | `NotSupportedError` |
-| 算法 `Ed25519`、`X25519` | 有 | `NotSupportedError` |
 
 ## 参见
 

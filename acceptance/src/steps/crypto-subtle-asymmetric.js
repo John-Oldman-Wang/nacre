@@ -446,10 +446,6 @@ async function partKeyFormatsAndErrors(assert) {
                 'TypeError');
   await rejects(assert, 'EC generateKey 不支持的曲线 P-192：NotSupportedError',
                 () => s.generateKey({ name: 'ECDSA', namedCurve: 'P-192' }, true, ['sign']), 'NotSupportedError');
-  await rejects(assert, 'Ed25519 generateKey：NotSupportedError',
-                () => s.generateKey(/** @type {any} */ ({ name: 'Ed25519' }), true, ['sign']), 'NotSupportedError');
-  await rejects(assert, 'X25519 generateKey：NotSupportedError',
-                () => s.generateKey(/** @type {any} */ ({ name: 'X25519' }), true, ['deriveBits']), 'NotSupportedError');
 
   // Usage checks
   await rejects(assert, 'RSA-PKCS1-v1_5 给 encrypt 用途：SyntaxError',

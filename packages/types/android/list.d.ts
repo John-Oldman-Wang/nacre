@@ -376,7 +376,7 @@ declare class RecyclerView extends View {
   get items(): readonly RecyclerViewItem[];
   set items(value: readonly RecyclerViewItemInit[]);
   /** The insert / remove / move animations; `null` for none. Defaults to the list's own one. */
-  itemAnimator: DefaultItemAnimator | null;
+  itemAnimator: DefaultItemAnimator | RecyclerViewItemAnimator | null;
   /** The list's own size does not depend on its content. Defaults to `false`. */
   hasFixedSize: boolean;
   /** How many off-screen cells are kept ready without refilling. Defaults to `2`. */

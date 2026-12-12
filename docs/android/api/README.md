@@ -67,7 +67,8 @@ API 分两类：
 | [`BackEvent`](back-event.md) | 返回手势的事件对象 |
 | [`Configuration`](configuration.md) | 页面的配置：方向、尺寸、密度、字体大小、深色模式、语言 |
 | [`WindowInsets`](window-insets.md) | 状态栏、导航条、刘海、键盘各占了窗口的哪些边 |
-| [`WindowInsetsController`](window-insets-controller.md) | 藏起、显示状态栏和导航条，设栏上图标的深浅 |
+| [`WindowInsetsController`](window-insets-controller.md) | 藏起、显示状态栏和导航条，设栏上图标的深浅，或逐帧控制动画 |
+| [`WindowInsetsAnimationController`](window-insets-animation-controller.md) | 交互式逐帧控制键盘或系统栏动画 |
 | [`Insets`](insets.md) | 四条边各占多少 |
 | [`WindowInsetsAnimation`](window-insets-animation.md) | 一次键盘弹出或收起的动画 |
 | [`WindowInsetsAnimationEvent`](window-insets-animation-event.md) | 键盘动画开始、结束的事件对象 |
@@ -100,7 +101,9 @@ API 分两类：
 | [`LinearLayoutManager`](linear-layout-manager.md) | 把列表排成一行或一列 |
 | [`GridLayoutManager`](grid-layout-manager.md) | 把列表排成网格 |
 | [`StaggeredGridLayoutManager`](staggered-grid-layout-manager.md) | 把列表排成瀑布流 |
-| [`DefaultItemAnimator`](default-item-animator.md) | 列表增删、移动时的动画 |
+| [`RecyclerViewItemDecoration`](recycler-view-item-decoration.md) | 列表项四周间距和纯色分割线 |
+| [`DefaultItemAnimator`](default-item-animator.md) | 列表增删、移动时的默认动画 |
+| [`RecyclerViewItemAnimator`](recycler-view-item-animator.md) | 由 JS 驱动的自定义列表项动画 |
 
 ### 文字、图片、外观
 

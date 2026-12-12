@@ -35,6 +35,7 @@ import { stepCrypto } from './steps/crypto.js';
 import { stepCryptoSubtle } from './steps/crypto-subtle.js';
 import { stepCryptoSubtleDocs } from './steps/crypto-subtle-docs.js';
 import { stepCryptoSubtleAsymmetric } from './steps/crypto-subtle-asymmetric.js';
+import { stepCryptoSubtleOkp } from './steps/crypto-subtle-okp.js';
 import { stepEvents } from './steps/events.js';
 import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
@@ -61,6 +62,8 @@ import { stepScroll } from './steps/scroll.js';
 import { stepList } from './steps/list.js';
 import { stepListSpanSnap } from './steps/list-span-snap.js';
 import { stepListTouch } from './steps/list-touch.js';
+import { stepListDecor } from './steps/list-decor.js';
+import { stepListAnimator } from './steps/list-animator.js';
 import { stepAnimation } from './steps/animation.js';
 import { stepApp, watchApp } from './steps/app.js';
 import { stepImage } from './steps/image.js';
@@ -77,6 +80,7 @@ import { stepWebViewIPC } from './steps/webview-ipc.js';
 import { stepWebViewSession } from './steps/webview-session.js';
 import { stepAccessibility, stepAccessibilityTalkBack } from './steps/accessibility.js';
 import { stepWindow } from './steps/window.js';
+import { stepInsetsControl } from './steps/insets-control.js';
 import { stepBuild } from './steps/build.js';
 import { stepClipboard } from './steps/clipboard.js';
 import { stepTextLayout } from './steps/text-layout.js';
@@ -95,6 +99,7 @@ import { stepMedia } from './steps/media.js';
 import { stepLocation } from './steps/location.js';
 import { stepNotifications } from './steps/notifications.js';
 import { stepToast } from './steps/toast.js';
+import { stepShare, stepShareAfterClose } from './steps/share.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -102,6 +107,7 @@ import { stepToast } from './steps/toast.js';
  * @typedef {object} StepContext
  * @property {typeof assert} assert Assertion
  * @property {Activity} [activity] The activity
+ * @property {Activity} [destroyedActivity] A destroyed activity for InvalidStateError checks
  * @property {Promise<unknown>} [networkDone] The two network steps have finished (the step that
  *   closes and reopens the activity waits for it before taking a heap dump)
  */
@@ -214,6 +220,8 @@ const sliceDone = (async () => {
   await runAsync('stepList', () => stepList(ctx));
   await runAsync('stepListSpanSnap', () => stepListSpanSnap(ctx));
   await runAsync('stepListTouch', () => stepListTouch(ctx));
+  await runAsync('stepListDecor', () => stepListDecor(ctx));
+  await runAsync('stepListAnimator', () => stepListAnimator(ctx));
   await runAsync('stepAnimation', () => stepAnimation(ctx));
   // Web pages: can only load once attached to the activity; at the end clear the activity's content
   await runAsync('stepWebView', () => stepWebView(ctx));
@@ -237,6 +245,7 @@ const sliceDone = (async () => {
   // leaves split screen when the script exits), moves the App to the back, and closes the activity
   // twice, opening it again each time: after that ctx.activity is the new activity
   await runAsync('stepWindow', () => stepWindow(ctx));
+  await runAsync('stepInsetsControl', () => stepInsetsControl(ctx));
 })();
 
 // The two network steps do not touch the UI and run in parallel with the chain above; between
@@ -278,6 +287,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepCryptoSubtle', () => stepCryptoSubtle(ctx));
   await runAsync('stepCryptoSubtleDocs', () => stepCryptoSubtleDocs(ctx));
   await runAsync('stepCryptoSubtleAsymmetric', () => stepCryptoSubtleAsymmetric(ctx));
+  await runAsync('stepCryptoSubtleOkp', () => stepCryptoSubtleOkp(ctx));
   // Bitmap: encoding, reading and writing pixels. At the end it shows a bitmap and reads screen pixels
   // through the test server
   await runAsync('stepBitmapPixels', () => stepBitmapPixels(ctx));
@@ -306,6 +316,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // activity it opens has only been started and resumed
   await runAsync('stepBiometric', () => stepBiometric(ctx));
   await runAsync('stepMedia', () => stepMedia(ctx));
+  await runAsync('stepShare', () => stepShare(ctx));
   await runAsync('stepLocation', () => stepLocation(ctx));
   await runAsync('stepNotifications', () => stepNotifications(ctx));
   // Runtime permissions: the runner taps the system's dialog; closes the activity once and opens it
@@ -315,6 +326,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepAutofill', () => stepAutofill(ctx));
   await runAsync('stepPermissions', () => stepPermissions(ctx));
   await runAsync('stepAutofillAfterClose', () => stepAutofillAfterClose(ctx));
+  await runAsync('stepShareAfterClose', () => stepShareAfterClose(ctx));
   // Events the runtime dispatches itself don't go through an overridden dispatchEvent: sets the
   // activity's content and clears it again at the end
   await runAsync('stepRuntimeDispatch', () => stepRuntimeDispatch(ctx));

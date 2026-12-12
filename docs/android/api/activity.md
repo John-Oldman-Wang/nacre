@@ -95,6 +95,13 @@ status: partial
 | --- | --- |
 | [`pickVisualMedia()`](activity/pickvisualmedia.md) | 打开系统的照片选择器，让用户选照片或视频，不用申请权限 |
 
+分享：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`canShare()`](activity/canshare.md) | 不弹分享面板，先检查文本、链接或本地文件能不能分享 |
+| [`share()`](activity/share.md) | 打开系统分享面板，分享文本、链接或沙盒内的本地文件 |
+
 继承 [`EventTarget`](event-target.md) 的 [`addEventListener()`](event-target/addeventlistener.md)、[`removeEventListener()`](event-target/removeeventlistener.md)、[`dispatchEvent()`](event-target/dispatchevent.md)。
 
 ## 事件
@@ -177,6 +184,7 @@ status: partial
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
 | `requestPermissions()`、`shouldShowRequestPermissionRationale()` | 抛 `InvalidStateError`。销毁时还在等用户回答的申请，`Promise` 拒绝，错误是 `AbortError` |
 | `pickVisualMedia()` | 抛 `InvalidStateError`。销毁时还开着的照片选择器，`Promise` 拒绝，错误是 `AbortError` |
+| `canShare()`、`share()` | `canShare()` 返回 `false`；`share()` 拒绝并给出 `InvalidStateError`；销毁时还开着的分享面板，`Promise` 拒绝，错误是 `AbortError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
 
 ## 示例
@@ -241,6 +249,7 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `requestPermissions(permissions, requestCode)` 和 `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `registerForActivityResult(new PickVisualMedia(), callback)`，再 `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
+| `Intent.createChooser(sendIntent, title, intentSender)` 与 `FileProvider` | `activity.canShare(options)`、`await activity.share(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`、`unregisterScreenCaptureCallback(callback)` | `screenshot` 事件 |
 | `onCreate()`、`onDestroy()` | `application` 上的 `activitycreate`、`activitydestroy` 事件 |

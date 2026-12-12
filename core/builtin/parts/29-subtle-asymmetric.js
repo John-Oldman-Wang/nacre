@@ -959,6 +959,10 @@
     return {
       ASYM_ALGS, RSA_ALGS, EC_ALGS, DICTIONARIES, REGISTRY, ALGORITHMS,
       SIGNERS, VERIFIERS, rsaOaepCrypt,
+      helpers: {
+        hexBytes, bytesEqual, derError, readTlv, tryTlv, readUnsignedInt,
+        base64urlBigInt, checkJwkCommon, splitPair, mod, modPow,
+      },
     };
   };
 })

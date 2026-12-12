@@ -2,4 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Networking is a core capability (fetch, WebSocket); merged into the app's manifest -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <!-- Dedicated FileProvider for activity.share(); merged into the app's manifest -->
+        <provider
+            android:name="nacre.runtime.ShareFileProvider"
+            android:authorities="${applicationId}.nacre.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/nacre_share_paths" />
+        </provider>
+    </application>
 </manifest>
