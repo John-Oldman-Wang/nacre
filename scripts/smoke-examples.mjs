@@ -132,8 +132,8 @@ export function pointAtTarballs(pkg, tarballs) {
 /**
  * What a line nacre run printed means for the example: its start-up line ('ready'), an exception
  * or rejection nobody caught or a script that did not load ('error'), or nothing (null). Errors an
- * example logs on purpose are not caught exceptions, so they are nothing. iOS prefixes lines with
- * "[JS][log] " / "[JS][error] "; Android runs logcat -v raw without prefixes.
+ * example logs on purpose are not caught exceptions, so they are nothing. Both platforms print the
+ * message as-is (legacy "[JS][log] " / "[JS][error] " prefixes are also accepted).
  * @param {string} line
  * @param {string} topic
  * @returns {'ready' | 'error' | null}

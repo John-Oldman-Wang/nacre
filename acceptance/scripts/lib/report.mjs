@@ -5,7 +5,7 @@
 // tested with saved log excerpts (scripts/test/report.test.mjs). Launching and waiting are in
 // scripts/verify.mjs.
 
-// The prefix the runtime adds to every console line: [JS][log], [JS][error] ...
+// Legacy runtime prefix ([JS][log], [JS][error], ...) when present; stripped before matching lines
 const PREFIX = /^\[JS\]\[[a-z]+\] ?/;
 // An assertion line: after the prefix only whitespace, then the mark. A ✓ in the middle of a line
 // does not count

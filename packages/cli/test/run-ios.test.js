@@ -171,7 +171,7 @@ test('the build: Debug, for the simulator, into ios/build, never the generic des
 });
 
 test('after the build: install, stop the old copy, launch with the console attached, in that order', () => {
-  const out = run({ simulators: [IPHONE_26], booted: ['A26'], launchOutput: '[JS][log] hello from the app' });
+  const out = run({ simulators: [IPHONE_26], booted: ['A26'], launchOutput: 'hello from the app' });
   assert.equal(out.status, 0, out.stderr);
   const app = path.join(out.dir, 'ios', 'build', 'Build', 'Products', 'Debug-iphonesimulator', 'Shop.app');
   const simctl = out.stub.calls('xcrun').filter((c) => !c.startsWith('simctl list'));
@@ -180,7 +180,7 @@ test('after the build: install, stop the old copy, launch with the console attac
     'simctl terminate A26 com.example.shop',
     'simctl launch --console-pty A26 com.example.shop',
   ]);
-  assert.match(out.stdout, /\[JS\]\[log\] hello from the app/);
+  assert.match(out.stdout, /hello from the app/);
 });
 
 test('the order of everything: generate, build, boot, install, launch', () => {

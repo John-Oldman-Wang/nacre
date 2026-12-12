@@ -26,26 +26,15 @@ os_log_t RuntimeLog() {
   return log;
 }
 
-const char* LevelName(nacre::LogLevel level) {
-  switch (level) {
-    case nacre::LogLevel::Debug: return "debug";
-    case nacre::LogLevel::Log: return "log";
-    case nacre::LogLevel::Info: return "info";
-    case nacre::LogLevel::Warn: return "warn";
-    case nacre::LogLevel::Error: return "error";
-  }
-  return "log";
-}
-
 // console.* writes to both stdout (visible in a terminal / simctl --console-pty) and the system log
-// (visible in the Xcode console)
+// (visible in the Xcode console), without adding extra text around the message
 void WriteJSLog(nacre::LogLevel level, const std::string& message) {
-  fprintf(stdout, "[JS][%s] %s\n", LevelName(level), message.c_str());
+  fprintf(stdout, "%s\n", message.c_str());
   fflush(stdout);
   os_log_type_t type = OS_LOG_TYPE_DEFAULT;
   if (level == nacre::LogLevel::Error) type = OS_LOG_TYPE_ERROR;
   if (level == nacre::LogLevel::Debug) type = OS_LOG_TYPE_DEBUG;
-  os_log_with_type(JSLog(), type, "[%{public}s] %{public}s", LevelName(level), message.c_str());
+  os_log_with_type(JSLog(), type, "%{public}s", message.c_str());
 }
 
 void WriteRuntimeLog(NSString* message) {
