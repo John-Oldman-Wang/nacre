@@ -54,4 +54,4 @@ Errors start with `nacre:`, and the command exits with 1. **When there is an err
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`.
+MIT, see `LICENSE.md`.

@@ -41,4 +41,4 @@ For how to use it, see [`LAContext`](https://john-oldman-wang.github.io/nacre/io
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`.
+MIT, see `LICENSE.md`.
