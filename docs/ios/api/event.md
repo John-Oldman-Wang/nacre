@@ -75,6 +75,7 @@ button.sendActionsForControlEvents(['touchupinside']);
 | [`UIWindowSceneGeometryChangeEvent`](ui-window-scene-geometry-change-event.md) | `UIWindowScene` 的 `geometrychange` |
 | [`UITraitChangeEvent`](ui-trait-change-event.md) | `UIView`、`UIViewController`、`UIWindowScene` 的 `traitchange` |
 | [`UIScreenKeyboardEvent`](ui-screen-keyboard-event.md) | `UIScreen` 的三个键盘事件 |
+| [`UIPasteboardChangeEvent`](ui-pasteboard-change-event.md) | `UIPasteboard` 的 `change` |
 | **控件、手势、滚动、文字** | |
 | [`UIControlTouchEvent`](ui-control-touch-event.md) | `UIControl` 的九个 `touch` 事件 |
 | [`UIGestureRecognizerEvent`](ui-gesture-recognizer-event.md) | 手势识别器的 `beforebegin` 和点按、长按、轻扫的四个阶段事件 |

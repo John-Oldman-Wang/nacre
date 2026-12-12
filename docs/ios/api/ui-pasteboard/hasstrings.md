@@ -14,7 +14,7 @@ native: UIPasteboard.hasStrings
 - 只读。给它赋值抛 `TypeError`。
 - `true`：剪贴板里有文字。
 - `false`：没有。
-- 这个 App 自己写 [`string`](string.md) 改变它时，派发 [`change`](change-event.md) 事件。别的 App 改变它时没有事件，回到前台后重新读。
+- 这个 App 自己改了内容时派发 [`change`](change-event.md) 事件。别的 App 改变它时没有事件，回到前台后重新读。
 
 读到 `true` 之后再读 `string`，仍然要判断是不是 `null`：两次读之间内容可能变了。
 

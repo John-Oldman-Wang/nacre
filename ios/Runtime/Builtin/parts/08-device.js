@@ -1,4 +1,4 @@
-// Device, run loop, haptic feedback, pasteboard, frame callbacks
+// Device, run loop, haptic feedback, frame callbacks
 //
 // This is one part of the built-in script: the whole file is a single function expression. The
 // runtime compiles and runs the parts in file-name order, then calls each resulting function once
@@ -28,7 +28,6 @@
     toBoolean,
     toFrameRateRange,
     toNumber,
-    toTextOrNull,
   } = ctx;
 
   defineNativeClass('NSRunLoop', class NSRunLoop extends NSObject {
@@ -141,31 +140,6 @@
                              [view]);
     }
     notificationOccurred(type) { nativeCall(this, 'notificationOccurred:', [type]); }
-  });
-
-  // The system pasteboard. Only the class-level singleton generalPasteboard; for now it only
-  // handles strings.
-  //
-  // Reading string actually fetches the content, and the system may ask the user first when it
-  // comes from another app, so two queries that don't fetch the content are also provided:
-  // hasStrings and changeCount
-  defineNativeClass('UIPasteboard', class UIPasteboard extends NSObject {
-    constructor() { nativeOnly(new.target); }
-    // The system singleton is always alive, so the class itself holds on to its wrapper
-    static get generalPasteboard() {
-      return own(this, 'generalPasteboard',
-                 nativeClassObject('UIPasteboard', 'generalPasteboard'));
-    }
-
-    [kSubscribe](type, on) { subscribeNative(this, type, on); }
-
-    get string() { requireNative(this, 'string'); return nativeGet(this, 'string'); }
-    set string(value) { requireNative(this, 'string'); nativeSet(this, 'string', toTextOrNull(value)); }
-    get hasStrings() { requireNative(this, 'hasStrings'); return nativeGet(this, 'hasStrings'); }
-    get changeCount() {
-      requireNative(this, 'changeCount');
-      return nativeGet(this, 'changeCount');
-    }
   });
 
   // A callback synchronized with the screen refresh.
