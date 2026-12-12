@@ -1,0 +1,17 @@
+{
+  "name": "nacre-example-icon-launch-android",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Custom adaptive icon and splash screen on Android",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "start": "nacre run"
+  },
+  "devDependencies": {
+    "@nacrejs/android": "0.0.5",
+    "@nacrejs/cli": "0.0.5",
+    "@nacrejs/types": "0.0.5",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "platform": "android",
+  "name": "NacreTypeScript",
+  "applicationId": "com.example.typescript",
+  "entry": "dist/main.js",
+  "launchScreen": {
+    "light": "#ffffff",
+    "dark": "#101826"
+  }
+}

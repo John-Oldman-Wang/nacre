@@ -15,10 +15,11 @@ directory under a topic is a complete project of its own (`package.json`, `nacre
 | [web](web/) | [iOS](web/ios/), [Android](web/android/) | A web page from `assets/`, a preload script, messages in both directions, cookies | None |
 | [native-module](native-module/) | [iOS](native-module/ios/), [Android](native-module/android/) | A native module of your own in Swift or Kotlin: synchronous and asynchronous calls, errors, events | `npm run build:module` |
 | [ios-capabilities](ios-capabilities/) | [iOS](ios-capabilities/ios/) | Capability packages: picking photos, Face ID, the keychain, usage descriptions; drawing with vector paths | None |
+| [icon-launch](icon-launch/) | [iOS](icon-launch/ios/), [Android](icon-launch/android/) | Custom app icons (`icon.png`, adaptive layers, monochrome) and light/dark launch screens (`launch.png`, `launchScreen`) | None |
+| [typescript](typescript/) | [iOS](typescript/ios/), [Android](typescript/android/) | Strictly typed task list in TypeScript with `@nacrejs/types` across multiple files | Bundled by `npm start` |
 | [react](react/) | [iOS](react/ios/), [Android](react/android/) | React driving native views through a small renderer built on `react-reconciler` | Bundled by `npm start` |
 
-All but `react` are a single `main.js` that runs as it is, with no bundler. `react` is JSX in
-several files, bundled with esbuild into `dist/main.js`.
+All except `typescript` and `react` are a single `main.js` that runs as it is, with no bundler. Both `typescript` and `react` live in several files under `src/` and are bundled with esbuild into `dist/main.js`.
 
 ## Running an example
 
