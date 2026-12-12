@@ -15,6 +15,8 @@ web: CryptoKey.algorithm
 | --- | --- |
 | AES | `{ name, length }`：`name` 是 `'AES-GCM'`、`'AES-CBC'`、`'AES-CTR'`、`'AES-KW'`，`length` 是 128、192、256（位） |
 | HMAC | `{ name: 'HMAC', hash: { name }, length }`：`hash.name` 是摘要算法，`length` 是密钥的长度（位） |
+| RSA | `{ name, modulusLength, publicExponent, hash: { name } }`：`name` 是 `'RSASSA-PKCS1-v1_5'`、`'RSA-PSS'` 或 `'RSA-OAEP'`，`publicExponent` 是 `Uint8Array`（如 65537 为 `Uint8Array([1, 0, 1])`） |
+| EC | `{ name, namedCurve }`：`name` 是 `'ECDSA'` 或 `'ECDH'`，`namedCurve` 是 `'P-256'`、`'P-384'` 或 `'P-521'` |
 | PBKDF2、HKDF | `{ name: 'PBKDF2' }`、`{ name: 'HKDF' }` |
 
 `name` 总是标准的写法：创建时写 `'aes-gcm'`，这里读到的是 `'AES-GCM'`。

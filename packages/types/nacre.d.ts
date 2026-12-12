@@ -512,12 +512,19 @@ type KeyUsage =
   | 'encrypt' | 'decrypt' | 'sign' | 'verify'
   | 'deriveKey' | 'deriveBits' | 'wrapKey' | 'unwrapKey';
 /**
- * How key material is written. `'raw'` is the bytes and `'jwk'` a JSON Web Key; `'spki'` and
- * `'pkcs8'` are for public and private keys, which this runtime does not have yet.
+ * How key material is written. `'raw'` is the bytes (secret keys and EC public keys), `'spki'` is
+ * SubjectPublicKeyInfo (DER public keys), `'pkcs8'` is PrivateKeyInfo (DER private keys), and
+ * `'jwk'` is a JSON Web Key.
  */
 type KeyFormat = 'raw' | 'spki' | 'pkcs8' | 'jwk';
-/** The kind of key. Every key this runtime has is `'secret'`. */
+/** The kind of key: `'secret'` for symmetric keys, `'public'` or `'private'` for asymmetric key pairs. */
 type KeyType = 'secret' | 'public' | 'private';
+
+/** A pair of asymmetric keys returned by `generateKey()` for RSA and EC algorithms. */
+interface CryptoKeyPair {
+  publicKey: CryptoKey;
+  privateKey: CryptoKey;
+}
 
 /** The base of the algorithm dictionaries. */
 interface Algorithm {
@@ -595,6 +602,54 @@ interface HkdfParams extends Algorithm {
   info: BufferSource;
 }
 
+/** `generateKey()` for `RSASSA-PKCS1-v1_5`, `RSA-PSS` and `RSA-OAEP`. */
+interface RsaHashedKeyGenParams extends Algorithm {
+  /** The modulus length in bits (at least 512). */
+  modulusLength: number;
+  /** Only `new Uint8Array([1, 0, 1])` (65537) is supported. */
+  publicExponent: Uint8Array;
+  hash: HashAlgorithmIdentifier;
+}
+
+/** `importKey()` and `unwrapKey()` target for `RSASSA-PKCS1-v1_5`, `RSA-PSS` and `RSA-OAEP`. */
+interface RsaHashedImportParams extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+}
+
+/** `sign()` / `verify()` with `RSA-PSS`. */
+interface RsaPssParams extends Algorithm {
+  /** Salt length in bytes. */
+  saltLength: number;
+}
+
+/** `encrypt()` / `decrypt()` / `wrapKey()` / `unwrapKey()` with `RSA-OAEP`. */
+interface RsaOaepParams extends Algorithm {
+  label?: BufferSource;
+}
+
+/** `generateKey()` for `ECDSA` and `ECDH`. */
+interface EcKeyGenParams extends Algorithm {
+  /** `'P-256'`, `'P-384'` or `'P-521'`. */
+  namedCurve: string;
+}
+
+/** `importKey()` and `unwrapKey()` target for `ECDSA` and `ECDH`. */
+interface EcKeyImportParams extends Algorithm {
+  /** `'P-256'`, `'P-384'` or `'P-521'`. */
+  namedCurve: string;
+}
+
+/** `sign()` / `verify()` with `ECDSA`. */
+interface EcdsaParams extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+}
+
+/** `deriveBits()` / `deriveKey()` with `ECDH`. */
+interface EcdhKeyDeriveParams extends Algorithm {
+  /** The peer's public `ECDH` key. */
+  public: CryptoKey;
+}
+
 /** `key.algorithm`: the algorithm the key belongs to. */
 interface KeyAlgorithm {
   name: string;
@@ -611,6 +666,18 @@ interface HmacKeyAlgorithm extends KeyAlgorithm {
   hash: KeyAlgorithm;
   /** In bits. */
   length: number;
+}
+
+/** `key.algorithm` of an RSA key. */
+interface RsaHashedKeyAlgorithm extends KeyAlgorithm {
+  modulusLength: number;
+  publicExponent: Uint8Array;
+  hash: KeyAlgorithm;
+}
+
+/** `key.algorithm` of an EC key. */
+interface EcKeyAlgorithm extends KeyAlgorithm {
+  namedCurve: string;
 }
 
 /** One of the extra primes of a multi-prime RSA private key in a JSON Web Key. */
@@ -664,7 +731,8 @@ declare class CryptoKey {
  * The Web Cryptography API: `crypto.subtle`. Cannot be created with `new`.
  *
  * Algorithms: SHA-1, SHA-256, SHA-384 and SHA-512 digests, HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW,
- * PBKDF2 and HKDF. RSA, ECDSA, ECDH, Ed25519 and X25519 reject with `NotSupportedError`.
+ * PBKDF2, HKDF, RSASSA-PKCS1-v1_5, RSA-PSS, RSA-OAEP, ECDSA (`P-256`, `P-384`, `P-521`) and ECDH
+ * (`P-256`, `P-384`, `P-521`). Ed25519 and X25519 reject with `NotSupportedError`.
  *
  * Every method returns a promise, and every error comes back as a rejection: a wrong argument type
  * as `TypeError`, the rest as a `DOMException` (`NotSupportedError`, `SyntaxError`,
@@ -673,52 +741,66 @@ declare class CryptoKey {
 declare class SubtleCrypto {
   private constructor();
   encrypt(
-    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams | RsaOaepParams,
     key: CryptoKey,
     data: BufferSource,
   ): Promise<ArrayBuffer>;
   decrypt(
-    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams | RsaOaepParams,
     key: CryptoKey,
     data: BufferSource,
   ): Promise<ArrayBuffer>;
-  sign(algorithm: AlgorithmIdentifier, key: CryptoKey, data: BufferSource): Promise<ArrayBuffer>;
+  sign(
+    algorithm: AlgorithmIdentifier | RsaPssParams | EcdsaParams,
+    key: CryptoKey,
+    data: BufferSource,
+  ): Promise<ArrayBuffer>;
   verify(
-    algorithm: AlgorithmIdentifier,
+    algorithm: AlgorithmIdentifier | RsaPssParams | EcdsaParams,
     key: CryptoKey,
     signature: BufferSource,
     data: BufferSource,
   ): Promise<boolean>;
   digest(algorithm: AlgorithmIdentifier, data: BufferSource): Promise<ArrayBuffer>;
   generateKey(
-    algorithm: AlgorithmIdentifier | AesKeyGenParams | HmacKeyGenParams,
+    algorithm: RsaHashedKeyGenParams | EcKeyGenParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKeyPair>;
+  generateKey(
+    algorithm: AesKeyGenParams | HmacKeyGenParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;
+  generateKey(
+    algorithm: AlgorithmIdentifier | AesKeyGenParams | HmacKeyGenParams | RsaHashedKeyGenParams | EcKeyGenParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey | CryptoKeyPair>;
   deriveKey(
-    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams,
+    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams | EcdhKeyDeriveParams,
     baseKey: CryptoKey,
     derivedKeyType: AlgorithmIdentifier | AesDerivedKeyParams | HmacImportParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;
-  /** `length` is in bits, a multiple of 8. */
+  /** `length` is in bits, a multiple of 8 (or up to the field size in bits for `ECDH`). */
   deriveBits(
-    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams,
+    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams | EcdhKeyDeriveParams,
     baseKey: CryptoKey,
     length?: number | null,
   ): Promise<ArrayBuffer>;
   importKey(
     format: 'jwk',
     keyData: JsonWebKey,
-    algorithm: AlgorithmIdentifier | HmacImportParams,
+    algorithm: AlgorithmIdentifier | HmacImportParams | RsaHashedImportParams | EcKeyImportParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;
   importKey(
     format: Exclude<KeyFormat, 'jwk'>,
     keyData: BufferSource,
-    algorithm: AlgorithmIdentifier | HmacImportParams,
+    algorithm: AlgorithmIdentifier | HmacImportParams | RsaHashedImportParams | EcKeyImportParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;
@@ -728,14 +810,14 @@ declare class SubtleCrypto {
     format: KeyFormat,
     key: CryptoKey,
     wrappingKey: CryptoKey,
-    wrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    wrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams | RsaOaepParams,
   ): Promise<ArrayBuffer>;
   unwrapKey(
     format: KeyFormat,
     wrappedKey: BufferSource,
     unwrappingKey: CryptoKey,
-    unwrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
-    unwrappedKeyAlgorithm: AlgorithmIdentifier | HmacImportParams,
+    unwrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams | RsaOaepParams,
+    unwrappedKeyAlgorithm: AlgorithmIdentifier | HmacImportParams | RsaHashedImportParams | EcKeyImportParams,
     extractable: boolean,
     keyUsages: readonly KeyUsage[],
   ): Promise<CryptoKey>;

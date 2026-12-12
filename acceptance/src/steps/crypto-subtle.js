@@ -409,13 +409,8 @@ const CTR_ROLLOVER = [
     out: '58e2fccefa7e3061367f1d57a4e7455a66e94bd4ef8a2c3b884cfa59ca342b2e' },
 ];
 
-// The algorithms of the Web Cryptography API that this runtime does not have yet
+// Algorithms of the Web Cryptography API that this runtime still does not have
 const NOT_YET = [
-  { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-  { name: 'RSA-PSS', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
-  { name: 'ECDSA', namedCurve: 'P-256' },
-  { name: 'ECDH', namedCurve: 'P-256' },
   { name: 'Ed25519' },
   { name: 'X25519' },
 ];
@@ -902,7 +897,7 @@ async function partHmac(assert) {
   await rejects(assert, '键没有 verify 用途：InvalidAccessError', () => s.verify('HMAC', signOnly, mac, utf8('x')), 'InvalidAccessError');
   const aes = await rawKey('00'.repeat(16), 'AES-GCM', ['encrypt']);
   await rejects(assert, '拿 AES 的键做 HMAC：InvalidAccessError', () => s.sign('HMAC', aes, utf8('x')), 'InvalidAccessError');
-  for (const name of ['AES-GCM', 'ECDSA', 'Ed25519', 'RSASSA-PKCS1-v1_5', 'RSA-PSS']) {
+  for (const name of ['AES-GCM', 'Ed25519']) {
     await rejects(assert, name + ' 签名：NotSupportedError', () => s.sign(name, key, utf8('x')), 'NotSupportedError');
   }
   // @ts-expect-error the signature is required
@@ -939,7 +934,7 @@ async function partPbkdf2(assert) {
   await rejects(assert, '没给盐：TypeError', () => s.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', iterations: 1 }, key, 256), 'TypeError');
   const deriveKeyOnly = await rawKey('70617373776f7264', 'PBKDF2', ['deriveKey'], false);
   await rejects(assert, '键没有 deriveBits 用途：InvalidAccessError', () => s.deriveBits(params, deriveKeyOnly, 256), 'InvalidAccessError');
-  for (const name of ['ECDH', 'X25519']) {
+  for (const name of ['X25519']) {
     await rejects(assert, name + '：NotSupportedError', () => s.deriveBits(/** @type {any} */ ({ name, public: key }), key, 256), 'NotSupportedError');
   }
 }
@@ -1003,8 +998,8 @@ async function partDeriveKey(assert) {
   await rejects(assert, 'AES 用途 sign：SyntaxError', () => s.deriveKey(hkdf, ikm, { name: 'AES-GCM', length: 128 }, true, ['sign']), 'SyntaxError');
   const bitsOnly = await rawKey('0b'.repeat(22), 'HKDF', ['deriveBits'], false);
   await rejects(assert, '键没有 deriveKey 用途：InvalidAccessError', () => s.deriveKey(hkdf, bitsOnly, { name: 'AES-GCM', length: 128 }, true, ['encrypt']), 'InvalidAccessError');
-  await rejects(assert, '推出 RSA-OAEP：NotSupportedError', () => s.deriveKey(hkdf, ikm, 'RSA-OAEP', true, ['encrypt']), 'NotSupportedError');
-  await rejects(assert, '用 ECDH 推：NotSupportedError', () => s.deriveKey(/** @type {any} */ ({ name: 'ECDH', public: ikm }), ikm, { name: 'AES-GCM', length: 128 }, true, ['encrypt']), 'NotSupportedError');
+  await rejects(assert, '推出 RSA-OAEP：NotSupportedError', () => s.deriveKey(hkdf, ikm, { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['encrypt']), 'NotSupportedError');
+  await rejects(assert, '用 X25519 推：NotSupportedError', () => s.deriveKey(/** @type {any} */ ({ name: 'X25519', public: ikm }), ikm, { name: 'AES-GCM', length: 128 }, true, ['encrypt']), 'NotSupportedError');
 }
 
 // ---------------------------------------------------------------------------

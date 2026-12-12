@@ -11,7 +11,9 @@ web: CryptoKey.type
 
 字符串。可读：是；可写：否，给它赋值抛 `TypeError`。
 
-`crypto.subtle` 现在的算法（AES、HMAC、PBKDF2、HKDF）都只有一个密钥，加密和解密、签名和验证用的是同一个，所以总是 `'secret'`。
+- `'secret'`：对称密钥（AES、HMAC、PBKDF2、HKDF），加密和解密、签名和验证用的是同一个。
+- `'public'`：非对称密钥对的公钥（RSA、EC），用来加密、验证签名、包装密钥，或者作为 `ECDH` 协商时的对方公钥。
+- `'private'`：非对称密钥对的私钥（RSA、EC），用来解密、签名、解开密钥或派生秘密。
 
 ## 示例
 

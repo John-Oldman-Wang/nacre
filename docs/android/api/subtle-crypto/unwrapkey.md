@@ -17,7 +17,7 @@ unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, unwrappedKeyAlgori
 
 **`format`**
 
-包装时用的格式：`'raw'` 或 `'jwk'`。
+包装时用的格式：`'raw'`、`'spki'`、`'pkcs8'` 或 `'jwk'`。
 
 **`wrappedKey`**
 
@@ -25,7 +25,7 @@ unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, unwrappedKeyAlgori
 
 **`unwrappingKey`**
 
-用来解密的密钥，用途里要有 `'unwrapKey'`，算法和 `unwrapAlgorithm` 相同。
+用来解密的密钥，用途里要有 `'unwrapKey'`，算法和 `unwrapAlgorithm` 相同（RSA-OAEP 需要私钥）。
 
 **`unwrapAlgorithm`**
 
@@ -33,6 +33,7 @@ unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgorithm, unwrappedKeyAlgori
 
 - **AES-KW**：`'AES-KW'`。专门用来加密密钥，结果比原来多 8 字节。只能包 `'raw'` 格式、至少 16 字节、长度是 8 的倍数的密钥（AES 密钥都满足）
 - **AES-GCM**、**AES-CBC**、**AES-CTR**：参数和 [`encrypt()`](encrypt.md#参数) 相同。任何格式都可以，`'jwk'` 格式包的是 JWK 的 JSON 文字（UTF-8）
+- **RSA-OAEP**：`{ name: 'RSA-OAEP', label }` 或 `'RSA-OAEP'`。`label` 必须和包装时相同
 
 **`unwrappedKeyAlgorithm`**、**`extractable`**、**`keyUsages`**
 

@@ -23,7 +23,7 @@ It can't be created with `new`: `new CryptoKey()` throws `TypeError: Illegal con
 
 | Property | Description |
 | --- | --- |
-| [`type`](crypto-key/type.md) <small>Read-only</small> | The kind of key, always `'secret'` |
+| [`type`](crypto-key/type.md) <small>Read-only</small> | The kind of key: `'secret'`, `'public'` or `'private'` |
 | [`extractable`](crypto-key/extractable.md) <small>Read-only</small> | Whether the key can be exported |
 | [`algorithm`](crypto-key/algorithm.md) <small>Read-only</small> | The algorithm and its parameters, such as `{ name: 'AES-GCM', length: 256 }` |
 | [`usages`](crypto-key/usages.md) <small>Read-only</small> | What the key can be used for, such as `['encrypt', 'decrypt']` |

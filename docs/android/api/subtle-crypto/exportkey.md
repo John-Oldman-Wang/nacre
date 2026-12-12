@@ -17,18 +17,20 @@ exportKey(format, key)
 
 **`format`**
 
-`'raw'` 或 `'jwk'`。
+`'raw'`、`'spki'`、`'pkcs8'` 或 `'jwk'`。
 
 **`key`**
 
-要导出的 AES 或 HMAC 密钥，`extractable` 是 `true`。
+要导出的密钥（AES、HMAC、RSA 或 EC），`extractable` 是 `true`。
 
 ### 返回值
 
 `Promise`，完成时得到：
 
-- `'raw'`：密钥的字节，一个新的 `ArrayBuffer`
-- `'jwk'`：一个普通对象，键按字母顺序排列：`alg`、`ext`（就是 `key.extractable`）、`k`（base64url 写的密钥字节）、`key_ops`（就是 `key.usages`）、`kty`（总是 `'oct'`）。`alg` 是 `'A128GCM'`、`'A256CBC'`、`'A192KW'` 这样的「A + 位数 + 模式」，HMAC 是 `'HS1'`、`'HS256'`、`'HS384'`、`'HS512'`
+- `'raw'`：密钥的字节，一个新的 `ArrayBuffer`（支持对称密钥和 EC 公钥）
+- `'spki'`：DER 编码的 `SubjectPublicKeyInfo` 公钥，一个 `ArrayBuffer`（支持 RSA 和 EC 公钥）
+- `'pkcs8'`：DER 编码的 `PrivateKeyInfo` 私钥，一个 `ArrayBuffer`（支持 RSA 和 EC 私钥）
+- `'jwk'`：一个普通对象，包含 `ext`、`key_ops`、`kty` 以及对应算法的字段：对称密钥含 `alg`、`k`；RSA 含 `alg`、`n`、`e`（私钥另含 `d`、`p`、`q`、`dp`、`dq`、`qi`）；EC 含 `crv`、`x`、`y`（私钥另含 `d`）
 
 导出的 JWK 再用 [`importKey()`](importkey.md) 导入，得到一样的密钥。
 
@@ -38,12 +40,13 @@ exportKey(format, key)
 
 **`InvalidAccessError`**
 
-密钥不可导出：`the key is not extractable`。
+- 密钥不可导出：`the key is not extractable`
+- 密钥种类与格式不匹配（例如私钥用 `'spki'` 或 `'raw'`，公钥用 `'pkcs8'`）：`only a public key can be exported as spki`、`only a private key can be exported as pkcs8`
 
 **`NotSupportedError`**
 
 - PBKDF2、HKDF 的密钥：`a PBKDF2 key cannot be exported`
-- 格式是 `'spki'` 或 `'pkcs8'`：`an AES-GCM key can only be exported as raw or jwk`
+- 算法不支持该格式（例如 AES 用 `'spki'`、RSA 用 `'raw'`）：`an AES-GCM key cannot be exported as "spki"`
 
 **`TypeError`**
 
@@ -66,9 +69,7 @@ main();
 
 ## 和 Web 的差别
 
-| 情况 | 浏览器 | 这里 |
-| --- | --- | --- |
-| 格式 `'spki'`、`'pkcs8'` | 有 | `NotSupportedError` |
+和 Web 相同。
 
 ## 参见
 

@@ -5,7 +5,7 @@ web: SubtleCrypto.deriveKey()
 
 # `SubtleCrypto`：`deriveKey()` 方法
 
-**`deriveKey()`** 方法用 PBKDF2 或 HKDF，从一个密钥推出一个新的 AES 或 HMAC 密钥。最常见的用法是从用户的密码推出加密数据的密钥。
+**`deriveKey()`** 方法用 PBKDF2、HKDF 或 ECDH，从一个密钥推出一个新的 AES 或 HMAC 密钥。最常见的用法是从用户的密码或协商出的共享秘密推出加密数据的密钥。
 
 ## 语法
 
@@ -21,12 +21,13 @@ deriveKey(algorithm, baseKey, derivedKeyAlgorithm, extractable, keyUsages)
 
 - **PBKDF2**：`{ name: 'PBKDF2', hash, salt, iterations }`
 - **HKDF**：`{ name: 'HKDF', hash, salt, info }`
+- **ECDH**：`{ name: 'ECDH', public }`
 
-**`algorithm.hash`**
+**`algorithm.hash`**（PBKDF2、HKDF）
 
 摘要算法：`'SHA-1'`、`'SHA-256'`、`'SHA-384'`、`'SHA-512'`。
 
-**`algorithm.salt`**
+**`algorithm.salt`**（PBKDF2、HKDF）
 
 盐，字节，可以是空的。PBKDF2 用随机的盐（16 字节以上，用 `crypto.getRandomValues()` 生成），和推导结果一起保存：同一个密码、不同的盐，推出来的不同。
 
@@ -38,9 +39,13 @@ deriveKey(algorithm, baseKey, derivedKeyAlgorithm, extractable, keyUsages)
 
 用途说明，字节，可以是空的。同一个密钥、不同的 `info`，推出互不相关的密钥：比如 `'encryption'` 和 `'signing'` 各推一个。
 
+**`algorithm.public`**（ECDH）
+
+对方的同曲线 `ECDH` 公钥 [`CryptoKey`](../crypto-key.md)。
+
 **`baseKey`**
 
-推导的起点：PBKDF2 或 HKDF 密钥，算法要和 `algorithm.name` 相同，用途里要有 `'deriveKey'`。
+推导的起点：PBKDF2、HKDF 密钥，或 `ECDH` 私钥，算法要和 `algorithm.name` 相同，用途里要有 `'deriveKey'`。
 
 **`derivedKeyAlgorithm`**
 
@@ -106,7 +111,7 @@ main();
 
 | 情况 | 浏览器 | 这里 |
 | --- | --- | --- |
-| 算法 ECDH、X25519 | 有 | `NotSupportedError` |
+| 算法 `X25519` | 有 | `NotSupportedError` |
 
 ## 参见
 

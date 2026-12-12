@@ -29,25 +29,25 @@ web: SubtleCrypto
 
 | 方法 | 说明 |
 | --- | --- |
-| [`encrypt()`](subtle-crypto/encrypt.md) | 用 AES-GCM、AES-CBC 或 AES-CTR 加密 |
+| [`encrypt()`](subtle-crypto/encrypt.md) | 用 AES-GCM、AES-CBC、AES-CTR 或 RSA-OAEP 加密 |
 | [`decrypt()`](subtle-crypto/decrypt.md) | 解密 `encrypt()` 的结果 |
 
 签名和验证：
 
 | 方法 | 说明 |
 | --- | --- |
-| [`sign()`](subtle-crypto/sign.md) | 用 HMAC 给一段数据算签名 |
+| [`sign()`](subtle-crypto/sign.md) | 用 HMAC、RSASSA-PKCS1-v1_5、RSA-PSS 或 ECDSA 给一段数据算签名 |
 | [`verify()`](subtle-crypto/verify.md) | 核对签名和数据是否对得上 |
 
 密钥：
 
 | 方法 | 说明 |
 | --- | --- |
-| [`generateKey()`](subtle-crypto/generatekey.md) | 生成一个随机的 AES 或 HMAC 密钥 |
+| [`generateKey()`](subtle-crypto/generatekey.md) | 生成一个随机密钥（AES、HMAC）或密钥对（RSA、EC） |
 | [`importKey()`](subtle-crypto/importkey.md) | 把字节或 JWK 对象变成 `CryptoKey` |
 | [`exportKey()`](subtle-crypto/exportkey.md) | 把 `CryptoKey` 导出成字节或 JWK 对象 |
-| [`deriveBits()`](subtle-crypto/derivebits.md) | 用 PBKDF2 或 HKDF 从一个密钥推出一串字节 |
-| [`deriveKey()`](subtle-crypto/derivekey.md) | 用 PBKDF2 或 HKDF 从一个密钥推出一个新的 AES 或 HMAC 密钥 |
+| [`deriveBits()`](subtle-crypto/derivebits.md) | 用 PBKDF2、HKDF 或 ECDH 从一个密钥推出一串字节 |
+| [`deriveKey()`](subtle-crypto/derivekey.md) | 用 PBKDF2、HKDF 或 ECDH 从一个密钥推出一个新的 AES 或 HMAC 密钥 |
 | [`wrapKey()`](subtle-crypto/wrapkey.md) | 导出一个密钥，再用另一个密钥把它加密 |
 | [`unwrapKey()`](subtle-crypto/unwrapkey.md) | 解密 `wrapKey()` 的结果，再导入成 `CryptoKey` |
 
@@ -57,12 +57,17 @@ web: SubtleCrypto
 
 | 算法 | 做什么 | 用在哪些方法 |
 | --- | --- | --- |
-| `SHA-1`、`SHA-256`、`SHA-384`、`SHA-512` | 摘要 | `digest()`；也是 HMAC、PBKDF2、HKDF 的 `hash` 参数 |
+| `SHA-1`、`SHA-256`、`SHA-384`、`SHA-512` | 摘要 | `digest()`；也是 HMAC、PBKDF2、HKDF、RSA、ECDSA 的 `hash` 参数 |
 | `AES-GCM` | 加密并防篡改：数据被改过，解密就失败 | `encrypt()`、`decrypt()`、`wrapKey()`、`unwrapKey()` |
 | `AES-CBC` | 加密 | 同上 |
 | `AES-CTR` | 加密，密文和原文一样长 | 同上 |
 | `AES-KW` | 加密另一个密钥 | `wrapKey()`、`unwrapKey()` |
-| `HMAC` | 签名 | `sign()`、`verify()` |
+| `HMAC` | 对称签名 | `sign()`、`verify()` |
+| `RSASSA-PKCS1-v1_5` | RSA PKCS#1 v1.5 非对称签名 | `generateKey()`、`importKey()`、`exportKey()`、`wrapKey()`、`unwrapKey()`、`sign()`、`verify()` |
+| `RSA-PSS` | RSA-PSS 非对称签名 | 同上 |
+| `RSA-OAEP` | RSA-OAEP 非对称加密与密钥包装 | `generateKey()`、`importKey()`、`exportKey()`、`encrypt()`、`decrypt()`、`wrapKey()`、`unwrapKey()` |
+| `ECDSA` | 椭圆曲线非对称签名（P-256、P-384、P-521） | `generateKey()`、`importKey()`、`exportKey()`、`wrapKey()`、`unwrapKey()`、`sign()`、`verify()` |
+| `ECDH` | 椭圆曲线密钥协商（P-256、P-384、P-521） | `generateKey()`、`importKey()`、`exportKey()`、`wrapKey()`、`unwrapKey()`、`deriveBits()`、`deriveKey()` |
 | `PBKDF2` | 从密码推出密钥，故意算得慢，用来存密码和从密码生成密钥 | `deriveBits()`、`deriveKey()` |
 | `HKDF` | 从一个随机的密钥推出几个不同用途的密钥 | `deriveBits()`、`deriveKey()` |
 
@@ -74,8 +79,10 @@ web: SubtleCrypto
 
 | 格式 | 是什么 |
 | --- | --- |
-| `'raw'` | 密钥本身的字节 |
-| `'jwk'` | JSON Web Key（JWK）：一个普通对象，例如 `{ kty: 'oct', k: '…', alg: 'A256GCM', ext: true, key_ops: ['encrypt', 'decrypt'] }`，`k` 是 base64url 写的密钥字节 |
+| `'raw'` | 密钥本身的字节（对称密钥，以及未压缩的 EC 公钥） |
+| `'spki'` | DER 编码的 `SubjectPublicKeyInfo` 公钥（RSA、EC） |
+| `'pkcs8'` | DER 编码的 `PrivateKeyInfo` 私钥（RSA、EC） |
+| `'jwk'` | JSON Web Key（JWK）：一个普通对象，支持对称密钥（`kty: 'oct'`）、RSA（`'RSA'`）和 EC（`'EC'`），例如 `{ kty: 'oct', k: '…', alg: 'A256GCM', ext: true, key_ops: ['encrypt', 'decrypt'] }` |
 
 ## 出错时得到什么
 
@@ -124,8 +131,9 @@ main();
 
 | 情况 | 浏览器 | 这里 |
 | --- | --- | --- |
-| RSA-OAEP、RSA-PSS、RSASSA-PKCS1-v1_5、ECDSA、ECDH、Ed25519、X25519 | 有 | `NotSupportedError` |
-| 格式 `'spki'`、`'pkcs8'` | 有 | `NotSupportedError` |
+| `Ed25519`、`X25519` | 有 | `NotSupportedError` |
+| RSA 生成密钥时 `publicExponent` 不是 `[1, 0, 1]`（65537） | 可以 | `NotSupportedError`（可导入其它 `publicExponent` 的公钥或私钥） |
+| RSA 生成密钥时 `modulusLength` 小于 512 | 可以 | 256 至 511 报 `NotSupportedError`，小于 256 报 `OperationError` |
 | AES-GCM 的 `iv` 短于 12 字节 | 可以 | `NotSupportedError` |
 | AES-GCM 的 `tagLength` 不是 128 | 可以 | `NotSupportedError` |
 | HMAC 密钥的 `length` 不是 8 的倍数 | 可以 | `NotSupportedError` |

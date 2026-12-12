@@ -5,7 +5,7 @@ web: SubtleCrypto.encrypt()
 
 # `SubtleCrypto`: `encrypt()` method
 
-The **`encrypt()`** method encrypts some data with an AES key.
+The **`encrypt()`** method encrypts some data with an AES or RSA-OAEP key.
 
 ## Syntax
 
@@ -17,11 +17,12 @@ encrypt(algorithm, key, data)
 
 **`algorithm`**
 
-The algorithm and its parameters, an object. Three algorithms:
+The algorithm and its parameters, an object. Four algorithms:
 
 - **AES-GCM**: `{ name: 'AES-GCM', iv, additionalData, tagLength }`
 - **AES-CBC**: `{ name: 'AES-CBC', iv }`
 - **AES-CTR**: `{ name: 'AES-CTR', counter, length }`
+- **RSA-OAEP**: `{ name: 'RSA-OAEP', label }` (or `{ name: 'RSA-OAEP' }` / `'RSA-OAEP'`)
 
 **`algorithm.iv`** (AES-GCM, AES-CBC)
 
@@ -43,9 +44,13 @@ The initial counter block, exactly 16 bytes. As with an IV, each piece of data u
 
 How many bits of the counter block count up (the low end), 1 to 128. The other bits stay fixed. When the data has more blocks (16 bytes each) than 2 to the power of `length`, the counter would repeat, and the call is rejected.
 
+**`algorithm.label`** (RSA-OAEP, optional)
+
+Label bytes (`ArrayBuffer`, typed array or `DataView`). They aren't encrypted but are integrity-checked, so decryption must provide the exact same label; omitting it is the same as empty.
+
 **`key`**
 
-The [`CryptoKey`](../crypto-key.md) to encrypt with: its algorithm must be the same as `algorithm.name`, and its usages must include `'encrypt'`.
+The [`CryptoKey`](../crypto-key.md) to encrypt with: its algorithm must be the same as `algorithm.name`, and its usages must include `'encrypt'`; RSA-OAEP requires a public key.
 
 **`data`**
 
@@ -58,6 +63,7 @@ A `Promise` that resolves with the ciphertext, an `ArrayBuffer`:
 - AES-GCM: the plaintext's length plus 16 bytes; the last 16 bytes are the tag.
 - AES-CBC: the plaintext padded with PKCS#7 to a multiple of 16 bytes, by at least 1 byte and at most 16.
 - AES-CTR: as long as the plaintext.
+- RSA-OAEP: the RSA modulus size in bytes (256 bytes for a 2048-bit key); plaintext length is limited to `k - 2 * hLen - 2` bytes (for example, up to 190 bytes for 2048-bit SHA-256).
 
 ### Exceptions
 
@@ -74,6 +80,7 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 
 - The key's algorithm differs from `algorithm.name`: `the key is an AES-CBC key and cannot be used with AES-GCM`
 - The key's usages don't include `'encrypt'`: `the key's usages do not include "encrypt"`
+- A private key passed for RSA-OAEP: `RSA-OAEP encrypt requires a public key`
 
 **`OperationError`**
 
@@ -82,12 +89,13 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 - An AES-CTR `length` of 0 or more than 128: `the AES-CTR length must be between 1 and 128`
 - AES-CTR data so long the counter would repeat: `the data is too long for a 1-bit counter: the counter would repeat`
 - An AES-GCM `tagLength` that isn't one of 32, 64, 96, 104, 112, 120, 128: `tagLength must be one of 32, 64, 96, 104, 112, 120, 128`
+- RSA-OAEP plaintext too long: `the data is too long for RSA-OAEP with this key and hash`
 
 **`NotSupportedError`**
 
 - An AES-GCM IV shorter than 12 bytes: `an AES-GCM IV must be at least 12 bytes`
 - An AES-GCM `tagLength` that is a valid value other than 128: `only 128-bit AES-GCM tags are supported`
-- An algorithm other than these three: `the algorithm "RSA-OAEP" is not supported for encrypt`
+- An unsupported algorithm: `the algorithm "AES-KW" is not supported for encrypt`
 
 ## Examples
 
@@ -132,7 +140,6 @@ main();
 | --- | --- | --- |
 | An AES-GCM `iv` shorter than 12 bytes | Allowed | `NotSupportedError` |
 | An AES-GCM `tagLength` other than 128 | Allowed | `NotSupportedError` |
-| The RSA-OAEP algorithm | Available | `NotSupportedError` |
 
 ## See also
 

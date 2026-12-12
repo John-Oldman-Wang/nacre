@@ -23,7 +23,7 @@ web: CryptoKey
 
 | 属性 | 说明 |
 | --- | --- |
-| [`type`](crypto-key/type.md) <small>只读</small> | 密钥的种类，总是 `'secret'` |
+| [`type`](crypto-key/type.md) <small>只读</small> | 密钥的种类：`'secret'`、`'public'` 或 `'private'` |
 | [`extractable`](crypto-key/extractable.md) <small>只读</small> | 能不能导出 |
 | [`algorithm`](crypto-key/algorithm.md) <small>只读</small> | 算法和它的参数，比如 `{ name: 'AES-GCM', length: 256 }` |
 | [`usages`](crypto-key/usages.md) <small>只读</small> | 能用来做什么，比如 `['encrypt', 'decrypt']` |

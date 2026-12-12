@@ -35,7 +35,7 @@
 (function (ctx) {
   'use strict';
 
-  const { define, native } = ctx;
+  const { define, native, subtleAsymmetric } = ctx;
 
   // Taken now, before any user code runs: what this file relies on must not change under it
   const stringify = JSON.stringify;
@@ -260,6 +260,18 @@
     return out;
   }
 
+  const HASH_BLOCK = { 'SHA-1': 512, 'SHA-256': 512, 'SHA-384': 1024, 'SHA-512': 1024 };
+  const HASH_LENGTH = { 'SHA-1': 20, 'SHA-256': 32, 'SHA-384': 48, 'SHA-512': 64 };
+  const HMAC_ALG = { 'SHA-1': 'HS1', 'SHA-256': 'HS256', 'SHA-384': 'HS384', 'SHA-512': 'HS512' };
+
+  const asym = subtleAsymmetric({
+    namedError, withArticle, op, randomBytes, copyBytes,
+    asBytes: (b) => asBytes(b), bufferOf: (b) => bufferOf(b), concat,
+    makeKey: (...args) => makeKey(...args), base64urlEncode, base64urlDecode,
+    checkUsagesAllowed: (u, a, n) => checkUsagesAllowed(u, a, n),
+    bigOf: (b) => bigOf(b), HASH_LENGTH, typedArraySlice, typedArraySet, typedArraySubarray,
+  });
+
   // ---------- Algorithm dictionaries ----------
   //
   // For each dictionary: its members (in the alphabetical order Web IDL reads them), their types
@@ -278,6 +290,7 @@
                    ['salt', 'BufferSource', true]],
     HkdfParams: [['hash', 'hash', true], ['info', 'BufferSource', true],
                  ['salt', 'BufferSource', true]],
+    ...asym.DICTIONARIES,
   };
   const MAX = { 'octet': OCTET, 'unsigned short': UNSIGNED_SHORT, 'unsigned long': UNSIGNED_LONG };
 
@@ -285,22 +298,25 @@
   const AES = ['AES-CTR', 'AES-CBC', 'AES-GCM', 'AES-KW'];
   const SHA = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
   const REGISTRY = {
-    encrypt: { 'AES-CTR': 'AesCtrParams', 'AES-CBC': 'AesCbcParams', 'AES-GCM': 'AesGcmParams' },
-    decrypt: { 'AES-CTR': 'AesCtrParams', 'AES-CBC': 'AesCbcParams', 'AES-GCM': 'AesGcmParams' },
-    sign: { 'HMAC': 'Algorithm' },
-    verify: { 'HMAC': 'Algorithm' },
+    encrypt: { 'AES-CTR': 'AesCtrParams', 'AES-CBC': 'AesCbcParams', 'AES-GCM': 'AesGcmParams',
+               ...asym.REGISTRY.encrypt },
+    decrypt: { 'AES-CTR': 'AesCtrParams', 'AES-CBC': 'AesCbcParams', 'AES-GCM': 'AesGcmParams',
+               ...asym.REGISTRY.decrypt },
+    sign: { 'HMAC': 'Algorithm', ...asym.REGISTRY.sign },
+    verify: { 'HMAC': 'Algorithm', ...asym.REGISTRY.verify },
     digest: Object.fromEntries(SHA.map((name) => [name, 'Algorithm'])),
     generateKey: { ...Object.fromEntries(AES.map((name) => [name, 'AesKeyGenParams'])),
-                   'HMAC': 'HmacKeyGenParams' },
+                   'HMAC': 'HmacKeyGenParams', ...asym.REGISTRY.generateKey },
     importKey: { ...Object.fromEntries(AES.map((name) => [name, 'Algorithm'])),
-                 'HMAC': 'HmacImportParams', 'PBKDF2': 'Algorithm', 'HKDF': 'Algorithm' },
-    deriveBits: { 'PBKDF2': 'Pbkdf2Params', 'HKDF': 'HkdfParams' },
+                 'HMAC': 'HmacImportParams', 'PBKDF2': 'Algorithm', 'HKDF': 'Algorithm',
+                 ...asym.REGISTRY.importKey },
+    deriveBits: { 'PBKDF2': 'Pbkdf2Params', 'HKDF': 'HkdfParams', ...asym.REGISTRY.deriveBits },
     getKeyLength: { ...Object.fromEntries(AES.map((name) => [name, 'AesDerivedKeyParams'])),
                     'HMAC': 'HmacImportParams', 'PBKDF2': 'Algorithm', 'HKDF': 'Algorithm' },
     wrapKey: { 'AES-KW': 'Algorithm' },
     unwrapKey: { 'AES-KW': 'Algorithm' },
   };
-  const EXPORTABLE = [...AES, 'HMAC'];
+  const EXPORTABLE = [...AES, 'HMAC', ...asym.ASYM_ALGS];
 
   // "Normalize an algorithm": a string is { name }; the name is matched without regard to case
   // and replaced by the standard's spelling; the members are converted and BufferSources copied
@@ -336,6 +352,16 @@
                               '" must be an ArrayBuffer, a typed array or a DataView');
         }
         raw[member] = v;
+      } else if (type === 'BigInteger') {
+        if (typeof v !== 'object' || v === null ||
+            Reflect.apply(typedArrayTag, v, []) !== 'Uint8Array') {
+          throw new TypeError(found + ': "' + member + '" must be a Uint8Array');
+        }
+        raw[member] = v;
+      } else if (type === 'DOMString') {
+        raw[member] = `${v}`;
+      } else if (type === 'CryptoKey') {
+        raw[member] = toKey(v, found + ': "' + member + '"');
       } else if (type === 'hash') {
         if ((typeof v !== 'object' && typeof v !== 'function') || v === null) {
           raw[member] = `${v}`;
@@ -349,7 +375,7 @@
     const result = { name: found };
     for (const [member, type] of members) {
       if (!(member in raw)) continue;
-      if (type === 'BufferSource') {
+      if (type === 'BufferSource' || type === 'BigInteger') {
         result[member] = copyBytes(raw[member], member);
       } else if (type === 'hash') {
         result[member] = normalize(raw[member], 'digest').name;
@@ -368,6 +394,17 @@
       return { name: 'HMAC', hash: { name: internal.hash }, length: internal.length };
     }
     if (AES.includes(internal.name)) return { name: internal.name, length: internal.length };
+    if (asym.RSA_ALGS.includes(internal.name)) {
+      return {
+        name: internal.name,
+        modulusLength: internal.modulusLength,
+        publicExponent: Reflect.apply(typedArraySlice, internal.publicExponent, []),
+        hash: { name: internal.hash },
+      };
+    }
+    if (asym.EC_ALGS.includes(internal.name)) {
+      return { name: internal.name, namedCurve: internal.namedCurve };
+    }
     return { name: internal.name };
   }
 
@@ -416,7 +453,7 @@
 
     static {
       // internal is the algorithm the operations use ({ name, length, hash }); data the key bytes
-      makeKey = (internal, extractable, usages, data) => {
+      makeKey = (internal, extractable, usages, data, type = 'secret') => {
         allowKey = true;
         let key;
         try {
@@ -424,7 +461,7 @@
         } finally {
           allowKey = false;
         }
-        key.#type = 'secret';
+        key.#type = type;
         key.#extractable = extractable;
         key.#internal = Object.freeze({ ...internal });
         key.#algorithm = algorithmObject(internal);
@@ -711,6 +748,7 @@
       }
       return op('aes-gcm-decrypt', [key.data, algorithm.iv, aad, data]);
     },
+    'RSA-OAEP': asym.rsaOaepCrypt,
   };
 
   const keyWrap = {
@@ -730,10 +768,6 @@
   };
 
   // ---------- HMAC ----------
-
-  const HASH_BLOCK = { 'SHA-1': 512, 'SHA-256': 512, 'SHA-384': 1024, 'SHA-512': 1024 };
-  const HASH_LENGTH = { 'SHA-1': 20, 'SHA-256': 32, 'SHA-384': 48, 'SHA-512': 64 };
-  const HMAC_ALG = { 'SHA-1': 'HS1', 'SHA-256': 'HS256', 'SHA-384': 'HS384', 'SHA-512': 'HS512' };
 
   function wholeBytes(length) {
     if (length % 8 !== 0) {
@@ -874,6 +908,17 @@
   const ALGORITHMS = {
     'AES-CTR': aes, 'AES-CBC': aes, 'AES-GCM': aes, 'AES-KW': aes,
     'HMAC': hmac, 'PBKDF2': pbkdf2, 'HKDF': hkdf,
+    ...asym.ALGORITHMS,
+  };
+
+  const SIGNERS = {
+    'HMAC': (_alg, key, data) => hmac.sign(key, data),
+    ...asym.SIGNERS,
+  };
+
+  const VERIFIERS = {
+    'HMAC': (_alg, key, signature, data) => hmac.verify(key, signature, data),
+    ...asym.VERIFIERS,
   };
 
   // ---------- The steps shared by several methods ----------
@@ -892,12 +937,17 @@
     return ALGORITHMS[key.internal.name].exportKey(format, key);
   }
 
-  // A secret key must be good for something
-  function checkNotEmpty(key) {
-    if (keyParts(key).usages.length === 0) {
-      throw namedError('SyntaxError', 'keyUsages cannot be empty for a secret key');
-    }
-    return key;
+  // Secret and private keys must be good for something; public keys may have empty usages
+  function checkNotEmpty(result) {
+    const checkOne = (key) => {
+      const parts = keyParts(key);
+      if (parts.type !== 'public' && parts.usages.length === 0) {
+        throw namedError('SyntaxError', 'keyUsages cannot be empty for a ' + parts.type + ' key');
+      }
+    };
+    if (isKey(result)) checkOne(result);
+    else checkOne(result.privateKey);
+    return result;
   }
 
   // The bytes unwrapped from a JWK: any that are not a JSON object reject with DataError
@@ -967,7 +1017,7 @@
       const bytes = copyBytes(data, 'data');
       checkName(normalized, k);
       checkUsage(k, 'sign');
-      return hmac.sign(k, bytes);
+      return SIGNERS[normalized.name](normalized, k, bytes);
     }
 
     async verify(algorithm, key, signature, data) {
@@ -979,7 +1029,7 @@
       const bytes = copyBytes(data, 'data');
       checkName(normalized, k);
       checkUsage(k, 'verify');
-      return hmac.verify(k, sig, bytes);
+      return VERIFIERS[normalized.name](normalized, k, sig, bytes);
     }
 
     async digest(algorithm, data) {
@@ -995,7 +1045,7 @@
       arity(arguments.length, 3, 'generateKey');
       const normalized = normalize(algorithm, 'generateKey');
       const usages = toUsages(keyUsages);
-      const key = ALGORITHMS[normalized.name].generateKey(normalized, !!extractable, usages);
+      const key = await ALGORITHMS[normalized.name].generateKey(normalized, !!extractable, usages);
       return checkNotEmpty(key);
     }
 
@@ -1017,7 +1067,7 @@
                          ' key has no length of its own, so deriveKey cannot make one; use deriveBits and importKey');
       }
       const secret = asBytes(await ALGORITHMS[normalized.name].deriveBits(normalized, base, length));
-      return checkNotEmpty(importKeyInternal('raw', secret, importAlgorithm, exportable, usages));
+      return checkNotEmpty(await importKeyInternal('raw', secret, importAlgorithm, exportable, usages));
     }
 
     async deriveBits(algorithm, baseKey, length = null) {
@@ -1053,7 +1103,7 @@
       const normalized = normalize(algorithm, 'importKey');
       const exportable = !!extractable;
       const usages = toUsages(keyUsages);
-      return checkNotEmpty(importKeyInternal(f, data, normalized, exportable, usages));
+      return checkNotEmpty(await importKeyInternal(f, data, normalized, exportable, usages));
     }
 
     async exportKey(format, key) {
@@ -1095,7 +1145,7 @@
         ? await keyWrap.unwrap(unwrapping, wrapped)
         : await cipher[normalized.name](false, normalized, unwrapping, wrapped));
       const keyData = f === 'jwk' ? parseJwk(bytes) : bytes;
-      return checkNotEmpty(importKeyInternal(f, keyData, importAlgorithm, exportable, usages));
+      return checkNotEmpty(await importKeyInternal(f, keyData, importAlgorithm, exportable, usages));
     }
   }
   tag(SubtleCrypto, 'SubtleCrypto');
@@ -1143,7 +1193,7 @@
     if (!isKey(value)) return undefined;
     const parts = keyParts(value);
     return makeKey(parts.internal, parts.extractable, parts.usages,
-                   Reflect.apply(typedArraySlice, parts.data, []));
+                   Reflect.apply(typedArraySlice, parts.data, []), parts.type);
   });
 
   define(globalThis, 'CryptoKey', CryptoKey);

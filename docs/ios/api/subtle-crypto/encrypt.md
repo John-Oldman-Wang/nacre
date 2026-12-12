@@ -5,7 +5,7 @@ web: SubtleCrypto.encrypt()
 
 # `SubtleCrypto`：`encrypt()` 方法
 
-**`encrypt()`** 方法用一个 AES 密钥加密一段数据。
+**`encrypt()`** 方法用 AES 或 RSA-OAEP 密钥加密一段数据。
 
 ## 语法
 
@@ -17,11 +17,12 @@ encrypt(algorithm, key, data)
 
 **`algorithm`**
 
-算法和它的参数，一个对象。三种算法：
+算法和它的参数，一个对象。四种算法：
 
 - **AES-GCM**：`{ name: 'AES-GCM', iv, additionalData, tagLength }`
 - **AES-CBC**：`{ name: 'AES-CBC', iv }`
 - **AES-CTR**：`{ name: 'AES-CTR', counter, length }`
+- **RSA-OAEP**：`{ name: 'RSA-OAEP', label }`（也可只传 `{ name: 'RSA-OAEP' }` 或 `'RSA-OAEP'`）
 
 **`algorithm.iv`**（AES-GCM、AES-CBC）
 
@@ -43,9 +44,13 @@ encrypt(algorithm, key, data)
 
 计数器块里有多少位用来计数（低位那一端），1 到 128。其余的位固定不变。数据的块数（每块 16 字节）超过 2 的 `length` 次方时，计数器会重复，被拒绝。
 
+**`algorithm.label`**（RSA-OAEP，可选）
+
+标签字节（`ArrayBuffer`、类型数组或 `DataView`）。它不被加密但参与完整性校验，解密时必须给出相同标签；不给等于空。
+
 **`key`**
 
-加密用的 [`CryptoKey`](../crypto-key.md)：算法要和 `algorithm.name` 相同，用途里要有 `'encrypt'`。
+加密用的 [`CryptoKey`](../crypto-key.md)：算法要和 `algorithm.name` 相同，用途里要有 `'encrypt'`；RSA-OAEP 需要公钥。
 
 **`data`**
 
@@ -58,6 +63,7 @@ encrypt(algorithm, key, data)
 - AES-GCM：原文的长度加 16 字节，最后 16 字节是校验值。
 - AES-CBC：原文按 PKCS#7 补齐到 16 字节的整数倍，至少补 1 字节，最多补 16 字节。
 - AES-CTR：和原文一样长。
+- RSA-OAEP：等于 RSA 模长的字节数（2048 位密钥是 256 字节）；原文长度上限为 `k - 2 * hLen - 2` 字节（例如 2048 位 SHA-256 最多加密 190 字节）。
 
 ### 异常
 
@@ -74,6 +80,7 @@ encrypt(algorithm, key, data)
 
 - 密钥的算法和 `algorithm.name` 不同：`the key is an AES-CBC key and cannot be used with AES-GCM`
 - 密钥的用途里没有 `'encrypt'`：`the key's usages do not include "encrypt"`
+- RSA-OAEP 用了私钥而不是公钥：`RSA-OAEP encrypt requires a public key`
 
 **`OperationError`**
 
@@ -82,12 +89,13 @@ encrypt(algorithm, key, data)
 - AES-CTR 的 `length` 是 0 或大于 128：`the AES-CTR length must be between 1 and 128`
 - AES-CTR 的数据太长，计数器会重复：`the data is too long for a 1-bit counter: the counter would repeat`
 - AES-GCM 的 `tagLength` 不是 32、64、96、104、112、120、128 之一：`tagLength must be one of 32, 64, 96, 104, 112, 120, 128`
+- RSA-OAEP 原文太长：`the data is too long for RSA-OAEP with this key and hash`
 
 **`NotSupportedError`**
 
 - AES-GCM 的 IV 短于 12 字节：`an AES-GCM IV must be at least 12 bytes`
 - AES-GCM 的 `tagLength` 是 128 以外的合法值：`only 128-bit AES-GCM tags are supported`
-- 算法不是这三种：`the algorithm "RSA-OAEP" is not supported for encrypt`
+- 算法不支持：`the algorithm "AES-KW" is not supported for encrypt`
 
 ## 示例
 
@@ -132,7 +140,6 @@ main();
 | --- | --- | --- |
 | AES-GCM 的 `iv` 短于 12 字节 | 可以 | `NotSupportedError` |
 | AES-GCM 的 `tagLength` 不是 128 | 可以 | `NotSupportedError` |
-| 算法 RSA-OAEP | 有 | `NotSupportedError` |
 
 ## 参见
 

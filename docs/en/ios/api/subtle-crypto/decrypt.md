@@ -17,11 +17,12 @@ decrypt(algorithm, key, data)
 
 **`algorithm`**
 
-The algorithm and its parameters, an object. Three algorithms:
+The algorithm and its parameters, an object. Four algorithms:
 
 - **AES-GCM**: `{ name: 'AES-GCM', iv, additionalData, tagLength }`
 - **AES-CBC**: `{ name: 'AES-CBC', iv }`
 - **AES-CTR**: `{ name: 'AES-CTR', counter, length }`
+- **RSA-OAEP**: `{ name: 'RSA-OAEP', label }` (or `{ name: 'RSA-OAEP' }` / `'RSA-OAEP'`)
 
 **`algorithm.iv`** (AES-GCM, AES-CBC)
 
@@ -43,11 +44,15 @@ The initial counter block, exactly 16 bytes. As with an IV, each piece of data u
 
 How many bits of the counter block count up (the low end), 1 to 128. The other bits stay fixed. When the data has more blocks (16 bytes each) than 2 to the power of `length`, the counter would repeat, and the call is rejected.
 
-Every part of `algorithm` must be the same as when encrypting: the same IV or counter, the same additional data.
+**`algorithm.label`** (RSA-OAEP, optional)
+
+Label bytes. Must match the label used during encryption; omitting it is the same as empty.
+
+Every part of `algorithm` must be the same as when encrypting: the same IV or counter, the same additional data or label.
 
 **`key`**
 
-The key used to encrypt, or another [`CryptoKey`](../crypto-key.md) with the same bytes: its algorithm must be the same as `algorithm.name`, and its usages must include `'decrypt'`.
+The key used to encrypt (or another [`CryptoKey`](../crypto-key.md) with the same bytes), or the matching private key for RSA-OAEP: its algorithm must be the same as `algorithm.name`, and its usages must include `'decrypt'`.
 
 **`data`**
 
@@ -64,6 +69,7 @@ The returned `Promise` rejects in these cases; the method itself never throws sy
 **`OperationError`**
 
 - AES-GCM: the ciphertext, IV or additional data differs in any way from encryption, or the key is wrong: `the operation failed`. You never get a wrong plaintext
+- RSA-OAEP: wrong ciphertext, length, `label` or private key: `the operation failed`
 - AES-GCM: a ciphertext shorter than 16 bytes: `the AES-GCM ciphertext is shorter than its tag`
 - AES-CBC: a ciphertext length of 0 or not a multiple of 16: `AES-CBC ciphertext is a whole number of 16-byte blocks`
 - AES-CBC: the decrypted padding is wrong, usually because of the wrong key or IV: `the AES-CBC padding is not valid`
@@ -73,7 +79,7 @@ AES-CBC and AES-CTR don't check whether the data was changed: with the wrong key
 
 **`TypeError`**, **`InvalidAccessError`**, **`NotSupportedError`**
 
-The same as for [`encrypt()`](encrypt.md#exceptions), except that the usage needed is `'decrypt'`: `the key's usages do not include "decrypt"`.
+The same as for [`encrypt()`](encrypt.md#exceptions), except that the usage needed is `'decrypt'`: `the key's usages do not include "decrypt"`; passing a public key to RSA-OAEP also rejects with `InvalidAccessError`: `RSA-OAEP decrypt requires a private key`.
 
 ## Examples
 
