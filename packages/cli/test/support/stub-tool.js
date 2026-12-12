@@ -59,7 +59,7 @@ function xcrun() {
     return 0;
   }
   if (sub === 'launch') {
-    out(state.launchOutput || '[JS][log] launched by the stub');
+    out(state.launchOutput || 'launched by the stub');
     return state.launchStatus || 0;
   }
   if (sub === 'terminate') return 0;

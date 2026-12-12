@@ -112,10 +112,10 @@ Running com.example.myapp on iPhone 17 (iOS 26.0) (Ctrl+C to stop)
 [nacre] Nacre 0.0.4, V8 14.9.207.39 initialized in …
 [nacre] builtin script ready in … (61 parts)
 [nacre] main.js finished in …
-[JS][log] Hello from Nacre
+Hello from Nacre
 ```
 
-模拟器上显示「Hello, Nacre」和一个按钮，点一下按钮，终端里多一行 `[JS][log] tapped 1`。
+模拟器上显示「Hello, Nacre」和一个按钮，点一下按钮，终端里多一行 `tapped 1`。
 
 模拟器没开时，`nacre run` 先让它开机。刚建好的模拟器第一次开机很慢，实测一次是十几分钟；之后再开机就快了。
 

@@ -51,7 +51,7 @@ const launched = (stub) => stub.calls('emulator').filter((c) => /(^| )-avd /.tes
 // ---- One device ----
 
 test('one phone that can run the app: build, install, restart, stream the log', () => {
-  const out = run({ devices: [PHONE], logcatOutput: '[JS][log] hello from the app' });
+  const out = run({ devices: [PHONE], logcatOutput: 'hello from the app' });
   assert.equal(out.status, 0, out.stderr);
   const gradle = out.stub.log().filter((call) => call.tool === 'gradlew');
   assert.equal(gradle.length, 1);
@@ -71,7 +71,7 @@ test('one phone that can run the app: build, install, restart, stream the log', 
   assert.ok(at('shell am force-stop com.example.shop') < at('logcat -c'));
   assert.ok(at('logcat -c') < at('shell am start -W -n com.example.shop/nacre.app.MainActivity'));
   assert.ok(at('logcat -c') < at('logcat -v raw -s Nacre:V'));
-  assert.match(out.stdout, /\[JS\]\[log\] hello from the app/);
+  assert.match(out.stdout, /hello from the app/);
   assert.deepEqual(launched(out.stub), []);
 });
 

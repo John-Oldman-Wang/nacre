@@ -112,10 +112,10 @@ Running com.example.myapp on iPhone 17 (iOS 26.0) (Ctrl+C to stop)
 [nacre] Nacre 0.0.4, V8 14.9.207.39 initialized in …
 [nacre] builtin script ready in … (61 parts)
 [nacre] main.js finished in …
-[JS][log] Hello from Nacre
+Hello from Nacre
 ```
 
-The simulator shows "Hello, Nacre" and a button; tapping the button adds a line `[JS][log] tapped 1` in the terminal.
+The simulator shows "Hello, Nacre" and a button; tapping the button adds a line `tapped 1` in the terminal.
 
 When the simulator isn't running, `nacre run` boots it first. The first boot of a newly created simulator is slow: more than ten minutes in one measurement. Later boots are quick.
 

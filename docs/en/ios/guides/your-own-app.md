@@ -63,10 +63,10 @@ Running com.example.myapp on iPhone 17 (iOS 26.0) (Ctrl+C to stop)
 [nacre] Nacre 0.0.4, V8 14.9.207.39 initialized in …
 [nacre] builtin script ready in … (61 parts)
 [nacre] main.js finished in …
-[JS][log] Hello from Nacre
+Hello from Nacre
 ```
 
-Tapping the button changes the title to "Tapped once" and adds a line `[JS][log] tapped 1` in the terminal. Press Ctrl+C to stop.
+Tapping the button changes the title to "Tapped once" and adds a line `tapped 1` in the terminal. Press Ctrl+C to stop.
 
 `npm start` runs [`nacre run`](../api/cli.md#nacre-run): it picks a simulator, generates `ios/`, builds, and installs and launches the app. A simulator that is already running is used as it is; to choose one, see [Which simulator in the CLI reference](../api/cli.md#which-simulator).
 
