@@ -114,7 +114,7 @@ export function stepSyncCallbacks(ctx) {
   rejects('时长不是数', () => UIView.animateWithDuration(NaN, { animations() {} }),
           'TypeError', ['duration']);
   rejects('时长是负数', () => UIView.animateWithDuration(-1, { animations() {} }),
-          'TypeError', ['duration']);
+          'RangeError', ['duration']);
   rejects('不认识的选项，报错里列出可选的', () => UIView.animateWithDuration(0.2, {
     // @ts-expect-error no such option
     options: ['bouncy'],

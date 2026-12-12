@@ -77,7 +77,7 @@
     // parameters uses the usingSpringWithDamping one
     static animateWithDuration(duration, options) {
       const seconds = toNumber(duration, 'duration');
-      if (seconds < 0) throw new TypeError('duration must be a non-negative number');
+      if (seconds < 0) throw new RangeError('duration must be a non-negative number');
       const o = options === undefined || options === null ? {} : options;
       if (typeof o.animations !== 'function') {
         throw new TypeError('UIView.animateWithDuration: animations must be a function');
