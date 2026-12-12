@@ -171,6 +171,7 @@ export async function stepListTouch(ctx) {
   const created = [];
   /** @type {any} */
   let handleTarget = null;
+  let touchFinished = 0;
   rv.addEventListener('createview', (/** @type {any} */ e) => {
     const cell = new TextView();
     cell.layout = { width: 'matchParent', height: ROW };
@@ -180,6 +181,8 @@ export async function stepListTouch(ctx) {
       if (handleTarget === 'drag') rv.startDrag(cell);
       if (handleTarget === 'swipe') rv.startSwipe(cell);
     });
+    cell.addEventListener('touchend', () => { touchFinished++; });
+    cell.addEventListener('touchcancel', () => { touchFinished++; });
     e.view = cell;
     created.push(cell);
   });
@@ -302,8 +305,10 @@ export async function stepListTouch(ctx) {
   await toTop();
   rv.dragViewTypes = ['other'];
   reset();
+  let beforeTouch = touchFinished;
   console.log('[acceptance] drag 0 ' + ROW_PX + ' item i10');
-  await sleep(4000);
+  await until(() => touchFinished > beforeTouch, 8000);
+  await sleep(1200);
   assert('dragViewTypes 里没有这种格子：长按不拖', log.length, 0);
   rv.dragViewTypes = null;
 
@@ -311,15 +316,18 @@ export async function stepListTouch(ctx) {
   await toTop();
   rv.isLongPressDragEnabled = false;
   reset();
+  beforeTouch = touchFinished;
   console.log('[acceptance] drag 0 ' + ROW_PX + ' item i11');
-  await sleep(4000);
+  await until(() => touchFinished > beforeTouch, 8000);
+  await sleep(1200);
   assert('isLongPressDragEnabled 关掉：长按不拖', log.length, 0);
   handleTarget = 'drag';
   await toTop();
   reset();
-  console.log('[acceptance] swipe 0 ' + (ROW_PX + ROW_PX / 2) + ' item i12');
-  assert('touchstart 里 startDrag：手指一动就拖', await until(() => log.includes('itemdragend:i12'), 20000), true);
-  assert('startDrag 拖过了旁边的项', moves.some((m) => m.id === 'i12'), true);
+  // i2 sits at index 2 (~756 px), safely in the middle of the screen away from the gesture bar
+  console.log('[acceptance] swipe 0 ' + (ROW_PX + ROW_PX / 2) + ' item i2');
+  assert('touchstart 里 startDrag：手指一动就拖', await until(() => log.includes('itemdragend:i2'), 20000), true);
+  assert('startDrag 拖过了旁边的项', moves.some((m) => m.id === 'i2'), true);
   handleTarget = null;
   rv.isLongPressDragEnabled = true;
   rv.dragDirections = [];
