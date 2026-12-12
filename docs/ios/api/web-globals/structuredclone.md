@@ -44,6 +44,7 @@ structuredClone(value[, options])
 | `ArrayBuffer` | 新的 `ArrayBuffer`，字节复制了一份 |
 | 类型数组、`DataView` | 类型相同。它底下的整个 `ArrayBuffer` 被复制，偏移和长度不变 |
 | `Error`、`RangeError`、`TypeError` 等 | 类型相同，`message`、`cause`、`stack` 带着。`name` 被改成别的名字的，拷贝之后是 `Error`。自己加的字段不带 |
+| [`CryptoKey`](../crypto-key.md) | 新的 `CryptoKey`，`type`、`extractable`、`algorithm`、`usages` 和密钥的字节都相同 |
 | 自己写的类的实例 | 普通对象，字段在，方法和原型没有 |
 
 同一个对象在 `value` 里出现多次时，拷贝里也是同一个对象。循环引用照常拷贝。

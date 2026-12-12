@@ -44,6 +44,7 @@ The types that can be copied, and what they look like after copying:
 | `ArrayBuffer` | A new `ArrayBuffer` with the bytes copied |
 | Typed arrays, `DataView` | The same type. The whole underlying `ArrayBuffer` is copied; the offset and length stay the same |
 | `Error`, `RangeError`, `TypeError`, and so on | The same type, with `message`, `cause`, and `stack`. If `name` was changed to something else, it becomes `Error` after copying. Fields you added yourself aren't included |
+| [`CryptoKey`](../crypto-key.md) | A new `CryptoKey` with the same `type`, `extractable`, `algorithm`, `usages` and key bytes |
 | Instances of your own classes | Plain objects; the fields are there, but the methods and prototype are gone |
 
 When the same object appears more than once in `value`, it is also the same object in the copy. Circular references are copied as usual.

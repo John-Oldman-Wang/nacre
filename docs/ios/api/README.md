@@ -273,7 +273,9 @@ API 分两类：
 | [`Intl.NumberFormat`](intl.md) | **`Intl.NumberFormat`** 表示一个按某个地区的习惯把数字写成文字的格式化对象，可以写普通的数、金额、百分比。 |
 | [`Intl.DateTimeFormat`](intl-date.md) | **`Intl.DateTimeFormat`** 表示一个按某个地区的习惯把时刻写成文字的格式化对象。 |
 | [`NSLocale`](ns-locale.md) | **`NSLocale`** 表示一个地区：一种语言，加上国家或地区，以及跟着它们走的格式。 |
-| [`crypto`](crypto.md) | **`Crypto`** 表示系统的随机数来源。 |
+| [`crypto`](crypto.md) | **`Crypto`** 表示系统的随机数来源和加密运算的入口。 |
+| [`SubtleCrypto`](subtle-crypto.md) | **`SubtleCrypto`** 表示加密运算的入口。 |
+| [`CryptoKey`](crypto-key.md) | **`CryptoKey`** 表示 `crypto.subtle` 用的一个密钥。 |
 | [`TextEncoder`](text-encoder.md) | **`TextEncoder`** 表示一个把字符串编码成 UTF-8 字节的编码器。 |
 | [`TextDecoder`](text-decoder.md) | **`TextDecoder`** 表示一个把 UTF-8 字节解码成字符串的解码器。 |
 | [atob、btoa、structuredClone](web-globals.md) | **文字、字节和深拷贝**这一组全局 API 负责字符串和字节之间的转换，以及值的深拷贝。 |

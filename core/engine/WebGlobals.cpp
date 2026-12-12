@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <vector>
 #include <utility>
 #include <vector>
 
@@ -258,6 +259,10 @@ void Base64DecodeString(const v8::FunctionCallbackInfo<v8::Value>& info) {
 //      they would be cloned into empty shells that lost their prototype and internal state,
 //      without any error. Ask the built-in script (it knows these classes)
 //   3. SharedArrayBuffer: not supported yet, throws DataCloneError
+// and one thing for the platform objects the Web lets you clone (its [Serializable] classes, such
+// as CryptoKey): the built-in script makes the copy when V8 meets the object, and the bytes only
+// record which copy goes there; reading them back puts that copy in place. The copy is made in
+// the same pass, so an object that appears twice is copied once, as V8 does for its own types
 
 v8::Local<v8::Value> MakeDataCloneError(v8::Isolate* isolate, v8::Local<v8::Context> ctx,
                                         v8::Local<v8::String> message) {
@@ -271,12 +276,18 @@ v8::Local<v8::Value> MakeDataCloneError(v8::Isolate* isolate, v8::Local<v8::Cont
 class CloneDelegate : public v8::ValueSerializer::Delegate {
  public:
   CloneDelegate(v8::Isolate* isolate, v8::Local<v8::Context> ctx,
-                v8::Local<v8::Value> is_platform_object, v8::Local<v8::Value> make_clone_error)
+                v8::Local<v8::Value> is_platform_object, v8::Local<v8::Value> make_clone_error,
+                v8::Local<v8::Value> clone_platform_object)
       : isolate_(isolate),
         ctx_(ctx),
         is_platform_object_(is_platform_object),
         make_clone_error_(make_clone_error),
+        clone_platform_object_(clone_platform_object),
         object_prototype_(v8::Object::New(isolate)->GetPrototype()) {}
+
+  void SetSerializer(v8::ValueSerializer* serializer) { serializer_ = serializer; }
+  // The copies the built-in script made, in the order they were written
+  const std::vector<v8::Global<v8::Object>>& copies() const { return copies_; }
 
   void ThrowDataCloneError(v8::Local<v8::String> message) override {
     // The factory is called inside its own TryCatch (if it throws, treat it as no factory), and the
@@ -315,10 +326,25 @@ class CloneDelegate : public v8::ValueSerializer::Delegate {
     return v8::Just(answer->BooleanValue(isolate));
   }
 
-  // Objects IsHostObject says "yes" to end up here. We support cloning none of the platform
-  // objects. The error message names the class, in the same form as V8's own
-  // (#<Object> could not be cloned.)
+  // Objects IsHostObject says "yes" to end up here. The built-in script copies the ones the Web
+  // lets you clone (it returns undefined for the rest); those are written as the copy's index.
+  // The others throw DataCloneError. The error message names the class, in the same form as V8's
+  // own (#<Object> could not be cloned.)
   v8::Maybe<bool> WriteHostObject(v8::Isolate* isolate, v8::Local<v8::Object> object) override {
+    if (clone_platform_object_->IsFunction() && serializer_ != nullptr) {
+      v8::Local<v8::Value> argv[] = {object};
+      v8::Local<v8::Value> copy;
+      if (!clone_platform_object_.As<v8::Function>()
+               ->Call(ctx_, v8::Undefined(isolate), 1, argv)
+               .ToLocal(&copy)) {
+        return v8::Nothing<bool>();  // The script threw; the exception is already pending
+      }
+      if (copy->IsObject()) {
+        serializer_->WriteUint32(static_cast<uint32_t>(copies_.size()));
+        copies_.emplace_back(isolate, copy.As<v8::Object>());
+        return v8::Just(true);
+      }
+    }
     std::string message = "#<" + ConstructorName(object) + "> could not be cloned.";
     ThrowDataCloneError(v8::String::NewFromUtf8(isolate, message.data(), v8::NewStringType::kNormal,
                                                 static_cast<int>(message.size()))
@@ -357,17 +383,44 @@ class CloneDelegate : public v8::ValueSerializer::Delegate {
   v8::Local<v8::Context> ctx_;
   v8::Local<v8::Value> is_platform_object_;
   v8::Local<v8::Value> make_clone_error_;
+  v8::Local<v8::Value> clone_platform_object_;
   v8::Local<v8::Value> object_prototype_;
+  v8::ValueSerializer* serializer_ = nullptr;
+  std::vector<v8::Global<v8::Object>> copies_;
+};
+
+// Reading the bytes back: a platform object written by WriteHostObject is the copy at that index
+class CloneReader : public v8::ValueDeserializer::Delegate {
+ public:
+  explicit CloneReader(const std::vector<v8::Global<v8::Object>>& copies) : copies_(copies) {}
+  void SetDeserializer(v8::ValueDeserializer* deserializer) { deserializer_ = deserializer; }
+
+  v8::MaybeLocal<v8::Object> ReadHostObject(v8::Isolate* isolate) override {
+    uint32_t index = 0;
+    if (deserializer_ == nullptr || !deserializer_->ReadUint32(&index) || index >= copies_.size()) {
+      isolate->ThrowException(
+          MakeDataCloneError(isolate, isolate->GetCurrentContext(),
+                             Str(isolate, "The value could not be cloned.")));
+      return {};
+    }
+    return copies_[index].Get(isolate);
+  }
+
+ private:
+  const std::vector<v8::Global<v8::Object>>& copies_;
+  v8::ValueDeserializer* deserializer_ = nullptr;
 };
 
 struct FreeDeleter {
   void operator()(uint8_t* data) const { std::free(data); }
 };
 
-// structuredClone(value, isPlatformObject, makeCloneError) -> the cloned value
+// structuredClone(value, isPlatformObject, makeCloneError, clonePlatformObject) -> the cloned value
 //
 // isPlatformObject is a predicate provided by the built-in script: (object) => boolean.
 // makeCloneError is a factory provided by the built-in script: (message) => DataCloneError.
+// clonePlatformObject is provided by the built-in script: (object) => a copy, or undefined when
+// that platform object cannot be cloned.
 // On failure the exception has already been thrown; just return
 void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
   v8::Isolate* isolate = info.GetIsolate();
@@ -378,7 +431,9 @@ void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
   if (info.Length() > 1) is_platform_object = info[1];
   v8::Local<v8::Value> make_clone_error = v8::Undefined(isolate);
   if (info.Length() > 2) make_clone_error = info[2];
-  CloneDelegate delegate(isolate, ctx, is_platform_object, make_clone_error);
+  v8::Local<v8::Value> clone_platform_object = v8::Undefined(isolate);
+  if (info.Length() > 3) clone_platform_object = info[3];
+  CloneDelegate delegate(isolate, ctx, is_platform_object, make_clone_error, clone_platform_object);
 
   // The serialized memory was obtained by V8 with realloc (the delegate doesn't replace the
   // allocator), so it is returned with free
@@ -386,6 +441,7 @@ void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
   size_t size = 0;
   {
     v8::ValueSerializer serializer(isolate, &delegate);
+    delegate.SetSerializer(&serializer);
     serializer.WriteHeader();
     bool written = false;
     if (!serializer.WriteValue(ctx, info[0]).To(&written)) return;  // The exception is already pending
@@ -398,9 +454,11 @@ void StructuredClone(const v8::FunctionCallbackInfo<v8::Value>& info) {
     size = released.second;
   }
 
-  // ArrayBuffer contents are written into these bytes (nothing is transferred), so deserializing
-  // needs no delegate
-  v8::ValueDeserializer deserializer(isolate, data.get(), size);
+  // ArrayBuffer contents are written into these bytes (nothing is transferred); the delegate only
+  // puts back the platform objects the built-in script copied
+  CloneReader reader(delegate.copies());
+  v8::ValueDeserializer deserializer(isolate, data.get(), size, &reader);
+  reader.SetDeserializer(&deserializer);
   bool header = false;
   if (!deserializer.ReadHeader(ctx).To(&header)) return;
   if (!header) {

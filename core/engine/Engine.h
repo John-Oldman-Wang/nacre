@@ -3,6 +3,7 @@
 // thread.
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -20,6 +21,21 @@ namespace nacre {
 inline constexpr char kNamedErrorMarker = '\x01';
 
 enum class LogLevel { Debug, Log, Info, Warn, Error };
+
+// One operation of crypto.subtle, handed to the host (see crypto_op below). The built-in script
+// (29-subtle-crypto.js) has already checked every argument; the host only runs the system's
+// crypto on these bytes. The bytes are copies: the host may move them to another thread
+struct CryptoRequest {
+  // 'digest', 'hmac', 'aes-cbc-encrypt', 'aes-cbc-decrypt', 'aes-ctr', 'aes-gcm-encrypt',
+  // 'aes-gcm-decrypt', 'aes-kw-wrap', 'aes-kw-unwrap', 'pbkdf2' or 'hkdf'
+  std::string op;
+  // 'SHA-1', 'SHA-256', 'SHA-384' or 'SHA-512' for digest, hmac, pbkdf2 and hkdf; empty otherwise
+  std::string hash;
+  uint32_t iterations = 0;  // pbkdf2
+  uint32_t length = 0;      // pbkdf2, hkdf: how many bytes to derive
+  // In the order 29-subtle-crypto.js lists for each operation, such as [key, iv, data]
+  std::vector<std::vector<uint8_t>> inputs;
+};
 
 // Capabilities the engine needs from the host (the iOS layer)
 struct EngineHost {
@@ -200,6 +216,12 @@ struct EngineHost {
   // The random source is a system capability, so it belongs to the host; the engine only points
   // it at the typed array's bytes
   std::function<bool(void* bytes, size_t length)> fill_random;
+
+  // crypto.subtle's operations. Runs off the JS thread (PBKDF2 with many iterations takes a
+  // noticeable time), then settles call_id on the JS thread: SettleBytes with the result, or
+  // RejectCall with 'OperationError' when the system crypto fails (a wrong AES-GCM tag, an AES-KW
+  // integrity check). The host keeps nothing: the key bytes come with each request
+  std::function<void(CryptoRequest request, int call_id)> crypto_op;
 
   // ---- Task scheduling ----
   // These two are for timers. The scheduling logic (due heap, ordering, budget) is all in Engine;

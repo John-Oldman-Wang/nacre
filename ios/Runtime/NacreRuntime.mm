@@ -110,6 +110,36 @@ static BOOL IsAppFacingScene(UIScene* scene) {
   return self;
 }
 
+// ---- crypto.subtle ----
+
+- (void)cryptoOp:(nacre::CryptoRequest)request callId:(int)callId {
+  auto engine = _engine;
+  auto shared = std::make_shared<nacre::CryptoRequest>(std::move(request));
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    std::vector<uint8_t> out;
+    const bool ok = CryptoOperation(*shared, &out);
+    const size_t length = out.size();
+    void* copy = ok && length > 0 ? malloc(length) : nullptr;
+    const bool noMemory = ok && length > 0 && copy == nullptr;
+    if (copy != nullptr) memcpy(copy, out.data(), length);
+    std::fill(out.begin(), out.end(), 0);
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (!*engine) {
+        free(copy);
+        return;
+      }
+      if (noMemory) {
+        (*engine)->RejectCall(callId, "RangeError", "not enough memory for the result");
+      } else if (!ok) {
+        (*engine)->RejectCall(callId, "OperationError", "the operation failed");
+      } else {
+        (*engine)->SettleBytes(
+            callId, copy, length, [](void* d, size_t len, void* info) { free(d); }, nullptr);
+      }
+    });
+  });
+}
+
 // ---- Blob ----
 
 - (void)readObjectAsync:(id)object kind:(const std::string&)kindText callId:(int)callId {
@@ -551,6 +581,12 @@ nacre::NativeObjectRef CreateBlob(
       return ParseURL(url, base);
     };
     host.fill_random = [](void* bytes, size_t length) { return FillRandom(bytes, length); };
+    // crypto.subtle: run on a background queue (PBKDF2 with many iterations takes a while), settle
+    // on the main thread. The result is copied into memory V8 takes over
+    host.crypto_op = [weakSelf](nacre::CryptoRequest request, int callId) {
+      NacreRuntime* strongSelf = weakSelf;
+      if (strongSelf) [strongSelf cryptoOp:std::move(request) callId:callId];
+    };
     // "Call me after delay_ms". Each call overrides the previous appointment; a negative value
     // cancels.
     host.schedule_wakeup = [weakSelf](double delayMs) {

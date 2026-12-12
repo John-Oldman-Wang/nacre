@@ -1,0 +1,80 @@
+---
+type: reference
+web: SubtleCrypto.verify()
+---
+
+# `SubtleCrypto`：`verify()` 方法
+
+**`verify()`** 方法核对一个 HMAC 签名和一段数据是否对得上。
+
+## 语法
+
+```
+verify(algorithm, key, signature, data)
+```
+
+### 参数
+
+**`algorithm`**
+
+`'HMAC'`，或者 `{ name: 'HMAC' }`。
+
+**`key`**
+
+算签名时用的 HMAC 密钥，或者字节相同的另一个 [`CryptoKey`](../crypto-key.md)，用途里要有 `'verify'`。
+
+**`signature`**
+
+要核对的签名：`ArrayBuffer`、类型数组或 `DataView`。
+
+**`data`**
+
+签名对应的数据。
+
+`signature` 和 `data` 的字节都在调用的那一刻复制，之后改原来的数组不影响结果。
+
+### 返回值
+
+`Promise`，完成时得到布尔值：签名和数据对得上是 `true`，否则是 `false`。签名不对不算出错，不会拒绝。长度不同的签名（比如截短了的）得到 `false`。
+
+### 异常
+
+返回的 `Promise` 在这些情况下被拒绝，方法本身不会同步抛异常：
+
+**`InvalidAccessError`**
+
+- 密钥不是 HMAC 的：`the key is an AES-GCM key and cannot be used with HMAC`
+- 密钥的用途里没有 `'verify'`：`the key's usages do not include "verify"`
+
+**`NotSupportedError`**
+
+算法不是 HMAC：`the algorithm "ECDSA" is not supported for verify`。
+
+**`TypeError`**
+
+- `signature` 或 `data` 不是字节：`signature must be an ArrayBuffer, a typed array or a DataView`
+- 少了参数：`SubtleCrypto.verify: 4 arguments required, but only 3 present`
+
+## 示例
+
+```js
+async function main() {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.generateKey({ name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  const data = encoder.encode('amount=10');
+  const signature = await crypto.subtle.sign('HMAC', key, data);
+  console.log(await crypto.subtle.verify('HMAC', key, signature, data));
+  console.log(await crypto.subtle.verify('HMAC', key, signature, encoder.encode('amount=99')));
+}
+main();
+```
+
+**结果**：依次输出 `true`、`false`。
+
+## 和 Web 的差别
+
+和 [`sign()`](sign.md#和-web-的差别) 相同。
+
+## 参见
+
+- [`sign()`](sign.md)

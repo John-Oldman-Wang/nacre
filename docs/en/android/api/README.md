@@ -243,5 +243,6 @@ The APIs below follow the Web standards for their names and how they are written
 | [`performance`](performance.md) | Measuring time |
 | [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md) | Showing numbers and dates by locale |
 | [`crypto`](crypto.md) | Random numbers and unique IDs |
+| [`SubtleCrypto`](subtle-crypto.md), [`CryptoKey`](crypto-key.md) | Digests, encryption, signing, key derivation |
 | [`TextEncoder`](text-encoder.md), [`TextDecoder`](text-decoder.md) | Converting between text and bytes |
 | [`atob`, `btoa`, `structuredClone`](web-globals.md) | Base64 and deep copies |

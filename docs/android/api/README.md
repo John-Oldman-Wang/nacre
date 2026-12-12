@@ -243,5 +243,6 @@ API 分两类：
 | [`performance`](performance.md) | 量时间 |
 | [`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md) | 按地区显示数字和日期 |
 | [`crypto`](crypto.md) | 随机数和唯一编号 |
+| [`SubtleCrypto`](subtle-crypto.md)、[`CryptoKey`](crypto-key.md) | 摘要、加密、签名、推导密钥 |
 | [`TextEncoder`](text-encoder.md)、[`TextDecoder`](text-decoder.md) | 文字和字节互转 |
 | [`atob`、`btoa`、`structuredClone`](web-globals.md) | Base64 和深拷贝 |

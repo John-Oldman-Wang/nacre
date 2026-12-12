@@ -102,11 +102,11 @@ async function collected(ref) {
   for (let round = 0; round < 20; round++) {
     await sleep(0);
     for (let i = 0; i < 24; i++) new Uint8Array(4 << 20);
-    for (let i = 0; i < 20; i++) {
-      /** @type {object[]} */
-      const junk = [];
-      for (let j = 0; j < 3000; j++) junk.push({ i, j, s: 'x'.repeat(16) + j });
-    }
+    // Hold enough objects at once to overflow young-gen and force an Old-Space major GC
+    /** @type {object[]} */
+    let junk = [];
+    for (let i = 0; i < 200000; i++) junk.push({ i, s: 'x'.repeat(16) + i });
+    junk = [];
     await sleep(50);
     if (ref.deref() === undefined) return true;
   }

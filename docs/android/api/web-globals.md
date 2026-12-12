@@ -76,7 +76,7 @@ console.log(binary.length, again[2]);
 - 函数、`Symbol`。
 - 原生对象：`View`、`TextView`、`GradientDrawable`、`Bitmap`、`Typeface`，以及所有其他原生类的实例。
 - 事件和事件源：`Event`、`EventTarget`、`application`、`Activity`。
-- `Blob`、`URL`、`Headers`、`Request`、`Response`、`ReadableStream`（`response.body`）、`ReadableStreamDefaultReader` 等运行时自己的类的实例。
+- `Blob`、`URL`、`Headers`、`Request`、`Response`、`ReadableStream`（`response.body`）、`ReadableStreamDefaultReader`、`crypto`、`crypto.subtle` 等运行时自己的类的实例。
 - `WeakMap`、`WeakSet`、`WeakRef`、`Promise`。
 
 要拷贝的对象里只要有一处是上面这些，整个调用就抛异常，不会返回拷贝了一半的结果。
@@ -84,6 +84,8 @@ console.log(binary.length, again[2]);
 上面的原生对象、`application` 和 `Activity` 三项**未在真机验证**。
 
 自己写的类的实例可以拷贝，但得到的是普通对象：字段都在，方法和原型没有了。
+
+运行时的类里，[`CryptoKey`](crypto-key.md) 可以拷贝：得到一个新的 `CryptoKey`，属性和密钥的字节都相同。
 
 ## 示例
 

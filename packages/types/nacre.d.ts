@@ -459,7 +459,7 @@ declare class Performance {
 declare const performance: Performance;
 
 // ---------------------------------------------------------------------------
-// Random numbers
+// Cryptography: random numbers and crypto.subtle
 // ---------------------------------------------------------------------------
 
 /** The arrays `crypto.getRandomValues()` accepts: the nine integer typed arrays. */
@@ -470,10 +470,10 @@ type IntegerTypedArray =
   | BigInt64Array | BigUint64Array;
 
 /**
- * Cryptographically strong random numbers. There is only one instance, the global `crypto`.
+ * Cryptographically strong random numbers and the Web Cryptography API. There is only one
+ * instance, the global `crypto`.
  *
- * Matches the object of the same name on the Web and in Node, but has only these two methods and
- * no `crypto.subtle`.
+ * Matches the object of the same name on the Web and in Node.
  */
 declare class Crypto {
   private constructor();
@@ -490,6 +490,256 @@ declare class Crypto {
 }
 
 declare const crypto: Crypto;
+
+interface Crypto {
+  /**
+   * Encryption, signatures, digests and key derivation: the Web Cryptography API. Always the same
+   * object.
+   */
+  readonly subtle: SubtleCrypto;
+}
+
+/** Bytes: an `ArrayBuffer`, or a typed array or `DataView` over one (only the bytes it covers). */
+type BufferSource = ArrayBuffer | ArrayBufferView;
+
+/** An algorithm: its name (case-insensitive) or a dictionary with the name and its parameters. */
+type AlgorithmIdentifier = Algorithm | string;
+/** A hash function: `'SHA-1'`, `'SHA-256'`, `'SHA-384'` or `'SHA-512'`. */
+type HashAlgorithmIdentifier = AlgorithmIdentifier;
+
+/** What a key may be used for. */
+type KeyUsage =
+  | 'encrypt' | 'decrypt' | 'sign' | 'verify'
+  | 'deriveKey' | 'deriveBits' | 'wrapKey' | 'unwrapKey';
+/**
+ * How key material is written. `'raw'` is the bytes and `'jwk'` a JSON Web Key; `'spki'` and
+ * `'pkcs8'` are for public and private keys, which this runtime does not have yet.
+ */
+type KeyFormat = 'raw' | 'spki' | 'pkcs8' | 'jwk';
+/** The kind of key. Every key this runtime has is `'secret'`. */
+type KeyType = 'secret' | 'public' | 'private';
+
+/** The base of the algorithm dictionaries. */
+interface Algorithm {
+  name: string;
+}
+
+/** `generateKey()` for AES-GCM, AES-CBC, AES-CTR and AES-KW. */
+interface AesKeyGenParams extends Algorithm {
+  /** The key length in bits: 128, 192 or 256. */
+  length: number;
+}
+
+/** The target of `deriveKey()` for AES. */
+interface AesDerivedKeyParams extends Algorithm {
+  /** The key length in bits: 128, 192 or 256. */
+  length: number;
+}
+
+/** `encrypt()` / `decrypt()` with AES-CBC. Pads with PKCS#7. */
+interface AesCbcParams extends Algorithm {
+  /** The initialization vector: 16 bytes. */
+  iv: BufferSource;
+}
+
+/** `encrypt()` / `decrypt()` with AES-CTR. */
+interface AesCtrParams extends Algorithm {
+  /** The initial counter block: 16 bytes. */
+  counter: BufferSource;
+  /** How many of the counter's low bits count up, 1 to 128. The bits above them stay. */
+  length: number;
+}
+
+/** `encrypt()` / `decrypt()` with AES-GCM. */
+interface AesGcmParams extends Algorithm {
+  /** The initialization vector: at least 12 bytes. 12 is the usual length. */
+  iv: BufferSource;
+  /** Data that is authenticated but not encrypted. */
+  additionalData?: BufferSource;
+  /**
+   * The authentication tag's length in bits. Only 128, the default, is supported; the other values
+   * the standard allows reject with `NotSupportedError`.
+   */
+  tagLength?: number;
+}
+
+/** `generateKey()` for HMAC. */
+interface HmacKeyGenParams extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+  /**
+   * The key length in bits, a multiple of 8. Without it the key is one block of the hash: 512 for
+   * SHA-1 and SHA-256, 1024 for SHA-384 and SHA-512.
+   */
+  length?: number;
+}
+
+/** `importKey()` for HMAC, and the target of `deriveKey()`. */
+interface HmacImportParams extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+  /** The key length in bits, a multiple of 8. Without it, the length of the key material. */
+  length?: number;
+}
+
+/** `deriveBits()` / `deriveKey()` with PBKDF2. */
+interface Pbkdf2Params extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+  salt: BufferSource;
+  /** At least 1. */
+  iterations: number;
+}
+
+/** `deriveBits()` / `deriveKey()` with HKDF. */
+interface HkdfParams extends Algorithm {
+  hash: HashAlgorithmIdentifier;
+  salt: BufferSource;
+  info: BufferSource;
+}
+
+/** `key.algorithm`: the algorithm the key belongs to. */
+interface KeyAlgorithm {
+  name: string;
+}
+
+/** `key.algorithm` of an AES key. */
+interface AesKeyAlgorithm extends KeyAlgorithm {
+  /** In bits. */
+  length: number;
+}
+
+/** `key.algorithm` of an HMAC key. */
+interface HmacKeyAlgorithm extends KeyAlgorithm {
+  hash: KeyAlgorithm;
+  /** In bits. */
+  length: number;
+}
+
+/** One of the extra primes of a multi-prime RSA private key in a JSON Web Key. */
+interface RsaOtherPrimesInfo {
+  r?: string;
+  d?: string;
+  t?: string;
+}
+
+/** A JSON Web Key (RFC 7517). For a secret key, `kty` is `'oct'` and `k` is the key in base64url. */
+interface JsonWebKey {
+  kty?: string;
+  use?: string;
+  key_ops?: string[];
+  alg?: string;
+  ext?: boolean;
+  crv?: string;
+  x?: string;
+  y?: string;
+  d?: string;
+  n?: string;
+  e?: string;
+  p?: string;
+  q?: string;
+  dp?: string;
+  dq?: string;
+  qi?: string;
+  oth?: RsaOtherPrimesInfo[];
+  k?: string;
+}
+
+/**
+ * A key. The key material stays inside: it can only be read with `exportKey()`, and only when
+ * `extractable` is `true`.
+ *
+ * Cannot be created with `new`: comes from `generateKey()`, `importKey()`, `deriveKey()` or
+ * `unwrapKey()`. `structuredClone()` copies it.
+ */
+declare class CryptoKey {
+  private constructor();
+  readonly type: KeyType;
+  /** Whether `exportKey()` and `wrapKey()` may read the key material. */
+  readonly extractable: boolean;
+  /** The algorithm and its parameters. Always the same object; changing it changes nothing. */
+  readonly algorithm: KeyAlgorithm;
+  /** What the key may be used for. Always the same array; changing it changes nothing. */
+  readonly usages: KeyUsage[];
+}
+
+/**
+ * The Web Cryptography API: `crypto.subtle`. Cannot be created with `new`.
+ *
+ * Algorithms: SHA-1, SHA-256, SHA-384 and SHA-512 digests, HMAC, AES-GCM, AES-CBC, AES-CTR, AES-KW,
+ * PBKDF2 and HKDF. RSA, ECDSA, ECDH, Ed25519 and X25519 reject with `NotSupportedError`.
+ *
+ * Every method returns a promise, and every error comes back as a rejection: a wrong argument type
+ * as `TypeError`, the rest as a `DOMException` (`NotSupportedError`, `SyntaxError`,
+ * `InvalidAccessError`, `DataError`, `OperationError`). The work runs off the main thread.
+ */
+declare class SubtleCrypto {
+  private constructor();
+  encrypt(
+    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    key: CryptoKey,
+    data: BufferSource,
+  ): Promise<ArrayBuffer>;
+  decrypt(
+    algorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    key: CryptoKey,
+    data: BufferSource,
+  ): Promise<ArrayBuffer>;
+  sign(algorithm: AlgorithmIdentifier, key: CryptoKey, data: BufferSource): Promise<ArrayBuffer>;
+  verify(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    signature: BufferSource,
+    data: BufferSource,
+  ): Promise<boolean>;
+  digest(algorithm: AlgorithmIdentifier, data: BufferSource): Promise<ArrayBuffer>;
+  generateKey(
+    algorithm: AlgorithmIdentifier | AesKeyGenParams | HmacKeyGenParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey>;
+  deriveKey(
+    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams,
+    baseKey: CryptoKey,
+    derivedKeyType: AlgorithmIdentifier | AesDerivedKeyParams | HmacImportParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey>;
+  /** `length` is in bits, a multiple of 8. */
+  deriveBits(
+    algorithm: AlgorithmIdentifier | Pbkdf2Params | HkdfParams,
+    baseKey: CryptoKey,
+    length?: number | null,
+  ): Promise<ArrayBuffer>;
+  importKey(
+    format: 'jwk',
+    keyData: JsonWebKey,
+    algorithm: AlgorithmIdentifier | HmacImportParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey>;
+  importKey(
+    format: Exclude<KeyFormat, 'jwk'>,
+    keyData: BufferSource,
+    algorithm: AlgorithmIdentifier | HmacImportParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey>;
+  exportKey(format: 'jwk', key: CryptoKey): Promise<JsonWebKey>;
+  exportKey(format: Exclude<KeyFormat, 'jwk'>, key: CryptoKey): Promise<ArrayBuffer>;
+  wrapKey(
+    format: KeyFormat,
+    key: CryptoKey,
+    wrappingKey: CryptoKey,
+    wrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+  ): Promise<ArrayBuffer>;
+  unwrapKey(
+    format: KeyFormat,
+    wrappedKey: BufferSource,
+    unwrappingKey: CryptoKey,
+    unwrapAlgorithm: AlgorithmIdentifier | AesCbcParams | AesCtrParams | AesGcmParams,
+    unwrappedKeyAlgorithm: AlgorithmIdentifier | HmacImportParams,
+    extractable: boolean,
+    keyUsages: readonly KeyUsage[],
+  ): Promise<CryptoKey>;
+}
 
 // ---------------------------------------------------------------------------
 // Converting between text and bytes: TextEncoder / TextDecoder

@@ -91,6 +91,8 @@ targets:
       - sdk: ImageIO.framework
       - sdk: WebKit.framework
       - sdk: Security.framework
+      # crypto.subtle's AES-GCM and HKDF (Bridge/NacreCryptoKit.swift)
+      - sdk: CryptoKit.framework
       # Network status (application.network): nw_path_monitor
       - sdk: Network.framework
       # Recognizing barcodes in images (BarcodeDetector): VNDetectBarcodesRequest
