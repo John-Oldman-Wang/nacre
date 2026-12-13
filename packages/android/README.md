@@ -10,4 +10,4 @@ To build an app with it, follow [Building an Android app](https://john-oldman-wa
 
 ## License
 
-[FSL-1.1-MIT](LICENSE.md). The third-party code in `maven/` is listed, with its licenses, in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE.md). The third-party code in `maven/` is listed, with its licenses, in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

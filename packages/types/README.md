@@ -66,4 +66,4 @@ Capability packages such as `@nacrejs/core-location` ship their own types; add a
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`.
+MIT, see `LICENSE.md`.

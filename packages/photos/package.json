@@ -2,7 +2,7 @@
   "name": "@nacrejs/photos",
   "version": "0.0.5",
   "description": "Photos for Nacre: pick images from the photo library and save images to it. Installing it adds PHPickerViewController and PHPhotoLibrary",
-  "license": "FSL-1.1-MIT",
+  "license": "MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",

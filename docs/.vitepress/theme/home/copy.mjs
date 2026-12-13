@@ -105,7 +105,7 @@ export default {
         { title: 'Packages', links: [['@nacrejs/ios', 'https://www.npmjs.com/package/@nacrejs/ios'], ['@nacrejs/android', 'https://www.npmjs.com/package/@nacrejs/android'], ['@nacrejs/cli', 'https://www.npmjs.com/package/@nacrejs/cli'], ['@nacrejs/types', 'https://www.npmjs.com/package/@nacrejs/types']] },
         { title: 'Project', links: [['Versions on npm', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['License', 'https://github.com/John-Oldman-Wang/nacre/blob/main/LICENSE.md']] },
       ],
-      note: '© 2026 John-Oldman-Wang · Released under FSL-1.1-MIT',
+      note: '© 2026 Nacre Contributors · Released under the MIT License',
     },
   },
 
@@ -207,7 +207,7 @@ export default {
         { title: '包', links: [['@nacrejs/ios', 'https://www.npmjs.com/package/@nacrejs/ios'], ['@nacrejs/android', 'https://www.npmjs.com/package/@nacrejs/android'], ['@nacrejs/cli', 'https://www.npmjs.com/package/@nacrejs/cli'], ['@nacrejs/types', 'https://www.npmjs.com/package/@nacrejs/types']] },
         { title: '项目', links: [['npm 上的版本', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['许可证', 'https://github.com/John-Oldman-Wang/nacre/blob/main/LICENSE.md']] },
       ],
-      note: '© 2026 John-Oldman-Wang · 以 FSL-1.1-MIT 许可发布',
+      note: '© 2026 Nacre Contributors · 以 MIT 许可发布',
     },
   },
 };

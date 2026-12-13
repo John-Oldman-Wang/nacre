@@ -2,7 +2,7 @@
   "name": "@nacrejs/core-location",
   "version": "0.0.5",
   "description": "Location for Nacre: the device's location while the app is in use. Installing it adds CLLocationManager",
-  "license": "FSL-1.1-MIT",
+  "license": "MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",

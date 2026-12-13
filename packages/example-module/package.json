@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "An example native module, written in Swift for iOS and Kotlin for Android using only Nacre's public interface. It is also the module the acceptance suites use",
-  "license": "FSL-1.1-MIT",
+  "license": "MIT",
   "homepage": "https://john-oldman-wang.github.io/nacre/",
   "repository": {
     "type": "git",

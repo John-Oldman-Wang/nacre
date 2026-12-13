@@ -19,4 +19,4 @@ const token = await application.remoteNotifications.register();
 
 Visible notifications (banners, sounds) arriving and being tapped are reported by [`@nacrejs/user-notifications`](https://www.npmjs.com/package/@nacrejs/user-notifications).
 
-License: FSL-1.1-MIT.
+License: MIT.

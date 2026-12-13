@@ -66,4 +66,4 @@ Your own native code and third-party native SDKs come in as [native modules](htt
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`. The runtime includes V8 and the libraries it depends on; their licenses are in `THIRD-PARTY-NOTICES.md`.
+MIT, see `LICENSE.md`. The runtime includes V8 and the libraries it depends on; their licenses are in `THIRD-PARTY-NOTICES.md`.

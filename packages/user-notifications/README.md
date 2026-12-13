@@ -31,4 +31,4 @@ For how to use it, see [Notifications](https://john-oldman-wang.github.io/nacre/
 
 ## License
 
-FSL-1.1-MIT, see `LICENSE.md`.
+MIT, see `LICENSE.md`.

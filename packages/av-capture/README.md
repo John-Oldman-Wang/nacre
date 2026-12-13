@@ -25,4 +25,4 @@ await session.startRunning();
 
 To find codes in a still image, use `BarcodeDetector`, which is built into Nacre and needs no package.
 
-License: FSL-1.1-MIT.
+License: MIT.
