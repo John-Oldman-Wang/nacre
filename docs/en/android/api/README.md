@@ -183,6 +183,7 @@ Grouped by purpose, in the same order as the sidebar on the left.
 | --- | --- |
 | [`SharedPreferences`](shared-preferences.md) | Local storage: `application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | The event object for a value in local storage changing |
+| [`KeyStore`](key-store.md) | Hardware-backed key store and encryption: `application.keyStore` |
 | [`FileSystem`](file-system.md) | Reading and writing files: `application.fileSystem` |
 | [`ContentResolver`](content-resolver.md) | Reading and writing content by an address such as `content://`: `application.contentResolver` |
 | [`MediaStore`](media-store.md) | The addresses and column names of the shared media collections: photos, videos, music, downloads |

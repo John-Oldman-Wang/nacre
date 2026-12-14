@@ -54,6 +54,7 @@ App 的信息。这三个属性在 App 运行期间不变，所以没有变化�
 | 属性 | 说明 |
 | --- | --- |
 | [`storage`](application/storage.md) <small>只读</small> | 本地存储 |
+| [`keyStore`](application/keystore.md) <small>只读</small> | 硬件密钥库（`AndroidKeyStore`） |
 | [`fileSystem`](application/filesystem.md) <small>只读</small> | 读写文件 |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>只读</small> | 读屏等无障碍服务开没开 |
 | [`clipboardManager`](application/clipboardmanager.md) <small>只读</small> | 系统剪贴板 |
@@ -201,6 +202,7 @@ application.addEventListener('activitycreate', (e) => {
 | `ComponentCallbacks2.onTrimMemory(level)` | `application.addEventListener('trimmemory', …)` |
 | `Settings.Global.ANIMATOR_DURATION_SCALE` | `application.animatorDurationScale` |
 | `context.getSharedPreferences(…)` | `application.storage` |
+| `KeyStore.getInstance("AndroidKeyStore")` | `application.keyStore` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
 | `context.getContentResolver()` | `application.contentResolver` |

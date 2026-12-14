@@ -50,3 +50,4 @@
 /// <reference path="./android/notifications.d.ts" />
 /// <reference path="./android/toast.d.ts" />
 /// <reference path="./android/share.d.ts" />
+/// <reference path="./android/keystore.d.ts" />

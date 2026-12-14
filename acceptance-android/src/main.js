@@ -71,6 +71,7 @@ import { stepErrorEvents } from './steps/error-events.js';
 import { stepRejectionHandled } from './steps/rejection-handled.js';
 import { stepBlobSlice } from './steps/blob-slice.js';
 import { stepStorage } from './steps/storage.js';
+import { stepKeyStore } from './steps/keystore.js';
 import { stepFileSystem } from './steps/filesystem.js';
 import { stepNativeModules, watchNativeModules } from './steps/native-modules.js';
 import { stepRuntimeDispatch } from './steps/runtime-dispatch.js';
@@ -281,6 +282,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // Storage and files do not touch the UI; they run here, not alongside other steps (the files step
   // writes 1 MB, which must not end up in the Java heap dumped earlier)
   await runAsync('stepStorage', () => stepStorage(ctx));
+  await runAsync('stepKeyStore', () => stepKeyStore(ctx));
   await runAsync('stepFileSystem', () => stepFileSystem(ctx));
   // crypto.subtle: no UI. One part checks that a long derivation leaves the main thread free, so it
   // runs here, where no other step is busy on the main thread

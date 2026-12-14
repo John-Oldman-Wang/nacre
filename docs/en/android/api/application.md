@@ -54,6 +54,7 @@ Entry points to capabilities. What you read is always the same object:
 | Property | Description |
 | --- | --- |
 | [`storage`](application/storage.md) <small>read-only</small> | Local storage |
+| [`keyStore`](application/keystore.md) <small>read-only</small> | Hardware-backed key store (`AndroidKeyStore`) |
 | [`fileSystem`](application/filesystem.md) <small>read-only</small> | Reading and writing files |
 | [`accessibilityManager`](application/accessibilitymanager.md) <small>read-only</small> | Whether accessibility services such as screen readers are on |
 | [`clipboardManager`](application/clipboardmanager.md) <small>read-only</small> | The system clipboard |
@@ -201,6 +202,7 @@ This code hasn't been run as a whole on a device. Every API used in it has been 
 | `ComponentCallbacks2.onTrimMemory(level)` | `application.addEventListener('trimmemory', …)` |
 | `Settings.Global.ANIMATOR_DURATION_SCALE` | `application.animatorDurationScale` |
 | `context.getSharedPreferences(…)` | `application.storage` |
+| `KeyStore.getInstance("AndroidKeyStore")` | `application.keyStore` |
 | `context.getSystemService(AccessibilityManager.class)` | `application.accessibilityManager` |
 | `context.getSystemService(ClipboardManager.class)` | `application.clipboardManager` |
 | `context.getContentResolver()` | `application.contentResolver` |

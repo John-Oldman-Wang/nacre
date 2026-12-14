@@ -43,4 +43,5 @@ internal fun registeredDomains(host: DomainHost): List<Domain> = listOf(
     ToastDomain(host),
     WindowInsetsControlDomain(host),
     ShareDomain(host),
+    KeyStoreDomain(host),
 )
