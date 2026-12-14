@@ -883,6 +883,7 @@ function androidSidebar(lang) {
         items: [
           api('SharedPreferences', 'shared-preferences'),
           api('SharedPreferencesChangeEvent', 'shared-preferences-change-event'),
+          api('KeyStore', 'key-store'),
           api('FileSystem', 'file-system'),
           api('ContentResolver', 'content-resolver'),
           api('MediaStore', 'media-store'),

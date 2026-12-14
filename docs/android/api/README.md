@@ -183,6 +183,7 @@ API 分两类：
 | --- | --- |
 | [`SharedPreferences`](shared-preferences.md) | 本地存储：`application.storage` |
 | [`SharedPreferencesChangeEvent`](shared-preferences-change-event.md) | 本地存储里的值变了的事件对象 |
+| [`KeyStore`](key-store.md) | 硬件密钥库与认证加解密：`application.keyStore` |
 | [`FileSystem`](file-system.md) | 读写文件：`application.fileSystem` |
 | [`ContentResolver`](content-resolver.md) | 按 `content://` 这类地址读写内容：`application.contentResolver` |
 | [`MediaStore`](media-store.md) | 相册、视频、音乐、下载这几个公共媒体库的地址和列名 |
