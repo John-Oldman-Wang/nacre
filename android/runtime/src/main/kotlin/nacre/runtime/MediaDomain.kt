@@ -19,11 +19,14 @@
 // JS has already converted and checked the arguments; this side only validates.
 package nacre.runtime
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -36,11 +39,14 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -145,6 +151,10 @@ internal class MediaDomain(host: DomainHost) : Domain(host) {
             pick(target, args, callId)
             return true
         }
+        if (target is Activity && name == "takePicture") {
+            takePicture(target, args, callId)
+            return true
+        }
         if (target !is ContentResolver) return false
         val uriText = args.getOrNull(0) as? String
         if (uriText == null) {
@@ -196,43 +206,208 @@ internal class MediaDomain(host: DomainHost) : Domain(host) {
         if (maxItems > 1) builder.setMaxItems(maxItems)
         val request = builder.build()
         if (maxItems > 1) {
-            Pick(component, PickMultipleVisualMedia(maxItems), callId) { list -> list.map { it.toString() } }.start(request)
+            OneShotActivityResult(
+                activity = component,
+                key = "nacre.pickVisualMedia.$callId",
+                contract = PickMultipleVisualMedia(maxItems),
+                destroyMessage = "The activity was destroyed before the user picked",
+                callId = callId,
+                onResult = { list -> host.settle.json(callId, JSONArray(list.map { it.toString() }).toString()) },
+                onLaunchError = { e ->
+                    host.settle.reject(callId, "NotSupportedError", "No app on this device can pick photos: $e")
+                },
+            ).start(request)
         } else {
-            Pick(component, PickVisualMedia(), callId) { uri -> listOfNotNull(uri?.toString()) }.start(request)
+            OneShotActivityResult(
+                activity = component,
+                key = "nacre.pickVisualMedia.$callId",
+                contract = PickVisualMedia(),
+                destroyMessage = "The activity was destroyed before the user picked",
+                callId = callId,
+                onResult = { uri -> host.settle.json(callId, JSONArray(listOfNotNull(uri?.toString())).toString()) },
+                onLaunchError = { e ->
+                    host.settle.reject(callId, "NotSupportedError", "No app on this device can pick photos: $e")
+                },
+            ).start(request)
         }
     }
 
-    // One pick: registered when it starts, unregistered when it settles (answered or the activity
-    // destroyed), whichever comes first
-    private inner class Pick<O>(
+    // ---- Camera capture (TakePicture) ----
+
+    private class CaptureTarget(val file: File, val createdByUs: Boolean)
+
+    private fun validateCapturePath(rawPath: String): File {
+        if (!rawPath.startsWith("/")) {
+            throw CaptureError("InvalidAccessError", "takePicture: path is outside shareable app directories: $rawPath")
+        }
+        val rawFile = File(rawPath)
+        val parentCanonical = try {
+            rawFile.parentFile?.canonicalFile
+        } catch (e: IOException) {
+            throw CaptureError("InvalidAccessError", "takePicture: cannot resolve path $rawPath: ${e.message ?: ""}")
+        } ?: throw CaptureError("InvalidAccessError", "takePicture: path is outside shareable app directories: $rawPath")
+
+        val canonical = try {
+            File(parentCanonical, rawFile.name).canonicalFile
+        } catch (_: IOException) {
+            File(parentCanonical, rawFile.name)
+        }
+        val roots = ShareFileProvider.shareableRoots(host.app)
+        if (!ShareFileProvider.isInShareableRoots(canonical, roots)) {
+            throw CaptureError("InvalidAccessError", "takePicture: path is outside shareable app directories: $rawPath")
+        }
+        if (!parentCanonical.exists() || !parentCanonical.isDirectory) {
+            throw CaptureError("NotFoundError", "takePicture: parent directory does not exist: $rawPath")
+        }
+        if (canonical.exists()) {
+            if (canonical.isDirectory || !canonical.isFile) {
+                throw CaptureError("InvalidAccessError", "takePicture: cannot overwrite a directory: $rawPath")
+            }
+            if (!canonical.canWrite()) {
+                throw CaptureError("InvalidAccessError", "takePicture: file is not writable: $rawPath")
+            }
+        }
+        return canonical
+    }
+
+    private fun prepareCaptureTarget(validated: File?): CaptureTarget {
+        if (validated == null) {
+            val file = try {
+                File.createTempFile("nacre-camera-", ".jpg", host.app.cacheDir).canonicalFile
+            } catch (e: IOException) {
+                throw CaptureError("OperationError", "takePicture: failed to create output file: ${e.message ?: ""}")
+            }
+            return CaptureTarget(file, createdByUs = true)
+        }
+        if (validated.exists()) {
+            return CaptureTarget(validated, createdByUs = false)
+        }
+        val created = try {
+            validated.createNewFile()
+        } catch (e: IOException) {
+            throw CaptureError("OperationError", "takePicture: failed to create output file: ${e.message ?: ""}")
+        }
+        if (!created && !validated.exists()) {
+            throw CaptureError("OperationError", "takePicture: failed to create output file: ${validated.path}")
+        }
+        return CaptureTarget(validated, createdByUs = true)
+    }
+
+    private fun takePicture(activity: Activity, args: List<*>, callId: Int) {
+        val component = activity as? ComponentActivity
+            ?: throw NacreTypeError("the activity must extend androidx.activity.ComponentActivity")
+
+        val rawPath = args.getOrNull(0)?.let {
+            it as? String ?: throw NacreTypeError("takePicture: options.path must be a string")
+        }
+        val validated = try {
+            rawPath?.let { validateCapturePath(it) }
+        } catch (e: CaptureError) {
+            host.settle.reject(callId, e.errorName, e.message ?: "")
+            return
+        }
+
+        // Android requires runtime CAMERA permission whenever the App's manifest declares CAMERA
+        @Suppress("DEPRECATION")
+        val requested = host.app.packageManager.getPackageInfo(
+            host.app.packageName, PackageManager.GET_PERMISSIONS
+        ).requestedPermissions ?: emptyArray()
+        if (Manifest.permission.CAMERA in requested &&
+            activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+        ) {
+            host.settle.reject(callId, "NotAllowedError",
+                               "takePicture: android.permission.CAMERA is declared in the manifest but has not been granted")
+            return
+        }
+
+        val target = try {
+            prepareCaptureTarget(validated)
+        } catch (e: CaptureError) {
+            host.settle.reject(callId, e.errorName, e.message ?: "")
+            return
+        }
+
+        val uri = try {
+            ShareFileProvider.contentUri(host.app, target.file)
+        } catch (e: IllegalArgumentException) {
+            if (target.createdByUs) target.file.delete()
+            host.settle.reject(callId, "InvalidAccessError",
+                               "takePicture: path cannot be shared with camera via FileProvider: ${target.file.path}")
+            return
+        }
+
+        val cleanup = { if (target.createdByUs) { target.file.delete(); Unit } }
+        OneShotActivityResult(
+            activity = component,
+            key = "nacre.takePicture.$callId",
+            contract = TakePicture(),
+            destroyMessage = "The activity was destroyed before the user took a picture",
+            callId = callId,
+            onResult = { taken ->
+                if (taken) {
+                    host.settle.json(callId, JSONObject.quote(target.file.path))
+                } else {
+                    cleanup()
+                    host.settle.json(callId, "null")
+                }
+            },
+            onCleanup = cleanup,
+            onLaunchError = { e ->
+                val name = when (e) {
+                    is SecurityException -> "NotAllowedError"
+                    is ActivityNotFoundException -> "NotSupportedError"
+                    else -> "OperationError"
+                }
+                host.settle.reject(callId, name, "takePicture: $e")
+            },
+        ).start(uri)
+    }
+
+    private class CaptureError(val errorName: String, message: String) : Exception(message)
+
+    // One activity result request: registered when it starts, unregistered when it settles
+    // (answered or the activity destroyed), whichever comes first
+    private inner class OneShotActivityResult<I, O>(
         private val activity: ComponentActivity,
-        private val contract: ActivityResultContract<PickVisualMediaRequest, O>,
+        private val key: String,
+        private val contract: ActivityResultContract<I, O>,
+        private val destroyMessage: String,
         private val callId: Int,
-        private val uris: (O) -> List<String>,
+        private val onResult: (O) -> Unit,
+        private val onCleanup: () -> Unit = {},
+        private val onLaunchError: (Exception) -> Unit,
     ) {
         private var settled = false
-        private var launcher: ActivityResultLauncher<PickVisualMediaRequest>? = null
+        private var launcher: ActivityResultLauncher<I>? = null
         private val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_DESTROY) {
-                settle { host.settle.reject(callId, "AbortError", "The activity was destroyed before the user picked") }
+                settle {
+                    onCleanup()
+                    host.settle.reject(callId, "AbortError", destroyMessage)
+                }
             }
         }
 
-        fun start(request: PickVisualMediaRequest) {
+        fun start(input: I) {
             if (activity.isDestroyed || activity.lifecycle.currentState == Lifecycle.State.DESTROYED) {
-                settle { host.settle.reject(callId, "AbortError", "The activity was destroyed before the user picked") }
+                settle {
+                    onCleanup()
+                    host.settle.reject(callId, "AbortError", destroyMessage)
+                }
                 return
             }
-            val l = activity.activityResultRegistry.register("nacre.pickVisualMedia.$callId", contract) { result ->
-                settle { host.settle.json(callId, JSONArray(uris(result)).toString()) }
+            val l = activity.activityResultRegistry.register(key, contract) { result ->
+                settle { onResult(result) }
             }
             launcher = l
             activity.lifecycle.addObserver(observer)
             try {
-                l.launch(request)
+                l.launch(input)
             } catch (e: Exception) {
-                // No photo picker and no file chooser on the device (ActivityNotFoundException)
-                settle { host.settle.reject(callId, "NotSupportedError", "No app on this device can pick photos: $e") }
+                settle {
+                    onCleanup()
+                    onLaunchError(e)
+                }
             }
         }
 

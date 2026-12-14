@@ -42,6 +42,14 @@ interface PickVisualMediaOptions {
   accentColor?: string | null;
 }
 
+interface TakePictureOptions {
+  /**
+   * Optional absolute file path inside shareable app directories (`files`, `cache`, external
+   * `files`, or external `cache`). When omitted, a temporary `.jpg` file is created under `cache`.
+   */
+  path?: string | null;
+}
+
 interface Activity {
   /**
    * Shows the system's photo picker (or its file chooser, where there is no photo picker) over this
@@ -55,6 +63,16 @@ interface Activity {
    * `NotSupportedError` `DOMException` when no app on the device can pick photos.
    */
   pickVisualMedia(options?: PickVisualMediaOptions): Promise<string[]>;
+  /**
+   * Opens the system camera over this activity to take a single photo into an app sandbox file.
+   * Fulfills with the captured file path, or `null` when the user cancels (and cleans up any newly
+   * created placeholder file).
+   *
+   * Requires no manifest permission by default; if the app declares `android.permission.CAMERA` in
+   * `nacre.config.json`, runtime permission must be granted first or the Promise rejects with
+   * `NotAllowedError`.
+   */
+  takePicture(options?: TakePictureOptions): Promise<string | null>;
 }
 
 /**

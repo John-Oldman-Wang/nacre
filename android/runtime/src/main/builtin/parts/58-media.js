@@ -33,6 +33,7 @@
     nativeCallAsync,
     nativeClassCallValue,
     nativeGet,
+    requireInstance,
     toInteger,
     toText,
     toTextOrNull,
@@ -116,6 +117,42 @@
     const done = () => { picking.delete(this); };
     return answer.then(
       (uris) => { done(); return uris; },
+      (err) => { done(); throw err; },
+    );
+  });
+
+  // Activities with a camera capture open
+  const taking = new WeakSet();
+
+  define(Activity.prototype, 'takePicture', function takePicture(options) {
+    const what = failed('takePicture', 'Activity');
+    requireInstance(this, Activity, what);
+    const o = options == null ? {} : options;
+    if (!isObject(o) || Array.isArray(o)) {
+      throw new TypeError(what + ': options must be an object, got ' + describeValue(options));
+    }
+    let outputPath = null;
+    if (o.path !== undefined && o.path !== null) {
+      if (typeof o.path !== 'string' || o.path === '') {
+        throw new TypeError(what + ': options.path must be a non-empty string, got ' + describeValue(o.path));
+      }
+      if (!o.path.startsWith('/')) {
+        throw new TypeError(what + ": options.path must be absolute (start with '/'), got " + JSON.stringify(o.path));
+      }
+      outputPath = o.path;
+    }
+    if (isDestroyed(this)) {
+      throw new ctx.DOMException(what + ': the activity has been destroyed', 'InvalidStateError');
+    }
+    if (taking.has(this)) {
+      throw new ctx.DOMException(what + ': a camera capture opened on this activity is still waiting for the user',
+                                 'InvalidStateError');
+    }
+    const answer = nativeCallAsync(this, 'takePicture', [outputPath]);
+    taking.add(this);
+    const done = () => { taking.delete(this); };
+    return answer.then(
+      (path) => { done(); return path; },
       (err) => { done(); throw err; },
     );
   });

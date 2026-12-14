@@ -94,6 +94,7 @@ Picking photos and videos:
 | Method | Description |
 | --- | --- |
 | [`pickVisualMedia()`](activity/pickvisualmedia.md) | Opens the system's photo picker so the user can pick photos or videos, with no permission needed |
+| [`takePicture()`](activity/takepicture.md) | Opens the system camera to take a photo into an app sandbox file |
 
 Sharing:
 
@@ -184,6 +185,7 @@ After the activity is destroyed (once `activitydestroy` has been dispatched), JS
 | `finish()`, `finishAndRemoveTask()`, `moveTaskToBack()`, `reportFullyDrawn()` | Throw `InvalidStateError` |
 | `requestPermissions()`, `shouldShowRequestPermissionRationale()` | Throw `InvalidStateError`. A request still waiting for the user's answer when the activity is destroyed rejects its `Promise` with `AbortError` |
 | `pickVisualMedia()` | Throws `InvalidStateError`. A photo picker still open when the activity is destroyed rejects its `Promise` with `AbortError` |
+| `takePicture()` | Throws `InvalidStateError`. A camera capture still open when the activity is destroyed rejects its `Promise` with `AbortError` |
 | `canShare()`, `share()` | `canShare()` returns `false`; `share()` rejects with `InvalidStateError`; a share sheet still open when the activity is destroyed rejects its `Promise` with `AbortError` |
 | Events | Subscribing again raises no error, and the runtime never dispatches them again. Events you `dispatchEvent()` yourself work as usual |
 
@@ -249,6 +251,7 @@ JS doesn't subclass activities: callbacks you override in Java are events here, 
 | `requestPermissions(permissions, requestCode)` and `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `registerForActivityResult(new PickVisualMedia(), callback)`, then `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
+| `registerForActivityResult(new TakePicture(), callback)` and `FileProvider` | `await activity.takePicture(options)` |
 | `Intent.createChooser(sendIntent, title, intentSender)` and `FileProvider` | `activity.canShare(options)`, `await activity.share(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`, `unregisterScreenCaptureCallback(callback)` | `screenshot` event |
