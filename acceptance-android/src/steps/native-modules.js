@@ -148,7 +148,8 @@ export function stepNativeModules(ctx) {
   // The provider written as a Kotlin object is registered; the two that throw an Error while being
   // loaded (a native library missing in the static initializer, a class missing in nativeModules)
   // are skipped, and the app keeps running
-  assert('登记上的模块：object 写的提供者有，加载时抛 Error 的两个跳过了', names.join(','), 'example,exampleObject');
+  assert('登记上的模块：object 写的提供者有，加载时抛 Error 的两个跳过了',
+         names.filter((n) => n.startsWith('example')).join(','), 'example,exampleObject');
   assert('object 写的提供者的模块能调', modules.get('exampleObject').call('hello'), 'from an object');
   assert('object 写的提供者用的是它的 INSTANCE，没有另建一个', modules.get('exampleObject').call('isInstance'), true);
 

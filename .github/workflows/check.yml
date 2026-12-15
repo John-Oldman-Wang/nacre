@@ -166,7 +166,9 @@ jobs:
       # The prebuilt runtime: the runtime's Release AAR plus the libraries the runtime and host
       # shell depend on, placed in packages/android/maven/
       - name: Build the prebuilt runtime for @nacrejs/android
-        run: bash android/scripts/build-maven.sh
+        run: |
+          bash android/scripts/build-maven.sh
+          bash android/scripts/build-push.sh
       # Outside the repository, creates a project with the packed @nacrejs/cli, installs only the
       # packed @nacrejs/cli, @nacrejs/android and @nacrejs/types, generates in framework mode and
       # builds Debug and Release. The app's libraries may only come from the package, so if one is

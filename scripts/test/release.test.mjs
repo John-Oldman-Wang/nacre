@@ -599,3 +599,30 @@ test('copy a Nacre package for the type check: without the prebuilt frameworks a
   assert.deepEqual(listFiles(path.join(to, 'photos')), ['index.d.ts', 'nacre-ios.json', 'package.json']);
   assert.deepEqual(listFiles(path.join(to, 'android')), ['nacre-android.json', 'package.json', 'template/gradlew']);
 });
+
+test('check-ios skips unbuilt maven/ on Android capability module packages', () => {
+  const root = repo({
+    types: good('@nacrejs/types', 'types'),
+    'android-push': {
+      pkg: {
+        ...good('@nacrejs/android-push', 'android-push').pkg,
+        files: ['index.js', 'index.d.ts', 'nacre-android.json', 'maven'],
+      },
+      files: {
+        'index.js': 'export {};\n',
+        'index.d.ts': 'export {};\n',
+        'nacre-android.json': JSON.stringify({
+          capability: 'android-push',
+          requires: { runtimeVersion: '0.0.1' },
+          project: ':push',
+          maven: 'maven',
+          dependency: 'nacre.push:android-push:1.0.0',
+        }),
+        'LICENSE.md': LICENSE,
+        'README.md': '# push\n',
+      },
+    },
+  });
+  assert.deepEqual(checkAll(root, { androidBuilt: false }), []);
+  assert.match(checkAll(root, { androidBuilt: true }).join('\n'), /"files" lists maven/);
+});
