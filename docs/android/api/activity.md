@@ -94,6 +94,7 @@ status: partial
 | 方法 | 说明 |
 | --- | --- |
 | [`pickVisualMedia()`](activity/pickvisualmedia.md) | 打开系统的照片选择器，让用户选照片或视频，不用申请权限 |
+| [`takePicture()`](activity/takepicture.md) | 调起系统相机拍一张照片并存进 App 沙盒文件 |
 
 分享：
 
@@ -184,6 +185,7 @@ status: partial
 | `finish()`、`finishAndRemoveTask()`、`moveTaskToBack()`、`reportFullyDrawn()` | 抛 `InvalidStateError` |
 | `requestPermissions()`、`shouldShowRequestPermissionRationale()` | 抛 `InvalidStateError`。销毁时还在等用户回答的申请，`Promise` 拒绝，错误是 `AbortError` |
 | `pickVisualMedia()` | 抛 `InvalidStateError`。销毁时还开着的照片选择器，`Promise` 拒绝，错误是 `AbortError` |
+| `takePicture()` | 抛 `InvalidStateError`。销毁时还开着的拍照请求，`Promise` 拒绝，错误是 `AbortError` |
 | `canShare()`、`share()` | `canShare()` 返回 `false`；`share()` 拒绝并给出 `InvalidStateError`；销毁时还开着的分享面板，`Promise` 拒绝，错误是 `AbortError` |
 | 事件 | 再订阅不报错，运行时不会再派发。JS 自己 `dispatchEvent()` 的事件照常 |
 
@@ -249,6 +251,7 @@ JS 不写页面的子类：Java 里覆写的回调，这里是事件；Java 里�
 | `requestPermissions(permissions, requestCode)` 和 `onRequestPermissionsResult(…)` | `await activity.requestPermissions(permissions)` |
 | `shouldShowRequestPermissionRationale(permission)` | `activity.shouldShowRequestPermissionRationale(permission)` |
 | `registerForActivityResult(new PickVisualMedia(), callback)`，再 `launcher.launch(request)` | `await activity.pickVisualMedia(options)` |
+| `registerForActivityResult(new TakePicture(), callback)` 与 `FileProvider` | `await activity.takePicture(options)` |
 | `Intent.createChooser(sendIntent, title, intentSender)` 与 `FileProvider` | `activity.canShare(options)`、`await activity.share(options)` |
 | `getSystemService(AutofillManager.class)` | `activity.autofillManager` |
 | `registerScreenCaptureCallback(executor, callback)`、`unregisterScreenCaptureCallback(callback)` | `screenshot` 事件 |

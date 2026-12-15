@@ -170,22 +170,6 @@ internal class ShareDomain(host: DomainHost) : Domain(host) {
         return ShareRequest(text, url, title, subject, chooserTitle, files)
     }
 
-    private fun shareableRoots(): List<File> {
-        val app = host.app
-        return listOfNotNull(
-            app.filesDir,
-            app.cacheDir,
-            app.getExternalFilesDir(null),
-            app.externalCacheDir,
-        ).mapNotNull { dir ->
-            try {
-                dir.canonicalFile
-            } catch (_: IOException) {
-                null
-            }
-        }
-    }
-
     private fun resolveShareableFile(rawPath: String, roots: List<File>): File {
         val parsedPath = if (rawPath.startsWith("file://")) {
             Uri.parse(rawPath).path
@@ -201,9 +185,7 @@ internal class ShareDomain(host: DomainHost) : Domain(host) {
         } catch (e: IOException) {
             throw ShareError("InvalidAccessError", "share: cannot resolve path $rawPath: ${e.message ?: ""}")
         }
-        val canonicalPath = canonical.path
-        val inSandbox = roots.any { root -> canonicalPath.startsWith("${root.path}${File.separator}") }
-        if (!inSandbox) {
+        if (!ShareFileProvider.isInShareableRoots(canonical, roots)) {
             throw ShareError("InvalidAccessError", "share: path is outside shareable app directories: $rawPath")
         }
         if (!canonical.exists()) {
@@ -243,19 +225,14 @@ internal class ShareDomain(host: DomainHost) : Domain(host) {
     }
 
     private fun prepareShare(req: ShareRequest): PreparedShare {
-        val roots = shareableRoots()
-        val authority = "${host.app.packageName}.nacre.fileprovider"
+        val roots = ShareFileProvider.shareableRoots(host.app)
         val uris = ArrayList<Uri>(req.files.size)
         val mimeTypes = ArrayList<String>(req.files.size)
 
         for (fileInput in req.files) {
             val resolved = resolveShareableFile(fileInput.path, roots)
             val uri = try {
-                if (fileInput.name != null) {
-                    FileProvider.getUriForFile(host.app, authority, resolved, fileInput.name)
-                } else {
-                    FileProvider.getUriForFile(host.app, authority, resolved)
-                }
+                ShareFileProvider.contentUri(host.app, resolved, fileInput.name)
             } catch (e: IllegalArgumentException) {
                 throw ShareError("InvalidAccessError", "share: path cannot be shared by FileProvider: ${fileInput.path}")
             }

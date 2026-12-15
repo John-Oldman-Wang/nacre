@@ -101,6 +101,7 @@ import { stepLocation } from './steps/location.js';
 import { stepNotifications } from './steps/notifications.js';
 import { stepToast } from './steps/toast.js';
 import { stepShare, stepShareAfterClose } from './steps/share.js';
+import { stepTakePictureBeforePermissions, stepTakePicture } from './steps/take-picture.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -318,6 +319,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   // activity it opens has only been started and resumed
   await runAsync('stepBiometric', () => stepBiometric(ctx));
   await runAsync('stepMedia', () => stepMedia(ctx));
+  await runAsync('stepTakePictureBeforePermissions', () => stepTakePictureBeforePermissions(ctx));
   await runAsync('stepShare', () => stepShare(ctx));
   await runAsync('stepLocation', () => stepLocation(ctx));
   await runAsync('stepNotifications', () => stepNotifications(ctx));
@@ -337,6 +339,9 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepApp', () => stepApp(ctx));
   await runAsync('stepErrorEvents', () => stepErrorEvents(ctx));
   await runAsync('stepRejectionHandled', () => stepRejectionHandled(ctx));
+  // Launches the system camera twice (pausing and resuming the activity), so it runs after stepApp
+  // finishes checking the reopened activity's lifecycle and before TalkBack turns on
+  await runAsync('stepTakePicture', () => stepTakePicture(ctx));
   // Really turns TalkBack on and off twice (this changes the phone's settings, restored when the
   // script exits). Every time TalkBack is turned on it shows a tutorial screen and pushes the App
   // to the background, so this comes after every step that watches the activity lifecycle, at the
