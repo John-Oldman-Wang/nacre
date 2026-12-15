@@ -77,6 +77,7 @@
 | [获取位置](location.md) | 申请定位权限，取一次位置，页面在前台时持续收位置 |
 | [发通知](notifications.md) | 建渠道、申请权限、发通知，处理点击和划掉 |
 | [接入远程推送（FCM）](push.md) | 用 `@nacrejs/android-push` 拿 FCM token、收消息与点击、订阅主题 |
+| [扫一扫、条形码与二维码](barcode.md) | 实时相机预览扫码与静态图片条码解码 |
 
 ## 无障碍
 

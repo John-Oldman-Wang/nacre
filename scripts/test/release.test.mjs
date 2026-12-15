@@ -501,6 +501,27 @@ test('check: the examples are checked only when asked (check before a release), 
                    ['examples/text/ios: @nacrejs/types must be 0.0.1 (the version about to be published), it is 0.0.0']);
 });
 
+test('check: android capability packages treat maven as unbuilt only when androidBuilt is false', () => {
+  const base = releaseRepo();
+  const at = path.join(base, 'packages', 'android-barcode');
+  fs.mkdirSync(at, { recursive: true });
+  fs.writeFileSync(path.join(at, 'package.json'), JSON.stringify({
+    name: '@nacrejs/android-barcode',
+    version: '0.0.1',
+    license: 'MIT',
+    repository: { type: 'git', url: 'git+https://example.com/x.git', directory: 'packages/android-barcode' },
+    files: ['index.d.ts', 'nacre-android.json', 'maven'],
+    publishConfig: { access: 'public', registry: 'https://registry.npmjs.org/' },
+  }, null, 2) + '\n');
+  fs.writeFileSync(path.join(at, 'index.d.ts'), 'export {};\n');
+  fs.writeFileSync(path.join(at, 'README.md'), '# barcode\n');
+  fs.writeFileSync(path.join(at, 'LICENSE.md'), LICENSE);
+  fs.writeFileSync(path.join(at, 'nacre-android.json'), MODULE_MANIFEST);
+
+  assert.deepEqual(checkAll(base, { androidBuilt: false }), []);
+  assert.match(checkAll(base, { androidBuilt: true }).join('\n'), /"files" lists maven, which does not exist/);
+});
+
 test('examples plan: one install for every other dependency, Nacre packages copied from packages/, a type check for each, a bundle for those with a build script', () => {
   const root = addExamples(repo({
     types: good('@nacrejs/types', 'types'), cli: good('@nacrejs/cli', 'cli'), ios: good('@nacrejs/ios', 'ios'),

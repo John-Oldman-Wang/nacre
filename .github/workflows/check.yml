@@ -169,6 +169,7 @@ jobs:
         run: |
           bash android/scripts/build-maven.sh
           bash android/scripts/build-push.sh
+          bash android/scripts/build-barcode.sh
       # Outside the repository, creates a project with the packed @nacrejs/cli, installs only the
       # packed @nacrejs/cli, @nacrejs/android and @nacrejs/types, generates in framework mode and
       # builds Debug and Release. The app's libraries may only come from the package, so if one is

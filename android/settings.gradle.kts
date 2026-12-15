@@ -21,5 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "nacre-android"
 include(":runtime")
+include(":barcode")
 include(":example-module")
 include(":push")

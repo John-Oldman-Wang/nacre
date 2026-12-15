@@ -32,6 +32,7 @@ internal class NativeBridge(
     // A system callback came in; it is dispatched to JS on the next turn (it does not enter JS on
     // the spot)
     private val emitter: Emitter,
+    extensionFactories: List<(DomainHost) -> Domain> = emptyList(),
 ) {
     // Where events go out. Implemented in NacreRuntime: posted to the next turn on the main thread,
     // then handed to the engine
@@ -131,7 +132,10 @@ internal class NativeBridge(
 
     // ---- Domains ----
 
-    private val domains: List<Domain> = registeredDomains(DomainHost(app, settle, emitter))
+    private val domains: List<Domain> = run {
+        val domainHost = DomainHost(app, settle, emitter)
+        registeredDomains(domainHost) + extensionFactories.map { it(domainHost) }
+    }
 
     // "Java class -> JS class name" registered by all domains, sorted from deepest to shallowest in
     // the inheritance hierarchy: an object uses the closest one

@@ -1,0 +1,26 @@
+{
+  "name": "@nacrejs/android-barcode",
+  "version": "0.0.5",
+  "description": "CameraX preview and bundled ML Kit barcode scanning for Nacre on Android. Installing it adds BarcodePreviewView and BarcodeScanner",
+  "license": "MIT",
+  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "directory": "packages/android-barcode"
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.d.ts",
+    "nacre-android.json",
+    "maven"
+  ],
+  "peerDependencies": {
+    "@nacrejs/android": "0.0.5",
+    "@nacrejs/types": "0.0.5"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
