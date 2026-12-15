@@ -322,3 +322,4 @@ application.dispatchEvent(new NotificationEvent('notificationclick', {
 - [`notificationclick`](../api/application/notificationclick-event.md)、[`notificationclose`](../api/application/notificationclose-event.md)、[`NotificationEvent`](../api/notification-event.md)
 - [申请运行时权限](permissions.md)：`requestPermissions()` 的细节
 - [配置 App](project-config.md#声明权限)：在 `nacre.config.json` 里声明权限
+- [接入远程推送（FCM）](push.md)：通过 `@nacrejs/android-push` 获取 FCM 推送令牌与接收远程消息

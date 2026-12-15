@@ -85,10 +85,15 @@ if [ "$RUNTIME" = "framework" ]; then
     echo "== Building the example module's library (packages/example-module/maven/)"
     bash "$ROOT/scripts/build-example-module.sh"
   fi
+  if [ ! -d "$REPO/packages/android-push/maven" ]; then
+    echo "== Building the Android push library (packages/android-push/maven/)"
+    bash "$ROOT/scripts/build-push.sh"
+  fi
 fi
 
 ( cd "$PROJECT" && { { [ -e node_modules/@nacrejs/android ] && [ -e node_modules/@nacrejs/cli ] &&
-                     [ -e node_modules/@nacrejs/example-module ]; } || npm ci --silent; } )
+                     [ -e node_modules/@nacrejs/example-module ] &&
+                     [ -e node_modules/@nacrejs/android-push ]; } || npm ci --silent; } )
 
 # Bundle first: nacre generate copies the bundle (the "entry" in nacre.config.json, dist/main.js)
 # into the generated project

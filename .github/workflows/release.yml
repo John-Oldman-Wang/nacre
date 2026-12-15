@@ -85,13 +85,21 @@ jobs:
           path: android/Vendor/.v8-cache
           key: android-v8-${{ hashFiles('android/scripts/fetch-v8.sh') }}
       - name: Build the prebuilt runtime for @nacrejs/android
-        run: bash android/scripts/build-maven.sh
+        run: |
+          bash android/scripts/build-maven.sh
+          bash android/scripts/build-push.sh
       - name: 'Smoke test: install only the built packages, generate in framework mode and build'
         run: bash scripts/smoke-android.sh
       - uses: actions/upload-artifact@v4
         with:
           name: android-maven
           path: packages/android/maven
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-push-maven
+          path: packages/android-push/maven
           if-no-files-found: error
           retention-days: 7
 
@@ -144,6 +152,10 @@ jobs:
         with:
           name: android-maven
           path: packages/android/maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-push-maven
+          path: packages/android-push/maven
       # Also checks examples/: their versions match the packages, each one type-checks, and the React
       # example bundles. Starting them on a simulator needs one, so that is run locally before a
       # release (node scripts/smoke-examples.mjs)

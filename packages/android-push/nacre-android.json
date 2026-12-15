@@ -1,0 +1,9 @@
+{
+  "capability": "android-push",
+  "requires": {
+    "runtimeVersion": "0.0.5"
+  },
+  "project": ":push",
+  "maven": "maven",
+  "dependency": "nacre.push:android-push:1.0.0"
+}

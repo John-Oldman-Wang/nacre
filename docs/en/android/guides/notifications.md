@@ -322,3 +322,4 @@ application.dispatchEvent(new NotificationEvent('notificationclick', {
 - [`notificationclick`](../api/application/notificationclick-event.md), [`notificationclose`](../api/application/notificationclose-event.md), [`NotificationEvent`](../api/notification-event.md)
 - [Requesting runtime permissions](permissions.md): details of `requestPermissions()`
 - [Configuring the app](project-config.md#declaring-permissions): declaring permissions in `nacre.config.json`
+- [Remote push notifications (FCM)](push.md): getting an FCM token and receiving remote messages with `@nacrejs/android-push`

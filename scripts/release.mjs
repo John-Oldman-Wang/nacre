@@ -634,7 +634,8 @@ export function checkAll(root, { androidBuilt = true, examples = false } = {}) {
   // Only check what @nacrejs/android has built when it is to be published; otherwise only check the
   // manifest's version
   const android = readPackages(root).find((p) => p.dir === ANDROID_DIR);
-  const unbuilt = (dir) => (dir === ANDROID_DIR && !androidBuilt ? ['maven'] : []);
+  const androidModules = new Set(androidModulePackages(root).map((p) => p.dir));
+  const unbuilt = (dir) => ((dir === ANDROID_DIR || androidModules.has(dir)) && !androidBuilt ? ['maven'] : []);
   return [
     ...readPackages(root).flatMap((p) => checkPackage(root, p.dir, version, { unbuilt: unbuilt(p.dir) })),
     ...checkFrameworkVersions(root, version),

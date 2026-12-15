@@ -99,6 +99,7 @@ import { stepBiometric } from './steps/biometric.js';
 import { stepMedia } from './steps/media.js';
 import { stepLocation } from './steps/location.js';
 import { stepNotifications } from './steps/notifications.js';
+import { stepAndroidPush } from './steps/android-push.js';
 import { stepToast } from './steps/toast.js';
 import { stepShare, stepShareAfterClose } from './steps/share.js';
 
@@ -295,6 +296,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepBitmapPixels', () => stepBitmapPixels(ctx));
   // Native modules: no UI. The example module is in @nacrejs/example-module
   await runAsync('stepNativeModules', () => stepNativeModules(ctx));
+  await runAsync('stepAndroidPush', () => stepAndroidPush(ctx));
   // Device information: no UI; compares with the phone's system properties through the test server
   await runAsync('stepBuild', () => stepBuild(ctx));
   // The clipboard: reading it needs the App to have focus, so it runs while the activity is in the
