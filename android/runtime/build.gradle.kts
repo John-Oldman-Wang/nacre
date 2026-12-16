@@ -133,4 +133,6 @@ dependencies {
     // to JS, extends it, and the host shell must extend NacreActivity, so it is exposed with api.
     // Same version as the host shell's
     api("androidx.activity:activity:1.12.4")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
