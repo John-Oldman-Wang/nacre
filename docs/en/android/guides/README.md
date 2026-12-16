@@ -77,6 +77,7 @@ Each guide walks through getting one thing done on Android, step by step. For th
 | [Getting the location](location.md) | Ask for the location permission, get one position, follow positions while the activity is in front |
 | [Posting notifications](notifications.md) | Create a channel, ask for permission, post, handle taps and swipes |
 | [Remote push notifications (FCM)](push.md) | Get an FCM token, receive messages and taps, and subscribe to topics with `@nacrejs/android-push` |
+| [Scanning barcodes and QR codes](barcode.md) | Live CameraX preview scanning and offline static image barcode decoding |
 
 ## Accessibility
 

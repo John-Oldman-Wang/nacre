@@ -88,6 +88,7 @@ jobs:
         run: |
           bash android/scripts/build-maven.sh
           bash android/scripts/build-push.sh
+          bash android/scripts/build-barcode.sh
       - name: 'Smoke test: install only the built packages, generate in framework mode and build'
         run: bash scripts/smoke-android.sh
       - uses: actions/upload-artifact@v4
@@ -100,6 +101,12 @@ jobs:
         with:
           name: android-push-maven
           path: packages/android-push/maven
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-barcode-maven
+          path: packages/android-barcode/maven
           if-no-files-found: error
           retention-days: 7
 
@@ -156,6 +163,10 @@ jobs:
         with:
           name: android-push-maven
           path: packages/android-push/maven
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-barcode-maven
+          path: packages/android-barcode/maven
       # Also checks examples/: their versions match the packages, each one type-checks, and the React
       # example bundles. Starting them on a simulator needs one, so that is run locally before a
       # release (node scripts/smoke-examples.mjs)

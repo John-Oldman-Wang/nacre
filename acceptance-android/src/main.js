@@ -1,4 +1,5 @@
 /// <reference types="@nacrejs/types/android" />
+/// <reference types="@nacrejs/android-barcode" />
 //
 // Entry point of the acceptance tests on Android. The Web standards set (the built-in scripts in
 // core/builtin shared by both platforms): console, Event / EventTarget, DOMException and a few Web
@@ -103,6 +104,7 @@ import { stepAndroidPush } from './steps/android-push.js';
 import { stepToast } from './steps/toast.js';
 import { stepShare, stepShareAfterClose } from './steps/share.js';
 import { stepTakePictureBeforePermissions, stepTakePicture } from './steps/take-picture.js';
+import { stepBarcodeBeforeGrant, stepBarcode } from './steps/barcode.js';
 
 /**
  * Context shared by the steps. The activity steps also need the activity (from activitycreate).
@@ -325,6 +327,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepShare', () => stepShare(ctx));
   await runAsync('stepLocation', () => stepLocation(ctx));
   await runAsync('stepNotifications', () => stepNotifications(ctx));
+  await runAsync('stepBarcodeBeforeGrant', () => stepBarcodeBeforeGrant(ctx));
   // Runtime permissions: the runner taps the system's dialog; closes the activity once and opens it
   // again, after that ctx.activity is the new activity
   // Autofill: the first part keeps the activity's AutofillManager, the second checks it after the
@@ -333,6 +336,7 @@ Promise.allSettled([sliceDone, networkDone]).then(async () => {
   await runAsync('stepPermissions', () => stepPermissions(ctx));
   await runAsync('stepAutofillAfterClose', () => stepAutofillAfterClose(ctx));
   await runAsync('stepShareAfterClose', () => stepShareAfterClose(ctx));
+  await runAsync('stepBarcode', () => stepBarcode(ctx));
   // Events the runtime dispatches itself don't go through an overridden dispatchEvent: sets the
   // activity's content and clears it again at the end
   await runAsync('stepRuntimeDispatch', () => stepRuntimeDispatch(ctx));

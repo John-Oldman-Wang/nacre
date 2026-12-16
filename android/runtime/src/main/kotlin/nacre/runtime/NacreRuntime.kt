@@ -16,7 +16,10 @@ import android.os.Looper
 import android.os.MessageQueue
 import kotlin.math.ceil
 
-class NacreRuntime private constructor(private val app: Application) : AutoCloseable {
+class NacreRuntime private constructor(
+    private val app: Application,
+    extensionFactories: List<(DomainHost) -> Domain>,
+) : AutoCloseable {
     private var handle = 0L
 
     // The layer between native objects and the engine. System callbacks (such as a click) come in
@@ -70,7 +73,7 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
             return nativeEmitObjectEventJsonNow(handle, bridge.intern(target), bridge.className(target), type,
                                                 json.toByteArray(Charsets.UTF_8), eventClass, cancelable)
         }
-    })
+    }, extensionFactories)
 
     // The engine's wakeups and posted tasks all go on this main-thread Handler, in the same queue
     // as other main-thread messages, so the order is deterministic (iOS uses the main queue, for
@@ -189,7 +192,8 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
         fun create(app: Application): NacreRuntime {
             checkThread()
             val assets = app.assets
-            val runtime = NacreRuntime(app)
+            val extensions = loadExtensions(app)
+            val runtime = NacreRuntime(app, extensions.domainFactories)
             runtime.handle = nativeCreate(runtime, runtime.bridge)
             val names = assets.list(PARTS_DIR).orEmpty().filter { it.endsWith(".js") }.sorted()
             for (name in names) {
@@ -199,6 +203,13 @@ class NacreRuntime private constructor(private val app: Application) : AutoClose
                 // Any failure is fatal: the later scripts would keep running on a half-loaded state
                 check(nativeRunBuiltinPart(runtime.handle, scriptName.toByteArray(Charsets.UTF_8), source)) {
                     "Nacre builtin script failed: $scriptName"
+                }
+            }
+            for (assetPath in extensions.builtinParts) {
+                val source = assets.open(assetPath).use { it.readBytes() }
+                val scriptName = "nacre:extension/$assetPath"
+                check(nativeRunBuiltinPart(runtime.handle, scriptName.toByteArray(Charsets.UTF_8), source)) {
+                    "Nacre extension builtin script failed: $scriptName"
                 }
             }
             nativeFinishBuiltinParts(runtime.handle)

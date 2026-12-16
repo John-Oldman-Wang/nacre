@@ -29,3 +29,10 @@
     public <init>();
     public static ** INSTANCE;
 }
+
+# Capability extension providers: discovered from manifest metadata at runtime creation
+# (<meta-data android:value="nacre.extension.provider">).
+-keep class * implements nacre.runtime.NacreExtensionProvider {
+    public <init>();
+    public static ** INSTANCE;
+}

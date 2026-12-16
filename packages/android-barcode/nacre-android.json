@@ -1,0 +1,15 @@
+{
+  "//": "Manifest of the @nacrejs/android-barcode capability package for Android.",
+
+  "capability": "android-barcode",
+
+  "requires": {
+    "runtimeVersion": "0.0.5"
+  },
+
+  "project": ":barcode",
+
+  "maven": "maven",
+
+  "dependency": "nacre.barcode:android-barcode:1.0.0"
+}
