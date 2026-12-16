@@ -227,6 +227,7 @@
     for (const name of ctx.platformCloneClasses || []) add(globalThis[name]);
     if (typeof Intl === 'object' && Intl !== null) {
       add(Intl.NumberFormat);
+      add(Intl.PluralRules);
       add(Intl.DateTimeFormat);
     }
     return found;

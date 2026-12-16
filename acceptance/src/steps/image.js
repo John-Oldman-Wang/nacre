@@ -98,6 +98,62 @@ export function stepImage(ctx) {
     const blob = new Blob([pngBytes], { type: 'image/png' });
     const fromBytes = UIImage.imageWithData(blob);
     assert('Blob 解得出图', fromBytes !== null, true);
+
+    // 8. UIImage → Blob (pngData / jpegData)
+    if (fromBytes !== null) {
+      const exportedPng = fromBytes.pngData();
+      assert('pngData：返回 Blob', exportedPng instanceof Blob, true);
+      assert('pngData：type 是 image/png', exportedPng ? exportedPng.type : '', 'image/png');
+      assert('pngData：有字节', exportedPng ? exportedPng.size > 8 : false, true);
+      if (exportedPng !== null) {
+        const roundTripPng = UIImage.imageWithData(exportedPng);
+        assert('pngData：导出的 PNG 能重新解回 UIImage',
+               roundTripPng !== null && roundTripPng.size.width === 2 && roundTripPng.size.height === 2,
+               true);
+        exportedPng.arrayBuffer().then((buf) => {
+          const head = Array.from(new Uint8Array(buf).slice(0, 8));
+          assert('pngData：PNG 文件头', head.join(','), '137,80,78,71,13,10,26,10');
+        });
+      }
+
+      const exportedJpgDefault = fromBytes.jpegData();
+      assert('jpegData：默认参数返回 Blob', exportedJpgDefault instanceof Blob, true);
+      assert('jpegData：type 是 image/jpeg', exportedJpgDefault ? exportedJpgDefault.type : '', 'image/jpeg');
+      const exportedJpgNull = fromBytes.jpegData(/** @type {any} */ (null));
+      assert('jpegData(null)：按默认质量处理', exportedJpgNull instanceof Blob, true);
+      const exportedJpgLow = fromBytes.jpegData({ compressionQuality: 0.1 });
+      const exportedJpgHigh = fromBytes.jpegData({ compressionQuality: 0.95 });
+      assert('jpegData：低质量不大于高质量字节数',
+             exportedJpgLow !== null && exportedJpgHigh !== null &&
+             exportedJpgLow.size <= exportedJpgHigh.size, true);
+      if (exportedJpgHigh !== null) {
+        const roundTripJpg = UIImage.imageWithData(exportedJpgHigh);
+        assert('jpegData：导出的 JPEG 能重新解回 UIImage',
+               roundTripJpg !== null && roundTripJpg.size.width === 2 && roundTripJpg.size.height === 2,
+               true);
+        exportedJpgHigh.arrayBuffer().then((buf) => {
+          const head = new Uint8Array(buf);
+          assert('jpegData：JPEG SOI 标记', head[0] === 0xff && head[1] === 0xd8, true);
+        });
+      }
+
+      const rejects = (/** @type {string} */ label, /** @type {() => unknown} */ fn, /** @type {string} */ name) => {
+        try {
+          fn();
+          assert(label, '没抛', name);
+        } catch (err) {
+          assert(label, err instanceof Error ? err.name : String(err), name);
+        }
+      };
+      rejects('jpegData：compressionQuality 为负数抛 RangeError',
+              () => fromBytes.jpegData({ compressionQuality: -0.1 }), 'RangeError');
+      rejects('jpegData：compressionQuality 大于 1 抛 RangeError',
+              () => fromBytes.jpegData({ compressionQuality: 1.1 }), 'RangeError');
+      rejects('jpegData：compressionQuality 为 NaN 抛 RangeError',
+              () => fromBytes.jpegData({ compressionQuality: NaN }), 'RangeError');
+      rejects('jpegData：compressionQuality 传字符串抛 TypeError',
+              () => fromBytes.jpegData({ compressionQuality: /** @type {any} */ ('high') }), 'TypeError');
+    }
     if (fromBytes) {
       assert('没给 scale 时按 1 算', fromBytes.scale, 1);
       assert('2x2 像素、scale 1 → size 2x2',

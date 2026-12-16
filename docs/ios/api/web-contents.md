@@ -77,6 +77,7 @@ status: partial
 | 事件 | 什么时候派发 |
 | --- | --- |
 | [`will-navigate`](web-contents/will-navigate-event.md) | 网页自己要跳到别的地址，还没开始跳。可以取消 |
+| [`new-window`](web-contents/new-window-event.md) | 网页请求打开新窗口（例如 `window.open()` 或 `target="_blank"`） |
 | [`did-start-loading`](web-contents/did-start-loading-event.md) | 开始加载 |
 | [`did-navigate`](web-contents/did-navigate-event.md) | 网页换成了一个新的文档 |
 | [`did-stop-loading`](web-contents/did-stop-loading-event.md) | 不再加载。成功和失败都会派发 |

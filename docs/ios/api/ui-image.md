@@ -74,6 +74,13 @@ SF Symbols 是 iOS 自带的图标库，有上千个图标，按名字取，不�
 | [`prepareForDisplay()`](ui-image/preparefordisplay.md) | 解码成一张可以直接显示的图 |
 | [`prepareThumbnail()`](ui-image/preparethumbnail.md) | 解码成一张缩小的图 |
 
+编码成图片文件字节，返回 `Blob`：
+
+| 方法 | 说明 |
+| --- | --- |
+| [`pngData()`](ui-image/pngdata.md) | 编码成 PNG 格式的字节 |
+| [`jpegData()`](ui-image/jpegdata.md) | 编码成 JPEG 格式的字节 |
+
 ## 随 App 打包的图片放在哪
 
 图片文件放在项目根目录的 `assets/` 里。构建时这个目录被放进 App 包的 `JS/assets/`，所以取图时的名字要带上这段路径：`assets/logo.png` 对应 `UIImage.imageNamed('JS/assets/logo')`。扩展名可以不写。

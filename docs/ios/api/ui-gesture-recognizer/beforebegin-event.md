@@ -37,12 +37,12 @@ addEventListener('beforebegin', (event) => { })
 
 > **注意**：监听器执行期间系统在等。在监听器里只做判断，不做耗时的事。
 
-### 只能用在自己创建的识别器上
+### 只能用在自己创建或导航控制器的识别器上
 
-只有 App 用 `new` 创建的识别器能监听 `beforebegin`。UIKit 自带的识别器，比如滚动视图的 [`panGestureRecognizer`](../ui-scroll-view/pangesturerecognizer.md)，由系统自己决定要不要开始，在它上面监听抛 `TypeError`，监听器不会被加上，这个识别器的行为不变：
+App 用 `new` 创建的识别器，以及 [`UINavigationController`](../ui-navigation-controller.md) 自带的识别器（[`interactivePopGestureRecognizer`](../ui-navigation-controller/interactivepopgesturerecognizer.md)、[`interactiveContentPopGestureRecognizer`](../ui-navigation-controller/interactivecontentpopgesturerecognizer.md)、[`barHideOnSwipeGestureRecognizer`](../ui-navigation-controller/barhideonswipegesturerecognizer.md)、[`barHideOnTapGestureRecognizer`](../ui-navigation-controller/barhideontapgesturerecognizer.md)）都能监听 `beforebegin`。其他 UIKit 自带的识别器，比如滚动视图的 [`panGestureRecognizer`](../ui-scroll-view/pangesturerecognizer.md)，由系统自己决定要不要开始，在它上面监听抛 `TypeError`，监听器不会被加上，这个识别器的行为不变：
 
 ```
-beforebegin is only available on gesture recognizers you create: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
+beforebegin is only available on gesture recognizers you create or navigation controller recognizers: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
 ```
 
 ## 示例

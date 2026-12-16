@@ -7,10 +7,11 @@ status: partial
 
 **`Intl.NumberFormat`** 表示一个按某个地区的习惯把数字写成文字的格式化对象，可以写普通的数、金额、百分比。同一个数 1234567.891，美国写成 `1,234,567.891`，德国写成 `1.234.567,891`，印度写成 `12,34,567.891`。
 
-`Intl` 是 ECMAScript 的国际化接口。这里有两个类：
+`Intl` 是 ECMAScript 的国际化接口。这里有三个类：
 
 - **`Intl.NumberFormat`**：数字、金额、百分比。`Number.prototype.toLocaleString()` 和 `BigInt.prototype.toLocaleString()` 用的是它。这一页讲它。
 - **[`Intl.DateTimeFormat`](intl-date.md)**：日期和时间。`Date` 的三个 `toLocale*String()` 用的是它。
+- **[`Intl.PluralRules`](intl-plural.md)**：按地区和基数/序数规则判断数字对应的复数词形类别。
 
 **写法和浏览器里完全相同**，按标准（ECMA-402）实现。已经会用浏览器里的 `Intl.NumberFormat` 的话，直接照原样写。
 

@@ -6,7 +6,7 @@ status: partial
 
 # `UIPresentationController`
 
-**`UIPresentationController`** 表示一个被弹出的页面由谁摆放、怎么摆放。页面被弹出时由系统创建。它是 [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)（气泡式弹出的配置）的父类，本身没有成员。
+**`UIPresentationController`** 表示一个被弹出的页面由谁摆放、怎么摆放。页面被弹出时由系统创建。它是 [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)（气泡式弹出的配置）和 [`UISheetPresentationController`](ui-sheet-presentation-controller.md)（抽屉卡片式弹出的配置）的父类，本身没有成员。
 
 **继承关系**：`EventTarget` → `NSObject` → `UIPresentationController`
 
@@ -14,12 +14,13 @@ status: partial
 EventTarget
   └─ NSObject
        └─ UIPresentationController
-            └─ UIPopoverPresentationController
+            ├─ UIPopoverPresentationController
+            └─ UISheetPresentationController
 ```
 
 ## 构造函数
 
-不能用 `new` 创建。`new UIPresentationController()` 抛 `TypeError: Illegal constructor: UIPresentationController has no public initializer; the system creates it when a page is presented`。用到的是它的子类 [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)，从页面的 [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) 拿。
+不能用 `new` 创建。`new UIPresentationController()` 抛 `TypeError: Illegal constructor: UIPresentationController has no public initializer; the system creates it when a page is presented`。用到的是它的子类 [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)（从页面的 [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) 拿）和 [`UISheetPresentationController`](ui-sheet-presentation-controller.md)（从页面的 [`sheetPresentationController`](ui-view-controller/sheetpresentationcontroller.md) 拿）。
 
 ## 示例
 
@@ -37,3 +38,4 @@ console.log(sheet.popoverPresentationController instanceof UIPresentationControl
 ## 参见
 
 - [`UIPopoverPresentationController`](ui-popover-presentation-controller.md)：气泡式弹出的配置
+- [`UISheetPresentationController`](ui-sheet-presentation-controller.md)：抽屉卡片式弹出的配置

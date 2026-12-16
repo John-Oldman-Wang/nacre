@@ -37,12 +37,12 @@ Cancelable: `event.cancelable` is `true`. If `preventDefault()` is called, the g
 
 > **Note**: The system waits while listeners run. In a listener, only make the decision; do nothing time-consuming.
 
-### Only on recognizers you create
+### Only on recognizers you create or navigation controller recognizers
 
-Only recognizers the app creates with `new` can listen for `beforebegin`. UIKit's own recognizers, such as a scroll view's [`panGestureRecognizer`](../ui-scroll-view/pangesturerecognizer.md), are managed by the system, which decides itself whether they begin. Listening on one throws `TypeError`, the listener is not added, and the recognizer's behavior does not change:
+Recognizers the app creates with `new`, as well as [`UINavigationController`](../ui-navigation-controller.md)'s built-in recognizers ([`interactivePopGestureRecognizer`](../ui-navigation-controller/interactivepopgesturerecognizer.md), [`interactiveContentPopGestureRecognizer`](../ui-navigation-controller/interactivecontentpopgesturerecognizer.md), [`barHideOnSwipeGestureRecognizer`](../ui-navigation-controller/barhideonswipegesturerecognizer.md), and [`barHideOnTapGestureRecognizer`](../ui-navigation-controller/barhideontapgesturerecognizer.md)), can listen for `beforebegin`. Other UIKit-owned recognizers, such as a scroll view's [`panGestureRecognizer`](../ui-scroll-view/pangesturerecognizer.md), are managed by the system, which decides itself whether they begin. Listening on one throws `TypeError`, the listener is not added, and the recognizer's behavior does not change:
 
 ```
-beforebegin is only available on gesture recognizers you create: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
+beforebegin is only available on gesture recognizers you create or navigation controller recognizers: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
 ```
 
 ## Examples

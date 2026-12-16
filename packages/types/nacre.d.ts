@@ -15,10 +15,10 @@
 // WebAssembly is absent too: lite mode does not include it.
 //
 // `Intl` is partial: V8 is built without ICU, so the runtime provides Intl.NumberFormat,
-// Intl.DateTimeFormat and Intl.getCanonicalLocales itself, and the toLocaleString family of numbers
-// and dates goes through them. TypeScript's ES lib declares all of Intl and we cannot subtract from
-// the lib, so the other members (Collator, PluralRules and so on) appear in the types but do not
-// exist at runtime.
+// Intl.DateTimeFormat, Intl.PluralRules and Intl.getCanonicalLocales itself, and the toLocaleString
+// family of numbers and dates goes through them. TypeScript's ES lib declares all of Intl and we
+// cannot subtract from the lib, so the other members (Collator, RelativeTimeFormat and so on)
+// appear in the types but do not exist at runtime.
 declare namespace Intl {
   /**
    * @deprecated Left from when Nacre had no Intl at all; it declares nothing that exists.

@@ -31,15 +31,15 @@ If an item in the array is not a recognizer (including `null`), or the value wri
 recognizesSimultaneouslyWith needs an array of UIGestureRecognizer
 ```
 
-### Only on recognizers you create
+### Only on recognizers you create or navigation controller recognizers
 
-Only recognizers the app creates with `new` can have this property written. Writing a non-empty array on one of UIKit's own recognizers (such as a scroll view's `panGestureRecognizer`) throws `TypeError`, and the recognizer's behavior does not change:
+Recognizers the app creates with `new`, as well as [`UINavigationController`](../ui-navigation-controller.md)'s built-in recognizers (such as [`interactivePopGestureRecognizer`](../ui-navigation-controller/interactivepopgesturerecognizer.md)), can have this property written. Writing a non-empty array on other UIKit-owned recognizers (such as a scroll view's `panGestureRecognizer`) throws `TypeError`, and the recognizer's behavior does not change:
 
 ```
-recognizesSimultaneouslyWith is only available on gesture recognizers you create: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
+recognizesSimultaneouslyWith is only available on gesture recognizers you create or navigation controller recognizers: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
 ```
 
-To make your recognizer and a UIKit recognizer recognize together, write the property on yours and put the UIKit one in the array.
+To make your recognizer and a scroll view recognizer recognize together, write the property on yours and put the scroll view one in the array.
 
 ### Observing changes
 

@@ -31,15 +31,15 @@ native: "UIGestureRecognizerDelegate gestureRecognizer:shouldRecognizeSimultaneo
 recognizesSimultaneouslyWith needs an array of UIGestureRecognizer
 ```
 
-### 只能写在自己创建的识别器上
+### 只能写在自己创建或导航控制器的识别器上
 
-只有 App 用 `new` 创建的识别器能写这个属性。在 UIKit 自带的识别器（比如滚动视图的 `panGestureRecognizer`）上写非空数组，抛 `TypeError`，这个识别器的行为不变：
+App 用 `new` 创建的识别器，以及 [`UINavigationController`](../ui-navigation-controller.md) 自带的识别器（[`interactivePopGestureRecognizer`](../ui-navigation-controller/interactivepopgesturerecognizer.md) 等）可以写这个属性。在其他 UIKit 自带的识别器（比如滚动视图的 `panGestureRecognizer`）上写非空数组，抛 `TypeError`，这个识别器的行为不变：
 
 ```
-recognizesSimultaneouslyWith is only available on gesture recognizers you create: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
+recognizesSimultaneouslyWith is only available on gesture recognizers you create or navigation controller recognizers: this one belongs to UIKit (for example a scroll view's built-in pan) and its delegate cannot be replaced
 ```
 
-要让自己的识别器和 UIKit 的识别器同时认，写在自己的那一个上，把 UIKit 的那一个放进数组。
+要让自己的识别器和滚动视图的识别器同时认，写在自己的那一个上，把滚动视图的那一个放进数组。
 
 ### 怎么得知它变了
 

@@ -41,6 +41,13 @@ interface UINavigationController {
   /** The tap gesture used by `hidesBarsOnTap`. */
   readonly barHideOnTapGestureRecognizer: UITapGestureRecognizer | null;
 
+  /**
+   * Keeps `interactivePopGestureRecognizer` (and `interactiveContentPopGestureRecognizer`)
+   * working even when `isNavigationBarHidden` is `true`, as long as more than one page is on the
+   * stack and no transition is already in flight. Defaults to `false` (UIKit's default).
+   */
+  keepsInteractivePopGestureWhenBarHidden: boolean;
+
   /** Hides or shows the toolbar, optionally animated. */
   setToolbarHidden(hidden: boolean, options?: { animated?: boolean }): void;
   /** Shows a page. On a navigation controller it is the same as `pushViewController` (animated). */

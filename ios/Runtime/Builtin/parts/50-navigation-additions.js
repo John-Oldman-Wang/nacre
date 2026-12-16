@@ -74,6 +74,12 @@
     get() { requireNative(this, 'hidesBarsOnTap'); return nativeGet(this, 'hidesBarsOnTap'); },
     set(value) { requireNative(this, 'hidesBarsOnTap'); nativeSet(this, 'hidesBarsOnTap', toBoolean(value)); },
   });
+  Object.defineProperty(UINavigationController.prototype, 'keepsInteractivePopGestureWhenBarHidden', {
+    configurable: true,
+    enumerable: false,
+    get() { requireNative(this, 'keepsInteractivePopGestureWhenBarHidden'); return nativeGet(this, 'keepsInteractivePopGestureWhenBarHidden'); },
+    set(value) { requireNative(this, 'keepsInteractivePopGestureWhenBarHidden'); nativeSet(this, 'keepsInteractivePopGestureWhenBarHidden', toBoolean(value)); },
+  });
   Object.defineProperty(UINavigationController.prototype, 'barHideOnTapGestureRecognizer', {
     configurable: true,
     enumerable: false,

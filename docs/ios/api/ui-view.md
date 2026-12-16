@@ -231,11 +231,12 @@ status: partial
 
 | 事件 | 什么时候派发 |
 | --- | --- |
+| [`layoutsubviews`](ui-view/layoutsubviews-event.md) | 视图布局完子视图，且自身大小（`bounds.size`）或 `safeAreaInsets` 发生首次测量或变化时 |
 | [`traitchange`](ui-view/traitchange-event.md) | 外观特征（深浅色、文字大小等）变化时 |
 
-`UIView` 自己派发的事件只有这一个。触摸不产生 `UIView` 的事件，要响应触摸，用[手势识别器](ui-gesture-recognizer.md)或 [`UIControl`](ui-control.md) 的子类。
+`UIView` 自己派发的事件只有这两个。触摸不产生 `UIView` 的事件，要响应触摸，用[手势识别器](ui-gesture-recognizer.md)或 [`UIControl`](ui-control.md) 的子类。
 
-除了 `traitchange`，本页的属性都没有变化通知：位置、大小、父视图变了，没有事件。
+除了上面两个事件，本页的属性都没有变化通知：例如 `center`、透明度或父视图变了，没有事件。
 
 普通的 `UIView` 上可以监听和派发自定义名字的事件，用法和普通的 `EventTarget` 一样。有自己一套事件的子类（比如 `UIControl`）也一样：不是系统会派发的名字，就当自定义事件。
 

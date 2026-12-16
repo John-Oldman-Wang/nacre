@@ -49,7 +49,7 @@ All subclasses have these properties.
 | [`delaysTouchesBegan`](ui-gesture-recognizer/delaystouchesbegan.md) | Whether the view receives the start of a touch before it is certain the gesture will not be recognized |
 | [`delaysTouchesEnded`](ui-gesture-recognizer/delaystouchesended.md) | Whether the view receives the end of a touch before it is certain the gesture will not be recognized |
 | [`numberOfTouches`](ui-gesture-recognizer/numberoftouches.md) <small>read-only</small> | The number of fingers taking part in the gesture at this moment |
-| [`recognizesSimultaneouslyWith`](ui-gesture-recognizer/recognizessimultaneouslywith.md) | The other recognizers that may recognize gestures at the same time as this one. Can be written only on recognizers you create |
+| [`recognizesSimultaneouslyWith`](ui-gesture-recognizer/recognizessimultaneouslywith.md) | The other recognizers that may recognize gestures at the same time as this one. Available on recognizers you create or navigation controller recognizers |
 
 ## Instance methods
 
@@ -75,7 +75,7 @@ When a gesture is not recognized, no event fires. For example, a long press lift
 
 The event object carries the finger position `location` and the finger count `numberOfTouches`. Pan events also carry the displacement `translation` and the velocity `velocity`; pinch events carry the factor `scale` and the velocity `velocity`; rotation events carry the angle `rotation` and the velocity `velocity`. See each event page.
 
-`beforebegin` fires on the spot: the system waits for the listeners to finish, and if a listener calls `preventDefault()`, the gesture does not begin this time. It works only on recognizers the app creates with `new`; listening for it on one of UIKit's own recognizers (such as a scroll view's `panGestureRecognizer`) throws `TypeError`. See the [event page](ui-gesture-recognizer/beforebegin-event.md).
+`beforebegin` fires on the spot: the system waits for the listeners to finish, and if a listener calls `preventDefault()`, the gesture does not begin this time. It works on recognizers the app creates with `new` and navigation controller system recognizers (such as `interactivePopGestureRecognizer`); listening for it on other UIKit-owned recognizers (such as a scroll view's `panGestureRecognizer`) throws `TypeError`. See the [event page](ui-gesture-recognizer/beforebegin-event.md).
 
 There are no event names such as `'tap'`, `'longpress'`, or `'swipe'`. Listening for any other name does not throw: it is treated as a custom event and fires only when you dispatch it yourself with `dispatchEvent()`.
 

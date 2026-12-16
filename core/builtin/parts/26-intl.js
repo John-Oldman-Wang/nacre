@@ -179,6 +179,117 @@
     return slots;
   }
 
+  // SetNumberFormatDigitOptions: shared by NumberFormat and PluralRules.
+  function resolveDigitOptions(options, minDefault, maxDefault, notation) {
+    const minimumIntegerDigits = getNumberOption(options, 'minimumIntegerDigits', 1, 21, 1);
+    let minFraction = options.minimumFractionDigits;
+    let maxFraction = options.maximumFractionDigits;
+    let minSignificant = options.minimumSignificantDigits;
+    let maxSignificant = options.maximumSignificantDigits;
+    const roundingIncrement = getNumberOption(options, 'roundingIncrement', 1, 5000, 1);
+    if (!ROUNDING_INCREMENTS.includes(roundingIncrement)) {
+      throw new RangeError('roundingIncrement has no value ' + roundingIncrement +
+                           '; expected one of: ' + ROUNDING_INCREMENTS.join(' / '));
+    }
+    const roundingMode = getOption(options, 'roundingMode', 'string', ROUNDING_MODES, 'halfExpand');
+    const roundingPriority = getOption(options, 'roundingPriority', 'string',
+                                       ['auto', 'morePrecision', 'lessPrecision'], 'auto');
+    const trailingZeroDisplay = getOption(options, 'trailingZeroDisplay', 'string',
+                                          ['auto', 'stripIfInteger'], 'auto');
+    if (roundingIncrement !== 1) maxDefault = minDefault;
+    const hasSignificant = minSignificant !== undefined || maxSignificant !== undefined;
+    const hasFraction = minFraction !== undefined || maxFraction !== undefined;
+    let needSignificant = true;
+    let needFraction = true;
+    if (roundingPriority === 'auto') {
+      needSignificant = hasSignificant;
+      if (needSignificant || (!hasFraction && notation === 'compact')) needFraction = false;
+    }
+    if (needSignificant) {
+      if (hasSignificant) {
+        minSignificant = defaultNumberOption(minSignificant, 1, 21, 1, 'minimumSignificantDigits');
+        maxSignificant = defaultNumberOption(maxSignificant, minSignificant, 21, 21,
+                                             'maximumSignificantDigits');
+      } else {
+        minSignificant = 1;
+        maxSignificant = 21;
+      }
+    }
+    if (needFraction) {
+      if (hasFraction) {
+        minFraction = defaultNumberOption(minFraction, 0, 100, undefined, 'minimumFractionDigits');
+        maxFraction = defaultNumberOption(maxFraction, 0, 100, undefined, 'maximumFractionDigits');
+        if (minFraction === undefined) minFraction = Math.min(minDefault, maxFraction);
+        else if (maxFraction === undefined) maxFraction = Math.max(maxDefault, minFraction);
+        else if (minFraction > maxFraction) {
+          throw new RangeError('minimumFractionDigits (' + minFraction +
+                               ') is greater than maximumFractionDigits (' + maxFraction + ')');
+        }
+      } else {
+        minFraction = minDefault;
+        maxFraction = maxDefault;
+      }
+    }
+    let roundingType;
+    let computedPriority = 'auto';
+    if (!needSignificant && !needFraction) {
+      // Compact notation's default: two significant digits, no fraction digits
+      minFraction = 0; maxFraction = 0; minSignificant = 1; maxSignificant = 2;
+      roundingType = 'morePrecision';
+      computedPriority = 'morePrecision';
+    } else if (roundingPriority === 'morePrecision' || roundingPriority === 'lessPrecision') {
+      roundingType = roundingPriority;
+      computedPriority = roundingPriority;
+    } else if (hasSignificant) {
+      roundingType = 'significantDigits';
+    } else {
+      roundingType = 'fractionDigits';
+    }
+    if (roundingIncrement !== 1) {
+      if (roundingType !== 'fractionDigits') {
+        throw new TypeError('roundingIncrement can only be used with fraction digits');
+      }
+      if (maxFraction !== minFraction) {
+        throw new RangeError('roundingIncrement needs minimumFractionDigits and ' +
+                             'maximumFractionDigits to be equal');
+      }
+    }
+    const out = {
+      minimumIntegerDigits,
+      roundingType,
+      roundingIncrement,
+      roundingMode,
+      roundingPriority: computedPriority,
+      optionRoundingPriority: roundingPriority,
+      trailingZeroDisplay,
+    };
+    if (roundingType !== 'significantDigits') {
+      out.minimumFractionDigits = minFraction;
+      out.maximumFractionDigits = maxFraction;
+    }
+    if (roundingType !== 'fractionDigits') {
+      out.minimumSignificantDigits = minSignificant;
+      out.maximumSignificantDigits = maxSignificant;
+    }
+    return out;
+  }
+
+  function validateSupportedDigitOptions(digits) {
+    if (!SUPPORTED_ROUNDING_MODES.includes(digits.roundingMode)) {
+      throw unsupported('roundingMode', digits.roundingMode);
+    }
+    if (digits.optionRoundingPriority !== 'auto') {
+      throw unsupported('roundingPriority', digits.optionRoundingPriority);
+    }
+    if (digits.trailingZeroDisplay !== 'auto') {
+      throw unsupported('trailingZeroDisplay', digits.trailingZeroDisplay);
+    }
+    if (digits.roundingType === 'significantDigits' && digits.minimumIntegerDigits !== 1) {
+      throw unsupported('minimumIntegerDigits', digits.minimumIntegerDigits +
+                        ' together with significant digits');
+    }
+  }
+
   // Construction: reads the options and computes defaults in the standard's order, then has native
   // build a formatter from the result
   function initialize(target, locales, optionsArg) {
@@ -252,93 +363,21 @@
     if (style === 'currency' && notation === 'standard') {
       minDefault = maxDefault = call('currencyDigits:', [slots.currency]);
     }
-    slots.minimumIntegerDigits = getNumberOption(options, 'minimumIntegerDigits', 1, 21, 1);
-    let minFraction = options.minimumFractionDigits;
-    let maxFraction = options.maximumFractionDigits;
-    let minSignificant = options.minimumSignificantDigits;
-    let maxSignificant = options.maximumSignificantDigits;
-    const roundingIncrement = getNumberOption(options, 'roundingIncrement', 1, 5000, 1);
-    if (!ROUNDING_INCREMENTS.includes(roundingIncrement)) {
-      throw new RangeError('roundingIncrement has no value ' + roundingIncrement +
-                           '; expected one of: ' + ROUNDING_INCREMENTS.join(' / '));
+    const digits = resolveDigitOptions(options, minDefault, maxDefault, notation);
+    slots.minimumIntegerDigits = digits.minimumIntegerDigits;
+    slots.roundingType = digits.roundingType;
+    if (digits.minimumFractionDigits !== undefined) {
+      slots.minimumFractionDigits = digits.minimumFractionDigits;
+      slots.maximumFractionDigits = digits.maximumFractionDigits;
     }
-    const roundingMode = getOption(options, 'roundingMode', 'string', ROUNDING_MODES, 'halfExpand');
-    const roundingPriority = getOption(options, 'roundingPriority', 'string',
-                                       ['auto', 'morePrecision', 'lessPrecision'], 'auto');
-    const trailingZeroDisplay = getOption(options, 'trailingZeroDisplay', 'string',
-                                          ['auto', 'stripIfInteger'], 'auto');
-    if (roundingIncrement !== 1) maxDefault = minDefault;
-    const hasSignificant = minSignificant !== undefined || maxSignificant !== undefined;
-    const hasFraction = minFraction !== undefined || maxFraction !== undefined;
-    let needSignificant = true;
-    let needFraction = true;
-    if (roundingPriority === 'auto') {
-      needSignificant = hasSignificant;
-      if (needSignificant || (!hasFraction && notation === 'compact')) needFraction = false;
+    if (digits.minimumSignificantDigits !== undefined) {
+      slots.minimumSignificantDigits = digits.minimumSignificantDigits;
+      slots.maximumSignificantDigits = digits.maximumSignificantDigits;
     }
-    if (needSignificant) {
-      if (hasSignificant) {
-        minSignificant = defaultNumberOption(minSignificant, 1, 21, 1, 'minimumSignificantDigits');
-        maxSignificant = defaultNumberOption(maxSignificant, minSignificant, 21, 21,
-                                             'maximumSignificantDigits');
-      } else {
-        minSignificant = 1;
-        maxSignificant = 21;
-      }
-    }
-    if (needFraction) {
-      if (hasFraction) {
-        minFraction = defaultNumberOption(minFraction, 0, 100, undefined, 'minimumFractionDigits');
-        maxFraction = defaultNumberOption(maxFraction, 0, 100, undefined, 'maximumFractionDigits');
-        if (minFraction === undefined) minFraction = Math.min(minDefault, maxFraction);
-        else if (maxFraction === undefined) maxFraction = Math.max(maxDefault, minFraction);
-        else if (minFraction > maxFraction) {
-          throw new RangeError('minimumFractionDigits (' + minFraction +
-                               ') is greater than maximumFractionDigits (' + maxFraction + ')');
-        }
-      } else {
-        minFraction = minDefault;
-        maxFraction = maxDefault;
-      }
-    }
-    // roundingType: fractionDigits / significantDigits / morePrecision / lessPrecision
-    let roundingType;
-    let computedPriority = 'auto';
-    if (!needSignificant && !needFraction) {
-      // Compact notation's default: two significant digits, no fraction digits
-      minFraction = 0; maxFraction = 0; minSignificant = 1; maxSignificant = 2;
-      roundingType = 'morePrecision';
-      computedPriority = 'morePrecision';
-    } else if (roundingPriority === 'morePrecision' || roundingPriority === 'lessPrecision') {
-      roundingType = roundingPriority;
-      computedPriority = roundingPriority;
-    } else if (hasSignificant) {
-      roundingType = 'significantDigits';
-    } else {
-      roundingType = 'fractionDigits';
-    }
-    if (roundingIncrement !== 1) {
-      if (roundingType !== 'fractionDigits') {
-        throw new TypeError('roundingIncrement can only be used with fraction digits');
-      }
-      if (maxFraction !== minFraction) {
-        throw new RangeError('roundingIncrement needs minimumFractionDigits and ' +
-                             'maximumFractionDigits to be equal');
-      }
-    }
-    slots.roundingType = roundingType;
-    if (roundingType !== 'significantDigits') {
-      slots.minimumFractionDigits = minFraction;
-      slots.maximumFractionDigits = maxFraction;
-    }
-    if (roundingType !== 'fractionDigits') {
-      slots.minimumSignificantDigits = minSignificant;
-      slots.maximumSignificantDigits = maxSignificant;
-    }
-    slots.roundingIncrement = roundingIncrement;
-    slots.roundingMode = roundingMode;
-    slots.roundingPriority = computedPriority;
-    slots.trailingZeroDisplay = trailingZeroDisplay;
+    slots.roundingIncrement = digits.roundingIncrement;
+    slots.roundingMode = digits.roundingMode;
+    slots.roundingPriority = digits.roundingPriority;
+    slots.trailingZeroDisplay = digits.trailingZeroDisplay;
 
     const compactDisplay = getOption(options, 'compactDisplay', 'string', ['short', 'long'], 'short');
     const groupingDefault = notation === 'compact' ? 'min2' : 'auto';
@@ -366,13 +405,7 @@
     if (style === 'unit') throw unsupported('style', 'unit');
     if (notation === 'engineering') throw unsupported('notation', notation);
     if (notation === 'compact' && compactDisplay === 'long') throw unsupported('compactDisplay', 'long');
-    if (!SUPPORTED_ROUNDING_MODES.includes(roundingMode)) throw unsupported('roundingMode', roundingMode);
-    if (roundingPriority !== 'auto') throw unsupported('roundingPriority', roundingPriority);
-    if (trailingZeroDisplay !== 'auto') throw unsupported('trailingZeroDisplay', trailingZeroDisplay);
-    if (roundingType === 'significantDigits' && slots.minimumIntegerDigits !== 1) {
-      throw unsupported('minimumIntegerDigits', slots.minimumIntegerDigits +
-                        ' together with significant digits');
-    }
+    validateSupportedDigitOptions(digits);
 
     // The copy handed to native: only the fields it needs. One formatter is built per set of
     // options
@@ -389,14 +422,14 @@
       minimumIntegerDigits: slots.minimumIntegerDigits,
       // Compact notation's default precision is left to the system (it gives the same result as the
       // standard), so it is not passed
-      precision: roundingType === 'morePrecision' ? 'default'
-        : roundingType === 'significantDigits' ? 'significant' : 'fraction',
-      minimumFractionDigits: minFraction === undefined ? null : minFraction,
-      maximumFractionDigits: maxFraction === undefined ? null : maxFraction,
-      minimumSignificantDigits: minSignificant === undefined ? null : minSignificant,
-      maximumSignificantDigits: maxSignificant === undefined ? null : maxSignificant,
-      roundingMode,
-      roundingIncrement,
+      precision: slots.roundingType === 'morePrecision' ? 'default'
+        : slots.roundingType === 'significantDigits' ? 'significant' : 'fraction',
+      minimumFractionDigits: digits.minimumFractionDigits === undefined ? null : digits.minimumFractionDigits,
+      maximumFractionDigits: digits.maximumFractionDigits === undefined ? null : digits.maximumFractionDigits,
+      minimumSignificantDigits: digits.minimumSignificantDigits === undefined ? null : digits.minimumSignificantDigits,
+      maximumSignificantDigits: digits.maximumSignificantDigits === undefined ? null : digits.maximumSignificantDigits,
+      roundingMode: slots.roundingMode,
+      roundingIncrement: slots.roundingIncrement,
     };
     slots.formatter = call('numberFormat:', [JSON.stringify(native), native]);
     slots.boundFormat = undefined;
@@ -506,10 +539,11 @@
   });
   define(globalThis, 'Intl', Intl);
 
-  // The date half is in the next part, and it needs these too
+  // The other Intl parts share these helpers
   ctx.intl = {
-    Intl, call, info, canonicalizeLocaleList, bestAvailable, getOption, defaultNumberOption,
-    supportedLocales, unsupportedMethod,
+    Intl, call, info, canonicalizeLocaleList, bestAvailable, resolveLocale, getOption,
+    defaultNumberOption, supportedLocales, unsupportedMethod, unsupported,
+    resolveDigitOptions, validateSupportedDigitOptions,
   };
 
   // ---------- toLocaleString ----------

@@ -176,6 +176,23 @@
       return nativeCallAsync(this, 'prepareThumbnailOfSize:',
                              [structArg(size, SIZE_FIELDS, 'prepareThumbnail')]);
     }
+    pngData() {
+      return nativeCallObject(this, 'pngData', []);
+    }
+    jpegData(options) {
+      const o = options == null ? {} : options;
+      let quality = 1.0;
+      if (has(o, 'compressionQuality') && o.compressionQuality !== undefined) {
+        if (typeof o.compressionQuality !== 'number') {
+          throw new TypeError('compressionQuality must be a number');
+        }
+        quality = o.compressionQuality;
+        if (!Number.isFinite(quality) || quality < 0 || quality > 1) {
+          throw new RangeError('compressionQuality must be between 0 and 1');
+        }
+      }
+      return nativeCallObject(this, 'jpegData:', [quality]);
+    }
   });
 
   // A view that receives touches and translates them into "control events". Buttons, switches,

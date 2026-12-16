@@ -35,7 +35,7 @@ The top level is the place for things that don't involve the interface: reading 
 ## What's available
 
 - The complete JS standard library: `Promise`, `Map`, `JSON`, typed arrays, iterators, and so on
-- `console`, timers (`setTimeout` and others), `performance`, `crypto.getRandomValues()`, [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md)
+- `console`, timers (`setTimeout` and others), `performance`, `crypto.getRandomValues()`, [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md), [`Intl.PluralRules`](intl-plural.md)
 - Networking: `fetch`, `URL`, `WebSocket`
 - [Text, bytes, and deep copies](web-globals.md): `TextEncoder`, `TextDecoder`, `btoa`, `atob`, `structuredClone`
 - Events: `EventTarget`, `addEventListener()`

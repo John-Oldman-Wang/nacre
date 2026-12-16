@@ -120,8 +120,9 @@ bool IntlCallClassMethod(const std::string& className, NSString* sel, const Nacr
     *out = EncodeJSON(result);
     return true;
   }
-  // The date group is in another file
+  // The date and plural groups are in other files
   if (IntlDateCallClassMethod(sel, args, out, error)) return true;
+  if (IntlPluralCallClassMethod(sel, args, out, error)) return true;
   *error = [NSString stringWithFormat:@"NacreIntl has no class method %@", sel].UTF8String;
   return true;
 }

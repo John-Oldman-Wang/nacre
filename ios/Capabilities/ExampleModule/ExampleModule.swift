@@ -177,6 +177,13 @@ private func makeExampleModule() -> NacreModule {
       .flatMap { $0.windows }
       .first { $0.isKeyWindow }
     func recognizer(_ value: Any?) -> UIGestureRecognizer? {
+      if let pair = value as? [Any], pair.count == 2,
+         let tag = number(pair[0]), let idx = number(pair[1]),
+         let view = window?.viewWithTag(Int(tag)),
+         let list = view.gestureRecognizers,
+         Int(idx) >= 0, Int(idx) < list.count {
+        return list[Int(idx)]
+      }
       guard let tag = number(value), let view = window?.viewWithTag(Int(tag)) else { return nil }
       if let scroll = view as? UIScrollView { return scroll.panGestureRecognizer }
       return view.gestureRecognizers?.first

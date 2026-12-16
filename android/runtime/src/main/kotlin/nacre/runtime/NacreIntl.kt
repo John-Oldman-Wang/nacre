@@ -21,6 +21,7 @@ import android.icu.text.DateIntervalFormat
 import android.icu.text.DateTimePatternGenerator
 import android.icu.text.Normalizer2
 import android.icu.text.NumberingSystem
+import android.icu.text.PluralRules
 import android.icu.text.SimpleDateFormat
 import android.icu.util.Currency
 import android.icu.util.DateInterval
@@ -41,6 +42,8 @@ internal object NacreIntl {
     fun call(name: String, args: List<*>): String = when (name) {
         "formatNumber:" -> JSONObject.quote(formatNumber(args))
         "numberFormat:" -> numberFormat(args).toString()
+        "pluralRules:" -> pluralRules(args)
+        "selectPlural:" -> JSONObject.quote(selectPlural(args))
         "currencyDigits:" -> currencyDigits(text(args, 0, name)).toString()
         "localeInfo" -> localeInfo()
         "numberingSystem:" -> JSONObject.quote(NumberingSystem.getInstance(locale(text(args, 0, name))).name)
@@ -137,44 +140,53 @@ internal object NacreIntl {
 
     private fun Map<*, *>.int(key: String): Int? = (this[key] as? Double)?.toInt()
 
+    private fun roundingModeFrom(name: Any?): RoundingMode? = when (name) {
+        "halfExpand" -> RoundingMode.HALF_UP
+        "halfEven" -> RoundingMode.HALF_EVEN
+        "trunc" -> RoundingMode.DOWN
+        "expand" -> RoundingMode.UP
+        "ceil" -> RoundingMode.CEILING
+        "floor" -> RoundingMode.FLOOR
+        else -> null
+    }
+
+    private fun configurePrecision(
+        initial: LocalizedNumberFormatter,
+        o: Map<*, *>,
+        minInteger: Int,
+    ): LocalizedNumberFormatter? {
+        val step = o.int("roundingIncrement") ?: 1
+        return when (o["precision"]) {
+            "fraction" -> {
+                val low = o.int("minimumFractionDigits") ?: return null
+                val high = o.int("maximumFractionDigits") ?: return null
+                if (low > high) return null
+                initial.precision(if (step == 1) Precision.minMaxFraction(low, high)
+                                  else Precision.increment(BigDecimal.valueOf(step.toLong(), high)))
+            }
+            "significant" -> {
+                val low = o.int("minimumSignificantDigits") ?: return null
+                val high = o.int("maximumSignificantDigits") ?: return null
+                if (low > high || minInteger != 1) return null
+                initial.precision(Precision.minMaxSignificantDigits(low, high))
+            }
+            "default" -> initial
+            else -> null
+        }
+    }
+
     private fun buildNumberStyle(o: Map<*, *>): NumberStyle? {
         val tag = o["locale"] as? String ?: return null
         var loc = ULocale.forLanguageTag(tag)
         (o["numbers"] as? String)?.let { loc = loc.setKeywordValue("numbers", it) }
         var f: LocalizedNumberFormatter = NumberFormatter.withLocale(loc)
 
-        f = f.roundingMode(when (o["roundingMode"]) {
-            "halfExpand" -> RoundingMode.HALF_UP
-            "halfEven" -> RoundingMode.HALF_EVEN
-            "trunc" -> RoundingMode.DOWN
-            "expand" -> RoundingMode.UP
-            "ceil" -> RoundingMode.CEILING
-            "floor" -> RoundingMode.FLOOR
-            else -> return null
-        })
+        val mode = roundingModeFrom(o["roundingMode"]) ?: return null
+        f = f.roundingMode(mode)
 
         val minInteger = o.int("minimumIntegerDigits") ?: 1
         f = f.integerWidth(IntegerWidth.zeroFillTo(minInteger))
-        val step = o.int("roundingIncrement") ?: 1
-        when (o["precision"]) {
-            "fraction" -> {
-                val low = o.int("minimumFractionDigits") ?: return null
-                val high = o.int("maximumFractionDigits") ?: return null
-                if (low > high) return null
-                // The rounding increment is "how many units in the last decimal place": two
-                // decimals with increment 5 is 0.05
-                f = f.precision(if (step == 1) Precision.minMaxFraction(low, high)
-                                else Precision.increment(BigDecimal.valueOf(step.toLong(), high)))
-            }
-            "significant" -> {
-                val low = o.int("minimumSignificantDigits") ?: return null
-                val high = o.int("maximumSignificantDigits") ?: return null
-                if (low > high || minInteger != 1) return null
-                f = f.precision(Precision.minMaxSignificantDigits(low, high))
-            }
-            "default" -> Unit   // default precision for compact notation, decided by ICU itself (same result as standard)
-            else -> return null
-        }
+        f = configurePrecision(f, o, minInteger) ?: return null
 
         f = f.grouping(when (o["useGrouping"]) {
             false -> NumberFormatter.GroupingStrategy.OFF
@@ -249,6 +261,55 @@ internal object NacreIntl {
         else -> v.toDouble().let { it < 0 || (it == 0.0 && 1.0 / it < 0) }
     }
     private fun negate(v: Number): Number = if (v is BigDecimal) v.negate() else -v.toDouble()
+
+    private class PluralStyle(val rules: PluralRules, val formatter: LocalizedNumberFormatter)
+    private val pluralFormats = ArrayList<PluralStyle>()
+    private val pluralIds = HashMap<String, Pair<Int, List<String>>>()
+    private val pluralCategoryOrder = listOf("zero", "one", "two", "few", "many", "other")
+
+    private fun pluralRules(args: List<*>): String {
+        val key = args.getOrNull(0) as? String
+        val o = args.getOrNull(1) as? Map<*, *>
+        if (key == null || o == null) throw NacreTypeError("pluralRules needs a key and resolved options")
+        pluralIds[key]?.let { (id, cats) ->
+            return JSONObject().put("id", id).put("categories", JSONArray(cats)).toString()
+        }
+        val tag = o["locale"] as? String ?: throw NacreTypeError("these plural rules options are not supported")
+        val type = when (o["type"]) {
+            "cardinal" -> PluralRules.PluralType.CARDINAL
+            "ordinal" -> PluralRules.PluralType.ORDINAL
+            else -> throw NacreTypeError("these plural rules options are not supported")
+        }
+        val mode = roundingModeFrom(o["roundingMode"])
+            ?: throw NacreTypeError("these plural rules options are not supported")
+        val minInteger = o.int("minimumIntegerDigits") ?: 1
+        var f: LocalizedNumberFormatter = NumberFormatter.withLocale(ULocale.ENGLISH)
+            .roundingMode(mode)
+            .integerWidth(IntegerWidth.zeroFillTo(minInteger))
+            .grouping(NumberFormatter.GroupingStrategy.OFF)
+            .sign(NumberFormatter.SignDisplay.NEVER)
+        f = configurePrecision(f, o, minInteger)
+            ?: throw NacreTypeError("these plural rules options are not supported")
+
+        val rules = PluralRules.forLocale(locale(tag), type)
+        val keywords = rules.keywords
+        val cats = pluralCategoryOrder.filter { it in keywords }
+        val id = pluralFormats.size
+        pluralFormats.add(PluralStyle(rules, f))
+        pluralIds[key] = id to cats
+        return JSONObject().put("id", id).put("categories", JSONArray(cats)).toString()
+    }
+
+    private fun selectPlural(args: List<*>): String {
+        val id = (args.getOrNull(0) as? Double)?.toInt()
+        val encoded = args.getOrNull(1) as? String
+        if (id == null || encoded == null) throw NacreTypeError("selectPlural needs a rule id and an encoded value")
+        val style = pluralFormats.getOrNull(id) ?: throw NacreTypeError("selectPlural: unknown rule id")
+        if (!encoded.startsWith("d:")) throw NacreTypeError("selectPlural needs a double value")
+        val value = encoded.substring(2).toDoubleOrNull()
+            ?: throw NacreTypeError("selectPlural: invalid number")
+        return style.rules.select(style.formatter.format(value))
+    }
 
     // ---- String.prototype.normalize ----
 

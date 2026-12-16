@@ -1213,14 +1213,14 @@ nacre::NativeObjectRef CreateBlob(
       objc_getAssociatedObject(vc, kNacrePresentationDelegateKey);
   if (d == nil || d.types.count == 0) return;
   UIPresentationController* pc = vc.presentationController;
-  if (pc == nil || pc.delegate == d) return;
+  if (pc == nil) return;
   // Some presentation controllers don't allow changing the delegate: an alert's throws
   // NSInternalInconsistencyException. One caller of this method is in the completion block of
   // present, where there is no entry guard, so an exception there terminates the app (observed
   // crashing in practice). Catch it and log a line; that page's dismiss events are then not
   // received, and the domain that claims it is responsible for them (see NacreAlerts.mm)
   @try {
-    pc.delegate = d;
+    nacre_bridge::NacreAddDelegatePart(pc, d);
   } @catch (NSException* e) {
     WriteRuntimeLog([NSString stringWithFormat:
         @"presentation delegate not installed on %@: %@",
@@ -1480,7 +1480,9 @@ nacre::NativeObjectRef CreateBlob(
       [d.types removeObject:name];
       if (d.types.count == 0) {
         UIPresentationController* pc = vc.presentationController;
-        if (pc != nil && pc.delegate == d) pc.delegate = nil;
+        if (pc != nil) {
+          @try { nacre_bridge::NacreRemoveDelegatePart(pc, d); } @catch (NSException*) {}
+        }
         objc_setAssociatedObject(vc, kNacrePresentationDelegateKey, nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
       }

@@ -611,6 +611,32 @@ nacre::NativeObjectRef CallObjectMethod(id object, const std::string& name,
       }
       return {NacreKeep([image imageWithRenderingMode:mode]), "UIImage"};
     }
+    if ([sel isEqualToString:@"pngData"]) {
+      NSData* data = UIImagePNGRepresentation(image);
+      if (data == nil) return {};
+      NacreBlob* blob = [NacreBlob new];
+      blob.data = data;
+      blob.type = @"image/png";
+      return {NacreKeep(blob), "Blob"};
+    }
+    if ([sel isEqualToString:@"jpegData:"]) {
+      id rawQuality = arg(0);
+      if (![rawQuality isKindOfClass:NSNumber.class]) {
+        *error = "compressionQuality must be a number";
+        return {};
+      }
+      double quality = SafeNumber(rawQuality);
+      if (!std::isfinite(quality) || quality < 0.0 || quality > 1.0) {
+        *error = NacreNamedError(@"RangeError", @"compressionQuality must be between 0 and 1");
+        return {};
+      }
+      NSData* data = UIImageJPEGRepresentation(image, (CGFloat)quality);
+      if (data == nil) return {};
+      NacreBlob* blob = [NacreBlob new];
+      blob.data = data;
+      blob.type = @"image/jpeg";
+      return {NacreKeep(blob), "Blob"};
+    }
   }
   return {};
 }

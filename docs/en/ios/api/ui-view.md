@@ -231,11 +231,12 @@ Snapshots and the keyboard:
 
 | Event | When it fires |
 | --- | --- |
+| [`layoutsubviews`](ui-view/layoutsubviews-event.md) | After subviews finish laying out, on initial measurement or when `bounds.size` or `safeAreaInsets` changed |
 | [`traitchange`](ui-view/traitchange-event.md) | When traits (light or dark, text size, and so on) change |
 
-This is the only event `UIView` itself fires. Touches don't produce `UIView` events. To respond to touches, use a [gesture recognizer](ui-gesture-recognizer.md) or a subclass of [`UIControl`](ui-control.md).
+These are the only two events `UIView` itself fires. Touches don't produce `UIView` events. To respond to touches, use a [gesture recognizer](ui-gesture-recognizer.md) or a subclass of [`UIControl`](ui-control.md).
 
-Apart from `traitchange`, none of the properties on this page have change notifications: there is no event when the position, size, or superview changes.
+Apart from those two events, none of the other properties on this page have change notifications: there is no event when center, alpha, or superview changes.
 
 You can listen for and dispatch events with custom names on a plain `UIView`, the same as on a plain `EventTarget`. The same goes for subclasses with their own set of events (such as `UIControl`): any name the system doesn't fire is treated as a custom event.
 

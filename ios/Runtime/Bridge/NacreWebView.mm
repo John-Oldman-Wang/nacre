@@ -50,7 +50,7 @@ static NSArray<NSString*>* WebContentsEventNamesList(void) {
     names = @[
       @"will-navigate", @"did-start-loading", @"did-stop-loading", @"did-finish-load",
       @"did-fail-load", @"did-navigate", @"page-title-updated", @"ipc-message",
-      @"preload-error", @"console-message", @"render-process-gone", @"destroyed"
+      @"preload-error", @"console-message", @"new-window", @"render-process-gone", @"destroyed"
     ];
   });
   return names;
@@ -109,7 +109,7 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
 @property(nonatomic, weak) NacreWebContents* contents;
 @end
 
-@interface NacreWebContents : NSObject <WKNavigationDelegate>
+@interface NacreWebContents : NSObject <WKNavigationDelegate, WKUIDelegate>
 // nil after close(). Every other method checks it first
 @property(nonatomic, strong, nullable) WKWebView* webView;
 @property(nonatomic, copy) NSString* partition;
@@ -180,6 +180,7 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
                                NSPointerFunctionsObjectPointerPersonality
                   valueOptions:NSPointerFunctionsStrongMemory];
     webView.navigationDelegate = self;
+    webView.UIDelegate = self;
     // "Is loading" and the title have no delegate callbacks; KVO is the only way
     [webView addObserver:self
               forKeyPath:@"loading"
@@ -197,6 +198,7 @@ static NSString* const kNacreConsoleName = @"nacreConsole";
   [webView removeObserver:self forKeyPath:@"loading" context:kNacreWebContentsKVO];
   [webView removeObserver:self forKeyPath:@"title" context:kNacreWebContentsKVO];
   webView.navigationDelegate = nil;
+  webView.UIDelegate = nil;
 }
 
 - (void)dealloc {
@@ -526,6 +528,27 @@ static BOOL OnlyFragmentDiffers(NSString* target, NSString* current) {
 // This method is implemented only to **read the status code**, which cannot be obtained anywhere
 // else. Allowing it follows what the system does when the method is not implemented: allow what can
 // be displayed, cancel what cannot. No decision is made here
+- (nullable WKWebView*)webView:(WKWebView*)webView
+    createWebViewWithConfiguration:(WKWebViewConfiguration*)configuration
+               forNavigationAction:(WKNavigationAction*)navigationAction
+                    windowFeatures:(WKWindowFeatures*)windowFeatures {
+  (void)webView;
+  (void)configuration;
+  (void)windowFeatures;
+  NSString* url = navigationAction.request.URL.absoluteString ?: @"";
+  BOOL isMainFrame = navigationAction.sourceFrame != nil ? navigationAction.sourceFrame.isMainFrame : YES;
+  NSString* navigationType =
+      nacre_bridge::NameForWebNavigationType(navigationAction.navigationType) ?: @"other";
+  [self emit:@"new-window"
+         payload:@{
+           @"url" : url,
+           @"isMainFrame" : @(isMainFrame),
+           @"navigationType" : navigationType,
+         }
+      eventClass:"WebContentsNewWindowEvent"];
+  return nil;
+}
+
 - (void)webView:(WKWebView*)webView
     decidePolicyForNavigationResponse:(WKNavigationResponse*)navigationResponse
                       decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {

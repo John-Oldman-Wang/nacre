@@ -77,6 +77,7 @@ Listen with `addEventListener`. A misspelled event name doesn't throw: it is tre
 | Event | When it fires |
 | --- | --- |
 | [`will-navigate`](web-contents/will-navigate-event.md) | The page itself is about to navigate to another URL and hasn't started yet. Cancelable |
+| [`new-window`](web-contents/new-window-event.md) | The page requested opening a new window (for example `window.open()` or `target="_blank"`) |
 | [`did-start-loading`](web-contents/did-start-loading-event.md) | Loading starts |
 | [`did-navigate`](web-contents/did-navigate-event.md) | The page has switched to a new document |
 | [`did-stop-loading`](web-contents/did-stop-loading-event.md) | Loading stops. Fires on both success and failure |

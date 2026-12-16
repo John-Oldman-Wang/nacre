@@ -245,7 +245,7 @@ The APIs below follow the Web standards for their names and how they are written
 | [`WebSocket`](websocket.md), [`MessageEvent`](message-event.md), [`CloseEvent`](close-event.md) | Long-lived connections |
 | [Timers](timers.md) | `setTimeout`, `setInterval` |
 | [`performance`](performance.md) | Measuring time |
-| [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md) | Showing numbers and dates by locale |
+| [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md), [`Intl.PluralRules`](intl-plural.md) | Formatting numbers and dates and selecting plural rules by locale |
 | [`crypto`](crypto.md) | Random numbers and unique IDs |
 | [`SubtleCrypto`](subtle-crypto.md), [`CryptoKey`](crypto-key.md) | Digests, encryption, signing, key derivation |
 | [`TextEncoder`](text-encoder.md), [`TextDecoder`](text-decoder.md) | Converting between text and bytes |

@@ -41,6 +41,7 @@ import { stepEvents } from './steps/events.js';
 import { stepErrors } from './steps/errors.js';
 import { stepWebGlobals } from './steps/web-globals.js';
 import { stepIntlNumber } from './steps/intl-number.js';
+import { stepIntlPlural } from './steps/intl-plural.js';
 import { stepIntlDate } from './steps/intl-date.js';
 import { stepNormalize } from './steps/normalize.js';
 import { stepTimers } from './steps/timers.js';
@@ -155,6 +156,7 @@ run('stepWebGlobals', () => stepWebGlobals(ctx));
 // here, all synchronous, so they come before the timers step: their native calls are done before
 // the timers start measuring time
 run('stepIntlNumber', () => stepIntlNumber(ctx));
+run('stepIntlPlural', () => stepIntlPlural(ctx));
 run('stepIntlDate', () => stepIntlDate(ctx));
 run('stepNormalize', () => stepNormalize(ctx));
 run('stepTimers', () => stepTimers(ctx));

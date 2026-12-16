@@ -66,6 +66,9 @@
   defineEventClass('WebContentsWillNavigateEvent', Event, {
     url: ['string', ''], isMainFrame: ['boolean', true], navigationType: ['string', 'other'],
   });
+  defineEventClass('WebContentsNewWindowEvent', Event, {
+    url: ['string', ''], isMainFrame: ['boolean', true], navigationType: ['string', 'other'],
+  });
   defineEventClass('WebContentsDidNavigateEvent', Event, {
     url: ['string', ''], httpResponseCode: ['integer', -1],
   });
