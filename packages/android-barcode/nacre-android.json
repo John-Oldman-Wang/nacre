@@ -4,7 +4,7 @@
   "capability": "android-barcode",
 
   "requires": {
-    "runtimeVersion": "0.0.5"
+    "runtimeVersion": "0.0.6-rc.1"
   },
 
   "project": ":barcode",
