@@ -69,3 +69,4 @@
 /// <reference path="./ios/barcode-detector.d.ts" />
 /// <reference path="./ios/uname.d.ts" />
 /// <reference path="./ios/scroll-zoom.d.ts" />
+/// <reference path="./ios/sheet.d.ts" />

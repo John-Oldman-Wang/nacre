@@ -74,6 +74,13 @@ Methods that decode in the background and return a Promise:
 | [`prepareForDisplay()`](ui-image/preparefordisplay.md) | Decodes into an image ready to display directly |
 | [`prepareThumbnail()`](ui-image/preparethumbnail.md) | Decodes into a scaled-down image |
 
+Methods that encode the image into file bytes and return a `Blob`:
+
+| Method | Description |
+| --- | --- |
+| [`pngData()`](ui-image/pngdata.md) | Encodes as PNG bytes |
+| [`jpegData()`](ui-image/jpegdata.md) | Encodes as JPEG bytes |
+
 ## Where bundled images go
 
 Put image files in `assets/` at the project root. At build time this directory is placed in `JS/assets/` in the app bundle, so the name you use to get an image includes that path: `assets/logo.png` corresponds to `UIImage.imageNamed('JS/assets/logo')`. The extension can be omitted.

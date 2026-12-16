@@ -45,8 +45,11 @@ type UITextContentType =
   | 'birthdateYear'
   | 'cellularEID'
   | 'cellularIMEI'
+  /** Requires iOS 27+; rejected with a `TypeError` when assigned on older iOS versions. */
   | 'cellularIMEI1'
+  /** Requires iOS 27+; rejected with a `TypeError` when assigned on older iOS versions. */
   | 'cellularIMEI2'
+  /** Requires iOS 27+; rejected with a `TypeError` when assigned on older iOS versions. */
   | 'cellularNAL'
   | 'countryName'
   | 'creditCardExpiration'

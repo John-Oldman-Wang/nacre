@@ -139,7 +139,7 @@
     // (controls, scroll views) have their own set and override this hook, but native recognizes
     // traitchange by name first, so they all handle it too
     [kSubscribe](type, on) {
-      if (type === 'traitchange') subscribeNative(this, type, on);
+      if (type === 'traitchange' || type === 'layoutsubviews') subscribeNative(this, type, on);
     }
 
     // ---- Trait collection ----

@@ -55,6 +55,7 @@ Modal presentation:
 | [`presentingViewController`](ui-view-controller/presentingviewcontroller.md) <small>read-only</small> | The view controller that presented this one |
 | [`modalPresentationStyle`](ui-view-controller/modalpresentationstyle.md) | The style used when presented modally: sheet, full screen, … |
 | [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) <small>read-only</small> | The configuration used when presented as a popover: where it pops out from |
+| [`sheetPresentationController`](ui-view-controller/sheetpresentationcontroller.md) <small>read-only</small> | The configuration used when presented as a sheet: detents, grabber, corner radius, and so on |
 | [`modalTransitionStyle`](ui-view-controller/modaltransitionstyle.md) | The enter and exit animation used when presented modally |
 | [`isModalInPresentation`](ui-view-controller/ismodalinpresentation.md) | Whether the user can swipe this modal view controller down to dismiss it |
 
@@ -130,15 +131,17 @@ Modal dismissal, fired on **the presented view controller**:
 | [`dismiss`](ui-view-controller/dismiss-event.md) | The user dragged the sheet away and the dismissal is complete |
 | [`dismissattempt`](ui-view-controller/dismissattempt-event.md) | The user tried to drag the sheet away, but `isModalInPresentation` is `true`, so it did not close |
 
-Appearance:
+Appearance and layout:
 
 | Event | When it fires |
 | --- | --- |
+| [`beforelayout`](ui-view-controller/beforelayout-event.md) | Just before the view controller lays out its root view, on initial measurement or when the root view's size or safe area insets changed |
+| [`layout`](ui-view-controller/layout-event.md) | Right after the view controller lays out its root view, on initial measurement or when the root view's size or safe area insets changed |
 | [`traitchange`](ui-view-controller/traitchange-event.md) | The view controller's appearance traits changed, for example on switching to dark mode |
 
-- The system fires the eight event names above. Listening for any other name does not throw: it is treated as a custom event and fires only when you dispatch it yourself with `dispatchEvent()`. A misspelled event name gives no warning; the listener simply never runs.
+- The system fires the ten event names above. Listening for any other name does not throw: it is treated as a custom event and fires only when you dispatch it yourself with `dispatchEvent()`. A misspelled event name gives no warning; the listener simply never runs.
 - None of the events can be canceled; `preventDefault()` has no effect.
-- Callbacks do not run synchronously at the moment things happen; they run a little later. See [How the runtime works](how-it-works.md).
+- `beforelayout` and `layout` run synchronously on the spot; the other event callbacks run a little later. See [How the runtime works](how-it-works.md).
 
 ## Who keeps a view controller alive
 

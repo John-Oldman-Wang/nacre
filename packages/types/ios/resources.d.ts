@@ -235,7 +235,23 @@ declare class UIImage extends NSObject {
    * Decoding happens **at draw time** by default, i.e. on the main thread. These two move
    * decoding to the background and hand back a prepared image when done. JS already competes for
    * time on the main thread, so large images should take this path.
+   *
+   * Both fulfill with `null` if preparation fails (for example, corrupt or unsupported image data);
+   * fall back to using the original image in that case.
    */
   prepareForDisplay(): Promise<UIImage | null>;
   prepareThumbnail(size: CGSizeLike): Promise<UIImage | null>;
+
+  /**
+   * Encode this image as PNG bytes in a `Blob` (`type: 'image/png'`), keeping bytes out of the V8
+   * heap. Returns `null` if the image cannot be represented as PNG.
+   */
+  pngData(): Blob | null;
+  /**
+   * Encode this image as JPEG bytes in a `Blob` (`type: 'image/jpeg'`), keeping bytes out of the V8
+   * heap. Returns `null` if the image cannot be represented as JPEG.
+   *
+   * `compressionQuality` defaults to `1.0` and must be in `[0, 1]` (otherwise `RangeError`).
+   */
+  jpegData(options?: { compressionQuality?: number }): Blob | null;
 }

@@ -245,7 +245,7 @@ API 分两类：
 | [`WebSocket`](websocket.md)、[`MessageEvent`](message-event.md)、[`CloseEvent`](close-event.md) | 长连接 |
 | [定时器](timers.md) | `setTimeout`、`setInterval` |
 | [`performance`](performance.md) | 量时间 |
-| [`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md) | 按地区显示数字和日期 |
+| [`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md)、[`Intl.PluralRules`](intl-plural.md) | 按地区显示数字、日期和判断复数类别 |
 | [`crypto`](crypto.md) | 随机数和唯一编号 |
 | [`SubtleCrypto`](subtle-crypto.md)、[`CryptoKey`](crypto-key.md) | 摘要、加密、签名、推导密钥 |
 | [`TextEncoder`](text-encoder.md)、[`TextDecoder`](text-decoder.md) | 文字和字节互转 |

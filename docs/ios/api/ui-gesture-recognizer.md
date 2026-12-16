@@ -49,7 +49,7 @@ status: partial
 | [`delaysTouchesBegan`](ui-gesture-recognizer/delaystouchesbegan.md) | 确定认不出之前，视图是否收得到触摸的开始 |
 | [`delaysTouchesEnded`](ui-gesture-recognizer/delaystouchesended.md) | 确定认不出之前，视图是否收得到触摸的结束 |
 | [`numberOfTouches`](ui-gesture-recognizer/numberoftouches.md) <small>只读</small> | 这一刻参与手势的手指个数 |
-| [`recognizesSimultaneouslyWith`](ui-gesture-recognizer/recognizessimultaneouslywith.md) | 可以和这个识别器同时认出手势的其他识别器。只能写在自己创建的识别器上 |
+| [`recognizesSimultaneouslyWith`](ui-gesture-recognizer/recognizessimultaneouslywith.md) | 可以和这个识别器同时认出手势的其他识别器。只能写在自己创建或导航控制器自带的识别器上 |
 
 ## 实例方法
 
@@ -75,7 +75,7 @@ status: partial
 
 事件对象带手指的位置 `location` 和手指个数 `numberOfTouches`。拖动的事件另外带位移 `translation` 和速度 `velocity`，捏合的带倍数 `scale` 和速度 `velocity`，旋转的带角度 `rotation` 和速度 `velocity`，见各事件页。
 
-`beforebegin` 是当场派发的：系统等监听器执行完，监听器里调 `preventDefault()`，这一次手势就不开始。它只能用在 App 用 `new` 创建的识别器上，UIKit 自带的识别器（比如滚动视图的 `panGestureRecognizer`）上监听抛 `TypeError`，见[事件页](ui-gesture-recognizer/beforebegin-event.md)。
+`beforebegin` 是当场派发的：系统等监听器执行完，监听器里调 `preventDefault()`，这一次手势就不开始。它可以用在 App 用 `new` 创建的识别器，以及导航控制器的系统识别器（如 `interactivePopGestureRecognizer`）；其他 UIKit 自带的识别器（比如滚动视图的 `panGestureRecognizer`）上监听抛 `TypeError`，见[事件页](ui-gesture-recognizer/beforebegin-event.md)。
 
 没有 `'tap'`、`'longpress'`、`'swipe'` 这样的事件名。监听别的名字不会报错：它被当成自定义事件，只有自己用 `dispatchEvent()` 派发时才会触发。
 

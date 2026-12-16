@@ -9,8 +9,16 @@
 // two callbacks are already the events beforeshow / show.
 
 #import "NacreBridge.h"
+#import <objc/runtime.h>
+
+static const void* kNacreNavKeepsPopKey = &kNacreNavKeepsPopKey;
 
 namespace nacre_bridge {
+
+BOOL NacreNavKeepsPopWhenBarHidden(UINavigationController* nav) {
+  if (nav == nil) return NO;
+  return [objc_getAssociatedObject(nav, kNacreNavKeepsPopKey) boolValue];
+}
 
 static id ReadNavigationAdditionsProperty(id object, NSString* key) {
   if ([object isKindOfClass:UINavigationController.class]) {
@@ -20,6 +28,9 @@ static id ReadNavigationAdditionsProperty(id object, NSString* key) {
     if ([key isEqualToString:@"hidesBarsOnSwipe"]) return @(o.hidesBarsOnSwipe);
     if ([key isEqualToString:@"hidesBarsWhenVerticallyCompact"]) return @(o.hidesBarsWhenVerticallyCompact);
     if ([key isEqualToString:@"hidesBarsOnTap"]) return @(o.hidesBarsOnTap);
+    if ([key isEqualToString:@"keepsInteractivePopGestureWhenBarHidden"]) {
+      return @(NacreNavKeepsPopWhenBarHidden(o));
+    }
   }
   return nil;
 }
@@ -32,6 +43,15 @@ static BOOL WriteNavigationAdditionsProperty(id object, NSString* key, id value,
     if ([key isEqualToString:@"hidesBarsOnSwipe"]) { o.hidesBarsOnSwipe = NACRE_BOOL(value, key); return YES; }
     if ([key isEqualToString:@"hidesBarsWhenVerticallyCompact"]) { o.hidesBarsWhenVerticallyCompact = NACRE_BOOL(value, key); return YES; }
     if ([key isEqualToString:@"hidesBarsOnTap"]) { o.hidesBarsOnTap = NACRE_BOOL(value, key); return YES; }
+    if ([key isEqualToString:@"keepsInteractivePopGestureWhenBarHidden"]) {
+      BOOL keeps = NACRE_BOOL(value, key);
+      objc_setAssociatedObject(o, kNacreNavKeepsPopKey, keeps ? @YES : nil,
+                               OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+      if (o.viewIfLoaded != nil) {
+        NacreGestureSyncNavProxy(o);
+      }
+      return YES;
+    }
   }
   return NO;
 }

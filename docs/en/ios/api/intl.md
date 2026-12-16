@@ -7,10 +7,11 @@ status: partial
 
 **`Intl.NumberFormat`** represents a formatting object that writes numbers as text according to the conventions of a region. It can write plain numbers, currency amounts, and percentages. The same number 1234567.891 is written `1,234,567.891` in the US, `1.234.567,891` in Germany, and `12,34,567.891` in India.
 
-`Intl` is ECMAScript's internationalization API. There are two classes here:
+`Intl` is ECMAScript's internationalization API. There are three classes here:
 
 - **`Intl.NumberFormat`**: numbers, currency amounts, percentages. `Number.prototype.toLocaleString()` and `BigInt.prototype.toLocaleString()` use it. This page covers it.
 - **[`Intl.DateTimeFormat`](intl-date.md)**: dates and times. The three `toLocale*String()` methods of `Date` use it.
+- **[`Intl.PluralRules`](intl-plural.md)**: selects plural categories for cardinal and ordinal rules by locale.
 
 **It's written exactly as in the browser**, implemented according to the standard (ECMA-402). If you already know `Intl.NumberFormat` in the browser, write it the same way.
 

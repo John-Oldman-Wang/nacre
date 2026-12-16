@@ -83,6 +83,9 @@ API 分两类：
 | [`UIActivityViewControllerCompletionEvent`](ui-activity-view-controller-completion-event.md) | **`UIActivityViewControllerCompletionEvent`** 表示系统的分享面板结束了，带着用户选了什么、做没做完。 |
 | [`UIPresentationController`](ui-presentation-controller.md) | **`UIPresentationController`** 表示一个被弹出的页面由谁摆放、怎么摆放。 |
 | [`UIPopoverPresentationController`](ui-popover-presentation-controller.md) | **`UIPopoverPresentationController`** 表示一个页面以气泡的形式弹出时的配置：从哪里弹出、箭头可以朝哪几个方向、弹出时气泡外面哪些视图还能点。 |
+| [`UISheetPresentationController`](ui-sheet-presentation-controller.md) | **`UISheetPresentationController`** 表示一个页面以底部抽屉卡片的形式弹出时的配置：高度档位、抓手条、圆角等。 |
+| [`UISheetPresentationControllerDetent`](ui-sheet-presentation-controller-detent.md) | **`UISheetPresentationControllerDetent`** 表示抽屉卡片可以停靠的一个高度档位。 |
+| [`UISheetPresentationControllerDetentResolutionContext`](ui-sheet-presentation-controller-detent-resolution-context.md) | **`UISheetPresentationControllerDetentResolutionContext`** 表示解析自定义档位高度时系统传入的上下文。 |
 
 ### 视图和布局
 
@@ -250,6 +253,7 @@ API 分两类：
 | [`WebView`](web-view.md) | **`WebView`** 表示一个显示网页的视图。 |
 | [`WebContents`](web-contents.md) | **`WebContents`** 表示 `WebView` 里的那张网页。 |
 | [`WebContentsWillNavigateEvent`](web-contents-will-navigate-event.md) | **`WebContentsWillNavigateEvent`** 表示网页自己发起了一次跳转，在跳转开始之前。 |
+| [`WebContentsNewWindowEvent`](web-contents-new-window-event.md) | **`WebContentsNewWindowEvent`** 表示网页请求打开一个新窗口（例如 `window.open()` 或 `target="_blank"`）。 |
 | [`WebContentsDidNavigateEvent`](web-contents-did-navigate-event.md) | **`WebContentsDidNavigateEvent`** 表示网页换到了一个新的地址。 |
 | [`WebContentsDidFailLoadEvent`](web-contents-did-fail-load-event.md) | **`WebContentsDidFailLoadEvent`** 表示网页加载失败了。 |
 | [`WebContentsIpcMessageEvent`](web-contents-ipc-message-event.md) | **`WebContentsIpcMessageEvent`** 表示网页通过消息通道发来的一条消息。 |
@@ -272,6 +276,7 @@ API 分两类：
 | [`performance`](performance.md) | **`Performance`** 表示一个只用来量时间长短的时钟。 |
 | [`Intl.NumberFormat`](intl.md) | **`Intl.NumberFormat`** 表示一个按某个地区的习惯把数字写成文字的格式化对象，可以写普通的数、金额、百分比。 |
 | [`Intl.DateTimeFormat`](intl-date.md) | **`Intl.DateTimeFormat`** 表示一个按某个地区的习惯把时刻写成文字的格式化对象。 |
+| [`Intl.PluralRules`](intl-plural.md) | **`Intl.PluralRules`** 根据地区和语法数类规则判断一个数字的复数词形类别。 |
 | [`NSLocale`](ns-locale.md) | **`NSLocale`** 表示一个地区：一种语言，加上国家或地区，以及跟着它们走的格式。 |
 | [`crypto`](crypto.md) | **`Crypto`** 表示系统的随机数来源和加密运算的入口。 |
 | [`SubtleCrypto`](subtle-crypto.md) | **`SubtleCrypto`** 表示加密运算的入口。 |

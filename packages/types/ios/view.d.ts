@@ -13,6 +13,11 @@
 interface UIViewEventMap {
   /** The trait collection changed. */
   'traitchange': UITraitChangeEvent;
+  /**
+   * The view laid out its subviews and its `bounds.size` or `safeAreaInsets` changed since the
+   * previous notification. Dispatched synchronously.
+   */
+  'layoutsubviews': Event;
 }
 
 declare class UIView extends UIResponder {
@@ -642,6 +647,18 @@ declare class UIWindow extends UIView {
 interface UIViewControllerEventMap {
   /** The trait collection changed. */
   'traitchange': UITraitChangeEvent;
+  /**
+   * The page's view is about to lay out its subviews (`viewWillLayoutSubviews`) and its
+   * `bounds.size` or `safeAreaInsets` changed since the previous notification. Dispatched
+   * synchronously.
+   */
+  'beforelayout': Event;
+  /**
+   * The page's view finished laying out its subviews (`viewDidLayoutSubviews`) and its
+   * `bounds.size` or `safeAreaInsets` changed since the previous notification. Dispatched
+   * synchronously.
+   */
+  'layout': Event;
   /** When presented modally: the user started dragging it down. */
   'beforedismiss': Event;
   /** When presented modally: the user dragged it away. */

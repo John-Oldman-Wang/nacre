@@ -83,6 +83,9 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`UIActivityViewControllerCompletionEvent`](ui-activity-view-controller-completion-event.md) | **`UIActivityViewControllerCompletionEvent`** represents the system share sheet finishing, with what the user chose and whether it was done. |
 | [`UIPresentationController`](ui-presentation-controller.md) | **`UIPresentationController`** represents what places a presented view controller on screen, and how. |
 | [`UIPopoverPresentationController`](ui-popover-presentation-controller.md) | **`UIPopoverPresentationController`** represents the configuration for presenting a view controller as a popover: where it pops out from, which directions its arrow can point, and which views outside the popover can still be tapped while it is shown. |
+| [`UISheetPresentationController`](ui-sheet-presentation-controller.md) | **`UISheetPresentationController`** represents the configuration for presenting a view controller as a resizable bottom sheet: detents, grabber, corner radius, and more. |
+| [`UISheetPresentationControllerDetent`](ui-sheet-presentation-controller-detent.md) | **`UISheetPresentationControllerDetent`** represents a height stop at which a sheet presentation controller can rest. |
+| [`UISheetPresentationControllerDetentResolutionContext`](ui-sheet-presentation-controller-detent-resolution-context.md) | **`UISheetPresentationControllerDetentResolutionContext`** represents the context UIKit passes when resolving a dynamic custom detent height. |
 
 ### Views and layout
 
@@ -250,6 +253,7 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [WebView](web-view.md) | **`WebView`** represents a view that displays a web page. |
 | [WebContents](web-contents.md) | **`WebContents`** represents the web page inside a `WebView`. |
 | [`WebContentsWillNavigateEvent`](web-contents-will-navigate-event.md) | **`WebContentsWillNavigateEvent`** represents a navigation the web page started itself, before the navigation begins. |
+| [`WebContentsNewWindowEvent`](web-contents-new-window-event.md) | **`WebContentsNewWindowEvent`** represents a request by the web page to open a new window (such as `window.open()` or `target="_blank"`). |
 | [`WebContentsDidNavigateEvent`](web-contents-did-navigate-event.md) | **`WebContentsDidNavigateEvent`** represents the web page moving to a new URL. |
 | [`WebContentsDidFailLoadEvent`](web-contents-did-fail-load-event.md) | **`WebContentsDidFailLoadEvent`** represents a web page that failed to load. |
 | [`WebContentsIpcMessageEvent`](web-contents-ipc-message-event.md) | **`WebContentsIpcMessageEvent`** represents a message the web page sent through the message channel. |
@@ -272,6 +276,7 @@ Grouped by purpose, in the same order as the sidebar on the left. Each class pag
 | [`performance`](performance.md) | **`Performance`** represents a clock used only to measure durations. |
 | [`Intl.NumberFormat`](intl.md) | **`Intl.NumberFormat`** represents a formatting object that writes numbers as text according to the conventions of a region. |
 | [`Intl.DateTimeFormat`](intl-date.md) | **`Intl.DateTimeFormat`** represents a formatter that writes a moment in time as text, following the conventions of a given locale. |
+| [`Intl.PluralRules`](intl-plural.md) | **`Intl.PluralRules`** selects the plural category for a number according to a locale's cardinal or ordinal rules. |
 | [`NSLocale`](ns-locale.md) | **`NSLocale`** represents a locale: a language, plus a country or region, and the formats that go with them — currency, decimal and grouping separators, calendar, quotation marks, and metric or imperial units. |
 | [`crypto`](crypto.md) | **`Crypto`** represents the system's source of random numbers and the entry point for cryptographic operations. |
 | [`SubtleCrypto`](subtle-crypto.md) | **`SubtleCrypto`** represents the entry point for cryptographic operations. |

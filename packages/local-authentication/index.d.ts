@@ -88,8 +88,9 @@ declare class LAContext extends NSObject {
   constructor();
 
   /**
-   * Which kind of biometrics the device supports. Whether it can be used right now: ask
-   * `canEvaluatePolicy()`.
+   * Which kind of biometrics the device supports. Call {@link canEvaluatePolicy} (or
+   * {@link canEvaluatePolicyError}) at least once before reading this property; before that, UIKit
+   * / LocalAuthentication may still report `'none'`.
    */
   readonly biometryType: LABiometryType;
 

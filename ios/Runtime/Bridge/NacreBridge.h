@@ -664,6 +664,9 @@ bool IntlCallClassMethod(const std::string& className, NSString* sel, const Nacr
 // The date group (NacreIntlDate.mm). Returns true when claimed
 bool IntlDateCallClassMethod(NSString* sel, const NacreArgs& args, std::string* out,
                              std::string* error);
+// The plural rules group (NacreIntlPlural.mm). Returns true when claimed
+bool IntlPluralCallClassMethod(NSString* sel, const NacreArgs& args, std::string* out,
+                               std::string* error);
 
 // ---- Colors ----
 // Upper-layer colors are strings parsed on the JS side (pure text processing); what crosses the
@@ -671,6 +674,10 @@ bool IntlDateCallClassMethod(NSString* sel, const NacreArgs& args, std::string* 
 UIColor* ColorFromSpec(id spec);
 NSDictionary* ColorToSpec(UIColor* color);
 bool ColorCallMethod(id object, const std::string& name, std::string* out);
+
+// ---- Navigation pop gesture proxy (NacreNavigationAdditions.mm / NacreGesture.mm) ----
+BOOL NacreNavKeepsPopWhenBarHidden(UINavigationController* nav);
+void NacreGestureSyncNavProxy(UINavigationController* nav);
 
 
 // ---- Capability domain dispatch (core use; registration half is in NacreExtension.h) ----

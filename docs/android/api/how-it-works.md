@@ -65,7 +65,7 @@ application.addEventListener('activitycreate', (e) => {
 ## 有什么
 
 - 完整的 JS 标准库：`Promise`、`Map`、`JSON`、类型化数组、迭代器等
-- `console`、[定时器](timers.md)（`setTimeout` 等）、[`performance`](performance.md)、[`crypto`](crypto.md)、[`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md)、[`requestAnimationFrame()`](request-animation-frame.md)
+- `console`、[定时器](timers.md)（`setTimeout` 等）、[`performance`](performance.md)、[`crypto`](crypto.md)、[`Intl.NumberFormat`](intl.md)、[`Intl.DateTimeFormat`](intl-date.md)、[`Intl.PluralRules`](intl-plural.md)、[`requestAnimationFrame()`](request-animation-frame.md)
 - 网络：[`fetch`](fetch.md)、[`URL`](url.md)、[`WebSocket`](websocket.md)
 - [文字、字节和深拷贝](web-globals.md)：`TextEncoder`、`TextDecoder`、`btoa`、`atob`、`structuredClone`
 - 事件：[`EventTarget`](event-target.md)、`addEventListener()`

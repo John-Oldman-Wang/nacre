@@ -424,6 +424,12 @@ NACRE_PAGE_OVERRIDES
 @end
 @implementation NacreNavigationController
 NACRE_PAGE_OVERRIDES
+- (void)viewDidLoad {
+  [super viewDidLoad];
+  if (nacre_bridge::NacreNavKeepsPopWhenBarHidden(self)) {
+    nacre_bridge::NacreGestureSyncNavProxy(self);
+  }
+}
 @end
 @implementation NacreTabBarController
 NACRE_PAGE_OVERRIDES

@@ -16,6 +16,7 @@ type WebContentsEventType =
   | 'ipc-message'
   | 'preload-error'
   | 'console-message'
+  | 'new-window'
   | 'render-process-gone'
   | 'destroyed';
 
@@ -196,6 +197,23 @@ declare class WebContentsConsoleMessageEvent extends Event {
   readonly sourceId: string;
 }
 
+/**
+ * The `new-window` event: the page asked to open a new window (for example `<a target="_blank">`
+ * or `window.open()`).
+ *
+ * The runtime never creates or navigates a new window automatically; listen to this event and decide
+ * whether to load `e.url` in place, push a new page, or open an external browser.
+ */
+declare class WebContentsNewWindowEvent extends Event {
+  constructor(type: string, init?: EventInit & Partial<Pick<WebContentsNewWindowEvent, 'url' | 'isMainFrame' | 'navigationType'>>);
+  /** The target URL requested by the page, or `''` if empty. */
+  readonly url: string;
+  /** Whether the request originated from the main frame (`false` if inside an `<iframe>`). */
+  readonly isMainFrame: boolean;
+  /** What caused this request. */
+  readonly navigationType: WebNavigationType;
+}
+
 /** The event object for each event name. `addEventListener` types the callback's argument by it. */
 interface WebContentsEventMap {
   'will-navigate': WebContentsWillNavigateEvent;
@@ -208,6 +226,7 @@ interface WebContentsEventMap {
   'ipc-message': WebContentsIpcMessageEvent;
   'preload-error': WebContentsPreloadErrorEvent;
   'console-message': WebContentsConsoleMessageEvent;
+  'new-window': WebContentsNewWindowEvent;
   'render-process-gone': Event;
   'destroyed': Event;
 }

@@ -23,13 +23,16 @@ static const void* kNacreGestureDelegateKey = &kNacreGestureDelegateKey;
 //   should it begin        → dispatch a cancelable beforebegin synchronously;
 //                            preventDefault means it does not begin
 //   may they run together  → look up the recognizesSimultaneouslyWith table, without entering JS
-// Installed only on recognizers whose delegate is empty (the ones JS created itself). UIKit's
-// built-in recognizers (a scroll view's built-in pan) must keep themselves as delegate and crash if
-// it is replaced, so on those an error is reported
+// Installed on recognizers whose delegate is empty (the ones JS created itself) and, as a
+// forwarding proxy, on UINavigationController's built-in gesture recognizers. UIKit's scroll view
+// recognizers must keep the scroll view as delegate and crash if it is replaced, so on those an
+// error is still reported.
 @interface NacreGestureDelegate : NSObject <UIGestureRecognizerDelegate>
 @property(nonatomic) BOOL asksBegin;
 // Weak references: a recognizer is held by the view it is on; this table holds nothing extra
 @property(nonatomic, strong) NSHashTable<UIGestureRecognizer*>* simultaneous;
+@property(nonatomic, weak) id<UIGestureRecognizerDelegate> fallback;
+@property(nonatomic, weak) UINavigationController* navOwner;
 @end
 
 // The gesture trampoline: the runtime acts as the target itself and only records which event names
@@ -194,9 +197,64 @@ static NSString* GestureNumberJSON(CGFloat n) {
 
 @implementation NacreGestureDelegate
 
-// Whether to begin: dispatch a cancelable beforebegin synchronously, carrying the touches at this
-// moment (like the other gesture events)
++ (BOOL)isNavPopRecognizer:(UIGestureRecognizer*)recognizer forNav:(UINavigationController*)nav {
+  if (nav == nil || recognizer == nil) return NO;
+  if (recognizer == nav.interactivePopGestureRecognizer) return YES;
+  if ([nav respondsToSelector:@selector(interactiveContentPopGestureRecognizer)] &&
+      recognizer == nav.interactiveContentPopGestureRecognizer) {
+    return YES;
+  }
+  return NO;
+}
+
+- (BOOL)respondsToSelector:(SEL)aSelector {
+  if ([super respondsToSelector:aSelector]) return YES;
+  return [self.fallback respondsToSelector:aSelector];
+}
+
+- (id)forwardingTargetForSelector:(SEL)aSelector {
+  if (![super respondsToSelector:aSelector] && [self.fallback respondsToSelector:aSelector]) {
+    return self.fallback;
+  }
+  return [super forwardingTargetForSelector:aSelector];
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer*)recognizer shouldReceiveTouch:(UITouch*)touch {
+  UINavigationController* nav = self.navOwner;
+  if ([NacreGestureDelegate isNavPopRecognizer:recognizer forNav:nav] &&
+      nacre_bridge::NacreNavKeepsPopWhenBarHidden(nav) && nav.isNavigationBarHidden) {
+    return nav.viewControllers.count > 1 && nav.transitionCoordinator == nil;
+  }
+  if ([self.fallback respondsToSelector:@selector(gestureRecognizer:shouldReceiveTouch:)]) {
+    return [self.fallback gestureRecognizer:recognizer shouldReceiveTouch:touch];
+  }
+  return YES;
+}
+
+// Whether to begin: check navigation pop policy / system fallback first, then dispatch a
+// cancelable beforebegin synchronously, carrying the touches at this moment
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer*)recognizer {
+  UINavigationController* nav = self.navOwner;
+  if (nav != nil) {
+    if ([NacreGestureDelegate isNavPopRecognizer:recognizer forNav:nav]) {
+      if (nav.viewControllers.count <= 1 || nav.transitionCoordinator != nil) {
+        return NO;
+      }
+      if (nav.isNavigationBarHidden) {
+        if (!nacre_bridge::NacreNavKeepsPopWhenBarHidden(nav)) {
+          return NO;
+        }
+      } else if ([self.fallback respondsToSelector:@selector(gestureRecognizerShouldBegin:)]) {
+        if (![self.fallback gestureRecognizerShouldBegin:recognizer]) {
+          return NO;
+        }
+      }
+    } else if ([self.fallback respondsToSelector:@selector(gestureRecognizerShouldBegin:)]) {
+      if (![self.fallback gestureRecognizerShouldBegin:recognizer]) {
+        return NO;
+      }
+    }
+  }
   if (!self.asksBegin) return YES;
   NSString* json = [NSString
       stringWithFormat:@"{\"location\":%@,\"numberOfTouches\":%lu}",
@@ -206,11 +264,17 @@ static NSString* GestureNumberJSON(CGFloat n) {
                                            @"beforebegin", json, "UIGestureRecognizerEvent");
 }
 
-// Whether it can recognize together with another: yes if it is in the table. UIKit asks both
-// delegates, and if either says yes they run together
+// Whether it can recognize together with another: yes if it is in the table, or if the original
+// system delegate permits it. UIKit asks both delegates, and if either says yes they run together.
 - (BOOL)gestureRecognizer:(UIGestureRecognizer*)recognizer
     shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer*)other {
-  return [self.simultaneous containsObject:other];
+  if ([self.simultaneous containsObject:other]) return YES;
+  if ([self.fallback
+          respondsToSelector:@selector(gestureRecognizer:shouldRecognizeSimultaneouslyWithGestureRecognizer:)]) {
+    return [self.fallback gestureRecognizer:recognizer
+        shouldRecognizeSimultaneouslyWithGestureRecognizer:other];
+  }
+  return NO;
 }
 
 @end
@@ -242,36 +306,80 @@ static bool GestureConstruct(const std::string& className, const NacreArgs& args
   return true;
 }
 
+static UINavigationController* OwningNavigationController(UIGestureRecognizer* recognizer) {
+  UIResponder* responder = recognizer.view.nextResponder;
+  if (![responder isKindOfClass:UINavigationController.class]) return nil;
+  UINavigationController* nav = (UINavigationController*)responder;
+  if (recognizer == nav.interactivePopGestureRecognizer ||
+      ([nav respondsToSelector:@selector(interactiveContentPopGestureRecognizer)] &&
+       recognizer == nav.interactiveContentPopGestureRecognizer) ||
+      recognizer == nav.barHideOnSwipeGestureRecognizer ||
+      recognizer == nav.barHideOnTapGestureRecognizer) {
+    return nav;
+  }
+  return nil;
+}
+
 // ---- Delegate ----
-// Get the delegate we installed on this recognizer, installing one if there is none. When the
-// delegate is non-empty and not ours (UIKit's built-in recognizers), fill in error and return nil
+// Get the delegate we installed on this recognizer, installing one if there is none (or wrapping
+// the system delegate on supported UINavigationController gestures). When the delegate belongs to
+// another UIKit view (for example a scroll view's built-in pan), fill in error and return nil.
 static NacreGestureDelegate* GestureDelegateFor(UIGestureRecognizer* recognizer, NSString* what,
                                                 std::string* error) {
   NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
   if (mine != nil && recognizer.delegate == mine) return mine;
-  if (recognizer.delegate != nil) {
-    *error = [NSString stringWithFormat:
-        @"%@ is only available on gesture recognizers you create: this one belongs to UIKit "
-        @"(for example a scroll view's built-in pan) and its delegate cannot be replaced", what]
-                 .UTF8String;
+  id<UIGestureRecognizerDelegate> existing = recognizer.delegate;
+  UINavigationController* nav = existing != nil ? OwningNavigationController(recognizer) : nil;
+  if (existing != nil && nav == nil) {
+    if (error != nullptr) {
+      *error = [NSString stringWithFormat:
+          @"%@ is only available on gesture recognizers you create or navigation controller "
+          @"recognizers: this one belongs to UIKit (for example a scroll view's built-in pan) "
+          @"and its delegate cannot be replaced", what]
+                   .UTF8String;
+    }
     return nil;
   }
   mine = [NacreGestureDelegate new];
   mine.simultaneous = [NSHashTable weakObjectsHashTable];
+  mine.fallback = existing;
+  mine.navOwner = nav;
   objc_setAssociatedObject(recognizer, kNacreGestureDelegateKey, mine,
                            OBJC_ASSOCIATION_RETAIN_NONATOMIC);
   recognizer.delegate = mine;
   return mine;
 }
 
-// When neither feature is wanted any more, remove the delegate and the recognizer goes back to
-// UIKit's default behavior
+// When no feature needs our proxy any more, restore the original system delegate (or nil)
 static void GestureDelegateTrim(UIGestureRecognizer* recognizer) {
   NacreGestureDelegate* mine = objc_getAssociatedObject(recognizer, kNacreGestureDelegateKey);
-  if (mine == nil || mine.asksBegin || mine.simultaneous.count > 0) return;
-  if (recognizer.delegate == mine) recognizer.delegate = nil;
+  if (mine == nil) return;
+  BOOL keepForNav = mine.navOwner != nil && NacreNavKeepsPopWhenBarHidden(mine.navOwner) &&
+                    [NacreGestureDelegate isNavPopRecognizer:recognizer forNav:mine.navOwner];
+  if (mine.asksBegin || mine.simultaneous.count > 0 || keepForNav) return;
+  if (recognizer.delegate == mine) recognizer.delegate = mine.fallback;
   objc_setAssociatedObject(recognizer, kNacreGestureDelegateKey, nil,
                            OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+void NacreGestureSyncNavProxy(UINavigationController* nav) {
+  if (nav == nil) return;
+  BOOL keeps = NacreNavKeepsPopWhenBarHidden(nav);
+  NSMutableArray<UIGestureRecognizer*>* targets = [NSMutableArray array];
+  if (nav.interactivePopGestureRecognizer != nil) {
+    [targets addObject:nav.interactivePopGestureRecognizer];
+  }
+  if ([nav respondsToSelector:@selector(interactiveContentPopGestureRecognizer)] &&
+      nav.interactiveContentPopGestureRecognizer != nil) {
+    [targets addObject:nav.interactiveContentPopGestureRecognizer];
+  }
+  for (UIGestureRecognizer* r in targets) {
+    if (keeps) {
+      GestureDelegateFor(r, @"keepsInteractivePopGestureWhenBarHidden", nullptr);
+    } else {
+      GestureDelegateTrim(r);
+    }
+  }
 }
 
 // ---- Subscription ----

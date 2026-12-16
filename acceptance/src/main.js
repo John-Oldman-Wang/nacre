@@ -46,6 +46,7 @@ import { stepWebSocket } from './steps/websocket.js';
 import { stepTimers } from './steps/timers.js';
 import { stepPerformance } from './steps/performance.js';
 import { stepIntlNumber } from './steps/intl-number.js';
+import { stepIntlPlural } from './steps/intl-plural.js';
 import { comparisonsDone } from './steps/intl-compare.js';
 import { stepIntlDate } from './steps/intl-date.js';
 import { stepNormalize } from './steps/normalize.js';
@@ -136,6 +137,10 @@ import { stepRuntimeDispatch } from './steps/runtime-dispatch.js';
 import { stepPropertyAnimator } from './steps/property-animator.js';
 import { stepBlobSlice } from './steps/blob-slice.js';
 import { stepRejectionHandled } from './steps/rejection-handled.js';
+import { stepWebNewWindow } from './steps/web-new-window.js';
+import { stepLayoutEvents } from './steps/layout-events.js';
+import { stepNavPopGesture } from './steps/nav-pop-gesture.js';
+import { stepSheet } from './steps/sheet.js';
 
 /**
  * The context shared by the steps. Only these few things are shared across sections; everything
@@ -366,6 +371,10 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepPropertyAnimator', () => stepPropertyAnimator(ctx)],
     ['stepBlobSlice', () => stepBlobSlice(ctx)],
     ['stepRejectionHandled', () => stepRejectionHandled(ctx)],
+    ['stepWebNewWindow', () => Promise.resolve(ctx.webViewDone).then(() => stepWebNewWindow(ctx))],
+    ['stepLayoutEvents', () => Promise.resolve(ctx.webViewDone).then(() => stepLayoutEvents(ctx))],
+    ['stepNavPopGesture', () => Promise.resolve(ctx.webViewDone).then(() => stepNavPopGesture(ctx))],
+    ['stepSheet', () => Promise.resolve(ctx.webViewDone).then(() => stepSheet(ctx))],
   ];
   // The finishing steps come last, in their established order. The final three comparisons with the
   // web view have tens of thousands of entries each and take more than ten seconds on the main
@@ -375,6 +384,7 @@ application.addEventListener('sceneconnect', (e) => {
     ['stepOwnership', () => stepOwnership(ctx)],
     ['stepLifetime', () => { ctx.quiet = stepLifetime(ctx); }],
     ['stepIntlNumber', () => stepIntlNumber(ctx)],
+    ['stepIntlPlural', () => stepIntlPlural(ctx)],
     ['stepIntlDate', () => stepIntlDate(ctx)],
     ['stepNormalize', () => stepNormalize(ctx)],
   );

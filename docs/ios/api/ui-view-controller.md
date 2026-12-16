@@ -55,6 +55,7 @@ status: partial
 | [`presentingViewController`](ui-view-controller/presentingviewcontroller.md) <small>只读</small> | 弹出这个页面的页面 |
 | [`modalPresentationStyle`](ui-view-controller/modalpresentationstyle.md) | 被模态呈现时的样式：卡片、全屏… |
 | [`popoverPresentationController`](ui-view-controller/popoverpresentationcontroller.md) <small>只读</small> | 以气泡的形式弹出时的配置：从哪里弹出 |
+| [`sheetPresentationController`](ui-view-controller/sheetpresentationcontroller.md) <small>只读</small> | 以抽屉卡片弹出时的配置：档位（半屏/全屏）、抓手条等 |
 | [`modalTransitionStyle`](ui-view-controller/modaltransitionstyle.md) | 被模态呈现时的进出动画 |
 | [`isModalInPresentation`](ui-view-controller/ismodalinpresentation.md) | 用户能不能向下拖走这个模态页 |
 
@@ -130,15 +131,17 @@ status: partial
 | [`dismiss`](ui-view-controller/dismiss-event.md) | 用户拖走卡片，关闭完成 |
 | [`dismissattempt`](ui-view-controller/dismissattempt-event.md) | 用户想拖走卡片，但 `isModalInPresentation` 是 `true`，没有关闭 |
 
-外观：
+外观与布局：
 
 | 事件 | 什么时候派发 |
 | --- | --- |
+| [`beforelayout`](ui-view-controller/beforelayout-event.md) | 页面的根视图即将布局子视图，且根视图大小或安全区相对上次派发发生首次测量或变化时 |
+| [`layout`](ui-view-controller/layout-event.md) | 页面的根视图刚完成布局子视图，且根视图大小或安全区相对上次派发发生首次测量或变化时 |
 | [`traitchange`](ui-view-controller/traitchange-event.md) | 页面的外观特征变了，比如切到深色模式 |
 
-- 系统派发的是上面这八个事件名。监听别的名字不会报错：它被当成自定义事件，只有自己用 `dispatchEvent()` 派发时才会触发。事件名拼错时没有任何提示，监听器只是永远不被调用。
+- 系统派发的是上面这十个事件名。监听别的名字不会报错：它被当成自定义事件，只有自己用 `dispatchEvent()` 派发时才会触发。事件名拼错时没有任何提示，监听器只是永远不被调用。
 - 事件都不能取消，`preventDefault()` 不起作用。
-- 回调不是在事情发生的那一刻同步执行，而是稍后执行，见[运行时怎么工作](how-it-works.md)。
+- `beforelayout` 和 `layout` 是当场同步派发的；其余事件的回调稍后执行，见[运行时怎么工作](how-it-works.md)。
 
 ## 页面由谁保管
 

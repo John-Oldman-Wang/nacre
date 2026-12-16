@@ -212,8 +212,11 @@ declare class UIGestureRecognizer extends NSObject {
   /**
    * Which recognizers it can recognize simultaneously with. Defaults to an empty array: once one
    * recognizer recognizes a gesture, the others do not. UIKit's own recognizers can be included,
-   * such as `scroll.panGestureRecognizer`. Can only be written on recognizers you created with
-   * `new`; writing it on a recognizer built into UIKit throws `TypeError`.
+   * such as `scroll.panGestureRecognizer`.
+   *
+   * Supported on recognizers you created with `new` and on `UINavigationController`'s built-in
+   * recognizers (via a forwarding delegate). Writing this on recognizers whose delegate belongs to
+   * internal UIKit views (such as a scroll view's built-in pan) throws `TypeError`.
    */
   get recognizesSimultaneouslyWith(): UIGestureRecognizer[];
   set recognizesSimultaneouslyWith(value: readonly UIGestureRecognizer[]);

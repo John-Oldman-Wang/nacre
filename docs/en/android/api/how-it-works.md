@@ -65,7 +65,7 @@ For how to write activity lifecycles, the back key, and configuration changes, s
 ## What's available
 
 - The complete JS standard library: `Promise`, `Map`, `JSON`, typed arrays, iterators, and so on
-- `console`, [timers](timers.md) (`setTimeout` and others), [`performance`](performance.md), [`crypto`](crypto.md), [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md), [`requestAnimationFrame()`](request-animation-frame.md)
+- `console`, [timers](timers.md) (`setTimeout` and others), [`performance`](performance.md), [`crypto`](crypto.md), [`Intl.NumberFormat`](intl.md), [`Intl.DateTimeFormat`](intl-date.md), [`Intl.PluralRules`](intl-plural.md), [`requestAnimationFrame()`](request-animation-frame.md)
 - Networking: [`fetch`](fetch.md), [`URL`](url.md), [`WebSocket`](websocket.md)
 - [Text, bytes, and deep copies](web-globals.md): `TextEncoder`, `TextDecoder`, `btoa`, `atob`, `structuredClone`
 - Events: [`EventTarget`](event-target.md), `addEventListener()`
