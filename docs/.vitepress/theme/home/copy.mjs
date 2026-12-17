@@ -101,9 +101,9 @@ export default {
       cols: [
         { title: 'iOS', links: [['Get started', 'ios:guides/your-own-app'], ['Guides', 'ios:guides/'], ['API reference', 'ios:api/'], ['Core and packages', 'ios:api/capabilities']] },
         { title: 'Android', links: [['Get started', 'android:guides/your-own-app'], ['Guides', 'android:guides/'], ['API reference', 'android:api/']] },
-        { title: 'Community', links: [['GitHub', 'https://github.com/John-Oldman-Wang/nacre'], ['Ask a question or report a bug', 'https://github.com/John-Oldman-Wang/nacre/issues']] },
+        { title: 'Community', links: [['GitHub', 'https://github.com/nacrejs/nacre'], ['Ask a question or report a bug', 'https://github.com/nacrejs/nacre/issues']] },
         { title: 'Packages', links: [['@nacrejs/ios', 'https://www.npmjs.com/package/@nacrejs/ios'], ['@nacrejs/android', 'https://www.npmjs.com/package/@nacrejs/android'], ['@nacrejs/cli', 'https://www.npmjs.com/package/@nacrejs/cli'], ['@nacrejs/types', 'https://www.npmjs.com/package/@nacrejs/types']] },
-        { title: 'Project', links: [['Versions on npm', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['License', 'https://github.com/John-Oldman-Wang/nacre/blob/main/LICENSE.md']] },
+        { title: 'Project', links: [['Versions on npm', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['License', 'https://github.com/nacrejs/nacre/blob/main/LICENSE.md']] },
       ],
       note: '© 2026 Nacre Contributors · Released under the MIT License',
     },
@@ -203,9 +203,9 @@ export default {
       cols: [
         { title: 'iOS', links: [['开始用', 'ios:guides/your-own-app'], ['指南', 'ios:guides/'], ['API 参考', 'ios:api/'], ['核心和能力包', 'ios:api/capabilities']] },
         { title: 'Android', links: [['开始用', 'android:guides/your-own-app'], ['指南', 'android:guides/'], ['API 参考', 'android:api/']] },
-        { title: '社区', links: [['GitHub', 'https://github.com/John-Oldman-Wang/nacre'], ['提问和报 bug', 'https://github.com/John-Oldman-Wang/nacre/issues']] },
+        { title: '社区', links: [['GitHub', 'https://github.com/nacrejs/nacre'], ['提问和报 bug', 'https://github.com/nacrejs/nacre/issues']] },
         { title: '包', links: [['@nacrejs/ios', 'https://www.npmjs.com/package/@nacrejs/ios'], ['@nacrejs/android', 'https://www.npmjs.com/package/@nacrejs/android'], ['@nacrejs/cli', 'https://www.npmjs.com/package/@nacrejs/cli'], ['@nacrejs/types', 'https://www.npmjs.com/package/@nacrejs/types']] },
-        { title: '项目', links: [['npm 上的版本', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['许可证', 'https://github.com/John-Oldman-Wang/nacre/blob/main/LICENSE.md']] },
+        { title: '项目', links: [['npm 上的版本', 'https://www.npmjs.com/package/@nacrejs/ios?activeTab=versions'], ['许可证', 'https://github.com/nacrejs/nacre/blob/main/LICENSE.md']] },
       ],
       note: '© 2026 Nacre Contributors · 以 MIT 许可发布',
     },

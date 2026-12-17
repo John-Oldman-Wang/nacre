@@ -1,6 +1,6 @@
 # @nacrejs/android-push
 
-Firebase Cloud Messaging remote push notifications for [Nacre](https://github.com/John-Oldman-Wang/nacre) on Android.
+Firebase Cloud Messaging remote push notifications for [Nacre](https://github.com/nacrejs/nacre) on Android.
 
 ```sh
 npm install @nacrejs/android-push

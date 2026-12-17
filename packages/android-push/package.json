@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Firebase Cloud Messaging push notifications for Nacre on Android.",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/android-push"
   },
   "type": "module",

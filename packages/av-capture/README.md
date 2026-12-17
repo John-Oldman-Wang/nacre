@@ -1,6 +1,6 @@
 # @nacrejs/av-capture
 
-Live camera capture for [Nacre](https://github.com/John-Oldman-Wang/nacre): show the camera feed, and recognize QR codes, barcodes and faces in it.
+Live camera capture for [Nacre](https://github.com/nacrejs/nacre): show the camera feed, and recognize QR codes, barcodes and faces in it.
 
 ```sh
 npm install @nacrejs/av-capture

@@ -1,10 +1,10 @@
 # `@nacrejs/types`
 
-TypeScript type definitions for [Nacre](https://john-oldman-wang.github.io/nacre/), a JavaScript runtime for iOS apps.
+TypeScript type definitions for [Nacre](https://nacrejs.github.io/nacre/), a JavaScript runtime for iOS apps.
 
 This package has types only, no runtime code. The runtime puts its APIs on `globalThis`; this package declares them so the editor autocompletes them and the type checker catches mistakes.
 
-[Documentation](https://john-oldman-wang.github.io/nacre/) · [中文文档](https://john-oldman-wang.github.io/nacre/zh/)
+[Documentation](https://nacrejs.github.io/nacre/) · [中文文档](https://nacrejs.github.io/nacre/zh/)
 
 ## Install
 
@@ -60,9 +60,9 @@ view.convertPoint(p, { toView: other });        // convertPoint:toView:
 label.textAlignment = 'center';                 // NSTextAlignmentCenter
 ```
 
-See [Native classes](https://john-oldman-wang.github.io/nacre/ios/api/native-classes) for all the rules, and the [API reference](https://john-oldman-wang.github.io/nacre/ios/api/) for every class.
+See [Native classes](https://nacrejs.github.io/nacre/ios/api/native-classes) for all the rules, and the [API reference](https://nacrejs.github.io/nacre/ios/api/) for every class.
 
-Capability packages such as `@nacrejs/core-location` ship their own types; add a `/// <reference types="…" />` line for each one you install. See [Core and capability packages](https://john-oldman-wang.github.io/nacre/ios/api/capabilities).
+Capability packages such as `@nacrejs/core-location` ship their own types; add a `/// <reference types="…" />` line for each one you install. See [Core and capability packages](https://nacrejs.github.io/nacre/ios/api/capabilities).
 
 ## License
 

@@ -1,6 +1,6 @@
 # @nacrejs/push
 
-Remote push notifications for [Nacre](https://github.com/John-Oldman-Wang/nacre): register with Apple, get the device token, and handle silent pushes.
+Remote push notifications for [Nacre](https://github.com/nacrejs/nacre): register with Apple, get the device token, and handle silent pushes.
 
 ```sh
 npm install @nacrejs/push

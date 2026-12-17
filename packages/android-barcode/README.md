@@ -2,7 +2,7 @@
 
 CameraX live camera preview and bundled ML Kit barcode scanning for Nacre on Android (`BarcodePreviewView` and `BarcodeScanner`).
 
-Part of [Nacre](https://github.com/John-Oldman-Wang/nacre).
+Part of [Nacre](https://github.com/nacrejs/nacre).
 
 ## Usage
 
