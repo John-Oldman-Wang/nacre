@@ -1,18 +1,24 @@
-# Publishes the npm packages on merges to main, but only when the version written in the packages
-# does not exist on npm yet.
+# Publishes the Nacre packages to GitHub Releases (and optionally to npm) on merges to main
+# when the current package version has not been released yet.
 #
-# A version can be published to npm only once, so "publishing a new version" means merging a PR that
-# changes the version number (node scripts/release.mjs version <version>). For ordinary merges such
-# as doc changes or small fixes, the pending step finds nothing to publish and everything after it
-# is skipped.
+# "Publishing a new version" means merging a PR that bumps the version with:
+#   node scripts/release.mjs version <version>
 #
-# Authentication uses npm trusted publishing (OIDC); no token is stored: each package must be
-# registered on npmjs.com with "this repository's release.yml may publish it". A package must exist
-# before it can be registered, so the first version was published by hand.
+# For ordinary merges (docs, fixes without a version bump), the pending job sees the version
+# already has a GitHub Release (and npm is either disabled or already published), so everything
+# after it is skipped.
 #
-# A manual trigger (workflow_dispatch) is a rehearsal by default: it still packs on Xcode 26, checks
-# and walks through the user's workflow, but the final npm publish runs with --dry-run and publishes
-# nothing.
+# Dual distribution:
+#   - GitHub Releases always receive all packed .tgz tarballs (iOS, Android, CLI, types, and
+#     capability packages) plus SHA256SUMS.txt. Versions with a prerelease suffix (e.g. 0.0.6-rc.1)
+#     are marked as pre-releases.
+#   - npm publishing uses npm trusted publishing (OIDC) and runs on pushes to main only when the
+#     repository variable ENABLE_NPM_PUBLISH is set to "true" (while npm account/OIDC setup is
+#     unavailable, leave it unset so releases still publish cleanly to GitHub Releases).
+#
+# A manual trigger (workflow_dispatch) is a rehearsal by default: it builds both platforms, runs all
+# checks and smoke tests, packs the tarballs, and runs npm publish --dry-run without publishing a
+# GitHub Release or pushing to npm.
 name: release
 
 on:
@@ -21,9 +27,13 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Dry run, do not actually publish
+        description: Dry run, do not publish GitHub Release or npm packages
         type: boolean
         default: true
+      publish_npm:
+        description: Also publish to npm when dry_run is false (requires OIDC setup)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +47,9 @@ jobs:
   pending:
     runs-on: ubuntu-latest
     outputs:
+      version: ${{ steps.pending.outputs.version }}
+      github_release: ${{ steps.pending.outputs.github_release }}
+      npm: ${{ steps.pending.outputs.npm }}
       needed: ${{ steps.pending.outputs.needed }}
     steps:
       - uses: actions/checkout@v4
@@ -44,21 +57,47 @@ jobs:
         with:
           node-version: 22
       - id: pending
-        name: Which packages of this version are missing on npm
+        name: Check whether this version needs GitHub Release or npm publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENABLE_NPM_PUBLISH: ${{ vars.ENABLE_NPM_PUBLISH }}
         run: |
-          list="$(node scripts/release.mjs pending)"
-          if [ -n "$list" ]; then
-            echo "To publish:"
-            echo "$list"
+          version="$(node -p "require('./packages/types/package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+          if gh release view "v${version}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "GitHub Release v${version} already exists"
+            github_release=false
+          else
+            echo "GitHub Release v${version} does not exist yet"
+            github_release=true
+          fi
+          echo "github_release=${github_release}" >> "$GITHUB_OUTPUT"
+
+          npm_needed=false
+          if [ "${ENABLE_NPM_PUBLISH:-}" = "true" ]; then
+            list="$(node scripts/release.mjs pending)"
+            if [ -n "$list" ]; then
+              echo "To publish to npm:"
+              echo "$list"
+              npm_needed=true
+            else
+              echo "All packages of ${version} are already on npm"
+            fi
+          else
+            echo "ENABLE_NPM_PUBLISH is not 'true'; skipping npm publish check"
+          fi
+          echo "npm=${npm_needed}" >> "$GITHUB_OUTPUT"
+
+          if [ "$github_release" = "true" ] || [ "$npm_needed" = "true" ]; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "All packages of this version are already on npm, nothing to publish"
             echo "needed=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # The prebuilt runtime of @nacrejs/android (packages/android/maven/) is built on Linux, the user's
-  # workflow is rehearsed with it, and it is handed to the publish job below, which publishes it
-  # with the other packages
+  # The prebuilt runtime of @nacrejs/android (packages/android/maven/) and its extension modules are
+  # built on Linux, the user's workflow is rehearsed with them, and they are handed to the publish
+  # job below, which packs and publishes everything together.
   android:
     needs: pending
     if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'
@@ -115,8 +154,8 @@ jobs:
     if: needs.pending.outputs.needed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     permissions:
-      contents: read
-      id-token: write   # Trusted publishing uses it to prove to npm "I am this workflow of this repository"
+      contents: write  # Needed to create GitHub Releases and upload package tarballs
+      id-token: write  # Trusted publishing uses it to prove to npm "I am this workflow of this repository"
     steps:
       - uses: actions/checkout@v4
       # Trusted publishing needs npm 11.5.1 or later
@@ -167,12 +206,71 @@ jobs:
         with:
           name: android-barcode-maven
           path: packages/android-barcode/maven
-      # Also checks examples/: their versions match the packages, each one type-checks, and the React
+      # Also checks examples/: their versions match the packages, each one type-check, and the React
       # example bundles. Starting them on a simulator needs one, so that is run locally before a
       # release (node scripts/smoke-examples.mjs)
       - name: Check that every package is complete and the examples type-check and bundle
         run: node scripts/release.mjs check
       - name: 'Smoke test: install only the built packages, generate the project and build'
         run: bash scripts/smoke.sh
-      - name: Publish
+      - name: Pack tarballs and checksums
+        run: |
+          node scripts/release.mjs pack build/npm
+          (cd build/npm && shasum -a 256 *.tgz > SHA256SUMS.txt)
+      - name: Publish GitHub Release
+        if: >-
+          !(github.event_name == 'workflow_dispatch' && inputs.dry_run) &&
+          (needs.pending.outputs.github_release == 'true' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ needs.pending.outputs.version }}"
+          tag="v${version}"
+          base="https://github.com/${{ github.repository }}/releases/download/${tag}"
+          notes="$(mktemp)"
+          cat > "$notes" <<EOF
+          Nacre ${version} prebuilt packages for iOS and Android.
+
+          ### Android quick install
+
+          \`\`\`bash
+          npm install -D \\
+            ${base}/nacrejs-cli-${version}.tgz \\
+            ${base}/nacrejs-android-${version}.tgz \\
+            ${base}/nacrejs-types-${version}.tgz
+          \`\`\`
+
+          Optional Android capability packages:
+
+          \`\`\`bash
+          npm install -D \\
+            ${base}/nacrejs-android-push-${version}.tgz \\
+            ${base}/nacrejs-android-barcode-${version}.tgz
+          \`\`\`
+
+          ### iOS quick install
+
+          \`\`\`bash
+          npm install -D \\
+            ${base}/nacrejs-cli-${version}.tgz \\
+            ${base}/nacrejs-ios-${version}.tgz \\
+            ${base}/nacrejs-types-${version}.tgz
+          \`\`\`
+
+          All tarballs and \`SHA256SUMS.txt\` are attached to this release.
+          EOF
+          if gh release view "$tag" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$tag" build/npm/*.tgz build/npm/SHA256SUMS.txt --repo "${{ github.repository }}" --clobber
+          else
+            args=("$tag" build/npm/*.tgz build/npm/SHA256SUMS.txt --repo "${{ github.repository }}" --title "$tag" --notes-file "$notes" --target "${{ github.sha }}")
+            if [[ "$version" == *-* ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "${args[@]}"
+          fi
+      - name: Publish to npm
+        if: >-
+          (github.event_name == 'workflow_dispatch' && inputs.dry_run) ||
+          (github.event_name == 'workflow_dispatch' && !inputs.dry_run && inputs.publish_npm) ||
+          (github.event_name == 'push' && needs.pending.outputs.npm == 'true')
         run: node scripts/release.mjs publish ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}

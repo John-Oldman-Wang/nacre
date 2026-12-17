@@ -9,9 +9,9 @@
     "start": "npm run build && nacre run"
   },
   "devDependencies": {
-    "@nacrejs/android": "0.0.5",
-    "@nacrejs/cli": "0.0.5",
-    "@nacrejs/types": "0.0.5",
+    "@nacrejs/android": "0.0.6-rc.1",
+    "@nacrejs/cli": "0.0.6-rc.1",
+    "@nacrejs/types": "0.0.6-rc.1",
     "esbuild": "0.28.2",
     "typescript": "5.9.3"
   },
