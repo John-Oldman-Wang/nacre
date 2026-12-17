@@ -391,7 +391,7 @@ After you change the Kotlin code, run it again.
 
 When neither `maven` nor `repositories` is written, the library is fetched from Google's repository and Maven Central.
 
-A package can also carry the iOS manifest `nacre-ios.json`, and each of the two platforms recognizes its own. For how to write an iOS module, see [Writing your own native module](https://john-oldman-wang.github.io/nacre/ios/guides/native-modules) in the iOS documentation.
+A package can also carry the iOS manifest `nacre-ios.json`, and each of the two platforms recognizes its own. For how to write an iOS module, see [Writing your own native module](https://nacrejs.github.io/nacre/ios/guides/native-modules) in the iOS documentation.
 
 ### JS in the package
 

@@ -391,7 +391,7 @@ JS 那边得到一个 `Error`，`name`、`message`、`code` 就是这里给的�
 
 `maven` 和 `repositories` 都不写时，库从 Google 的仓库和 Maven Central 取。
 
-一个包可以同时带 iOS 的清单 `nacre-ios.json`，两个平台各认各的。iOS 的模块怎么写见 iOS 文档里的[写自己的原生模块](https://john-oldman-wang.github.io/nacre/ios/zh/guides/native-modules)。
+一个包可以同时带 iOS 的清单 `nacre-ios.json`，两个平台各认各的。iOS 的模块怎么写见 iOS 文档里的[写自己的原生模块](https://nacrejs.github.io/nacre/ios/zh/guides/native-modules)。
 
 ### 包自己的 JS
 

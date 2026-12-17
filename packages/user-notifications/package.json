@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Notifications for Nacre: send local notifications and get events when a notification arrives or is tapped. Installing it adds UNUserNotificationCenter",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/user-notifications"
   },
   "types": "./index.d.ts",

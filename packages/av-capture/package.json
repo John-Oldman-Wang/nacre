@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Camera capture and code scanning for Nacre: AVCaptureSession, cameras, and detecting codes and faces in the feed. Installing it adds these classes",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/av-capture"
   },
   "types": "./index.d.ts",

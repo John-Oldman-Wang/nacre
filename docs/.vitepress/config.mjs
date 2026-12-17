@@ -40,10 +40,11 @@ function readmeLinksToIndex(md) {
 // same structure; only the directory read, the link prefix and the titles differ.
 //
 // A class page (api/ui-button.md) with a directory of the same name next to it (api/ui-button/)
-// has its member pages in that directory. The sidebar gathers them into an expandable group under
-// the class, ordered as the links appear on the class page and named after the member pages'
-// titles. So adding a member only takes writing the member page and linking it from the class
-// page.
+// has its member pages in that directory. To keep the /api/ sidebar compact instead of repeating
+// thousands of member links on every page, /api/ lists only the classes while each class's
+// members are mounted under its own /api/<class>/ sidebar prefix, ordered as the links appear on
+// the class page and named after the member pages' titles. So adding a member only takes writing
+// the member page and linking it from the class page.
 const docsDir = fileURLToPath(new URL('../', import.meta.url));
 const LANGS = {
   en: { src: 'en/', link: '/' },
@@ -131,23 +132,27 @@ function helpers(lang, dir) {
     return items.length ? items : null;
   }
 
+  const classSidebars = {};
   const api = (text, file) => {
     const name = label(text, `${apiDir}${file || 'README'}.md`);
     const items = file ? members(file) : null;
-    return items
-      ? { text: name, link: `${link}api/${file}`, collapsed: true, items }
-      : { text: name, link: `${link}api/${file}` };
+    if (items) {
+      classSidebars[`${link}api/${file}/`] = [
+        { text: name, link: `${link}api/${file}`, items },
+      ];
+    }
+    return { text: name, link: `${link}api/${file}` };
   };
   const guide = (text, file) => ({
     text: label(text, `${guideDir}${file || 'README'}.md`),
     link: `${link}guides/${file}`,
   });
   const group = (text) => (lang === 'en' ? GROUP_EN[text] ?? text : text);
-  return { api, guide, group, link };
+  return { api, guide, group, link, classSidebars };
 }
 
 function iosSidebar(lang) {
-  const { api, guide, group, link } = helpers(lang, 'ios/');
+  const { api, guide, group, link, classSidebars } = helpers(lang, 'ios/');
   return {
       [`${link}guides/`]: [
         {
@@ -631,6 +636,7 @@ function iosSidebar(lang) {
           ],
         },
       ],
+      ...classSidebars,
   };
 }
 
@@ -641,7 +647,7 @@ const GROUP_EN_ANDROID = {
 };
 
 function androidSidebar(lang) {
-  const { api, guide, group: baseGroup, link } = helpers(lang, 'android/');
+  const { api, guide, group: baseGroup, link, classSidebars } = helpers(lang, 'android/');
   const group = (text) => (lang === 'en' ? GROUP_EN_ANDROID[text] ?? baseGroup(text) : text);
   return {
     [`${link}guides/`]: [
@@ -967,6 +973,7 @@ function androidSidebar(lang) {
         ],
       },
     ],
+    ...classSidebars,
   };
 }
 
@@ -984,7 +991,7 @@ const SITE = process.env.NACRE_SITE ?? 'home';
 if (!['home', 'ios', 'android'].includes(SITE)) {
   throw new Error(`NACRE_SITE must be home, ios or android, not ${SITE}`);
 }
-const ORIGIN = process.env.NACRE_ORIGIN ?? 'https://john-oldman-wang.github.io';
+const ORIGIN = process.env.NACRE_ORIGIN ?? 'https://nacrejs.github.io';
 const ROOT = '/nacre/';
 const siteUrl = (site, lang) => `${ORIGIN}${ROOT}${site === 'home' ? '' : `${site}/`}${lang === 'zh' ? 'zh/' : ''}`;
 
@@ -1049,6 +1056,10 @@ const DESCRIPTION = {
 
 export default defineConfig({
   title: TITLE[SITE],
+
+  // Extract site metadata and hash map into a shared JS chunk instead of inlining ~700 KB into
+  // every generated HTML file.
+  metaChunk: true,
 
   // A GitHub Pages project site lives under /<repository name>/; the platform sites live under it
   base: SITE === 'home' ? ROOT : `${ROOT}${SITE}/`,

@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Location for Nacre: the device's location while the app is in use. Installing it adds CLLocationManager",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/core-location"
   },
   "types": "./index.d.ts",

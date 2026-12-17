@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Contact picker for Nacre: let the user pick contacts from the address book, with no contacts permission needed. Installing it adds CNContactPickerViewController",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/contacts"
   },
   "types": "./index.d.ts",

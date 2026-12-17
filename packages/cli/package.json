@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Nacre's command-line tool: creates a project, generates its native project, and builds and runs the app",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/cli"
   },
   "bin": {

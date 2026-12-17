@@ -3,10 +3,10 @@
   "version": "0.0.6-rc.1",
   "description": "Tracking authorization and the advertising identifier for Nacre: ATTrackingManager and ASIdentifierManager. Installing it adds these two classes",
   "license": "MIT",
-  "homepage": "https://john-oldman-wang.github.io/nacre/",
+  "homepage": "https://nacrejs.github.io/nacre/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/John-Oldman-Wang/nacre.git",
+    "url": "git+https://github.com/nacrejs/nacre.git",
     "directory": "packages/app-tracking-transparency"
   },
   "types": "./index.d.ts",

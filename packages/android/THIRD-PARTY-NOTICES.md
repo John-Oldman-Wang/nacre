@@ -64,7 +64,7 @@ are linked into `libnacre.so` as part of V8.
 - The source of these files is in V8's repository, under `third_party/glibc`:
   https://chromium.googlesource.com/v8/v8/+/refs/tags/14.9.207.39/third_party/glibc/
 - The complete source of Nacre, with the scripts that build `libnacre.so`, is at
-  https://github.com/John-Oldman-Wang/nacre, so the library can be rebuilt
+  https://github.com/nacrejs/nacre, so the library can be rebuilt
   against a modified version of these files.
 - The full text of the LGPL-2.1 is reproduced below.
 
