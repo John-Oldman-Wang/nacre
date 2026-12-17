@@ -139,7 +139,8 @@ public.jpeg-xl              com.microsoft.bmp    com.microsoft.ico
 
 - 判断一张图是不是动图：[`images`](ui-image/images.md) 不是 `null`。
 - 动图本身是一张静态图（第一帧）加上帧的信息。**只有图片视图会播放。** 把它用在按钮、标签栏等其他地方时显示第一帧。
-- [`resizableImage()`](ui-image/resizableimage.md)、[`imageWithRenderingMode()`](ui-image/imagewithrenderingmode.md)、[`prepareThumbnail()`](ui-image/preparethumbnail.md) 对动图调用，得到的是静态图，内容是第一帧。[`prepareForDisplay()`](ui-image/preparefordisplay.md) 是例外，它返回的仍然是动图。
+- [`resizableImage()`](ui-image/resizableimage.md)、[`imageWithRenderingMode()`](ui-image/imagewithrenderingmode.md) 对动图调用，得到的是静态图，内容是第一帧。[`prepareForDisplay()`](ui-image/preparefordisplay.md) 和 [`prepareThumbnail()`](ui-image/preparethumbnail.md) 返回的仍然是动图（`prepareThumbnail()` 会把每一帧按目标尺寸降采样）。
+- 大动图在加载时可以直接给 [`imageWithData()`](ui-image/imagewithdata.md) 或 [`imageWithContentsOfFile()`](ui-image/imagewithcontentsoffile.md) 传 `{ maxPixelSize }` 按像素尺寸降采样后再解码，避免按原图尺寸超过 64 MB 预算而无法播放。
 
 ### 动图占多少内存
 

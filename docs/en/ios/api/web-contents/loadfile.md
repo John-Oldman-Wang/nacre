@@ -52,7 +52,7 @@ Doesn't throw directly. All errors reject the returned Promise.
 
 The loaded page has a URL starting with `file://`. The page can reference stylesheets, classic scripts, and images in the same directory and its subdirectories by relative path.
 
-In a local web page, `<script type="module">` doesn't run, and `fetch` can't read local files. For all the limits, see [Limits of local web pages](../web-contents.md#limits-of-local-web-pages).
+In a local web page, `<script type="module">` doesn't run, `fetch` can't read local files, and uncaught errors from external scripts or async callbacks (`setTimeout`) are redacted to `'Uncaught Script error.'` (`lineNumber: 0`) in [`console-message`](console-message-event.md). For all the limits, see [Limits of local web pages](../web-contents.md#limits-of-local-web-pages).
 
 ## Examples
 

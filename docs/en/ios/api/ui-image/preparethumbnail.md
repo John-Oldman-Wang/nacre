@@ -21,9 +21,9 @@ The thumbnail's target size, in [pt](../units.md). A [`CGSize`](../structs.md) o
 
 ### Return value
 
-A `Promise` that fulfills with an already decoded thumbnail. When the system fails to decode, it fulfills with `null`. The original is unchanged.
+A `Promise` that fulfills with an already decoded thumbnail. When the system fails to decode (or `size` has non-positive width or height), it fulfills with `null`. The original is unchanged.
 
-The thumbnail's actual size is **not verified in the simulator**. Called on an animated image, the result is a static image: a thumbnail of the first frame.
+Called on an animated image, every frame is downsampled and decoded in the background at the target size, and the returned image keeps its animated frames, `frameDurations`, and `loopCount` (verified in the simulator).
 
 ### Exceptions
 

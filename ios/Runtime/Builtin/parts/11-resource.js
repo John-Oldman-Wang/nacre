@@ -87,6 +87,29 @@
   //
   // UIImage is **immutable**: changing the rendering mode or making a nine-slice image returns a
   // new image.
+  function imageLoadOptions(options, allowScale, what) {
+    if (options === undefined || options === null) {
+      return { hasScale: false, scale: 1, hasMaxPixelSize: false, maxPixelSize: 0 };
+    }
+    if (typeof options !== 'object' || Array.isArray(options)) {
+      throw new TypeError(what + ' options must be an object');
+    }
+    const hasScale = allowScale && has(options, 'scale') && options.scale !== undefined;
+    const scale = hasScale ? toNumber(options.scale, 'scale') : 1;
+    const hasMaxPixelSize = has(options, 'maxPixelSize') && options.maxPixelSize !== undefined;
+    let maxPixelSize = 0;
+    if (hasMaxPixelSize) {
+      if (typeof options.maxPixelSize !== 'number') {
+        throw new TypeError('maxPixelSize must be a number');
+      }
+      if (!Number.isFinite(options.maxPixelSize) || options.maxPixelSize <= 0) {
+        throw new RangeError('maxPixelSize must be a positive finite number');
+      }
+      maxPixelSize = options.maxPixelSize;
+    }
+    return { hasScale, scale, hasMaxPixelSize, maxPixelSize };
+  }
+
   defineNativeClass('UIImage', class UIImage extends NSObject {
     constructor() { nativeOnly(new.target); }
 
@@ -101,15 +124,23 @@
       return nativeClassCall('UIImage', 'systemImageNamed:', [toText(name)]);
     }
     // A full path; only real files, never the Asset Catalog
-    static imageWithContentsOfFile(path) {
+    static imageWithContentsOfFile(path, options) {
+      const o = imageLoadOptions(options, false, 'imageWithContentsOfFile');
+      if (o.hasMaxPixelSize) {
+        return nativeClassCall('UIImage', 'imageWithContentsOfFile:maxPixelSize:',
+                               [toText(path), o.maxPixelSize]);
+      }
       return nativeClassCall('UIImage', 'imageWithContentsOfFile:', [toText(path)]);
     }
     // Takes a Blob: bytes from fetch become an image directly, never entering the V8 heap
     static imageWithData(blob, options) {
-      const o = options || {};
-      if (has(o, 'scale')) {
-        return nativeClassCall('UIImage', 'imageWithData:scale:',
-                               [blob, toNumber(o.scale, 'scale')]);
+      const o = imageLoadOptions(options, true, 'imageWithData');
+      if (o.hasMaxPixelSize) {
+        return nativeClassCall('UIImage', 'imageWithData:scale:maxPixelSize:',
+                               [blob, o.hasScale ? o.scale : null, o.maxPixelSize]);
+      }
+      if (o.hasScale) {
+        return nativeClassCall('UIImage', 'imageWithData:scale:', [blob, o.scale]);
       }
       return nativeClassCall('UIImage', 'imageWithData:', [blob]);
     }

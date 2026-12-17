@@ -52,7 +52,7 @@ loadFile(filePath, { query, search, hash })
 
 加载出来的网页，地址是 `file://` 开头的。网页能用相对路径引用同一个目录和它的子目录下的样式表、普通脚本和图片。
 
-本地网页里 `<script type="module">` 不执行，`fetch` 也读不了本地文件。全部限制见[本地网页的限制](../web-contents.md#本地网页的限制)。
+本地网页里 `<script type="module">` 不执行，`fetch` 也读不了本地文件；外链脚本或 `setTimeout` 等异步回调里未捕获的异常在 [`console-message`](console-message-event.md) 里会被脱敏为 `'Uncaught Script error.'`（行号 `0`）。全部限制见[本地网页的限制](../web-contents.md#本地网页的限制)。
 
 ## 示例
 

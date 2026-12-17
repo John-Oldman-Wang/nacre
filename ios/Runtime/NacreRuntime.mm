@@ -747,7 +747,14 @@ nacre::NativeObjectRef CreateBlob(
         if (name == "prepareThumbnailOfSize:") {
           id decoded = DecodeJSON(argsJSON);
           NSArray* args = [decoded isKindOfClass:NSArray.class] ? decoded : @[];
-          [image prepareThumbnailOfSize:JSONToSize(args.firstObject)
+          CGSize size = JSONToSize(args.firstObject);
+          if (NacreFramesOfImage(image) != nil) {
+            NacrePrepareFramesThumbnail(image, size, ^(UIImage* ready) {
+              [strongSelf settleCall:callId withObject:ready className:"UIImage"];
+            });
+            return;
+          }
+          [image prepareThumbnailOfSize:size
                       completionHandler:^(UIImage* ready) {
                         [strongSelf settleCall:callId
                                     withObject:ready

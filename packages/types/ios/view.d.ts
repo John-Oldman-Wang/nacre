@@ -224,6 +224,9 @@ declare class UIView extends UIResponder {
    * Keyboard avoidance. **When the keyboard is hidden it sits at the bottom edge of the safe area;
    * when it is shown it sits at the keyboard's top edge**, so constrain the bottom of your content
    * to its `topAnchor`: one constraint covers both states, in sync with the keyboard animation.
+   *
+   * Note: UIKit only drives `keyboardLayoutGuide` on `UIViewController.view` and its subviews;
+   * reading `keyboardLayoutGuide.layoutFrame` on a `UIWindow` directly always yields zero.
    */
   readonly keyboardLayoutGuide: UIKeyboardLayoutGuide;
   /**

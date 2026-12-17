@@ -28,7 +28,7 @@ status: partial
 
 ## 实例属性
 
-还继承 [`UIView`](ui-view.md) 的属性。窗口最常用的继承属性是 `isHidden`：它决定窗口显不显示，**窗口的 `isHidden` 默认是 `true`**，普通视图的默认是 `false`。`overrideUserInterfaceStyle` 写在窗口上时，对窗口里的全部内容生效，见[外观特征](ui-trait-collection.md)。窗口的 `frame` 由系统设定，不要写它。
+还继承 [`UIView`](ui-view.md) 的属性。窗口最常用的继承属性是 `isHidden`：它决定窗口显不显示，**窗口的 `isHidden` 默认是 `true`**，普通视图的默认是 `false`。`overrideUserInterfaceStyle` 写在窗口上时，对窗口里的全部内容生效，见[外观特征](ui-trait-collection.md)。窗口的 `frame` 由系统设定，不要写它；也不要在窗口上使用继承自 `UIView` 的 [`keyboardLayoutGuide`](ui-view/keyboardlayoutguide.md)（UIKit 不在 `UIWindow` 上驱动该 guide，其 `layoutFrame` 始终为零，请改为读取 `rootViewController.view.keyboardLayoutGuide`）。
 
 | 属性 | 说明 |
 | --- | --- |

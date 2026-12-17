@@ -126,6 +126,7 @@ App 用 [`send()`](web-contents/send.md) 发给网页的参数不按这张表转
 | `localStorage`、cookie | 可以 |
 | `<script type="module">` | **不执行** |
 | `fetch`、`XMLHttpRequest` 读本地文件 | **失败** |
+| 外链脚本 / `setTimeout` 异步回调里未捕获异常 | **`console-message` 脱敏成 `'Uncaught Script error.'`（行号 `0`）** |
 | 来源（origin） | 所有本地网页都是同一个：`file://`。它们的 `localStorage` 互通 |
 | 能读哪些文件 | 包里的网页：整个 App 包。别处的网页：它所在的目录和子目录。模拟器不执行这条限制，要在真机上试 |
 

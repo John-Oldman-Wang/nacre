@@ -74,29 +74,37 @@ static BOOL FrameTiming(CFStringRef type, CFStringRef* dictKey, CFStringRef* del
   return NO;
 }
 
-UIImage* NacreAttachFrames(UIImage* image, NSData* data) {
-  if (image == nil || data.length == 0) return image;
-  // imageNamed caches, giving the same object for the same name: once attached, don't decode again
-  if (NacreFramesOfImage(image) != nil) return image;
+static NSDictionary* ThumbnailOptions(CGFloat maxPixelSize) {
+  return @{
+    (__bridge NSString*)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+    (__bridge NSString*)kCGImageSourceCreateThumbnailWithTransform: @YES,
+    (__bridge NSString*)kCGImageSourceShouldCacheImmediately: @NO,
+    (__bridge NSString*)kCGImageSourceThumbnailMaxPixelSize: @(maxPixelSize),
+  };
+}
 
-  CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
-  if (source == NULL) return image;
-  size_t count = CGImageSourceGetCount(source);
-  CFStringRef dictKey = NULL, delayKey = NULL, loopKey = NULL;
-  // Multiple frames doesn't mean animated: multi-page TIFF and HEIC with auxiliary images are
-  // multi-frame too. Go by format, not frame count
-  if (count < 2 || !FrameTiming(CGImageSourceGetType(source), &dictKey, &delayKey, &loopKey)) {
-    CFRelease(source);
-    return image;
-  }
-
+// Reads frames (full resolution when thumbOpts is nil, or downsampled via thumbOpts), checks the
+// decoded byte budget before decoding all frames, and attaches NacreImageFrames to target.
+static void AttachSourceFrames(UIImage* target, CGImageSourceRef source,
+                               NSDictionary* _Nullable thumbOpts, size_t count,
+                               CGImageRef _Nullable predecodedFirst, CFStringRef dictKey,
+                               CFStringRef delayKey, CFStringRef loopKey, CGFloat scale,
+                               UIImageOrientation orientation) {
   NSMutableArray<UIImage*>* images = [NSMutableArray arrayWithCapacity:count];
   NSMutableArray<NSNumber*>* durations = [NSMutableArray arrayWithCapacity:count];
   NSTimeInterval total = 0;
   for (size_t i = 0; i < count; i++) {
-    // This creates images that aren't decoded yet: pixels are decoded only on first display (or
-    // prepareForDisplay). So the budget check below happens before memory is really used
-    CGImageRef frame = CGImageSourceCreateImageAtIndex(source, i, NULL);
+    // Undecoded CGImage / thumbnail handles: pixels are decoded only on first display (or
+    // prepareForDisplay / prepareThumbnail), so the budget check below happens before memory is
+    // allocated.
+    CGImageRef frame = NULL;
+    if (i == 0 && predecodedFirst != NULL) {
+      frame = CGImageRetain(predecodedFirst);
+    } else if (thumbOpts != nil) {
+      frame = CGImageSourceCreateThumbnailAtIndex(source, i, (__bridge CFDictionaryRef)thumbOpts);
+    } else {
+      frame = CGImageSourceCreateImageAtIndex(source, i, NULL);
+    }
     if (frame == NULL) continue;
     if (images.count == 0) {
       size_t bytes = CGImageGetWidth(frame) * CGImageGetHeight(frame) * 4 * count;
@@ -108,8 +116,7 @@ UIImage* NacreAttachFrames(UIImage* image, NSData* data) {
                              count, CGImageGetWidth(frame), CGImageGetHeight(frame),
                              bytes / 1048576.0, kFrameBudgetBytes / 1048576.0]);
         CGImageRelease(frame);
-        CFRelease(source);
-        return image;
+        return;
       }
     }
     NSDictionary* props =
@@ -123,20 +130,17 @@ UIImage* NacreAttachFrames(UIImage* image, NSData* data) {
     NSTimeInterval seconds =
         [delay isKindOfClass:NSNumber.class] && delay.doubleValue > 0 ? delay.doubleValue
                                                                       : 0.1;
-    [images addObject:[UIImage imageWithCGImage:frame
-                                          scale:image.scale
-                                    orientation:image.imageOrientation]];
+    [images addObject:[UIImage imageWithCGImage:frame scale:scale orientation:orientation]];
     [durations addObject:@(seconds)];
     total += seconds;
     CGImageRelease(frame);
   }
+  if (images.count < 2) return;
 
   NSDictionary* top = (__bridge_transfer NSDictionary*)CGImageSourceCopyProperties(source, NULL);
   NSDictionary* timing = top[(__bridge NSString*)dictKey];
   NSNumber* loop =
       [timing isKindOfClass:NSDictionary.class] ? timing[(__bridge NSString*)loopKey] : nil;
-  CFRelease(source);
-  if (images.count < 2) return image;
 
   NacreImageFrames* frames = [[NacreImageFrames alloc] init];
   frames.images = images;
@@ -146,9 +150,103 @@ UIImage* NacreAttachFrames(UIImage* image, NSData* data) {
   // saying "repeat 3 more times" reads as 4, and a GIF with no loop information reads as 1. When it
   // can't be read, play forever
   frames.loopCount = [loop isKindOfClass:NSNumber.class] ? MAX(0, loop.integerValue) : 0;
-  objc_setAssociatedObject(image, &kFramesAssociationKey, frames,
+  objc_setAssociatedObject(target, &kFramesAssociationKey, frames,
                            OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+UIImage* NacreAttachFrames(UIImage* image, NSData* data) {
+  if (image == nil || data.length == 0) return image;
+  // imageNamed caches, giving the same object for the same name: once attached, don't decode again
+  if (NacreFramesOfImage(image) != nil) return image;
+
+  CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+  if (source == NULL) return image;
+  size_t count = CGImageSourceGetCount(source);
+  CFStringRef dictKey = NULL, delayKey = NULL, loopKey = NULL;
+  // Multiple frames doesn't mean animated: multi-page TIFF and HEIC with auxiliary images are
+  // multi-frame too. Go by format, not frame count
+  if (count >= 2 && FrameTiming(CGImageSourceGetType(source), &dictKey, &delayKey, &loopKey)) {
+    AttachSourceFrames(image, source, nil, count, NULL, dictKey, delayKey, loopKey, image.scale,
+                       image.imageOrientation);
+  }
+  CFRelease(source);
   return image;
+}
+
+UIImage* NacreImageFromData(NSData* data, CGFloat scale, CGFloat maxPixelSize) {
+  if (data.length == 0) return nil;
+  CGFloat effectiveScale = scale > 0 ? scale : 1.0;
+  if (maxPixelSize <= 0) {
+    UIImage* image = [UIImage imageWithData:data scale:effectiveScale];
+    return NacreAttachFrames(image, data);
+  }
+  CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+  if (source == NULL) return nil;
+  size_t count = CGImageSourceGetCount(source);
+  if (count == 0) {
+    CFRelease(source);
+    return nil;
+  }
+  NSDictionary* thumbOpts = ThumbnailOptions(maxPixelSize);
+  CGImageRef firstCG =
+      CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)thumbOpts);
+  if (firstCG == NULL) {
+    CFRelease(source);
+    return nil;
+  }
+  // kCGImageSourceCreateThumbnailWithTransform already applies EXIF orientation to the pixels.
+  UIImage* result = [UIImage imageWithCGImage:firstCG
+                                        scale:effectiveScale
+                                  orientation:UIImageOrientationUp];
+  CFStringRef dictKey = NULL, delayKey = NULL, loopKey = NULL;
+  if (count >= 2 && FrameTiming(CGImageSourceGetType(source), &dictKey, &delayKey, &loopKey)) {
+    AttachSourceFrames(result, source, thumbOpts, count, firstCG, dictKey, delayKey, loopKey,
+                       effectiveScale, UIImageOrientationUp);
+  }
+  CGImageRelease(firstCG);
+  CFRelease(source);
+  return result;
+}
+
+static CGFloat FileScaleFromPath(NSString* path) {
+  NSString* stem = [path stringByDeletingPathExtension];
+  if ([stem hasSuffix:@"@3x"]) return 3.0;
+  if ([stem hasSuffix:@"@2x"]) return 2.0;
+  return 1.0;
+}
+
+UIImage* NacreImageFromFile(NSString* path, CGFloat maxPixelSize) {
+  if (path.length == 0) return nil;
+  if (maxPixelSize <= 0) {
+    UIImage* image = [UIImage imageWithContentsOfFile:path];
+    if (image != nil) {
+      image = NacreAttachFrames(
+          image, [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil]);
+    }
+    return image;
+  }
+  // Match UIImage.imageWithContentsOfFile:'s @2x/@3x lookup when a bare name is passed.
+  NSString* ext = path.pathExtension;
+  NSString* stem = ext.length > 0 ? [path stringByDeletingPathExtension] : path;
+  CGFloat scale = FileScaleFromPath(path);
+  NSString* resolvedPath = path;
+  NSData* data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
+  if (data == nil && scale == 1.0) {
+    for (NSNumber* factor in @[ @3, @2 ]) {
+      NSString* suffix = [NSString stringWithFormat:@"@%ldx", (long)factor.integerValue];
+      NSString* candidate = ext.length > 0
+                                ? [[stem stringByAppendingString:suffix] stringByAppendingPathExtension:ext]
+                                : [stem stringByAppendingString:suffix];
+      data = [NSData dataWithContentsOfFile:candidate options:NSDataReadingMappedIfSafe error:nil];
+      if (data != nil) {
+        resolvedPath = candidate;
+        scale = factor.doubleValue;
+        break;
+      }
+    }
+  }
+  (void)resolvedPath;
+  return NacreImageFromData(data, scale, maxPixelSize);
 }
 
 // imageNamed doesn't tell us which file it ended up using, so search again by its rules: the name
@@ -219,15 +317,25 @@ void NacreSyncFrameAnimation(UIImageView* view) {
   [layer addAnimation:anim forKey:NacreImageFramesAnimationKey];
 }
 
-// Decodes all frames in the background. On completion, done is called on a background thread with
-// a new image: the decoded first frame, carrying all the decoded frames.
-void NacrePrepareFramesForDisplay(UIImage* image, void (^done)(UIImage* ready)) {
+// Runs transform on every frame in the background, then wraps the first result in a new UIImage
+// carrying the transformed frame list. If any frame transforms to nil when requireAll is YES, calls
+// done(nil).
+static void TransformFrames(UIImage* image, BOOL requireAll,
+                            UIImage* _Nullable (^transform)(UIImage* frame),
+                            void (^done)(UIImage* ready)) {
   NacreImageFrames* frames = NacreFramesOfImage(image);
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
     NSMutableArray<UIImage*>* decoded = [NSMutableArray arrayWithCapacity:frames.images.count];
     for (UIImage* frame in frames.images) {
-      // A frame that can't be decoded is left as is, for the system to decode at display time
-      [decoded addObject:[frame imageByPreparingForDisplay] ?: frame];
+      UIImage* next = transform(frame);
+      if (next == nil) {
+        if (requireAll) {
+          done(nil);
+          return;
+        }
+        next = frame;
+      }
+      [decoded addObject:next];
     }
     UIImage* first = decoded.firstObject;
     // Each frame is itself also handed to JS as a member of images, so frame information can't be
@@ -249,6 +357,27 @@ void NacrePrepareFramesForDisplay(UIImage* image, void (^done)(UIImage* ready)) 
     }
     done(ready);
   });
+}
+
+// Decodes all frames in the background. On completion, done is called on a background thread with
+// a new image: the decoded first frame, carrying all the decoded frames.
+void NacrePrepareFramesForDisplay(UIImage* image, void (^done)(UIImage* ready)) {
+  TransformFrames(
+      image, NO,
+      ^UIImage*(UIImage* frame) { return [frame imageByPreparingForDisplay] ?: frame; }, done);
+}
+
+// Downsamples and decodes all frames to size in the background while keeping timing and loop count.
+void NacrePrepareFramesThumbnail(UIImage* image, CGSize size, void (^done)(UIImage* ready)) {
+  if (!isfinite(size.width) || !isfinite(size.height) || size.width <= 0 || size.height <= 0) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+      done(nil);
+    });
+    return;
+  }
+  TransformFrames(
+      image, YES,
+      ^UIImage*(UIImage* frame) { return [frame imageByPreparingThumbnailOfSize:size]; }, done);
 }
 
 }  // namespace nacre_bridge

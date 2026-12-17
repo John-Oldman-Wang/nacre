@@ -543,6 +543,12 @@ void ReadResourceObjectArray(id object, const std::string& name, std::vector<nac
 // When data is a multi-frame GIF / APNG / WebP, attach the frame information to image; otherwise
 // return it unchanged
 UIImage* NacreAttachFrames(UIImage* image, NSData* data);
+// Decode an image (and animated frames if multi-frame) from bytes, optionally downsampling via
+// kCGImageSourceThumbnailMaxPixelSize when maxPixelSize > 0
+UIImage* NacreImageFromData(NSData* data, CGFloat scale, CGFloat maxPixelSize);
+// Load an image (and animated frames if multi-frame) from a file path, optionally downsampling via
+// kCGImageSourceThumbnailMaxPixelSize when maxPixelSize > 0
+UIImage* NacreImageFromFile(NSString* path, CGFloat maxPixelSize);
 // The bytes of the file imageNamed resolved to; nil if not found (for example when the image is in
 // an Asset Catalog)
 NSData* NacreDataForNamedImage(NSString* name, UIImage* image);
@@ -551,6 +557,8 @@ NacreImageFrames* NacreFramesOfImage(UIImage* image);
 void NacreSyncFrameAnimation(UIImageView* view);
 // Decode every frame in the background; done is called on a background thread
 void NacrePrepareFramesForDisplay(UIImage* image, void (^done)(UIImage* ready));
+// Decode downsampled thumbnail frames in the background; done is called on a background thread
+void NacrePrepareFramesThumbnail(UIImage* image, CGSize size, void (^done)(UIImage* ready));
 extern NSString* const NacreImageFramesAnimationKey;
 
 // ---- Method dispatch ----
