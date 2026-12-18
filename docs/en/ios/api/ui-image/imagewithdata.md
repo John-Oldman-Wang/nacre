@@ -10,7 +10,7 @@ The **`UIImage.imageWithData()`** static method decodes the bytes in a `Blob` in
 ## Syntax
 
 ```
-UIImage.imageWithData(blob, [{ scale }])
+UIImage.imageWithData(blob, [{ scale, maxPixelSize }])
 ```
 
 ### Parameters
@@ -22,6 +22,10 @@ A [`Blob`](../fetch.md). Usually from `fetch`'s `res.blob()`. `ArrayBuffer` isn'
 **`options.scale`**
 
 Optional. A number for the image's scale: how many pixels one point corresponds to, with no unit. Defaults to 1. When given, [`size`](size.md) equals the pixel count divided by `scale`. A value not greater than 0 is treated as 1.
+
+**`options.maxPixelSize`**
+
+Optional. A positive finite number, in **pixels** (px). When given, decodes downsampled so the longest edge is at most `maxPixelSize` pixels, which avoids decoding overly large images or over-budget animated images at full size; animated images downsample every frame and keep animation frames.
 
 ### Return value
 
@@ -36,7 +40,13 @@ Without `scale`, a 200 × 200 pixel image has a `size` of 200 × 200 pt and is s
 **`TypeError`**
 
 - `blob` isn't a `Blob`: `imageWithData needs a Blob`.
+- The second argument is provided and isn't an object: `imageWithData options must be an object`.
 - `options.scale` doesn't convert to a number: `scale must be a finite number, got "big"`.
+- `options.maxPixelSize` isn't a number: `maxPixelSize must be a number`.
+
+**`RangeError`**
+
+- `options.maxPixelSize` isn't a positive finite number (such as `0`, negative, or `NaN`): `maxPixelSize must be a positive finite number`.
 
 ## Examples
 

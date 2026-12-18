@@ -28,7 +28,7 @@ Creates a window. If a scene is passed, the window is placed in the scene right 
 
 ## Instance properties
 
-Also inherits the properties of [`UIView`](ui-view.md). The inherited property most often used on a window is `isHidden`, which decides whether the window is shown: **a window's `isHidden` defaults to `true`**, while an ordinary view's defaults to `false`. `overrideUserInterfaceStyle` set on a window applies to everything in the window; see [traits](ui-trait-collection.md). The window's `frame` is set by the system; don't write it.
+Also inherits the properties of [`UIView`](ui-view.md). The inherited property most often used on a window is `isHidden`, which decides whether the window is shown: **a window's `isHidden` defaults to `true`**, while an ordinary view's defaults to `false`. `overrideUserInterfaceStyle` set on a window applies to everything in the window; see [traits](ui-trait-collection.md). The window's `frame` is set by the system; don't write it. Likewise, don't use the inherited [`keyboardLayoutGuide`](ui-view/keyboardlayoutguide.md) on a window (UIKit does not update it on `UIWindow` and its `layoutFrame` stays zero; use `rootViewController.view.keyboardLayoutGuide` instead).
 
 | Property | Description |
 | --- | --- |

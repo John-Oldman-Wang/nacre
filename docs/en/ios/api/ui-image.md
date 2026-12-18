@@ -139,7 +139,8 @@ An animated image stores multiple frames in one file. The file also records how 
 
 - To tell whether an image is animated: [`images`](ui-image/images.md) isn't `null`.
 - An animated image is itself a static image (the first frame) plus the frame information. **Only image views play it.** Used anywhere else, such as on a button or a tab bar, it shows the first frame.
-- Calling [`resizableImage()`](ui-image/resizableimage.md), [`imageWithRenderingMode()`](ui-image/imagewithrenderingmode.md), or [`prepareThumbnail()`](ui-image/preparethumbnail.md) on an animated image gives a static image of the first frame. [`prepareForDisplay()`](ui-image/preparefordisplay.md) is the exception: it still returns an animated image.
+- Calling [`resizableImage()`](ui-image/resizableimage.md) or [`imageWithRenderingMode()`](ui-image/imagewithrenderingmode.md) on an animated image gives a static image of the first frame. [`prepareForDisplay()`](ui-image/preparefordisplay.md) and [`prepareThumbnail()`](ui-image/preparethumbnail.md) still return animated images (`prepareThumbnail()` downsamples every frame to the target size).
+- When loading a large animated image, pass `{ maxPixelSize }` to [`imageWithData()`](ui-image/imagewithdata.md) or [`imageWithContentsOfFile()`](ui-image/imagewithcontentsoffile.md) to downsample by pixel size first, keeping decoded memory under the 64 MB budget so playback isn't skipped.
 
 ### How much memory animated images use
 

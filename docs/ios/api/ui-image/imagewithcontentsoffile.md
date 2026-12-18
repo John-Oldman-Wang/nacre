@@ -10,7 +10,7 @@ native: "+[UIImage imageWithContentsOfFile:]"
 ## 语法
 
 ```
-UIImage.imageWithContentsOfFile(path)
+UIImage.imageWithContentsOfFile(path, [{ maxPixelSize }])
 ```
 
 ### 参数
@@ -18,6 +18,10 @@ UIImage.imageWithContentsOfFile(path)
 **`path`**
 
 字符串。文件的完整绝对路径。目录的路径从[文件读写](../filesystem.md)取得，比如 `application.fileSystem.caches`。不是字符串时按 `String()` 转。
+
+**`options.maxPixelSize`**
+
+可选。正有限数，单位是**像素**（px）。传了之后按这个长边像素上限等比降采样解码，适合读取大尺寸图片或动图文件（动图会逐帧降采样并保留帧动画信息）。
 
 ### 返回值
 
@@ -27,7 +31,14 @@ UIImage.imageWithContentsOfFile(path)
 
 ### 异常
 
-无。
+**`TypeError`**
+
+- 第二个参数传了但不是对象：`imageWithContentsOfFile options must be an object`。
+- `options.maxPixelSize` 不是数字：`maxPixelSize must be a number`。
+
+**`RangeError`**
+
+- `options.maxPixelSize` 不是正的有限数（比如 `0`、负数或 `NaN`）：`maxPixelSize must be a positive finite number`。
 
 ## 示例
 

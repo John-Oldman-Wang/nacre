@@ -10,7 +10,7 @@ native: "+[UIImage imageWithData:scale:]"
 ## 语法
 
 ```
-UIImage.imageWithData(blob, [{ scale }])
+UIImage.imageWithData(blob, [{ scale, maxPixelSize }])
 ```
 
 ### 参数
@@ -22,6 +22,10 @@ UIImage.imageWithData(blob, [{ scale }])
 **`options.scale`**
 
 可选。数，图片的倍率，表示一个点对应几个像素，没有单位。不传时是 1。传了之后 [`size`](size.md) 等于像素数除以 `scale`。值不大于 0 时按 1 处理。
+
+**`options.maxPixelSize`**
+
+可选。正有限数，单位是**像素**（px）。传了之后按这个长边像素上限等比降采样解码，适合加载原图很大的图片或超预算动图；动图的所有帧都会按此尺寸降采样并保留帧动画信息。
 
 ### 返回值
 
@@ -36,7 +40,13 @@ UIImage.imageWithData(blob, [{ scale }])
 **`TypeError`**
 
 - `blob` 不是 `Blob`：`imageWithData needs a Blob`。
+- 第二个参数传了但不是对象：`imageWithData options must be an object`。
 - `options.scale` 转不成数：`scale must be a finite number, got "big"`。
+- `options.maxPixelSize` 不是数字：`maxPixelSize must be a number`。
+
+**`RangeError`**
+
+- `options.maxPixelSize` 不是正的有限数（比如 `0`、负数或 `NaN`）：`maxPixelSize must be a positive finite number`。
 
 ## 示例
 

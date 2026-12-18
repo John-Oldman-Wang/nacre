@@ -73,6 +73,11 @@ export function stepAnimatedImage(ctx) {
     assert('超预算的动图：大小照常读得到', huge.size.width, 2048);
   }
 
+  /** @param {() => unknown} fn */
+  const errName = (fn) => {
+    try { fn(); return '没抛'; } catch (e) { return e && e.name ? e.name : String(e); }
+  };
+
   // From bytes (images downloaded with fetch take this path)
   const blob = new Blob([ANIM_WEBP_BYTES], { type: 'image/webp' });
   const fromBytes = UIImage.imageWithData(blob);
@@ -84,6 +89,63 @@ export function stepAnimatedImage(ctx) {
   } else {
     console.log('  ✗ imageWithData 带 scale 没读出帧');
   }
+
+  // Downsampling on load: keeps animation and scales both points and frames
+  const smallBytes = UIImage.imageWithData(blob, { maxPixelSize: 24 });
+  assert('imageWithData 带 maxPixelSize：尺寸缩到 24',
+         smallBytes ? smallBytes.size.width + 'x' + smallBytes.size.height : null, '24x24');
+  assert('imageWithData 带 maxPixelSize：动图帧数还在',
+         smallBytes && smallBytes.images ? smallBytes.images.length : 0, 4);
+  assert('imageWithData 带 maxPixelSize：帧尺寸也缩到 24',
+         smallBytes && smallBytes.images ? smallBytes.images[0].size.width : null, 24);
+  assert('imageWithData 带 maxPixelSize：每帧时长还在',
+         smallBytes ? rounded(smallBytes.frameDurations) : null, '0.100,0.250,0.100,0.100');
+  assert('imageWithData 带 maxPixelSize：循环次数还在', smallBytes ? smallBytes.loopCount : null, 4);
+
+  const smallScale2 = UIImage.imageWithData(blob, { scale: 2, maxPixelSize: 24 });
+  assert('imageWithData 同时带 scale 和 maxPixelSize：点减半为 12',
+         smallScale2 ? smallScale2.size.width : null, 12);
+  assert('imageWithData 同时带 scale 和 maxPixelSize：帧倍率为 2',
+         smallScale2 && smallScale2.images ? smallScale2.images[0].scale : null, 2);
+
+  // Huge animated image loaded with maxPixelSize stays well under the 64 MB budget and plays
+  const hugePath = application.fileSystem.assets + '/anim-huge.gif';
+  const hugeDownsampled = UIImage.imageWithContentsOfFile(hugePath, { maxPixelSize: 256 });
+  assert('imageWithContentsOfFile 超大图带 maxPixelSize：解得出来', hugeDownsampled !== null, true);
+  assert('imageWithContentsOfFile 超大图带 maxPixelSize：尺寸缩到 256',
+         hugeDownsampled ? hugeDownsampled.size.width : null, 256);
+  assert('imageWithContentsOfFile 超大图带 maxPixelSize：5 帧全部保留（不再超预算）',
+         hugeDownsampled && hugeDownsampled.images ? hugeDownsampled.images.length : 0, 5);
+  assert('imageWithContentsOfFile 超大图带 maxPixelSize：duration > 0',
+         hugeDownsampled ? hugeDownsampled.duration > 0 : false, true);
+
+  // Static image downsampling via imageWithContentsOfFile + nonexistent path
+  const stillFileScaled = UIImage.imageWithContentsOfFile(
+    application.fileSystem.assets + '/dot@3x.png', { maxPixelSize: 15 });
+  assert('imageWithContentsOfFile 静态图带 maxPixelSize：30px 缩到 15px（3x 下为 5pt）',
+         stillFileScaled ? stillFileScaled.size.width : null, 5);
+  assert('imageWithContentsOfFile 静态图带 maxPixelSize：仍为静态图',
+         stillFileScaled ? stillFileScaled.images : 'x', null);
+  assert('imageWithContentsOfFile 路径不存在带 maxPixelSize 返回 null',
+         UIImage.imageWithContentsOfFile('/nonexistent/x.png', { maxPixelSize: 64 }), null);
+
+  // Argument validation for maxPixelSize and options
+  assert('imageWithData maxPixelSize = 0 抛 RangeError',
+         errName(() => UIImage.imageWithData(blob, { maxPixelSize: 0 })), 'RangeError');
+  assert('imageWithData maxPixelSize < 0 抛 RangeError',
+         errName(() => UIImage.imageWithData(blob, { maxPixelSize: -5 })), 'RangeError');
+  assert('imageWithData maxPixelSize = NaN 抛 RangeError',
+         errName(() => UIImage.imageWithData(blob, { maxPixelSize: NaN })), 'RangeError');
+  assert('imageWithData maxPixelSize 非数字抛 TypeError',
+         errName(() => UIImage.imageWithData(blob, { maxPixelSize: /** @type {any} */ ('24') })), 'TypeError');
+  assert('imageWithData options 非对象抛 TypeError',
+         errName(() => UIImage.imageWithData(blob, /** @type {any} */ ('bad'))), 'TypeError');
+  assert('imageWithContentsOfFile maxPixelSize = 0 抛 RangeError',
+         errName(() => UIImage.imageWithContentsOfFile(hugePath, { maxPixelSize: 0 })), 'RangeError');
+  assert('imageWithContentsOfFile maxPixelSize 非数字抛 TypeError',
+         errName(() => UIImage.imageWithContentsOfFile(hugePath, { maxPixelSize: /** @type {any} */ ('24') })), 'TypeError');
+  assert('imageWithContentsOfFile options 非对象抛 TypeError',
+         errName(() => UIImage.imageWithContentsOfFile(hugePath, /** @type {any} */ (123))), 'TypeError');
 
   // ===== 2. Image views: given an animated image they play it, replaced they stop =====
   /** @param {number} index @param {UIImage} image */
@@ -195,6 +257,16 @@ export function stepAnimatedImage(ctx) {
     assert('imageWithContentsOfFile：帧数',
            fromFile && fromFile.images ? fromFile.images.length : 0, 4);
 
+    // Huge animated bytes via imageWithData({ maxPixelSize })
+    const hugeBytes = await application.fileSystem.readBytes(hugePath);
+    const hugeDataScaled = hugeBytes
+      ? UIImage.imageWithData(new Blob([hugeBytes], { type: 'image/gif' }), { maxPixelSize: 128 })
+      : null;
+    assert('imageWithData 超大图带 maxPixelSize：缩到 128',
+           hugeDataScaled ? hugeDataScaled.size.width : null, 128);
+    assert('imageWithData 超大图带 maxPixelSize：5 帧全部保留',
+           hugeDataScaled && hugeDataScaled.images ? hugeDataScaled.images.length : 0, 5);
+
     // Decoding in the background: what comes back is a new image, with the frame information intact
     const ready = await webp.prepareForDisplay();
     assert('prepareForDisplay：动图给回来的不是 null', ready !== null, true);
@@ -210,7 +282,27 @@ export function stepAnimatedImage(ctx) {
       assert('解码过的动图放进图片视图照样播', isPlaying(webpView), true);
     }
     const thumbnail = await webp.prepareThumbnail(new CGSize(24, 24));
-    assert('缩略图是静态的（第一帧）', thumbnail !== null && thumbnail.images === null, true);
+    assert('prepareThumbnail：动图返回非空', thumbnail !== null, true);
+    if (thumbnail) {
+      assert('prepareThumbnail：尺寸缩到 24x24',
+             thumbnail.size.width + 'x' + thumbnail.size.height, '24x24');
+      assert('prepareThumbnail：动图帧数还在', thumbnail.images ? thumbnail.images.length : 0, 4);
+      assert('prepareThumbnail：帧尺寸也缩到 24',
+             thumbnail.images ? thumbnail.images[0].size.width : null, 24);
+      assert('prepareThumbnail：每帧时长还在', rounded(thumbnail.frameDurations),
+             '0.100,0.250,0.100,0.100');
+      assert('prepareThumbnail：循环次数还在', thumbnail.loopCount, 4);
+      assert('prepareThumbnail：帧自己还是静态图',
+             thumbnail.images ? thumbnail.images[0].images : 'x', null);
+      const thumbView = new UIImageView();
+      thumbView.image = thumbnail;
+      assert('动图缩略图放进图片视图照样播', isPlaying(thumbView), true);
+    }
+    assert('prepareThumbnail：动图给 0 尺寸返回 null',
+           await webp.prepareThumbnail(new CGSize(0, 24)), null);
+    const stillThumb = await still.prepareThumbnail(new CGSize(5, 5));
+    assert('prepareThumbnail：静态图仍返回静态缩略图',
+           stillThumb !== null && stillThumb.images === null && stillThumb.size.width === 5, true);
     const readyStill = await still.prepareForDisplay();
     assert('prepareForDisplay：静态图照旧', readyStill !== null && readyStill.images === null, true);
 

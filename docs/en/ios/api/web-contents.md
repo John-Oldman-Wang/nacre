@@ -126,6 +126,7 @@ A page loaded with [`loadFile()`](web-contents/loadfile.md) has a URL starting w
 | `localStorage`, cookies | Work |
 | `<script type="module">` | **Doesn't run** |
 | Reading local files with `fetch` or `XMLHttpRequest` | **Fails** |
+| Uncaught errors from external scripts or async callbacks (`setTimeout`) | **Redacted to `'Uncaught Script error.'` (`lineNumber: 0`) in `console-message`** |
 | Origin | All local web pages share one: `file://`. Their `localStorage` is shared |
 | Which files it can read | Pages inside the app bundle: the whole app bundle. Pages elsewhere: their own directory and its subdirectories. The simulator doesn't enforce this limit; test it on a device |
 

@@ -181,10 +181,27 @@ declare class UIImage extends NSObject {
   static imageNamed(name: string): UIImage | null;
   /** SF Symbols: thousands of icons that take no space in the app bundle. */
   static systemImageNamed(name: string): UIImage | null;
-  /** A full path; only real files, never the Asset Catalog. */
-  static imageWithContentsOfFile(path: string): UIImage | null;
-  /** Takes a Blob: bytes from fetch become an image directly, never entering the V8 heap. */
-  static imageWithData(blob: Blob, options?: { scale?: number }): UIImage | null;
+  /**
+   * A full path; only real files, never the Asset Catalog.
+   *
+   * When `options.maxPixelSize` is given, decodes downsampled so the longest edge is at most
+   * `maxPixelSize` pixels (preserving animated frames for GIF / APNG / animated WebP).
+   */
+  static imageWithContentsOfFile(
+    path: string,
+    options?: { maxPixelSize?: number },
+  ): UIImage | null;
+  /**
+   * Takes a Blob: bytes from fetch become an image directly, never entering the V8 heap.
+   *
+   * `options.scale` sets the points-to-pixels scale (defaults to `1`). When `options.maxPixelSize`
+   * is given, decodes downsampled so the longest edge is at most `maxPixelSize` pixels (preserving
+   * animated frames for GIF / APNG / animated WebP).
+   */
+  static imageWithData(
+    blob: Blob,
+    options?: { scale?: number; maxPixelSize?: number },
+  ): UIImage | null;
 
   /** In **points**, not pixels. Pixels = `size` × `scale`. */
   readonly size: CGSize;
@@ -240,6 +257,11 @@ declare class UIImage extends NSObject {
    * fall back to using the original image in that case.
    */
   prepareForDisplay(): Promise<UIImage | null>;
+  /**
+   * Decodes a thumbnail scaled to `size` (in points) in the background. On animated images, all
+   * frames are downsampled and `frameDurations`, `duration`, and `loopCount` are preserved;
+   * fulfills with `null` if `size` is invalid (`width <= 0` or `height <= 0`) or decoding fails.
+   */
   prepareThumbnail(size: CGSizeLike): Promise<UIImage | null>;
 
   /**

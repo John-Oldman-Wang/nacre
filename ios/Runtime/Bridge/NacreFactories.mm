@@ -183,20 +183,19 @@ nacre::NativeObjectRef CallClassObjectMethod(const std::string& className,
         return {};
       }
       image = [UIImage systemImageNamed:text];
-    } else if ([sel isEqualToString:@"imageWithContentsOfFile:"]) {
+    } else if ([sel isEqualToString:@"imageWithContentsOfFile:"] ||
+               [sel isEqualToString:@"imageWithContentsOfFile:maxPixelSize:"]) {
       if (text == nil) {
         *error = "imageWithContentsOfFile needs a string path";
         return {};
       }
-      image = [UIImage imageWithContentsOfFile:text];
-      if (image != nil) {
-        image = NacreAttachFrames(
-            image, [NSData dataWithContentsOfFile:text
-                                          options:NSDataReadingMappedIfSafe
-                                            error:nil]);
-      }
+      CGFloat maxPixelSize =
+          [sel isEqualToString:@"imageWithContentsOfFile:maxPixelSize:"] ? NACRE_NUM(arg(1), sel)
+                                                                         : 0;
+      image = NacreImageFromFile(text, maxPixelSize);
     } else if ([sel isEqualToString:@"imageWithData:"] ||
-               [sel isEqualToString:@"imageWithData:scale:"]) {
+               [sel isEqualToString:@"imageWithData:scale:"] ||
+               [sel isEqualToString:@"imageWithData:scale:maxPixelSize:"]) {
       // The bytes come from a Blob and never enter the V8 heap: an image fetched with fetch goes
       // straight to the screen this way
       id source = argPtrs.empty() ? nil : (__bridge id)argPtrs[0];
@@ -205,13 +204,18 @@ nacre::NativeObjectRef CallClassObjectMethod(const std::string& className,
         return {};
       }
       NSData* data = ((NacreBlob*)source).data;
+      CGFloat scale = 1.0;
+      CGFloat maxPixelSize = 0;
       if ([sel isEqualToString:@"imageWithData:scale:"]) {
-        double scale = NACRE_NUM(arg(1), sel);
-        image = [UIImage imageWithData:data scale:scale > 0 ? scale : 1.0];
-      } else {
-        image = [UIImage imageWithData:data];
+        scale = NACRE_NUM(arg(1), sel);
+      } else if ([sel isEqualToString:@"imageWithData:scale:maxPixelSize:"]) {
+        id scaleArg = arg(1);
+        if (scaleArg != nil && ![scaleArg isKindOfClass:NSNull.class]) {
+          scale = NACRE_NUM(scaleArg, sel);
+        }
+        maxPixelSize = NACRE_NUM(arg(2), sel);
       }
-      image = NacreAttachFrames(image, data);
+      image = NacreImageFromData(data, scale, maxPixelSize);
     }
     if (image == nil) return {};
     return {NacreKeep(image), "UIImage"};

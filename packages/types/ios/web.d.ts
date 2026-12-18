@@ -179,6 +179,11 @@ declare class WebContentsPageTitleUpdatedEvent extends Event {
 
 /**
  * The `console-message` event: the page called a `console` method, or an exception went uncaught.
+ *
+ * Note: Under `WKWebView`'s same-origin error redaction rules, uncaught errors from cross-origin
+ * scripts without CORS (or async callbacks such as `setTimeout` inside cross-origin scripts even
+ * with CORS) and async / external-script errors inside `file://` pages loaded via `loadFile()`
+ * arrive redacted as `'Uncaught Script error.'` with `lineNumber: 0`.
  */
 declare class WebContentsConsoleMessageEvent extends Event {
   constructor(type: string, init?: EventInit & Partial<Pick<WebContentsConsoleMessageEvent, 'level' | 'message' | 'lineNumber' | 'sourceId'>>);
@@ -290,8 +295,10 @@ declare class WebContents extends EventTarget {
    * as-is (for example `application.fileSystem.documents + '/pkg/index.html'`).
    * The returned Promise behaves like the one from `loadURL`.
    *
-   * Local pages have two limitations: `<script type="module">` does not run, and `fetch` cannot
-   * read local files.
+   * Local pages have limitations enforced by `WKWebView`: `<script type="module">` does not run,
+   * `fetch` / `XMLHttpRequest` cannot read local files, and uncaught errors from external scripts
+   * or async callbacks (`setTimeout`) on `file://` pages are redacted to `'Uncaught Script error.'`
+   * with `lineNumber: 0`.
    */
   loadFile(
     filePath: string,
